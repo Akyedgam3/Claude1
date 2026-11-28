@@ -43,8 +43,8 @@ function cloudModal(c, url, bal) {
 }
 const fmtTime = (d) => String(d ?? '').slice(0, 16).replace('T', ' ');
 const money = (n, cur = 'USD') => (cur === 'SYP' ? Number(n).toLocaleString('en-US') + ' ل.س' : '$' + Number(n).toFixed(2));
-const kindName = (k) => (k === 'lifetime' ? 'دائم' : k === 'flex' ? 'مرن (شهري/سنوي/دائم)' : 'سنوي');
-const BUCKETS = [['flex', 'مرن (شهري/سنوي/دائم)'], ['annual', 'سنوي'], ['lifetime', 'دائم'], ['annualMobile', 'سنوي + جوال'], ['lifetimeMobile', 'دائم + جوال']];
+const kindName = (k) => (k === 'lifetime' ? 'دائم' : k === 'flex' ? 'مرن (أي مدة)' : 'سنوي');
+const BUCKETS = [['flex', 'مرن (أي مدة)'], ['annual', 'سنوي'], ['lifetime', 'دائم'], ['annualMobile', 'سنوي + جوال'], ['lifetimeMobile', 'دائم + جوال']];
 /** مدد التفعيل عند الوكيل (من 2.0.20): الدائم بيغطي كل المدد، والسنوي بيغطي سنة وأقل */
 const AGENT_PLANS = [['monthly', 'شهر'], ['quarterly', '3 أشهر'], ['semiannual', '6 أشهر'], ['annual', 'سنة'], ['lifetime', 'دائم']];
 const BNAME = Object.fromEntries(BUCKETS);
@@ -346,17 +346,50 @@ function publishBanner() {
 }
 function ownerHome(el) {
   const now = Date.now();
+  const DAY = 86400000;
   const twoFa = me.twoFactor ? '' : `<div class="banner bad">🔒 حسابك بكلمة سر بس. فعّل <b>التحقق بخطوتين</b> من الإعدادات: حتى لو حدا عرف كلمة السر، ما بيقدر يدخل بدون جوالك.</div>`;
-  const active = S.customers.filter((c) => c.status === 'active');
-  const soon = active.filter((c) => { const d = daysLeft(c); return d !== null && d >= 0 && d <= 30; });
+  const live = S.customers.filter((c) => !c.phoneOf && !c.replacedBy && !c.removed);
+  const active = live.filter((c) => c.status === 'active' && !c.trial && (daysLeft(c) === null || daysLeft(c) >= 0));
+  const soon = active.filter((c) => { const d = daysLeft(c); return d !== null && d <= 30; }).sort((a, b) => daysLeft(a) - daysLeft(b));
+  const expired = live.filter((c) => c.status === 'active' && !c.trial && daysLeft(c) !== null && daysLeft(c) < 0 && daysLeft(c) >= -60);
+  const since = (d) => live.filter((c) => !c.trial && now - new Date(c.issuedAt) < d * DAY).length;
+  const trials = live.filter((c) => c.trial && c.status === 'active' && (daysLeft(c) ?? 0) >= 0).length;
+  const lifetime = active.filter((c) => c.plan === 'lifetime').length;
+  const cloud = active.filter((c) => cloudOn(c)).length;
+  const agents = S.agents.filter((a) => a.active);
+  const lowAgents = agents.filter((a) => a.balance.left <= 3);
+  const stat = (label, value, hint = '', cls = '') => `<div class="stat ${cls}"><span>${label}</span><b>${value}</b>${hint ? `<small class="muted">${hint}</small>` : ''}</div>`;
+  const agentRows = agents.map((a) => {
+    const b = a.balance;
+    const last = (a.uses ?? []).map((u) => u.at).sort().pop();
+    const cell = (k) => (b[k]?.total ? `<td class="${b[k].left <= 0 ? 'bad' : ''}">${b[k].left}<small class="muted">/${b[k].total}</small></td>` : '<td class="muted">—</td>');
+    return `<tr><td><b>${esc(a.name)}</b>${a.city ? `<div class="muted">${esc(a.city)}</div>` : ''}${b.left <= 3 ? ' <span class="tag off">قرّب يخلص</span>' : ''}</td>${cell('annual')}${cell('lifetime')}${cell('annualMobile')}${cell('lifetimeMobile')}${cell('flex')}<td>${a.cloudBalance?.total ? a.cloudBalance.left : '<span class="muted">—</span>'}</td><td>${(a.uses ?? []).length}</td><td class="muted">${last ? fmtDate(last) : '—'}</td></tr>`;
+  }).join('');
   el.innerHTML = twoFa + publishBanner() + `<div class="stats">
-    <div class="stat"><span>الزباين الفعّالين</span><b>${active.length}</b></div>
-    <div class="stat"><span>بينتهوا خلال شهر</span><b>${soon.length}</b></div>
-    <div class="stat"><span>الوكلاء</span><b>${S.agents.filter((a) => a.active).length}</b></div>
-    <div class="stat"><span>رصيد عند الوكلاء</span><b>${S.agents.reduce((s, a) => s + a.balance.left, 0)}</b></div>
-    <div class="stat"><span>تفعيلات آخر 7 أيام</span><b>${S.customers.filter((c) => now - new Date(c.issuedAt) < 7 * 86400000).length}</b></div>
+    ${stat('الزباين الفعّالين', active.length, `${lifetime} دائم · ${active.length - lifetime} بمدة`)}
+    ${stat('بينتهوا خلال شهر', soon.length, soon.filter((c) => daysLeft(c) <= 7).length + ' خلال أسبوع', soon.length ? 'warn' : '')}
+    ${stat('خلصوا وما جددوا', expired.length, 'آخر شهرين', expired.length ? 'bad' : '')}
+    ${stat('تفعيلات جديدة', since(30), `اليوم ${since(1)} · أسبوع ${since(7)} · شهر ${since(30)}`)}
+    ${stat('الاتصال عن بعد', cloud, 'زبون مفعّل عنده')}
+    ${stat('تجارب شغالة', trials)}
+    ${stat('الوكلاء', agents.length, lowAgents.length ? `${lowAgents.length} رصيدهن قرّب يخلص` : 'رصيدهن منيح', lowAgents.length ? 'warn' : '')}
+    ${stat('رصيد عند الوكلاء', agents.reduce((s, a) => s + a.balance.left, 0), 'رخصة ما انصرفت')}
   </div>
-  <div class="card"><h2>آخر النشاط</h2><ul class="log">${S.log.slice(0, 80).map((l) => `<li><b>${esc(l.by)}</b>: ${esc(l.action)} <span class="muted">· ${esc(fmtTime(l.at))}</span></li>`).join('') || '<li class="muted">لسا ما في نشاط</li>'}</ul></div>`;
+  ${soon.length || expired.length ? `<div class="card"><h2>بدهن تجديد (${soon.length + expired.length})</h2><p class="muted">الأقرب أول. «تمديد» من هون، أو ذكّر الزبون عالواتساب.</p><div class="list" id="soonl">${[...expired, ...soon].slice(0, 25).map((c) => customerRow(c, true)).join('')}</div></div>` : ''}
+  ${agents.length ? `<div class="card"><h2>أرصدة الوكلاء</h2><div class="tbl"><table><thead><tr><th>الوكيل</th><th>سنوي</th><th>دائم</th><th>سنوي + جوال</th><th>دائم + جوال</th><th>مرن</th><th>عن بعد</th><th>فعّل</th><th>آخر تفعيل</th></tr></thead><tbody>${agentRows}</tbody></table></div><p class="muted">الدائم بيفعّل أي مدة، والسنوي سنة وأقل (6، 3، شهر). لزيادة رصيد: تبويب «الوكلاء».</p></div>` : ''}
+  <div class="card"><h2>آخر النشاط</h2>
+    <div class="row" style="margin-bottom:8px"><input id="lq" placeholder="بحث بالنشاط (اسم زبون، وكيل، كود...)" style="flex:1" /><select id="lw" style="width:auto"><option value="">الكل</option><option value="owner">المدير</option><option value="agents">الوكلاء</option><option value="redeem">التفعيل بالكود</option></select></div>
+    <ul class="log" id="logl"></ul></div>`;
+  const showLog = () => {
+    const qq = $('#lq').value.trim().toLowerCase();
+    const w = $('#lw').value;
+    const rows = S.log.filter((l) => (!w || (w === 'owner' ? l.by === 'المدير' : w === 'redeem' ? /بالكود/.test(l.by + l.action) : l.by !== 'المدير' && !/بالكود/.test(l.by))) && (!qq || (l.by + ' ' + l.action).toLowerCase().includes(qq))).slice(0, 150);
+    $('#logl').innerHTML = rows.map((l) => `<li><b>${esc(l.by)}</b>: ${esc(l.action)} <span class="muted">· ${esc(fmtTime(l.at))}</span></li>`).join('') || '<li class="muted">ما في نشاط</li>';
+  };
+  $('#lq').oninput = showLog;
+  $('#lw').onchange = showLog;
+  showLog();
+  if ($('#soonl')) bindCustomers(el, true);
 }
 function ownerAgents(el) {
   el.innerHTML = `<div class="card"><h2>وكيل جديد</h2><form id="na" class="grid">
@@ -750,6 +783,8 @@ function ownerSettings(el) {
 function renderAgent(m) {
   const b = S.balance;
   const first = BUCKETS.find(([k]) => b[k].left > 0)?.[0];
+  // رصيده كله «مع الجوال»: منعلّم «كمبيوتر + جوال» من الأول
+  const onlyMob = !(b.annual.left > 0 || b.lifetime.left > 0 || b.flex.left > 0) && (b.annualMobile.left > 0 || b.lifetimeMobile.left > 0);
   const mine = S.customers;
   const soon = mine.filter((c) => { const d = daysLeft(c); return !c.phoneOf && d !== null && d <= 30; });
   m.innerHTML = `${S.canSign ? '' : '<div class="banner bad">اللوحة لسا عم تتجهّز. جرّب بعد شوي.</div>'}
@@ -762,7 +797,7 @@ function renderAgent(m) {
         <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
         <label>بصمة الجهاز (من شاشة التفعيل بوزن)<input name="machineId" required class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
         <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" /> كمبيوتر + جوال</label>
+        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" ${onlyMob ? 'checked' : ''} /> كمبيوتر + جوال</label>
         ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
         <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
         <label id="phl">بصمة الجوال (اختياري هلق)<input name="phoneMachineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
@@ -773,7 +808,7 @@ function renderAgent(m) {
         <label>اسم الزبون (اختياري)<input name="name" /></label>
         <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
         <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" /> كمبيوتر + جوال</label>
+        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" ${onlyMob ? 'checked' : ''} /> كمبيوتر + جوال</label>
         ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
         <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
         <button class="primary" ${first ? '' : 'disabled'}>إنشاء الكود</button>

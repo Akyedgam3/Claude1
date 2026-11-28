@@ -1010,7 +1010,7 @@ export class RegistryCore {
     a.packages.push({ at, count, price, kind, ...(mobile && kind !== 'flex' ? { mobile: true } : {}), currency: input.currency ?? 'SYP', ...(tier && !custom ? { tier: tier.id } : {}), ...(input.note?.trim() ? { note: input.note.trim() } : {}) });
     // خطة فيها تفعيلات «عن بعد» (الوكيل المميز)
     if (tier && !custom && tier.cloud) (a.cloud ??= []).push({ at, count: tier.cloud, note: tier.name });
-    this.note(`باقة لـ ${a.name}: ${count} رخصة ${kind === 'lifetime' ? 'دائمة' : kind === 'flex' ? 'مرنة (شهري/سنوي/دائم)' : 'سنوية'}${mobile && kind !== 'flex' ? ' + جوال' : ''}${tier && !custom && tier.cloud ? ` + ${tier.cloud} تفعيل عن بعد` : ''}`, { agentId: a.id });
+    this.note(`باقة لـ ${a.name}: ${count} رخصة ${kind === 'lifetime' ? 'دائمة' : kind === 'flex' ? 'مرنة (أي مدة)' : 'سنوية'}${mobile && kind !== 'flex' ? ' + جوال' : ''}${tier && !custom && tier.cloud ? ` + ${tier.cloud} تفعيل عن بعد` : ''}`, { agentId: a.id });
     this.save();
     return a;
   }

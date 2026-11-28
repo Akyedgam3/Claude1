@@ -31,7 +31,7 @@ label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weig
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
 .card h2 { margin: 0 0 12px; font-size: 18px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 45%), 1fr)); gap: 10px; margin-bottom: 14px; }
 .stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .stat span { color: var(--muted); font-size: 13px; display: block; }
 .stat b { font-size: 24px; font-weight: 900; }
@@ -111,6 +111,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .login > p { padding: 20px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .modal, .modal-bg { animation: none; } }
 
+/* الرئيسية عند المدير (2.0.20) */
+.stat small { display: block; font-size: 12px; margin-top: 2px; }
+.stat.warn::before { background: #d68a00; opacity: 1; }
+.stat.warn b { color: #b36b00; }
+.stat.bad::before { background: var(--bad); opacity: 1; }
+.stat.bad b { color: var(--bad); }
+.tbl { overflow-x: auto; }
+.tbl table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+.tbl th { text-align: start; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl td.bad { color: var(--bad); font-weight: 700; }
+.tbl td small { margin-inline-start: 2px; }
 </style>
 </head>
 <body>
