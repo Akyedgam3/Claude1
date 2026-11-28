@@ -71,7 +71,8 @@ check((await ag.locator('.bal').first().innerText()).includes('10'), 'agent sees
 await ag.locator('#ac input[name=name]').fill('محل النور');
 await ag.locator('#ac input[name=phone]').fill('+963911000000');
 await ag.locator('#ac input[name=machineId]').fill('1A2B-3C4D-5E6F-7A8B');
-await ag.locator('#ac select[name=bucket]').selectOption('annualMobile');
+await ag.locator('#ac select[name=plan]').selectOption('annual');
+await ag.locator('#ac input[name=mobile]').check();
 await ag.locator('#ac input[name=phoneMachineId]').fill('ABCD-ABCD-ABCD-ABCD');
 await ag.getByRole('button', { name: 'تفعيل وإطلاع المفتاح' }).click();
 const pc = parseLicense((await ag.locator('.modal .key').first().textContent()) ?? '', PUB);

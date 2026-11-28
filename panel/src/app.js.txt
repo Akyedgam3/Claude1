@@ -32,7 +32,7 @@ const cloudOn = (c) => !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUnt
 const cloudTag = (c) => !c.cloud ? '' : cloudOn(c) ? `<span class="tag">عن بعد ${c.cloudUntil ? 'حتى ' + fmtDate(c.cloudUntil) : 'دائم'}</span>` : '<span class="tag off">عن بعد منتهي</span>';
 /** نافذة اشتراك «عن بعد»: المدة (أو إيقاف). bal = رصيد الوكيل لكل مدة (للوكيل بس) */
 function cloudModal(c, url, bal) {
-  const opts = CLOUD_PLANS.filter(([k]) => !bal || bal.plans?.[k]?.left > 0).map(([k, n]) => `<option value="${k}">${n}${bal ? ` (رصيدك ${bal.plans[k].left})` : ''}</option>`).join('');
+  const opts = CLOUD_PLANS.filter(([k]) => !bal || cloudFrom(bal, k)).map(([k, n]) => { const f = bal && cloudFrom(bal, k); return `<option value="${k}">${n}${bal ? (f === k ? ` (رصيدك ${bal.plans[k].left})` : ` (من رصيد ${CLOUD_PLANS.find(([x]) => x === f)[1]})`) : ''}</option>`; }).join('');
   const m = modal(`<h2>الاتصال عن بعد: ${esc(c.name)}</h2>
     <p class="muted">${cloudOn(c) ? `مفعّل ${c.cloudUntil ? 'حتى <b>' + fmtDate(c.cloudUntil) + '</b>. التمديد بينضاف على آخر تاريخ.' : '<b>دائم</b>.'}` : c.cloud ? 'خلصت مدته. اختار مدة جديدة.' : 'مش مفعّل.'} بيوصل للزبون خلال دقايق.</p>
     <form class="list" id="f">${opts ? `<label>المدة<select name="plan">${opts}</select></label>` : '<p class="muted">ما عندك رصيد «عن بعد». تواصل مع وزن لتزيده.</p>'}
@@ -45,6 +45,18 @@ const fmtTime = (d) => String(d ?? '').slice(0, 16).replace('T', ' ');
 const money = (n, cur = 'USD') => (cur === 'SYP' ? Number(n).toLocaleString('en-US') + ' ل.س' : '$' + Number(n).toFixed(2));
 const kindName = (k) => (k === 'lifetime' ? 'دائم' : k === 'flex' ? 'مرن (شهري/سنوي/دائم)' : 'سنوي');
 const BUCKETS = [['flex', 'مرن (شهري/سنوي/دائم)'], ['annual', 'سنوي'], ['lifetime', 'دائم'], ['annualMobile', 'سنوي + جوال'], ['lifetimeMobile', 'دائم + جوال']];
+/** مدد التفعيل عند الوكيل (من 2.0.20): الدائم بيغطي كل المدد، والسنوي بيغطي سنة وأقل */
+const AGENT_PLANS = [['monthly', 'شهر'], ['quarterly', '3 أشهر'], ['semiannual', '6 أشهر'], ['annual', 'سنة'], ['lifetime', 'دائم']];
+const BNAME = Object.fromEntries(BUCKETS);
+/** من أي رصيد بتنصرف (نفس ترتيب السيرفر): الأصغر اللي بيغطي، والمرن آخر شي أو إذا الوكيل اختاره. null = ما في رصيد */
+function creditFor(b, plan, mobile, preferFlex) {
+  const flexOk = !mobile && b.flex?.left > 0;
+  if (preferFlex && flexOk) return 'flex';
+  for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) { const bk = mobile ? k + 'Mobile' : k; if (b[bk]?.left > 0) return bk; }
+  return flexOk ? 'flex' : null;
+}
+/** نافذة الرصيد الأطول بيغطي الأقصر لـ «عن بعد» */
+const cloudFrom = (bal, plan) => CLOUD_PLANS.map(([k]) => k).slice(CLOUD_PLANS.findIndex(([k]) => k === plan)).find((k) => bal.plans?.[k]?.left > 0) ?? null;
 /** الرصيد ← نوع الرخص ببيانات الطلب */
 const bkKind = (b) => ({ kind: b === 'flex' ? 'flex' : b.startsWith('lifetime') ? 'lifetime' : 'annual', mobile: b.endsWith('Mobile') });
 const tierLabel = (t) => `${t.name} ${t.kind === 'flex' ? '' : kindName(t.kind)}${t.mobile ? ' + جوال' : ''} — ${t.count} رخصة${t.kind === 'flex' ? ' مرنة' : ''}${t.cloud ? ` + ${t.cloud} عن بعد` : ''} (${money(t.price, 'SYP')})`;
@@ -489,7 +501,7 @@ function customerRow(c, owner) {
         ${!c.phoneOf ? `<button class="small" data-c="reissue" data-id="${c.id}">امسح وفعّل بكود جديد</button>` : ''}
         ${!c.phoneOf && (S.agents ?? []).length ? `<button class="small" data-c="transfer" data-id="${c.id}">نقل لوكيل</button>` : ''}
         ${c.status !== 'revoked' ? `<button class="small danger" data-c="revoke" data-id="${c.id}">إلغاء</button>` : `<button class="small danger" data-c="remove" data-id="${c.id}">حذف نهائي</button>`}`
-      : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small" data-c="renew" data-id="${c.id}">تجديد سنة</button> ${S.balance?.flex?.left > 0 ? `<button class="small" data-c="renewm" data-id="${c.id}">تجديد شهر</button> ` : ''}<button class="small" data-c="lifetime" data-id="${c.id}">تحويل لدائم</button>` : ''}
+      : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small primary" data-c="renew" data-id="${c.id}">تجديد / تحويل</button>` : ''}
         ${!c.phoneOf && (c.cloud || S.cloud?.left > 0) ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
@@ -585,13 +597,17 @@ async function customerAction(act, id, owner) {
     if (!confirm(`نقل رخصة ${c.name} للجهاز ${c.tried?.machineId}؟ الجهاز القديم (${c.machineId}) بيوقف، ونفس الكود بيشتغل عالجديد.`)) return;
     await run(() => api(owner ? `/api/customers/${id}/rebind` : `/api/agent/customers/${id}/rebind`, {}), 'انتقلت الرخصة. خلّي الزبون يحط الكود مرة تانية');
   } else if (act === 'renew') {
-    if (!confirm(`تجديد ${c.name} سنة؟ بتنخصم رخصة من رصيدك.`)) return;
-    const r = await run(() => api(`/api/agent/customers/${id}/renew`, {}), 'تم التجديد');
-    if (r) showKey(r, '<p class="muted">إذا البرنامج عند الزبون متصل بالنت ما بيحتاج المفتاح الجديد، بيتجدد لحالو.</p>');
-  } else if (act === 'renewm') {
-    if (!confirm(`تجديد ${c.name} شهر؟ بتنخصم رخصة من رصيدك المرن.`)) return;
-    const r = await run(() => api(`/api/agent/customers/${id}/renew`, { plan: 'monthly' }), 'تم التجديد');
-    if (r) showKey(r, '<p class="muted">إذا البرنامج عند الزبون متصل بالنت ما بيحتاج المفتاح الجديد، بيتجدد لحالو.</p>');
+    const b = S.balance;
+    const opts = AGENT_PLANS.map(([k, n]) => { const cr = creditFor(b, k, c.mobile); return `<option value="${k}" ${cr ? '' : 'disabled'} ${k === (c.plan === 'lifetime' ? 'annual' : c.plan) ? 'selected' : ''}>${k === 'lifetime' ? 'تحويل لدائم' : 'تجديد ' + n}${cr ? '' : ' (ما في رصيد)'}</option>`; }).join('');
+    const m = modal(`<h2>تجديد ${esc(c.name)}</h2><p class="muted">${c.expiresAt ? 'بينتهي ' + fmtDate(c.expiresAt) + '. التجديد بينضاف على آخر تاريخ.' : ''}</p>
+      <form class="list" id="f"><label>المدة<select name="plan">${opts}</select></label>
+      ${b.flex?.left > 0 && !c.mobile ? '<label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" name="flex" style="width:auto" /> اصرف من رصيدي المرن</label>' : ''}
+      <p class="muted" id="from"></p><div class="row"><button class="primary">تجديد</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const f = $('#f', m);
+    const hint = () => { const cr = creditFor(b, f.plan.value, c.mobile, f.flex?.checked); $('#from', m).textContent = cr ? `بتنخصم رخصة من رصيد «${BNAME[cr]}» (باقي ${b[cr].left}).` : 'ما في رصيد بيغطي هالمدة.'; };
+    f.onchange = hint; hint();
+    $('#x', m).onclick = m.close;
+    f.onsubmit = async (e) => { e.preventDefault(); const r = await run(() => api(`/api/agent/customers/${id}/renew`, { plan: f.plan.value, flex: !!f.flex?.checked }), f.plan.value === 'lifetime' ? 'صار اشتراكه دائم' : 'تم التجديد'); if (r) { m.close(); showKey(r, '<p class="muted">إذا البرنامج عند الزبون متصل بالنت ما بيحتاج المفتاح الجديد، بيتجدد لحالو.</p>'); } };
   } else if (act === 'acloud') {
     cloudModal(c, `/api/agent/customers/${id}/cloud`, S.cloud);
   } else if (act === 'lifetime') {
@@ -601,7 +617,7 @@ async function customerAction(act, id, owner) {
     const ag = c.agentId ? S.agents?.find((a) => a.id === c.agentId) : null;
     const lifetime = c.plan === 'lifetime';
     const m = modal(`<h2>تمديد أو تحويل ${esc(c.name)}</h2><form class="list" id="f">${lifetime ? '<p class="muted">اشتراكه دائم أصلاً.</p>' : ''}<label>المدة<select name="plan">${Object.entries(S.plans).map(([k, p]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${esc(p.nameAr)}${k === 'lifetime' ? ' (تحويل لدائم)' : ''}</option>`).join('')}</select></label>
-      ${ag ? `<label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" name="charge" checked style="width:auto" /> خصم رخصة من رصيد الوكيل ${esc(ag.name)} (سنة من السنوي، دائم من الدائم)</label>` : ''}
+      ${ag ? `<label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" name="charge" checked style="width:auto" /> خصم رخصة من رصيد الوكيل ${esc(ag.name)} (الدائم بيغطي أي مدة، والسنوي سنة وأقل)</label>` : ''}
       <div class="row"><button class="primary">تمديد</button><button type="button" id="x">إلغاء</button></div></form>`);
     $('#x', m).onclick = m.close;
     $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const r = await run(() => api(`/api/customers/${id}/extend`, { plan: f.plan, ...(ag && !f.charge ? { free: true } : {}) }), f.plan === 'lifetime' ? 'صار اشتراكه دائم، وبينتشر لحالو' : 'تم التمديد، وبينتشر لحالو'); if (r) m.close(); };
@@ -738,15 +754,17 @@ function renderAgent(m) {
   const soon = mine.filter((c) => { const d = daysLeft(c); return !c.phoneOf && d !== null && d <= 30; });
   m.innerHTML = `${S.canSign ? '' : '<div class="banner bad">اللوحة لسا عم تتجهّز. جرّب بعد شوي.</div>'}
     <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => k !== 'flex' || b.flex.total).map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.total).map(([k, n]) => `<div class="${S.cloud.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">عن بعد ${n}</span><b>${S.cloud.plans[k].left} <small class="muted">/ ${S.cloud.plans[k].total}</small></b></div>`).join('')}</div>
-      ${b.flex.total ? '<p class="muted">الرصيد المرن: كل رخصة منه بتفعّلها شهري أو سنوي أو دائم، متل ما بدك.</p>' : ''}${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
+      <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
       <p class="muted">لزيادة رصيدك تواصل مع وزن. سقف سعر البيع للزبون: 60$ للسنوي و120$ للدائم.</p></div>
     <div class="card"><h2>تفعيل زبون جديد</h2>
       <form id="ac" class="grid">
         <label>اسم الزبون / المحل<input name="name" required /></label>
         <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
         <label>بصمة الجهاز (من شاشة التفعيل بوزن)<input name="machineId" required class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
-        <label>نوع الرخصة<select name="bucket" id="bk">${BUCKETS.map(([k, n]) => `<option value="${k}" ${b[k].left > 0 ? '' : 'disabled'} ${k === first ? 'selected' : ''}>${n} (باقي ${b[k].left})</option>`).join('')}</select></label>
-        <label class="flexp ${first === 'flex' ? '' : 'hidden'}">المدة (من المرن)<select name="fplan"><option value="annual">سنوي</option><option value="monthly">شهري</option><option value="lifetime">دائم</option></select></label>
+        <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" /> كمبيوتر + جوال</label>
+        ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
+        <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
         <label id="phl">بصمة الجوال (اختياري هلق)<input name="phoneMachineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
         <button class="primary" ${first && S.canSign ? '' : 'disabled'}>تفعيل وإطلاع المفتاح</button>
       </form>${first ? '' : '<p class="muted" style="color:var(--bad)">رصيدك خلص. تواصل مع وزن لتضيف باقة.</p>'}</div>
@@ -754,25 +772,32 @@ function renderAgent(m) {
       <form id="ak" class="grid">
         <label>اسم الزبون (اختياري)<input name="name" /></label>
         <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
-        <label>نوع الرخصة<select name="bucket" id="bk2">${BUCKETS.map(([k, n]) => `<option value="${k}" ${b[k].left > 0 ? '' : 'disabled'} ${k === first ? 'selected' : ''}>${n} (باقي ${b[k].left})</option>`).join('')}</select></label>
-        <label class="flexp ${first === 'flex' ? '' : 'hidden'}">المدة (من المرن)<select name="fplan"><option value="annual">سنوي</option><option value="monthly">شهري</option><option value="lifetime">دائم</option></select></label>
+        <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" /> كمبيوتر + جوال</label>
+        ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
+        <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
         <button class="primary" ${first ? '' : 'disabled'}>إنشاء الكود</button>
       </form>
       <details style="margin-top:10px"><summary class="muted">أكوادي (${S.cards.length})</summary><div class="list" style="margin-top:8px">${cardsList(S.cards, '/api/agent/cards/:id/void')}</div></details></div>
     ${S.canSign ? trialCard() : ''}
     ${soon.length ? `<div class="card"><h2>بينتهوا قريباً (${soon.length})</h2><div class="list">${soon.map((c) => customerRow(c, false)).join('')}</div></div>` : ''}
     <div class="card"><h2>زبايني (${mine.filter((c) => !c.phoneOf).length})</h2><input id="cq" placeholder="بحث..." value="${esc(q)}" style="margin-bottom:10px" /><div class="list" id="cl">${filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join('') || '<p class="muted">لسا ما فعّلت زباين</p>'}</div></div>`;
-  const syncPhone = () => { $('#phl').classList.toggle('hidden', !$('#bk').value.endsWith('Mobile')); $('#ac .flexp').classList.toggle('hidden', $('#bk').value !== 'flex'); $('#ak .flexp').classList.toggle('hidden', $('#bk2').value !== 'flex'); };
-  $('#bk').onchange = syncPhone;
-  $('#bk2').onchange = syncPhone;
-  syncPhone();
-  /** خطة الطلب من الرصيد المختار (المرن بياخد المدة اللي اختارها الوكيل) */
-  const planOf = (f) => (f.bucket === 'flex' ? { plan: f.fplan, mobile: false, flex: true } : { plan: f.bucket.startsWith('lifetime') ? 'lifetime' : 'annual', mobile: f.bucket.endsWith('Mobile') });
+  // المدة + جوال: منبيّن من أي رصيد رح تنخصم، ومنطفّي الزر إذا ما في رصيد بيغطيها
+  const sync = (form) => {
+    const mob = form.mobile.checked;
+    if (form.flex) { form.flex.closest('label').classList.toggle('hidden', mob); if (mob) form.flex.checked = false; }
+    const cr = creditFor(b, form.plan.value, mob, form.flex?.checked);
+    $('.afrom', form).innerHTML = cr ? `بتنخصم رخصة من رصيد «<b>${BNAME[cr]}</b>» (باقي ${b[cr].left}).` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
+    $('button.primary', form).disabled = !cr || (form.id === 'ac' && !S.canSign);
+    const ph = $('#phl', form); if (ph) ph.classList.toggle('hidden', !mob);
+  };
+  for (const id of ['#ac', '#ak']) { const form = $(id); form.onchange = () => sync(form); sync(form); }
+  const planOf = (f) => ({ plan: f.plan, mobile: f.mobile === 'on', flex: f.flex === 'on' });
   $('#cq').oninput = (e) => { q = e.target.value; $('#cl').innerHTML = filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join(''); bindCustomers(m, false); };
   $('#ac').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const body = { name: f.name, phone: f.phone, machineId: f.machineId, ...planOf(f), phoneMachineId: f.bucket.endsWith('Mobile') ? f.phoneMachineId : '' };
+    const body = { name: f.name, phone: f.phone, machineId: f.machineId, ...planOf(f), phoneMachineId: f.mobile === 'on' ? f.phoneMachineId : '' };
     const r = await run(() => api('/api/agent/customers', body), 'تم التفعيل');
     if (r) showKey(r.customer, r.phone ? `<p style="margin-top:12px"><b>وكود الجوال:</b></p><div class="code">${esc(r.phone.code)}</div><button class="small" id="cp2" style="margin-top:6px">نسخ كود الجوال</button>` : '');
     const b2 = $('#cp2'); if (b2 && r?.phone) b2.onclick = () => copy(r.phone.code, 'نسخت كود الجوال');

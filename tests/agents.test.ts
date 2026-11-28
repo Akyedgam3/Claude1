@@ -44,9 +44,10 @@ describe('premium agent (flex + remote)', () => {
     expect(() => r.addCloud(a.id, -100)).toThrow();
     r.addCloud(a.id, -34);
     expect(() => r.agentSetCloud(a.id, y.id, 'lifetime')).toThrow(/خلص/);
-    // وكيل عادي ما بيقدر يفعّل شهري
+    // وكيل عادي (رصيد سنوي) بيفعّل شهري كمان من 2.0.20: السنوي بيغطي الأقصر
     const b = r.addAgent({ name: 'وكيل عادي', packages: 1 });
-    expect(() => r.add({ name: 'x', machineId: '9999-8888-7777-6666', plan: 'monthly', agentId: b.id })).toThrow(/المرن/);
+    expect(r.add({ name: 'x', machineId: '9999-8888-7777-6666', plan: 'monthly', agentId: b.id }).plan).toBe('monthly');
+    expect(agentBalance(r.agent(b.id)).annual.left).toBe(9);
     expect(() => r.agentSetCloud(b.id, m.id, 'lifetime')).toThrow(/زباينك/);
   });
   it('annual uses its own balance first, and falls back to flex when it runs out (or when the agent picks flex)', () => {
@@ -101,9 +102,9 @@ describe('agents', () => {
     expect(c.agentId).toBe(a.id);
     expect(parseLicense(c.key, PUB)?.machineId).toBe(M1);
     expect(agentBalance(r.agent(a.id)).left).toBe(9);
-    // التجديد كمان بينخصم، وأي مدة غير الدائم بتصير سنة
+    // التجديد كمان بينخصم، وبأي مدة (شهر هون، من الرصيد السنوي)
     const renewed = r.extend(c.id, 'monthly');
-    expect(renewed.plan).toBe('annual');
+    expect(renewed.plan).toBe('monthly');
     expect(renewed.expiresAt).not.toBeNull();
     expect(agentBalance(r.agent(a.id))).toMatchObject({ total: 10, used: 2, left: 8 });
     // بيضل محفوظ بعد إعادة التحميل
@@ -115,16 +116,18 @@ describe('agents', () => {
   it('sells permanent keys from the permanent balance only', () => {
     const r = new Registry(path.join(dir, 'registry.json'), PRIV);
     const a = r.addAgent({ name: 'وكيل دائم' });
-    expect(() => r.add({ name: 'زبون', machineId: M1, plan: 'lifetime', agentId: a.id })).toThrow(/الدائم خلص/);
+    expect(() => r.add({ name: 'زبون', machineId: M1, plan: 'lifetime', agentId: a.id })).toThrow(/خلص.*الدائم/);
     r.addPackage(a.id, { tier: 'l25' });
     expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { total: 0 }, lifetime: { total: 25, left: 25 } });
     expect(r.agent(a.id).packages[0]).toMatchObject({ count: 25, price: 37_250, kind: 'lifetime', tier: 'l25' });
-    // ما في رصيد سنوي
-    expect(() => r.add({ name: 'زبون', machineId: M1, plan: 'annual', agentId: a.id })).toThrow(/السنوي خلص/);
+    // ما في رصيد سنوي: الدائم بيغطي السنوي و6 و3 أشهر والشهري (من 2.0.20)
+    const y = r.add({ name: 'زبون سنوي', machineId: '1111-2222-3333-4444', plan: 'semiannual', agentId: a.id });
+    expect(y.plan).toBe('semiannual');
+    expect(agentBalance(r.agent(a.id)).lifetime.left).toBe(24);
     const c = r.add({ name: 'زبون', machineId: M1, plan: 'lifetime', agentId: a.id });
     expect(c.plan).toBe('lifetime');
     expect(c.expiresAt).toBeNull();
-    expect(agentBalance(r.agent(a.id)).lifetime.left).toBe(24);
+    expect(agentBalance(r.agent(a.id)).lifetime.left).toBe(23);
     expect(() => r.extend(c.id, 'annual')).toThrow(/دائم/);
     expect(() => r.addPackage(a.id, { tier: 'x' })).toThrow(/خطة/);
   });
@@ -135,7 +138,7 @@ describe('agents', () => {
     r.addPackage(a.id, { tier: 'a10m' });
     expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { total: 0 }, annualMobile: { total: 10, left: 10 } });
     // رصيد «+ جوال» ما بينصرف على رخصة كمبيوتر بس، والعكس
-    expect(() => r.add({ name: 'زبون', machineId: M1, plan: 'annual', agentId: a.id })).toThrow(/السنوي خلص/);
+    expect(() => r.add({ name: 'زبون', machineId: M1, plan: 'annual', agentId: a.id })).toThrow(/خلص.*السنوي/);
     const pc = r.add({ name: 'محل الجوالات', machineId: M1, plan: 'annual', agentId: a.id, mobile: true });
     expect(pc.mobile).toBe(true);
     const phone = r.addPhone(pc.id, M2);
@@ -318,5 +321,46 @@ describe('trial', () => {
     // جهاز إلو ترخيص ما بياخد تجربة
     r.add({ name: 'تاني', machineId: M2, plan: 'annual' });
     expect(() => r.trial({ name: 'تاني', machineId: M2, days: 1 })).toThrow(/ترخيص من قبل/);
+  });
+});
+
+// من 2.0.20: الرصيد الأعلى بيغطي الأقل (دائم ← أي مدة، سنوي ← سنة وأقل)، وكذلك رصيد «عن بعد»
+describe('agent credits cover shorter plans', () => {
+  it('annual credit activates 1/3/6/12 months, lifetime credit everything, and the smallest fitting credit goes first', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل المدد' });
+    r.addPackage(a.id, { tier: 'a10' });
+    r.addPackage(a.id, { tier: 'l10' });
+    const ids = ['A1A1-0000-0000-0001', 'A1A1-0000-0000-0002', 'A1A1-0000-0000-0003', 'A1A1-0000-0000-0004'];
+    const plans = ['monthly', 'quarterly', 'semiannual', 'annual'] as const;
+    plans.forEach((plan, i) => expect(r.add({ name: `ز${i}`, machineId: ids[i]!, plan, agentId: a.id }).plan).toBe(plan));
+    // كلهن من السنوي، الدائم ما انلمس
+    expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { left: 6 }, lifetime: { left: 10 } });
+    expect(r.agent(a.id).uses.map((u) => u.plan)).toEqual([...plans]);
+    // الدائم ما بينصرف من السنوي
+    const life = r.add({ name: 'دائم', machineId: 'A1A1-0000-0000-0005', plan: 'lifetime', agentId: a.id });
+    expect(life.expiresAt).toBeNull();
+    expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { left: 6 }, lifetime: { left: 9 } });
+    // خلص السنوي: الـ 3 أشهر بتنصرف من الدائم
+    r.deductPackage(a.id, { kind: 'annual', count: 6 });
+    const q = r.add({ name: 'ربع', machineId: 'A1A1-0000-0000-0006', plan: 'quarterly', agentId: a.id });
+    expect(q.plan).toBe('quarterly');
+    expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { left: 0 }, lifetime: { left: 8 } });
+    // تجديد 6 أشهر
+    const ren = r.extend(q.id, 'semiannual');
+    expect(ren.plan).toBe('semiannual');
+    expect(agentBalance(r.agent(a.id)).lifetime.left).toBe(7);
+  });
+
+  it('remote credit of a longer plan opens a shorter one', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل عن بعد', packages: 1 });
+    const c = r.add({ name: 'زبون', machineId: 'B2B2-0000-0000-0001', plan: 'annual', agentId: a.id });
+    r.addCloud(a.id, 1, '', 'lifetime');
+    const out = r.agentSetCloud(a.id, c.id, 'monthly');
+    expect(out.cloudPlan).toBe('monthly');
+    expect(agentCloud(r.agent(a.id)).plans.lifetime.left).toBe(0);
+    expect(r.agent(a.id).cloudUses?.[0]).toMatchObject({ plan: 'lifetime', as: 'monthly' });
+    expect(() => r.agentSetCloud(a.id, c.id, 'monthly')).toThrow(/خلص/);
   });
 });

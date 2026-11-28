@@ -53,15 +53,14 @@ check(bal.includes('مرن') && bal.includes('25') && bal.includes('35'), 'agent
 // تفعيل شهري من المرن
 await ag.locator('#ac input[name=name]').fill('محل شهري');
 await ag.locator('#ac input[name=machineId]').fill('2222-3333-4444-5555');
-await ag.locator('#ac select[name=bucket]').selectOption('flex');
-await ag.locator('#ac select[name=fplan]').selectOption('monthly');
+await ag.locator('#ac select[name=plan]').selectOption('monthly');
+check((await ag.locator('#ac .afrom').innerText()).includes('المرن'), 'form says it comes from flex');
 await ag.getByRole('button', { name: 'تفعيل وإطلاع المفتاح' }).click();
 const k1 = parseLicense((await ag.locator('.modal .key').first().textContent()) ?? '', PUB);
 check(k1?.plan === 'monthly' && k1.machineId === '2222-3333-4444-5555', 'monthly license from the flex balance');
 await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
 // كود دائم من المرن
-await ag.locator('#ak select[name=bucket]').selectOption('flex');
-await ag.locator('#ak select[name=fplan]').selectOption('lifetime');
+await ag.locator('#ak select[name=plan]').selectOption('lifetime');
 await ag.getByRole('button', { name: 'إنشاء الكود' }).click();
 const code = (await ag.locator('.modal .code').innerText()).trim();
 await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
@@ -74,8 +73,10 @@ await row.getByRole('button', { name: 'عن بعد', exact: true }).click();
 await ag.locator('.modal').getByRole('button', { name: 'تفعيل' }).click();
 check(await sawToast(ag, 'بيوصل للزبون'), 'agent opened remote for his customer');
 check((await ag.locator('.bal').first().innerText()).includes('34'), 'remote balance 34');
-await ag.getByRole('button', { name: 'تجديد شهر' }).first().click();
-check(await sawToast(ag, 'تم التجديد'), 'agent renewed one month from flex');
+await ag.getByRole('button', { name: 'تجديد / تحويل' }).first().click();
+await ag.locator('.modal select[name=plan]').selectOption('quarterly');
+await ag.locator('.modal').getByRole('button', { name: 'تجديد', exact: true }).click();
+check(await sawToast(ag, 'تم التجديد'), 'agent renewed 3 months from flex');
 await ag.screenshot({ path: `${OUT}/premium-agent.png`, fullPage: true });
 await ag.waitForTimeout(6000);
 const feed = parseFeed(await (await fetch(`${BASE}/feed.txt`)).text(), PUB);

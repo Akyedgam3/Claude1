@@ -96,10 +96,11 @@ describe('registry: remote connection as a subscription', () => {
     reg.addPackage(a.id, { tier: 'p25' });
     const c = reg.add({ name: 'زبون', machineId: M, plan: 'annual', agentId: a.id });
     reg.addCloud(a.id, 3, 'باقة', 'annual');
-    expect(() => reg.agentSetCloud(a.id, c.id, 'monthly')).toThrow(/شهري.*خلص|خلص/);
+    // من 2.0.20: الشهري بينصرف من أقرب مدة أطول عندو رصيد (هون السنوي)
+    reg.agentSetCloud(a.id, c.id, 'monthly');
     reg.agentSetCloud(a.id, c.id, 'annual');
     const bal = agentCloud(reg.agent(a.id));
-    expect(bal.plans.annual).toMatchObject({ total: 3, used: 1, left: 2 });
+    expect(bal.plans.annual).toMatchObject({ total: 3, used: 2, left: 1 });
     expect(bal.plans.lifetime).toMatchObject({ total: 25, used: 0 }); // رصيد الوكيل المميز القديم
     expect(reg.find(c.id)).toMatchObject({ cloud: true, cloudPlan: 'annual' });
   });

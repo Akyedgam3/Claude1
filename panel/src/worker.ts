@@ -4,7 +4,7 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -599,8 +599,8 @@ export class RegistryDO extends DurableObject<Env> {
       if (path === '/api/agent/state' && req.method === 'GET') {
         return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '' }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
       }
-      // شهري (من الرصيد المرن) أو سنوي أو دائم؛ flex = الوكيل اختار يصرف من المرن
-      const agentPlan = (): Plan => (str('plan') === 'lifetime' ? 'lifetime' : str('plan') === 'monthly' ? 'monthly' : 'annual');
+      // أي مدة (شهر، 3، 6، سنة، دائم): الدائم بيغطي كل شي والسنوي بيغطي سنة وأقل؛ flex = الوكيل اختار يصرف من المرن
+      const agentPlan = (): Plan => agentPlanOf(str('plan'));
       if (path === '/api/agent/cards' && req.method === 'POST') {
         return json(reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true }));
       }
@@ -638,7 +638,7 @@ export class RegistryDO extends DurableObject<Env> {
         }
         needKey();
         const flex = body['flex'] === true;
-        const out = m[2] === 'move' ? reg.moveDevice(c.id, str('machineId'), { agentId: agent.id }) : m[2] === 'rebind' ? reg.rebind(c.id, agent.id) : m[2] === 'renew' ? reg.extend(c.id, str('plan') === 'monthly' ? 'monthly' : 'annual', { flex }) : m[2] === 'lifetime' ? reg.extend(c.id, 'lifetime', { flex }) : reg.addPhone(c.id, str('machineId'));
+        const out = m[2] === 'move' ? reg.moveDevice(c.id, str('machineId'), { agentId: agent.id }) : m[2] === 'rebind' ? reg.rebind(c.id, agent.id) : m[2] === 'renew' ? reg.extend(c.id, agentPlanOf(str('plan')), { flex }) : m[2] === 'lifetime' ? reg.extend(c.id, 'lifetime', { flex }) : reg.addPhone(c.id, str('machineId'));
         this.schedulePublish();
         return json(out);
       }
