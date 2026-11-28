@@ -8,6 +8,8 @@ export * from './tax';
 export * from './chart-templates';
 export * from './commerce';
 export * from './activities';
+export * from './activities-more';
+export * from './activity-ids';
 export * from './permissions';
 export * from './stock';
 export * from './operations';

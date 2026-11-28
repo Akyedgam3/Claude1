@@ -1,11 +1,11 @@
 // اختيار نوع النشاط: بحث، أقسام، بطاقات موحّدة، ولوحة «شو بيجهّزلك وزن» للنشاط المختار.
 // بتنستعمل بإنشاء الشركة (مع اللوحة) وبالإعدادات (مختصرة).
 import { useMemo, useState } from 'react';
-import { ACTIVITIES, ACTIVITY_LIST, FEATURE_INFO, type Activity } from '../../../core';
+import { ACTIVITIES, ACTIVITY_LIST, FEATURE_INFO, MORE_ALIASES, MORE_GROUPS, type Activity } from '../../../core';
 import { Icon } from './icons';
 import { normalize } from './ui';
 
-export const GROUPS: { id: string; title: string; ids: Activity[] }[] = [
+const BASE_GROUPS: { id: string; title: string; ids: Activity[] }[] = [
   { id: 'retail', title: 'بيع بالتجزئة', ids: ['general', 'supermarket', 'clothing', 'perfumes', 'cosmetics', 'printshop', 'books', 'toys', 'baby', 'hardware', 'cleaning', 'gold', 'watches', 'optics', 'pets', 'flowers'] },
   { id: 'food', title: 'أغذية ومطاعم', ids: ['restaurant', 'cafe', 'catering', 'bakery', 'sweets', 'butcher', 'fish', 'dairy', 'grains', 'roastery', 'foodstuff', 'poultry', 'water'] },
   { id: 'tech', title: 'تقنية وكهرباء', ids: ['mobile', 'mobile-accessories', 'appliances', 'electrical', 'solar'] },
@@ -15,10 +15,13 @@ export const GROUPS: { id: string; title: string; ids: Activity[] }[] = [
   { id: 'services', title: 'خدمات ومكاتب', ids: ['tailor', 'weddinghall', 'hotel', 'exchange', 'travel', 'realestate', 'school'] },
   { id: 'trade', title: 'جملة ونقل', ids: ['wholesale', 'customs'] },
 ];
+/** الأقسام مع الأنشطة الإضافية (activities-more.ts) بآخر كل قسم. */
+export const GROUPS = BASE_GROUPS.map((g) => ({ ...g, ids: [...g.ids, ...(MORE_GROUPS[g.id] ?? [])] }));
 /** الأكثر استعمالاً أول شي */
 export const POPULAR: Activity[] = ['general', 'supermarket', 'restaurant', 'mobile', 'clothing', 'pharmacy', 'cafe', 'foodstuff', 'hardware', 'electrical'];
 /** كلمات بحث إضافية (شو بيكتب الناس) */
 const ALIASES: Partial<Record<Activity, string>> = {
+  ...MORE_ALIASES,
   general: 'محل دكان بقالية شركة خدمات',
   supermarket: 'ماركت ميني ماركت بقاليه دكان مواد غذائيه',
   restaurant: 'مطعم كافيه قهوه شاورما فلافل بيتزا وجبات',

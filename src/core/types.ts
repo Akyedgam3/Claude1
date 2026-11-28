@@ -62,6 +62,8 @@ export interface JournalEntry {
 
 // ───────────── الشركة والإعدادات ─────────────
 
+import type { MoreActivity } from './activity-ids';
+
 /** نوع النشاط يحدد الوحدات الظاهرة في البرنامج وقالب دليل الحسابات. */
 export type Activity =
   | 'general'
@@ -124,7 +126,8 @@ export type Activity =
   | 'water'
   | 'school'
   | 'contractor'
-  | 'mobile-accessories';
+  | 'mobile-accessories'
+  | MoreActivity;
 
 export type Paper = 'a4' | 'a5' | '80mm' | '58mm';
 

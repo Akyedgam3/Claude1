@@ -1,3 +1,4 @@
+import { MORE_ACTIVITIES } from './activities-more';
 import type { Activity, CompanyInfo } from './types';
 
 /** الميزات التي يمكن تفعيلها حسب النشاط. كل ميزة تُظهر شاشات وحقولاً إضافية. */
@@ -911,6 +912,7 @@ export const ACTIVITIES: Record<Activity, ActivityProfile> = {
     categories: ['كفرات', 'شواحن', 'سماعات', 'حماية شاشة', 'بطاريات متنقلة'],
     accountNames: { '4101': 'مبيعات الإكسسوارات' },
   },
+  ...MORE_ACTIVITIES,
 };
 
 /** بنود الكشف الجاهزة: الاسم وطريقة القياس والمعامل (المرد الجالس بينحسب نص). */

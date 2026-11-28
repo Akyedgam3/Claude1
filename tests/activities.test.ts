@@ -5,8 +5,9 @@ import { ICON_NAMES } from '../src/renderer/src/components/icons';
 
 // أنواع النشاط (أكتر من 50): كل نشاط كامل، بقسم واحد بس، وميزاته موجودة
 describe('activities', () => {
-  it('has more than 50 complete activities', () => {
-    expect(ACTIVITY_LIST.length).toBeGreaterThan(50);
+  it('has 150+ complete activities', () => {
+    expect(ACTIVITY_LIST.length).toBeGreaterThanOrEqual(150);
+    expect(new Set(ACTIVITY_LIST.map((a) => a.name)).size).toBe(ACTIVITY_LIST.length);
     for (const a of ACTIVITY_LIST) {
       expect(a.name && a.description && a.icon && a.color && a.itemLabel && a.itemsLabel, a.id).toBeTruthy();
       expect(a.units.length, a.id).toBeGreaterThan(0);

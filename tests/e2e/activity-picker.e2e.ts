@@ -17,13 +17,15 @@ test('activity picker: search, groups and the preview panel', async () => {
     await expect(page.locator('.act-preview')).toContainText('شو بيجهّزلك وزن');
     await page.locator('.act-search input').fill('');
     await page.locator('.act-groups button', { hasText: 'أغذية ومطاعم' }).click();
-    await expect(page.locator('.act-card', { hasText: 'مطعم' })).toBeVisible();
+    await expect(page.locator('.act-card', { hasText: 'مطعم وكافيه' })).toBeVisible();
     await expect(page.locator('.act-card', { hasText: 'صيدلية' })).toHaveCount(0);
     await page.locator('.act-search input').fill('لابتوب');
-    await expect(page.locator('.act-card').first()).toContainText('موبايلات');
+    await expect(page.locator('.act-card', { hasText: 'موبايلات' })).toBeVisible();
+    await page.locator('.act-search input').fill('كاميرات مراقبه');
+    await expect(page.locator('.act-card').first()).toContainText('كاميرات مراقبة وأنظمة إنذار');
     await page.locator('.act-search input').fill('');
     await page.locator('.act-groups button', { hasText: 'الكل' }).click();
-    expect(await page.locator('.act-card').count()).toBeGreaterThan(50);
+    expect(await page.locator('.act-card').count()).toBeGreaterThanOrEqual(150);
     if (process.env.SHOT) await page.locator('.modal').screenshot({ path: process.env.SHOT });
     // نشاط جديد (كافيه) مع بيانات تجريبية
     await page.locator('.act-search input').fill('اركيله');
