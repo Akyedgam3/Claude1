@@ -1225,3 +1225,9 @@ body.mobile {
     background: transparent;
   }
 }
+/* الساعة بالجوال: سطر كامل تحت الترحيب، بلون الكرت الأخضر */
+body.mobile .hero-clock { flex: 1 1 100%; order: 2; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 4px 10px; text-align: start; padding: 8px 0 0; border-inline-start: 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+body.mobile .activity-hero .hero-clock .hc-time span, body.mobile .activity-hero .hero-clock .hc-hijri { color: rgba(255, 255, 255, 0.8); }
+body.mobile .activity-hero .dash-head-actions { order: 3; }
+body.mobile .hero-clock .hc-time b { font-size: 22px; }
+body.mobile .adhkar-strip { margin: 0 0 12px; font-size: 14px; }

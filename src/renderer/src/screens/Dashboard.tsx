@@ -10,6 +10,7 @@ import { DealerBoxCard } from '../components/DealerBox';
 import { StartBanner } from './Learn';
 import { useAlerts } from './Alerts';
 import { Modal } from '../components/ui';
+import { AdhkarStrip, HeroClock } from '../components/HeroClock';
 import { DASH_CARDS, useDashLayout, type DashLayout } from './dashboard-layout';
 import { NAV, navAllowed, type NavItem } from '../nav';
 
@@ -185,9 +186,11 @@ export function Dashboard() {
         <div>
           <h1>أهلاً {user.displayName}</h1>
           <div className="muted">
-            {state.info?.name} · {profile.name} · {dateText(d)}
+            {state.info?.name} · {profile.name}
+            {!shown('clock') && <> · {dateText(d)}</>}
           </div>
         </div>
+        {shown('clock') && <HeroClock />}
         <div className="dash-head-actions">
           {can('reports.financial') && (
             <button className="primary dash-mgmt" onClick={() => navigate('management')} title="تحليل كامل للشغل: الفترة، المقارنة، الأفضل، الذروة، المصاريف والديون">
@@ -199,6 +202,8 @@ export function Dashboard() {
           </button>
         </div>
       </div>
+
+      {shown('adhkar') && <AdhkarStrip />}
 
       <div className="quick-actions">
         {visibleActions.map((x) => (

@@ -14,6 +14,8 @@ export interface DashLayout {
 export const DEFAULT_STATS = ['todaySales', 'todayProfit', 'monthSales', 'monthProfit', 'receivables', 'payables', 'cash', 'usd'];
 
 export const DASH_CARDS: { id: string; label: string }[] = [
+  { id: 'clock', label: 'الساعة والتاريخ (ميلادي وهجري)' },
+  { id: 'adhkar', label: 'أذكار قصيرة' },
   { id: 'dailyProfit', label: 'ربح اليوم بالتفصيل' },
   { id: 'week', label: 'مبيعات آخر 7 أيام' },
   { id: 'top', label: 'الأكثر مبيعاً هالشهر' },

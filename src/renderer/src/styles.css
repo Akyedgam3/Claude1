@@ -5098,3 +5098,15 @@ body:not(.mobile) .stats .stat strong { white-space: nowrap; font-size: min(21px
 /* الحراري أعمدة مع المستهلك (5 أعمدة): الأرقام بخط أصغر شوي حتى ما يطلع الصفر لبرّا خانتو */
 .thermal-doc .t-lines.with-cons td.num { font-size: 0.84em; letter-spacing: -0.35px; padding-inline: 1px; }
 .thermal-doc .t-lines td.num { overflow: hidden; }
+
+/* الساعة والتاريخ بترحيب الرئيسية، وشريط الأذكار (2.0.19) */
+.hero-clock { text-align: center; padding: 4px 16px; border-inline-start: 1px solid color-mix(in srgb, var(--activity, var(--primary)) 25%, var(--border)); line-height: 1.35; flex: none; }
+.hero-clock .hc-time b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+.hero-clock .hc-time span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.hero-clock .hc-date { font-size: 13px; font-weight: 600; }
+.hero-clock .hc-hijri { font-size: 12px; color: var(--muted); }
+.adhkar-strip { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -8px 0 16px; padding: 8px 14px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1px dashed color-mix(in srgb, var(--primary) 30%, var(--border)); color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; user-select: none; text-align: center; }
+.adhkar-strip .ad-mark { opacity: 0.7; font-size: 18px; }
+.adhkar-strip .ad-text { animation: ad-in 0.4s ease-out; }
+@keyframes ad-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .adhkar-strip .ad-text { animation: none; } }
