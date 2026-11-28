@@ -25,7 +25,7 @@ export interface BackupLocation {
   /** الجوال: نسخة تلقائية بمجلد Documents/Wazn بالجهاز. */
   external?: boolean;
   lastAuto?: { at: number; path?: string; error?: string } | null;
-  /** Google Drive (بالكمبيوتر بس). */
+  /** Google Drive (الكمبيوتر وتطبيق أندرويد). */
   drive?: boolean;
   driveEvery?: number;
   driveKeep?: number;

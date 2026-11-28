@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // إضافة الطباعة تبع وزن (لازم تتسجل قبل ما يبلّش الـ Bridge)
         registerPlugin(WaznPrintPlugin.class);
+        // النسخ على Google Drive (تسجيل الدخول بخدمات غوغل)
+        registerPlugin(WaznDrivePlugin.class);
         // التحديث من جوّا التطبيق: بالنسخة المباشرة بس (نسخة Google Play بتتحدّث من المتجر)
         try {
             @SuppressWarnings("unchecked")

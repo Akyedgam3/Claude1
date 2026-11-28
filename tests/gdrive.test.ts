@@ -1,4 +1,9 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MobileDrive, type DriveLink } from '../src/mobile/gdrive-mobile';
+import type { CompanyStore } from '../src/storage/company-store';
 import { packBackup, unpackBackup } from '../src/app/backup-pack';
 import { DriveAuthError, DriveClient, driveAuthUrl, exchangeCode, pkcePair, refreshTokens, type DriveFetch } from '../src/app/gdrive';
 
@@ -130,5 +135,52 @@ describe('Google Drive', () => {
     const d = fakeDrive();
     const c = new DriveClient(d.fetch, async () => 'expired');
     await expect(c.list()).rejects.toBeInstanceOf(DriveAuthError);
+  });
+
+  it('الجوال: ربط بنافذة غوغل، رفع دوري بس إذا في جديد، ورمز جديد إذا غوغل رفض القديم', async () => {
+    const d = fakeDrive();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wazn-mdrive-'));
+    const store = { dir, isOpen: true, lastSeq: 5, meta: { id: 'c1', name: 'محل' }, ledger: { state: { info: { name: 'سوبرماركت الخير' } } } } as unknown as CompanyStore;
+    let link: DriveLink | null = null;
+    let now = Date.parse('2026-11-28T10:00:00Z');
+    const asked: string[] = [];
+    const drive = new MobileDrive({
+      token: async (interactive, account) => {
+        asked.push(`${interactive ? 'ui' : 'silent'}:${account ?? ''}`);
+        return d.tokens.valid.has('A2') ? 'A2' : 'A1';
+      },
+      fetch: d.fetch,
+      readLink: () => link,
+      writeLink: (l) => (link = l),
+      pack: () => new TextEncoder().encode('{"app":"wazn-backup"}'),
+      now: () => now,
+    });
+    expect(drive.status()).toEqual({ linked: false });
+    expect(drive.due(store)).toBe(false);
+    expect(await drive.link()).toEqual({ email: 'shop@gmail.com', name: 'أبو محمد' });
+    expect(asked).toEqual(['ui:']);
+    // مربوط بس الرفع مش مفعّل لهالشركة
+    expect(drive.due(store)).toBe(false);
+    fs.writeFileSync(path.join(dir, 'backup-location.json'), JSON.stringify({ drive: true, driveEvery: 60, driveKeep: 10 }));
+    expect(drive.due(store)).toBe(true);
+    const up = await drive.uploadNow(store);
+    expect(up.companyName).toBe('سوبرماركت الخير');
+    expect(drive.due(store)).toBe(false); // ما في شغل جديد
+    (store as { lastSeq: number }).lastSeq = 9;
+    expect(drive.due(store)).toBe(false); // لسا ما مرقت الساعة
+    now += 61 * 60_000;
+    expect(drive.due(store)).toBe(true);
+    // غوغل سحب الرمز القديم: منطلب واحد جديد بدون نافذة ومنكمّل
+    d.tokens.valid.delete('A1');
+    d.tokens.valid.add('A2');
+    await drive.uploadNow(store);
+    expect(asked.slice(1)).toEqual(['silent:shop@gmail.com']);
+    expect(await drive.list('c1')).toHaveLength(2);
+    expect(drive.state(store)?.error).toBeUndefined();
+    await drive.unlink();
+    expect(drive.status()).toEqual({ linked: false });
+    expect(d.calls.at(-1)).toBe('POST /revoke');
+    await expect(drive.uploadNow(store)).rejects.toThrow('مش مربوط');
+    expect(drive.state(store)?.error).toContain('مش مربوط');
   });
 });

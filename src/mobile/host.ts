@@ -18,6 +18,8 @@ import { flushVfs } from './shims/fs';
 import fs from './shims/fs';
 import { Capacitor } from '@capacitor/core';
 import { native } from './native';
+import { MobileDrive, type DriveLink } from './gdrive-mobile';
+import { readBackupConfig, writeBackupConfig } from '../main/backup-location';
 import { createHash } from './shims/crypto';
 
 const IS_WEB_BUILD = typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
@@ -41,6 +43,8 @@ interface Settings {
   cloudOffline?: Record<string, { verifier: string; pending?: { id: string; method: string; at: number }[] }>;
   /** النسخ التلقائي بالجوال: كل كم دقيقة (0 = بس عند الإغلاق)، وكمان بمجلد Documents/Wazn. */
   autoBackup?: { every: number; external: boolean };
+  /** حساب Google Drive المربوط بهالجوال (الرمز نفسه بيجي من خدمات غوغل كل مرة). */
+  gdrive?: DriveLink;
   /** آخر كمبيوتر رئيسي بالشبكة المحلية (بعد أول مرة بتكفي كلمة السر). */
   lastRemote?: { host: string; port: number; pairingCode?: string; username?: string; name?: string; id?: string };
 }
@@ -231,6 +235,48 @@ const autoCfg = () => {
   return { every: a && EVERY.includes(a.every) ? a.every : 60, external: a?.external !== false };
 };
 let autoState: { at: number; seq: number; path?: string; error?: string } | null = null;
+
+// ───────── Google Drive (أندرويد) ─────────
+
+const driveAvailable = () => !IS_WEB_BUILD && native.canDrive();
+const drive = new MobileDrive({
+  token: (interactive, account) => native.driveToken(interactive, account),
+  fetch: (url, init) => fetch(url, init as RequestInit) as ReturnType<typeof fetch> as never,
+  readLink: () => readSettings().gdrive ?? null,
+  writeLink: (l) => {
+    const s = readSettings();
+    if (l) s.gdrive = l;
+    else delete s.gdrive;
+    writeSettings(s);
+  },
+  pack: (s) => packCompany(s.dir),
+});
+
+/** رفع على الدرايف إذا مفعّل لهالشركة وصار وقته (بدون ما يوقّف شي إذا فشل). */
+function mobileDriveTick(): void {
+  const s = store;
+  if (!s || remote || lan || !driveAvailable() || !drive.due(s)) return;
+  void drive
+    .uploadNow(s)
+    .catch((e) => console.error('drive upload', (e as Error).message))
+    .finally(() => void flushVfs().catch(() => undefined));
+}
+
+function backupCfgOut() {
+  const c = autoCfg();
+  const s = store && !remote && !lan ? store : null;
+  const d = s ? readBackupConfig(s) : null;
+  return {
+    keep: 5,
+    internal: true,
+    internalDir: 'داخل التطبيق',
+    every: c.every,
+    external: c.external,
+    lastAuto: autoState?.path || autoState?.error ? { at: autoState.at, ...(autoState.path ? { path: autoState.path } : {}), ...(autoState.error ? { error: autoState.error } : {}) } : null,
+    ...(d ? { drive: d.drive, driveEvery: d.driveEvery, driveKeep: d.driveKeep } : {}),
+    ...(driveAvailable() && s ? { gdrive: { available: true, ...drive.status(), last: drive.state(s) } } : {}),
+  };
+}
 
 /**
  * نسخة تلقائية: كل الفترة المختارة (force = التطبيق راح عالخلفية، فمنعملها إذا في جديد بدون ما نستنى).
@@ -442,14 +488,19 @@ function registerHandlers(): void {
   handle('company:restore', async () => {
     const picked = await native.pickFile('.wazn,application/json,application/octet-stream,*/*');
     if (!picked) return null;
-    const files = unpackCompany(picked.bytes);
+    return restoreBytes(picked.bytes);
+  });
+
+  /** ملف نسخة احتياطية (من الجهاز أو من الدرايف) بيصير شركة جديدة على الموبايل. */
+  function restoreBytes(bytes: Uint8Array) {
+    const files = unpackCompany(bytes);
     const meta = JSON.parse(files['company.json']!.toString('utf8')) as { name?: string };
     const dir = uniqueDir(`${meta.name ?? 'شركة'} (مستعادة)`);
     fs.mkdirSync(dir, { recursive: true });
     for (const [f, data] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), data);
     const peek = peekCompany(dir);
     return { dir, name: peek.meta.name, activity: peek.meta.activity, usernames: peek.usernames };
-  });
+  }
 
   handle('company:close', () => closeStore(), { allowLocked: true });
   handle('company:state', () => {
@@ -468,18 +519,60 @@ function registerHandlers(): void {
   // نسخة احتياطية: داخلية، أو ملف بينبعت (واتساب، درايف، فلاشة...)
   handle('backup:config', () => {
     requirePermission('backup.manage');
-    const c = autoCfg();
-    return { keep: 5, internal: true, internalDir: 'داخل التطبيق', every: c.every, external: c.external, lastAuto: autoState?.path || autoState?.error ? { at: autoState.at, ...(autoState.path ? { path: autoState.path } : {}), ...(autoState.error ? { error: autoState.error } : {}) } : null };
+    return backupCfgOut();
   });
-  handle('backup:setConfig', (cfg: { every?: number; external?: boolean }) => {
+  handle('backup:setConfig', (cfg: { every?: number; external?: boolean; drive?: boolean; driveEvery?: number; driveKeep?: number }) => {
     requirePermission('backup.manage');
     const s = readSettings();
     const cur = autoCfg();
     s.autoBackup = { every: EVERY.includes(Number(cfg?.every)) ? Number(cfg.every) : cur.every, external: cfg?.external ?? cur.external };
     writeSettings(s);
-    const c = autoCfg();
-    return { keep: 5, internal: true, internalDir: 'داخل التطبيق', every: c.every, external: c.external, lastAuto: null };
+    const st = store && !remote && !lan ? store : null;
+    if (st && (cfg?.drive !== undefined || cfg?.driveEvery !== undefined || cfg?.driveKeep !== undefined)) {
+      const cur = readBackupConfig(st);
+      writeBackupConfig(st, { ...cur, ...(cfg.drive !== undefined ? { drive: cfg.drive === true } : {}), ...(cfg.driveEvery !== undefined ? { driveEvery: Number(cfg.driveEvery) } : {}), ...(cfg.driveKeep !== undefined ? { driveKeep: Number(cfg.driveKeep) } : {}) });
+      if (cfg.drive) mobileDriveTick();
+    }
+    return backupCfgOut();
   });
+
+  // Google Drive (تطبيق أندرويد بس؛ نسخة الويب على الآيفون بالمشاركة اليدوية)
+  const needDrive = () => {
+    if (!driveAvailable()) throw new Error('Google Drive متاح بتطبيق أندرويد بس');
+  };
+  handle('gdrive:status', () => ({ available: driveAvailable(), ...(driveAvailable() ? drive.status() : { linked: false }) }), { allowLocked: true });
+  handle('gdrive:link', async () => {
+    needDrive();
+    const who = await drive.link();
+    // أول ربط وفي شركة مفتوحة: منشغّل الرفع التلقائي لإلها ومنرفع أول نسخة
+    const st = store && !remote && !lan ? store : null;
+    if (st && can(currentUser(st), 'backup.manage')) {
+      writeBackupConfig(st, { ...readBackupConfig(st), drive: true });
+      void drive.uploadNow(st).catch(() => undefined).finally(() => void flushVfs().catch(() => undefined));
+    }
+    await flushVfs().catch(() => undefined);
+    return who;
+  }, { allowLocked: true });
+  handle('gdrive:unlink', async () => {
+    needDrive();
+    await drive.unlink();
+    await flushVfs().catch(() => undefined);
+  }, { allowLocked: true });
+  handle('gdrive:uploadNow', async () => {
+    needDrive();
+    requirePermission('backup.manage');
+    const up = await drive.uploadNow(activeStore());
+    await flushVfs().catch(() => undefined);
+    return up.name;
+  });
+  handle('gdrive:list', async () => {
+    needDrive();
+    return drive.list();
+  }, { allowLocked: true });
+  handle('gdrive:restore', async (id: string) => {
+    needDrive();
+    return restoreBytes(await drive.download(String(id)));
+  }, { allowLocked: true });
   handle('backup:chooseDir', notOnMobile('اختيار مجلد للنسخ'));
   handle('backup:reveal', notOnMobile('فتح مجلد النسخ'));
 
@@ -795,6 +888,12 @@ export async function startHost(): Promise<void> {
   setInterval(() => void refreshLicense(), FEED_CHECK_HOURS * 3600_000);
   native.onResume(() => void refreshLicense());
   // قبل ما يروح التطبيق للخلفية: منتأكد إنو كل شي انحفظ
-  native.onPause(() => void mobileAutoBackup(true).then(() => flushVfs()).catch(() => undefined));
-  setInterval(() => void mobileAutoBackup(), 5 * 60_000);
+  native.onPause(() => {
+    void mobileAutoBackup(true).then(() => flushVfs()).catch(() => undefined);
+    mobileDriveTick();
+  });
+  setInterval(() => {
+    void mobileAutoBackup();
+    mobileDriveTick();
+  }, 5 * 60_000);
 }

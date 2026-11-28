@@ -19,6 +19,9 @@ const WaznUpdate = registerPlugin<{
   addListener(e: 'progress', fn: (p: { done: number; total: number }) => void): Promise<{ remove(): Promise<void> }>;
 }>('WaznUpdate');
 
+/** ربط Google Drive (WaznDrivePlugin.java): رمز دخول بصلاحية drive.file من خدمات غوغل. */
+const WaznDrive = registerPlugin<{ authorize(o: { interactive: boolean; account?: string }): Promise<{ accessToken: string }> }>('WaznDrive');
+
 const isNative = () => Capacitor.isNativePlatform();
 
 export const native = {
@@ -158,6 +161,9 @@ export const native = {
   canSelfUpdate: () => isNative() && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('WaznUpdate'),
 
   /** نسخة Google Play: التحديث من المتجر بس (سياسة غوغل بتمنع التطبيق يحدّث حالو). */
+  /** Google Drive متاح (تطبيق أندرويد فيه إضافة الربط). */
+  canDrive: () => isNative() && Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('WaznDrive'),
+  driveToken: (interactive: boolean, account?: string) => WaznDrive.authorize({ interactive, ...(account ? { account } : {}) }).then((r) => r.accessToken),
   isPlayStore: () => isNative() && Capacitor.getPlatform() === 'android' && !Capacitor.isPluginAvailable('WaznUpdate'),
 
   /** بينزّل ملف التحديث ويفحصه. الخطأ فيه `code`: space, corrupt, package, old, signature, network. */

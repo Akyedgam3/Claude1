@@ -1033,6 +1033,7 @@ function BackupLocationBox() {
           </label>
         </div>
         {last}
+        {cfg.gdrive?.available && <DriveBox cfg={cfg} setCfg={setCfg} save={save} />}
       </div>
     );
   }
@@ -1116,11 +1117,11 @@ function DriveBox({ cfg, setCfg, save }: { cfg: BackupLocation; setCfg: (c: Back
       {!g.linked ? (
         <>
           <p className="muted">
-            اربط حساب Google مرة وحدة، وبعدها البرنامج بيرفع نسخة مشفّرة على الدرايف لحاله. إذا خرب الكمبيوتر أو انسرق، بترجّع شغلك من أي جهاز. البرنامج بيشوف بس ملفات النسخ اللي هو عملها، وما بيقرا باقي ملفاتك.
+            اربط حساب Google مرة وحدة، وبعدها البرنامج بيرفع نسخة مشفّرة على الدرايف لحاله. إذا خرب {IS_MOBILE ? 'الجوال أو ضاع' : 'الكمبيوتر أو انسرق'}، بترجّع شغلك من أي جهاز. البرنامج بيشوف بس ملفات النسخ اللي هو عملها، وما بيقرا باقي ملفاتك.
           </p>
           <div className="button-row">
             <button className="primary" disabled={!!busy} onClick={() => act('link', () => api.driveLink(), 'تم ربط Google Drive وعم ترتفع أول نسخة')}>
-              {busy === 'link' ? 'كمّل تسجيل الدخول بالمتصفح...' : 'ربط حساب Google Drive'}
+              {busy === 'link' ? (IS_MOBILE ? 'اختار حسابك من نافذة Google...' : 'كمّل تسجيل الدخول بالمتصفح...') : 'ربط حساب Google Drive'}
             </button>
           </div>
         </>

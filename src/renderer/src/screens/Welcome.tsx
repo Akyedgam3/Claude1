@@ -24,7 +24,7 @@ export function Welcome({
   const [driveOk, setDriveOk] = useState(false);
   const [drivePick, setDrivePick] = useState(false);
   useEffect(() => {
-    if (!IS_MOBILE) api.driveStatus().then((d) => setDriveOk(d.available)).catch(() => setDriveOk(false));
+    if (!IS_WEB) api.driveStatus().then((d) => setDriveOk(d.available)).catch(() => setDriveOk(false));
   }, []);
   const [recovery, setRecovery] = useState<string | null>(null);
 
@@ -257,7 +257,7 @@ function DriveRestore({ notify, onClose, onRestored }: { notify: (m: string, k?:
   }, []);
   return (
     <Modal title="استعادة من Google Drive" onClose={onClose}>
-      {busy === 'link' && <p>كمّل تسجيل الدخول بحساب Google بالمتصفح، وبعدين ارجع لهون.</p>}
+      {busy === 'link' && <p>{IS_MOBILE ? 'اختار حساب Google من النافذة اللي طلعت.' : 'كمّل تسجيل الدخول بحساب Google بالمتصفح، وبعدين ارجع لهون.'}</p>}
       {busy === 'list' && <p className="muted">عم جيب النسخ...</p>}
       {files && files.length === 0 && <p className="muted">ما في نسخ من وزن على هالحساب.</p>}
       {files && files.length > 0 && (
