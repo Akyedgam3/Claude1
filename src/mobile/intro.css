@@ -10,7 +10,7 @@
   color: #fff;
   font-family: Cairo, system-ui, sans-serif;
   direction: rtl;
-  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 #wazn-intro.wi-out {
   opacity: 0;

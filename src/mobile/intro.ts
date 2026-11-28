@@ -3,7 +3,8 @@ import './intro.css';
 import logo from '../renderer/src/assets/logo.png';
 
 const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const MIN_MS = reduced ? 250 : 1900;
+// 2.0.19: كانت 1.9 ثانية؛ الزبون بدو التطبيق يفتح بسرعة
+const MIN_MS = reduced ? 150 : 600;
 const started = performance.now();
 let el: HTMLElement | null = null;
 
@@ -28,7 +29,7 @@ function remove(): void {
   const e = el;
   el = null;
   e.classList.add('wi-out');
-  setTimeout(() => e.remove(), 600);
+  setTimeout(() => e.remove(), 260);
 }
 
 /** بيتلاشى الأنميشن لما تجهز الواجهة (أو بعد 6 ثواني كحد أقصى). */
