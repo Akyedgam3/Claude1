@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSticky } from '../components/sticky';
 import { INVOICE_KIND_NAMES, invoiceProfit, type Invoice, type InvoiceKind } from '../../../core';
 import { dateText, major, money, today, useCompany } from '../api';
 import { ExportButtons } from '../components/print';
@@ -22,7 +23,7 @@ export function Invoices({ initial }: { initial?: string } = {}) {
   // بدون صلاحية «فواتير باقي المستخدمين» بيشوف فواتيره هو بس
   const mineOnly = !can('invoices.all');
   const users = state.users;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useSticky('invoices.query', '', undefined, false, true);
   // قسمين: فواتير المبيع (مع مرتجعاتها) وفواتير الشراء (مع مرتجعاتها)، والقسم بينحفظ
   const [side, setSideState] = useState<Side>(() => {
     if (initial === 'drafts') return 'drafts';
@@ -41,7 +42,7 @@ export function Invoices({ initial }: { initial?: string } = {}) {
       /* ما في تخزين */
     }
   };
-  const [kind, setKind] = useState<InvoiceKind | 'all'>('all');
+  const [kind, setKind] = useSticky<InvoiceKind | 'all'>('invoices.kind', 'all', undefined, false, true);
   const counts = useMemo(() => {
     const c = { sale: 0, purchase: 0, drafts: 0 };
     for (const i of state.invoices) if (!i.deleted) c[sideOf(i.kind)]++;

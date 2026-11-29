@@ -1,3 +1,4 @@
+import { setBackNav, setStickyScope } from './components/sticky';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { applyEvent, ROLE_NAMES, type CompanyState, type Feature, type Permission } from '../../core';
 import type { EventItem } from '../../app/lan';
@@ -198,15 +199,19 @@ export function App() {
   const navigate = useCallback((key: string, param?: string) => {
     const cur = screenRef.current;
     if (cur.key !== key || cur.param !== param) trail.current = [...trail.current.slice(-29), cur];
+    setBackNav(false);
     setScreen(param ? { key, param } : { key });
   }, []);
   const back = useCallback(() => {
     const prev = trail.current.pop();
     const cur = screenRef.current;
     const parent = DETAIL_PARENT[cur.key];
+    setBackNav(true);
     setScreen(prev ?? (parent ? { key: parent } : { key: 'dashboard' }));
   }, []);
 
+  // حالة الشاشات المحفوظة (كشف الحساب، الديون...) لكل شركة ومستخدم لحاله
+  setStickyScope(info?.session ? `${info.session.dir ?? info.session.address ?? ''}|${info.session.company}|${info.session.user.username}` : '');
   const ctx = useMemo<CompanyCtx | null>(() => {
     if (!info?.session || !state) return null;
     return { state: visibleState(state, info.session.user), info, session: info.session, call, notify, navigate, screenKey: screen.key, back, canBack: trail.current.length > 0, reloadInfo: loadInfo, ...makeCtxHelpers(state, info.session.user) };

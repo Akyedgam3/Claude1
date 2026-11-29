@@ -1,3 +1,4 @@
+import { useSticky } from './sticky';
 // اختيار الفترة (اليوم، هالشهر، الشهر الماضي، هالسنة، الكل، أو من تاريخ لتاريخ) لشاشات المراقبة والكشوفات والصندوق.
 import { useState } from 'react';
 import { today } from '../api';
@@ -36,8 +37,11 @@ const LABELS: { key: PeriodKey; label: string }[] = [
   { key: 'custom', label: 'من تاريخ لتاريخ' },
 ];
 
-export function usePeriod(initial: PeriodKey = 'month'): [PeriodValue, (key: PeriodKey, from?: string, to?: string) => void] {
-  const [v, setV] = useState<PeriodValue>(() => ({ key: initial, ...periodRange(initial) }));
+export function usePeriod(initial: PeriodKey = 'month', stickyId?: string): [PeriodValue, (key: PeriodKey, from?: string, to?: string) => void] {
+  const [local, setLocal] = useState<PeriodValue>(() => ({ key: initial, ...periodRange(initial) }));
+  // stickyId: الفترة بتضل محفوظة لما ترجع للشاشة (متل كشف الحساب)
+  const [kept, setKept] = useSticky<PeriodValue>(stickyId ?? '', () => ({ key: initial, ...periodRange(initial) }));
+  const [v, setV] = stickyId ? [kept, setKept] : [local, setLocal];
   return [v, (key, from, to) => setV({ key, ...periodRange(key, from ?? v.from, to ?? v.to) })];
 }
 

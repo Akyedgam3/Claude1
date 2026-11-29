@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
 import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine } from '../../../core';
 import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
@@ -10,7 +11,7 @@ import { DealerForm } from './Dealers';
 
 export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const { state, profile, feature, can, call, notify, navigate } = useCompany();
-  const [query, setQuery] = useState(initialQuery ?? '');
+  const [query, setQuery] = useSticky('items.query', '', initialQuery, false, true);
   const [category, setCategory] = useState('');
   // «المحذوفة»: المواد اللي انحذفت (بترجع بكبسة، مع رصيدها وفواتيرها)
   const [showDeleted, setShowDeleted] = useState(false);

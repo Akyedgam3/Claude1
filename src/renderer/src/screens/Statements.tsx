@@ -7,16 +7,22 @@ import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, Field, PageHeader, partyOptions, Picker, Stat } from '../components/ui';
 import { asPeriod, PeriodPicker, usePeriod } from '../components/PeriodPicker';
+import { isReturnTo, useSticky } from '../components/sticky';
 
 export function Statements({ initial }: { initial?: string } = {}) {
   const { state, navigate, can } = useCompany();
   // initial: «party:<id>» أو «account:<id>»
   const [kind0, id0] = (initial ?? '').split(':');
-  const [target, setTarget] = useState<StatementTarget | null>(id0 && (kind0 === 'party' || kind0 === 'account') ? { kind: kind0, id: id0 } : null);
-  const [mode, setMode] = useState<'party' | 'account'>(kind0 === 'account' ? 'account' : 'party');
-  const [period, setPeriod] = usePeriod('all');
-  const [currency, setCurrency] = useState<string | undefined>(undefined);
-  const [hideVoided, setHideVoided] = useState(true);
+  // الاختيار بيضل محفوظ: بتفتح فاتورة من الكشف وبترجع، بتلاقي نفس الزبون والفترة
+  const [returning] = useState(() => isReturnTo('statements', initial));
+  const linked: StatementTarget | undefined = id0 && (kind0 === 'party' || kind0 === 'account') ? { kind: kind0, id: id0 } : undefined;
+  // رابط جديد: منفتح عالزبون المطلوب؛ رجعة لنفس الرابط: آخر شي كان مختار
+  const given = returning ? undefined : linked;
+  const [target, setTarget] = useSticky<StatementTarget | null>('statements.target', null, given);
+  const [mode, setMode] = useSticky<'party' | 'account'>('statements.mode', 'party', given ? (kind0 === 'account' ? 'account' : 'party') : undefined);
+  const [period, setPeriod] = usePeriod('all', 'statements.period');
+  const [currency, setCurrency] = useSticky<string | undefined>('statements.currency', undefined, undefined, !!given);
+  const [hideVoided, setHideVoided] = useSticky('statements.hideVoided', true);
   const p = asPeriod(period);
   const parties = useMemo(() => partyOptions(state), [state.parties]);
   const accounts = useMemo(() => Object.values(state.accounts).filter((a) => !a.hidden || can('accounts.manage')).sort((a, b) => a.id.localeCompare(b.id)), [state.accounts]);

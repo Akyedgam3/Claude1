@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { useSticky } from '../components/sticky';
 import { reminderText, sendWhatsApp } from '../components/whatsapp';
 import { COST_LIST, FREE_LIST, customPriceLists, isBuiltinList, partyPriceList, priceListName, priceListRule, PRICE_TIERS, type PriceListDef, lineAmount, partyBalance, partyStatement, siteJobRooms, siteJobTotals, type Invoice, type Party } from '../../../core';
 import { major, money, parseAmount, qtyText, toInput, today, uid, useCompany, dateText } from '../api';
@@ -14,8 +15,8 @@ const KIND_NAMES: Record<Party['kind'], string> = { customer: 'عميل', suppli
 
 export function Parties({ focus }: { focus?: string }) {
   const { state, can, feature } = useCompany();
-  const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<'all' | 'customer' | 'supplier'>('all');
+  const [query, setQuery] = useSticky('parties.query', '', undefined, false, true);
+  const [kind, setKind] = useSticky<'all' | 'customer' | 'supplier'>('parties.kind', 'all', undefined, false, true);
   const [tier, setTier] = useState<string>('all');
   const [editing, setEditing] = useState<Party | 'new' | null>(null);
   const [selected, setSelected] = useState<string | null>(focus ?? null);

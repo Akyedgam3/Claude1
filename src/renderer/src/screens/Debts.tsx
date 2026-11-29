@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSticky } from '../components/sticky';
 import { confirmCashOut } from '../components/cashGuard';
 import { reminderText, sendWhatsApp } from '../components/whatsapp';
 import { findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
@@ -65,11 +66,12 @@ function ageText(date: string, now: string): string {
 export function Debts() {
   const { state, can } = useCompany();
   const d = today();
-  const [view, setView] = useState<View>('owed');
-  const [query, setQuery] = useState('');
+  // بتضل محفوظة لما تفتح فاتورة من لوحة الزبون وترجع
+  const [view, setView] = useSticky<View>('debts.view', 'owed');
+  const [query, setQuery] = useSticky('debts.query', '', undefined, false, true);
   const [newDebt, setNewDebt] = useState<{ direction: 'owed' | 'owe'; partyId?: string } | null>(null);
   const [paying, setPaying] = useState<{ party: Party; direction: 'in' | 'out' } | null>(null);
-  const [showing, setShowing] = useState<string | null>(null);
+  const [showing, setShowing] = useSticky<string | null>('debts.showing', null, undefined, false, true);
   const rows = useMemo(() => debtRows(state), [state]);
   const owedRows = rows.filter((r) => r.base > 0);
   const oweRows = rows.filter((r) => r.base < 0);
