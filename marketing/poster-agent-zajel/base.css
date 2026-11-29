@@ -1,0 +1,22 @@
+@font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { font-family: Alexandria, sans-serif; position: relative; }
+.wrap { position: relative; padding: 64px 70px 0; height: 100%; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 78px; height: 78px; border-radius: 20px; }
+.brand b { font-size: 42px; font-weight: 900; }
+.brand small { display: block; font-size: 20px; font-weight: 600; opacity: .8; }
+.pill { font-size: 24px; font-weight: 800; padding: 10px 24px; border-radius: 999px; }
+.agent { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-radius: 34px; padding: 26px 36px; }
+.agent .lbl { font-size: 24px; font-weight: 700; opacity: .85; }
+.agent .nm { font-size: 46px; font-weight: 900; line-height: 1.15; }
+.agent .num { text-align: left; }
+.agent .num span { font-size: 22px; font-weight: 700; opacity: .85; display: block; }
+.agent .num b { font-size: 46px; font-weight: 900; direction: ltr; display: block; white-space: nowrap; }
+.foot { position: absolute; bottom: 46px; right: 70px; left: 70px; display: flex; justify-content: space-between; font-size: 24px; font-weight: 700; }
+.foot .site { direction: ltr; }
+.phone { border-radius: 40px; padding: 10px; background: #0d1412; box-shadow: 0 40px 80px -30px rgba(0,0,0,.6); }
+.phone img { display: block; width: 100%; border-radius: 31px; }
