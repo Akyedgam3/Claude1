@@ -19,6 +19,7 @@ import fs from './shims/fs';
 import { Capacitor } from '@capacitor/core';
 import { native } from './native';
 import { MobileDrive, type DriveLink } from './gdrive-mobile';
+import { readCsv } from '../app/csv-read';
 import { readBackupConfig, writeBackupConfig } from '../main/backup-location';
 import { createHash } from './shims/crypto';
 
@@ -818,8 +819,9 @@ function registerHandlers(): void {
   });
 
   handle('import:excel', async () => {
-    const picked = await native.pickFile('.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const picked = await native.pickFile('.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     if (!picked) return null;
+    if (/\.(csv|txt)$/i.test(picked.name)) return readCsv(new TextDecoder().decode(picked.bytes));
     return readWorkbook(Buffer.from(picked.bytes));
   });
 }

@@ -1,7 +1,7 @@
 // «الاشتراكات» (محلات الإنترنت والشبكات): كل مشترك بباقته وسعرها الشهري و«مدفوع لحد»، مين خلص ومين قرّب،
 // «تجديد» بيعمل فاتورة مبيع بالأشهر وبيمدّد التاريخ، وتذكير عالواتساب.
 import { useMemo, useState } from 'react';
-import { addMonthsIso, isCashBox, netSubList, netSubStatus, netSubsSummary, NETSUB_STATE_NAMES, renewalStart, type NetSub, type NetSubState } from '../../../core';
+import { addMonthsIso, isCashBox, parseNetSubRows, type NetSubImportRow, netSubList, netSubStatus, netSubsSummary, NETSUB_STATE_NAMES, renewalStart, type NetSub, type NetSubState } from '../../../core';
 import { api, dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { askConfirm, CurrencySelect, Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox, Stat, Tabs } from '../components/ui';
@@ -16,6 +16,7 @@ export function NetSubs() {
   const [query, setQuery] = useState('');
   const [edit, setEdit] = useState<NetSub | 'new' | null>(null);
   const [renew, setRenew] = useState<NetSub | null>(null);
+  const [importing, setImporting] = useState(false);
   const manage = can('netsubs.manage');
   const sum = netSubsSummary(state, d);
   const rows = useMemo(
@@ -47,9 +48,14 @@ export function NetSubs() {
     <div className="page netsubs">
       <PageHeader title="الاشتراكات">
         {manage && (
-          <button className="primary" onClick={() => setEdit('new')}>
-            <Icon name="plus" size={16} /> مشترك جديد
-          </button>
+          <>
+            <button className="primary" onClick={() => setEdit('new')}>
+              <Icon name="plus" size={16} /> مشترك جديد
+            </button>
+            <button onClick={() => setImporting(true)}>
+              <Icon name="download" size={16} /> استيراد من Excel / RADIUS
+            </button>
+          </>
         )}
       </PageHeader>
       <p className="muted">كل مشترك بباقته وسعرها بالشهر. «تجديد» بيعمل فاتورة مبيع وبيمدّد الاشتراك، والقائمة بتبيّن مين خلص ومين قرّب يخلص.</p>
@@ -140,6 +146,7 @@ export function NetSubs() {
 
       {edit && <NetSubForm sub={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
       {renew && <RenewForm sub={renew} onClose={() => setRenew(null)} />}
+      {importing && <ImportSubs onClose={() => setImporting(false)} />}
     </div>
   );
 }
@@ -396,6 +403,138 @@ function RenewForm({ sub, onClose }: { sub: NetSub; onClose: () => void }) {
           </button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+const COL_NAMES: Record<string, string> = { name: 'الاسم', first: 'الاسم الأول', last: 'الكنية', phone: 'الهاتف', username: 'اسم المستخدم', plan: 'الباقة', price: 'السعر', currency: 'العملة', months: 'المدة', start: 'البداية', paidUntil: 'مدفوع لحد', ip: 'IP', device: 'الجهاز / MAC', location: 'العنوان', notes: 'ملاحظات', stopped: 'الحالة' };
+
+/** استيراد المشتركين من Excel أو CSV (ومنها تصدير RADIUS): معاينة قبل الحفظ، والموجود بيتحدّث. */
+function ImportSubs({ onClose }: { onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const base = state.info!.baseCurrency;
+  const d = today();
+  const [data, setData] = useState<ReturnType<typeof parseNetSubRows> | null>(null);
+  const [currency, setCurrency] = useState(base);
+  const [busy, setBusy] = useState(false);
+  // سعر الباقة إذا الملف ما فيه سعر (ملفات RADIUS غالباً بدون سعر): منعبّيه لكل باقة مرة وحدة
+  const [planPrice, setPlanPrice] = useState<Record<string, string>>({});
+  const known = useMemo(() => Object.fromEntries(Object.values(state.netSubs ?? {}).map((x) => [x.plan.trim(), toInput(state, x.price, x.currency)])), [state]);
+  const pick = async () => {
+    try {
+      const rows = await api.importExcel();
+      if (!rows) return;
+      const parsed = parseNetSubRows(rows);
+      if (!parsed.rows.length) return notify(parsed.problems[0] ?? 'ما لقينا مشتركين بالملف. لازم يكون فيه عمود «الاسم» أو «username» وعمود «الباقة» أو «profile»', 'error');
+      setData(parsed);
+      const plans = [...new Set(parsed.rows.filter((r) => !r.price).map((r) => r.plan.trim()))];
+      setPlanPrice(Object.fromEntries(plans.map((p) => [p, known[p] ?? ''])));
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
+  const save = async () => {
+    if (!data) return;
+    let list;
+    try {
+      list = data.rows.map((r: NetSubImportRow) => {
+        const cur = r.currency && /^(usd|\$|دولار)/i.test(r.currency) ? 'USD' : r.currency && /^(syp|ل\.?س|ليرة)/i.test(r.currency) ? 'SYP' : currency;
+        const priceText = r.price ?? planPrice[r.plan.trim()] ?? '';
+        return {
+          name: r.name,
+          ...(r.phone ? { phone: r.phone } : {}),
+          plan: r.plan,
+          price: parseAmount(state, priceText || '0', state.currencies[cur] ? cur : currency),
+          currency: state.currencies[cur] ? cur : currency,
+          months: r.months ?? 1,
+          start: r.start ?? d,
+          ...(r.paidUntil ? { paidUntil: r.paidUntil } : {}),
+          ...(r.username ? { username: r.username } : {}),
+          ...(r.ip ? { ip: r.ip } : {}),
+          ...(r.device ? { device: r.device } : {}),
+          ...(r.location ? { location: r.location } : {}),
+          ...(r.notes ? { notes: r.notes } : {}),
+          ...(r.stopped ? { stopped: true } : {}),
+        };
+      });
+    } catch (e) {
+      return notify((e as Error).message, 'error');
+    }
+    setBusy(true);
+    const res = await call('importNetSubs', list);
+    setBusy(false);
+    if (res) {
+      const r = res.value as { added: number; updated: number; newParties: number };
+      notify(`انضاف ${r.added} مشترك${r.updated ? ` وتحدّث ${r.updated}` : ''}${r.newParties ? ` (${r.newParties} زبون جديد)` : ''}`);
+      onClose();
+    }
+  };
+  return (
+    <Modal title="استيراد المشتركين" onClose={onClose} width={820}>
+      {!data ? (
+        <>
+          <p>اختار ملف <b>Excel</b> أو <b>CSV</b>. بينفع ملف التصدير من <b>RADIUS</b> (MikroTik User Manager، FreeRADIUS، SAS...) أو أي جدول عندك.</p>
+          <p className="muted">البرنامج بيعرف الأعمدة لحالو بالعربي أو بالإنكليزي: الاسم (name)، الهاتف (phone)، اسم المستخدم (username)، الباقة (profile / group)، السعر (price)، مدفوع لحد أو تاريخ الانتهاء (expiration)، IP، الجهاز أو MAC، العنوان، الحالة (disabled).</p>
+          <p className="muted">إذا المشترك موجود (بنفس اسم المستخدم) بيتحدّث وما بيتكرر، وإذا الزبون موجود بالاسم أو الرقم بينربط فيه.</p>
+          <div className="form-actions">
+            <button type="button" onClick={onClose}>إلغاء</button>
+            <button className="primary" onClick={() => void pick()}>اختيار الملف…</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>
+            لقينا <b>{data.rows.length}</b> مشترك. الأعمدة اللي انعرفت:{' '}
+            {Object.entries(data.columns).map(([h, k]) => (
+              <span key={h} className="tag">{h} ← {k === 'notes' && !Object.values(data.columns).some((x) => x === 'name' || x === 'first') ? 'الاسم' : (COL_NAMES[k] ?? k)}</span>
+            ))}
+          </p>
+          {data.problems.length > 0 && <p className="bad">{data.problems.length} سطر انتركوا: {data.problems.slice(0, 3).join(' · ')}</p>}
+          <div className="form-grid">
+            <Field label="عملة الأسعار (إذا الملف ما فيه عملة)">
+              <CurrencySelect value={currency} onChange={setCurrency} />
+            </Field>
+          </div>
+          {Object.keys(planPrice).length > 0 && (
+            <>
+              <h4>سعر الشهر لكل باقة (الملف ما فيه سعر)</h4>
+              <div className="form-grid">
+                {Object.keys(planPrice).map((p) => (
+                  <Field key={p} label={p}>
+                    <input value={planPrice[p]} onChange={(e) => setPlanPrice({ ...planPrice, [p]: e.target.value })} inputMode="decimal" placeholder="0" />
+                  </Field>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr><th>الاسم</th><th>اسم المستخدم</th><th>الباقة</th><th>السعر</th><th>مدفوع لحد</th><th>الحالة</th></tr>
+              </thead>
+              <tbody>
+                {data.rows.slice(0, 8).map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.name}{r.phone ? <> · <small className="muted ltr">{r.phone}</small></> : null}</td>
+                    <td className="ltr">{r.username ?? '—'}</td>
+                    <td>{r.plan}</td>
+                    <td>{r.price ?? planPrice[r.plan.trim()] ?? '—'}</td>
+                    <td>{r.paidUntil ? dateText(r.paidUntil) : '—'}</td>
+                    <td>{r.stopped ? 'موقوف' : 'فعّال'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.rows.length > 8 && <p className="muted">و{data.rows.length - 8} غيرهن…</p>}
+          <div className="form-actions">
+            <button type="button" onClick={() => setData(null)}>ملف تاني</button>
+            <button className="primary" disabled={busy} onClick={() => void save()}>
+              {busy ? 'عم يستورد…' : `استيراد ${data.rows.length} مشترك`}
+            </button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

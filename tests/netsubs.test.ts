@@ -72,3 +72,47 @@ describe('internet subscriptions (الاشتراكات)', () => {
     expect(replay.netSubs).toEqual(l.state.netSubs);
   });
 });
+
+// استيراد المشتركين من Excel أو تصدير RADIUS (CSV)
+import { parseNetSubRows, parseImportDate } from '../src/core';
+import { readCsv } from '../src/app/csv-read';
+
+describe('import subscribers (Excel / RADIUS)', () => {
+  it('reads a RADIUS CSV export (MikroTik User Manager style) and Arabic Excel headers', () => {
+    const csv = '﻿username;password;actual-profile;comment;phone;expiration;Framed-IP-Address;Calling-Station-Id;disabled\r\nahmad1;x;"4M";أبو أحمد;0944000000;Jan 31 2027 00:00:00;10.0.0.5;AA:BB:CC:DD:EE:01;false\r\nsamer;y;8M;;0933111222;2026/12/15;;;true\r\n';
+    const rows = readCsv(csv);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!['actual-profile']).toBe('4M');
+    const p = parseNetSubRows(rows);
+    expect(p.rows[0]).toMatchObject({ name: 'أبو أحمد', username: 'ahmad1', plan: '4M', phone: '0944000000', paidUntil: '2027-01-31', ip: '10.0.0.5', device: 'AA:BB:CC:DD:EE:01' });
+    expect(p.rows[0]!.stopped).toBeUndefined();
+    // بدون اسم: اسم المستخدم بيصير الاسم، و disabled=true = موقوف
+    expect(p.rows[1]).toMatchObject({ name: 'samer', plan: '8M', paidUntil: '2026-12-15', stopped: true });
+    const ar = parseNetSubRows([{ 'اسم المشترك': 'محمد', 'الباقة': '10 ميغا', 'السعر': '35,000', 'مدفوع لحد': '15/01/2027', 'الهاتف': '0955' }, { 'اسم المشترك': 'بلا باقة' }]);
+    expect(ar.rows).toEqual([{ name: 'محمد', plan: '10 ميغا', price: '35000', paidUntil: '2027-01-15', phone: '0955' }]);
+    expect(ar.problems[0]).toContain('بلا باقة');
+    expect(parseImportDate(46400)).toMatch(/^2027-0[1-2]-\d\d$/); // رقم Excel التسلسلي
+  });
+
+  it('imports: links customers by phone or name, creates the rest, updates by username, all or nothing', () => {
+    const l = shop();
+    const base = { plan: '4 ميغا', price: 2500000, currency: 'SYP', months: 1, start: '2026-11-01' };
+    const r = l.importNetSubs([
+      { ...base, name: 'اسم تاني', phone: '+963 944 000 000', username: 'ahmad1', paidUntil: '2026-12-01' }, // نفس رقم أبو أحمد
+      { ...base, name: 'سامر', username: 'samer', plan: '8 ميغا', price: 4000000 },
+    ]);
+    expect(r).toEqual({ added: 2, updated: 0, newParties: 1 });
+    const subs = Object.values(l.state.netSubs ?? {});
+    expect(subs.find((s) => s.username === 'ahmad1')).toMatchObject({ partyId: 'p', paidUntil: '2026-12-01' });
+    // إعادة الاستيراد بتاريخ جديد: تحديث مش تكرار
+    const again = l.importNetSubs([{ ...base, name: 'أبو أحمد', username: 'AHMAD1', paidUntil: '2027-01-01' }]);
+    expect(again).toEqual({ added: 0, updated: 1, newParties: 0 });
+    expect(Object.values(l.state.netSubs ?? {})).toHaveLength(2);
+    expect(Object.values(l.state.netSubs ?? {}).find((s) => s.username?.toLowerCase() === 'ahmad1')!.paidUntil).toBe('2027-01-01');
+    // سطر غلط: ولا شي بينحفظ
+    const before = Object.keys(l.state.parties).length;
+    expect(() => l.importNetSubs([{ ...base, name: 'جديد' }, { ...base, name: 'غلط', currency: 'XXX' }])).toThrow(/السطر 2/);
+    expect(Object.keys(l.state.parties).length).toBe(before);
+    ok(l);
+  });
+});

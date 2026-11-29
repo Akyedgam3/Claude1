@@ -219,6 +219,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   deliverRemittance: 'fx.manage',
   cancelRemittance: 'sales.void',
   saveNetSub: 'netsubs.manage',
+  importNetSubs: 'netsubs.manage',
   deleteNetSub: 'netsubs.manage',
   renewNetSub: 'sales.create',
   saveBooking: 'bookings.manage',

@@ -2655,6 +2655,54 @@ export class Ledger {
     return sub;
   }
 
+  /**
+   * استيراد مشتركين (من Excel أو RADIUS): كل سطر بيلاقي زبونه بالرقم أو بالاسم وإلا بينعمل زبون جديد،
+   * والمشترك الموجود (بنفس اسم المستخدم، أو نفس الزبون والباقة) بيتحدّث بدل ما يتكرر. كلهن أو ولا واحد.
+   */
+  importNetSubs(list: (Omit<NetSub, 'id' | 'number' | 'renewals' | 'createdAt' | 'partyId' | 'paidUntil'> & { name: string; phone?: string; paidUntil?: string })[]): { added: number; updated: number; newParties: number } {
+    if (!Array.isArray(list) || !list.length) fail('الملف فاضي');
+    if (list.length > 10_000) fail('الملف كبير كتير (أكتر من 10,000 مشترك)');
+    const digits = (t?: string) => (t ?? '').replace(/\D/g, '').replace(/^(00963|963|0)/, '');
+    const n = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+    const customers = Object.values(this.state.parties).filter((p) => p.kind === 'customer' && !p.archived);
+    const byPhone = new Map(customers.filter((p) => digits(p.phone).length >= 7).map((p) => [digits(p.phone), p.id]));
+    const byName = new Map(customers.map((p) => [n(p.name), p.id]));
+    const subs = Object.values(this.state.netSubs ?? {});
+    const byUser = new Map(subs.filter((s) => s.username).map((s) => [n(s.username!), s]));
+    // تحقق كامل أول (ولا شي بينحفظ إذا في سطر غلط)
+    list.forEach((r, i) => {
+      if (!r.name?.trim()) fail(`السطر ${i + 1}: ما في اسم`);
+      if (!r.plan?.trim()) fail(`السطر ${i + 1} (${r.name}): ما في باقة`);
+      if (!this.state.currencies[r.currency]) fail(`السطر ${i + 1} (${r.name}): العملة غير معروفة`);
+      if (!Number.isInteger(r.price) || r.price < 0) fail(`السطر ${i + 1} (${r.name}): السعر غير صحيح`);
+      for (const d of [r.start, r.paidUntil]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) fail(`السطر ${i + 1} (${r.name}): التاريخ غير صحيح`);
+    });
+    let added = 0;
+    let updated = 0;
+    let newParties = 0;
+    for (const r of list) {
+      const ph = digits(r.phone);
+      let partyId = (ph.length >= 7 && byPhone.get(ph)) || byName.get(n(r.name));
+      if (!partyId) {
+        partyId = newId();
+        this.saveParty({ id: partyId, kind: 'customer', name: r.name.trim(), ...(r.phone?.trim() ? { phone: r.phone.trim() } : {}) });
+        byName.set(n(r.name), partyId);
+        if (ph.length >= 7) byPhone.set(ph, partyId);
+        newParties++;
+      }
+      const existing = (r.username && byUser.get(n(r.username))) || subs.find((s) => s.partyId === partyId && n(s.plan) === n(r.plan));
+      const { name: _n, phone: _p, ...rest } = r;
+      const sub = this.saveNetSub({ ...rest, id: existing?.id ?? newId(), partyId, months: r.months || existing?.months || 1, start: r.start ?? existing?.start ?? r.paidUntil ?? new Date().toISOString().slice(0, 10), ...(r.paidUntil ? { paidUntil: r.paidUntil } : {}) });
+      if (sub.username) byUser.set(n(sub.username), sub);
+      if (existing) updated++;
+      else {
+        subs.push(sub);
+        added++;
+      }
+    }
+    return { added, updated, newParties };
+  }
+
   /** حذف المشترك (الفواتير اللي انعملت بتضل) */
   deleteNetSub(subId: string): void {
     if (!this.state.netSubs?.[subId]) fail('الاشتراك غير موجود');

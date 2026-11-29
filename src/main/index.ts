@@ -19,6 +19,7 @@ import { IS_TEST_BUILD, LICENSE_PUBLIC_KEY } from '../license/public-key';
 import { CompanyStore, peekCompany, type Credentials } from '../storage/company-store';
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
+import { readCsv } from '../app/csv-read';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -947,8 +948,10 @@ function registerIpc(): void {
   });
 
   handle('import:excel', async () => {
-    const res = await afterDialog(dialog.showOpenDialog(win!, { title: 'اختر ملف Excel', filters: [{ name: 'Excel', extensions: ['xlsx'] }], properties: ['openFile'] }));
+    const res = await afterDialog(dialog.showOpenDialog(win!, { title: 'اختر ملف Excel أو CSV', filters: [{ name: 'Excel / CSV', extensions: ['xlsx', 'csv', 'txt'] }], properties: ['openFile'] }));
     if (res.canceled || !res.filePaths[0]) return null;
+    // CSV: ملفات التصدير تبع RADIUS وأنظمة تانية
+    if (/\.(csv|txt)$/i.test(res.filePaths[0])) return readCsv(fs.readFileSync(res.filePaths[0], 'utf8'));
     return readWorkbook(fs.readFileSync(res.filePaths[0]));
   });
 }
