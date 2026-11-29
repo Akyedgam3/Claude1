@@ -1,0 +1,31 @@
+@font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+/* ألوان التطبيق: أخضر وزن #0f6e5c، فاتح #e3f2ee، والقائمة #12302b */
+body { font-family: Alexandria, sans-serif; color: #12302b; position: relative;
+  background: radial-gradient(900px 700px at 90% -5%, #d4efe6 0%, transparent 60%),
+              radial-gradient(800px 700px at -10% 105%, #e3f2ee 0%, transparent 60%), #f7fbf9; }
+.beam { display: none; }
+.gold { color: #0f6e5c; }
+.wrap { position: relative; z-index: 1; height: 100%; padding: 70px 76px; display: flex; flex-direction: column; }
+.wz { display: inline-flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; color: #4a6b63; }
+.wz img { width: 60px; height: 60px; border-radius: 16px; box-shadow: 0 10px 24px -12px rgba(15,110,92,.6); }
+.wz b { font-size: 34px; font-weight: 900; color: #0f6e5c; }
+.bar { margin-top: auto; display: flex; align-items: center; gap: 22px; padding: 22px 24px 22px 32px; border-radius: 28px; background: #fff; border: 1px solid #dcebe5; box-shadow: 0 24px 50px -30px rgba(18,48,43,.35); }
+.bar .pg { flex: none; }
+.bar .pg img { width: 80px; height: 80px; border-radius: 22px; display: block; }
+.bar .who { flex: 1; min-width: 0; }
+.bar .who b { display: block; font-size: 32px; font-weight: 900; color: #12302b; line-height: 1.2; }
+.bar .who span { font-size: 21px; font-weight: 600; color: #0f6e5c; }
+.bar .tel { flex: none; text-align: left; padding: 14px 24px; border-radius: 20px; background: #0f6e5c; color: #fff; }
+.bar .tel small { display: block; font-size: 18px; font-weight: 600; color: #c9f0e4; text-align: right; }
+.bar .tel b { display: block; direction: ltr; font-size: 36px; font-weight: 900; white-space: nowrap; }
+.site { margin-top: 18px; display: flex; justify-content: space-between; font-size: 21px; font-weight: 600; color: #6b8a83; }
+.site b { direction: ltr; color: #0f6e5c; font-weight: 800; }
+.lap { position: relative; }
+.lap .scr { background: #12302b; border-radius: 22px 22px 8px 8px; padding: 12px; box-shadow: 0 40px 80px -36px rgba(18,48,43,.55); }
+.lap .scr img { display: block; width: 100%; border-radius: 9px; object-fit: cover; object-position: top right; }
+.lap .base { height: 22px; margin: 0 -50px; border-radius: 0 0 24px 24px; background: linear-gradient(180deg, #d6e2de, #b9cac4); }
+.ph { border-radius: 40px; padding: 9px; background: #12302b; box-shadow: 0 34px 70px -30px rgba(18,48,43,.6); }
+.ph img { display: block; width: 100%; border-radius: 32px; object-fit: cover; object-position: top; }
