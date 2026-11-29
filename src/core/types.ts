@@ -1399,6 +1399,7 @@ export type CompanyEvent =
   | { type: 'company.updated'; info: Partial<CompanyInfo> }
   | { type: 'currency.saved'; currency: Currency }
   | { type: 'account.saved'; account: Account }
+  | { type: 'account.deleted'; accountId: string }
   | { type: 'rate.set'; rate: ExchangeRate }
   | { type: 'tax.saved'; tax: Tax }
   | { type: 'entry.posted'; entry: JournalEntry }

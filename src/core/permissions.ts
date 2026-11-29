@@ -116,6 +116,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   // قوائم الأسعار: قائمة جديدة من الفاتورة بصلاحية تغيير السعر (تعديل قائمة موجودة بدو items.manage بالمنفّذ)
   savePriceList: 'price.edit',
   deletePriceList: 'items.manage',
+  deleteAccount: 'accounts.manage',
   saveAccount: 'accounts.manage',
   setupDealerBox: 'accounts.manage',
   removeDealerBox: 'accounts.manage',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { accountBalance, SYSTEM_ACCOUNTS, type Account } from '../../../core';
 import { IS_MOBILE, money, useCompany } from '../api';
-import { Field, Modal, PageHeader } from '../components/ui';
+import { askConfirm, Field, Modal, PageHeader } from '../components/ui';
 
 const TYPE_NAMES: Record<Account['type'], string> = {
   asset: 'أصول',
@@ -129,6 +129,21 @@ function AccountForm({ parent, account, onClose }: { parent?: Account; account?:
           </label>
         )}
         <div className="form-actions wide">
+          {account && !(Object.values(SYSTEM_ACCOUNTS) as string[]).includes(account.id) && (
+            <button
+              type="button"
+              className="danger"
+              onClick={async () => {
+                if (!(await askConfirm(`حذف الحساب «${account.name}» من الدليل؟`))) return;
+                if (await call('deleteAccount', account.id)) {
+                  notify('انحذف الحساب');
+                  onClose();
+                }
+              }}
+            >
+              حذف
+            </button>
+          )}
           <button type="button" onClick={onClose}>
             إلغاء
           </button>

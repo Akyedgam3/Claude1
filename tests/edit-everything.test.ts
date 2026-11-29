@@ -120,3 +120,21 @@ describe('edit everything', () => {
     balanced(l);
   });
 });
+
+// دليل الحسابات: حذف حساب ما انستعمل، والمستعمل بيضل بالأرشفة
+const SYS_ACC = SYSTEM_ACCOUNTS;
+describe('chart of accounts: delete an unused account', () => {
+  it('deletes a new unused account, refuses system, parents and used ones', () => {
+    const l = new Ledger(() => {});
+    l.createCompany({ name: 'محل', activity: 'general', baseCurrency: 'SYP', fiscalYearStart: '01-01' }, DEFAULT_CURRENCIES, chartFor('general'), defaultTaxes());
+    const parent = Object.values(l.state.accounts).find((a) => a.isGroup && a.type === 'expense')!;
+    l.saveAccount({ id: '59991', name: 'مصروف غلط', type: 'expense', parentId: parent.id, isGroup: false, currency: null });
+    l.deleteAccount('59991');
+    expect(l.state.accounts['59991']).toBeUndefined();
+    expect(() => l.deleteAccount(SYS_ACC.cash)).toThrow(/أساسي/);
+    expect(() => l.deleteAccount(parent.id)).toThrow(/فرعية|أساسي/);
+    l.saveAccount({ id: '59992', name: 'إيجار', type: 'expense', parentId: parent.id, isGroup: false, currency: null });
+    l.postVoucher({ kind: 'payment', date: '2026-11-01', amount: 1000, currency: 'SYP', accountId: '59992', cashAccountId: SYS_ACC.cash, memo: 'إيجار' } as never);
+    expect(() => l.deleteAccount('59992')).toThrow(/انستعمل/);
+  });
+});

@@ -284,6 +284,9 @@ export function validateEvent(state: CompanyState, event: CompanyEvent): void {
       return;
     case 'account.saved':
       return validateAccount(state, event.account);
+    case 'account.deleted':
+      if (!state.accounts[event.accountId]) fail('الحساب غير موجود');
+      return;
     case 'rate.set':
       if (!DATE_RE.test(event.rate.date)) fail('تاريخ غير صالح');
       if (!state.currencies[event.rate.currency]) fail('عملة غير معرّفة');
@@ -399,6 +402,9 @@ export function applyEvent(state: CompanyState, event: CompanyEvent): CompanySta
       break;
     case 'account.saved':
       state.accounts[event.account.id] = { ...event.account };
+      break;
+    case 'account.deleted':
+      delete state.accounts[event.accountId];
       break;
     case 'rate.set': {
       const r = event.rate;
@@ -711,6 +717,20 @@ export class Ledger {
 
   saveAccount(account: Account): void {
     this.emit({ type: 'account.saved', account });
+  }
+
+  /**
+   * حذف حساب من الدليل: بس إذا ما انستعمل أبداً (ولا حركة ولا إعداد بيأشّر عليه) وما تحته حسابات.
+   * المستعمل بيضل بالأرشفة (إيقاف الاستخدام) حتى ما تخرب الأرصدة والتقارير القديمة.
+   */
+  deleteAccount(accountId: string): void {
+    const a = this.state.accounts[accountId] ?? fail('الحساب غير موجود');
+    if ((Object.values(SYSTEM_ACCOUNTS) as string[]).includes(accountId) || a.hidden) fail('هاد حساب أساسي بالبرنامج، ما بينحذف');
+    if (Object.values(this.state.accounts).some((x) => x.parentId === accountId)) fail('تحته حسابات فرعية، احذفهن أو انقلهن أول');
+    // أي ذكر للحساب بالحركات أو الإعدادات (فواتير، سندات، صناديق المستخدمين، مصاريف ثابتة...) = مستعمل
+    const { accounts: _a, ...rest } = this.state;
+    if (JSON.stringify(rest).includes(`"${accountId}"`)) fail('هالحساب انستعمل بحركات أو إعدادات، فما بينحذف حتى ما تخرب الأرصدة. فيك تأرشفه: افتحه وعلّم «مؤرشف (إيقاف الاستخدام)».');
+    this.emit({ type: 'account.deleted', accountId });
   }
 
   /** صندوق المورد الخاص (مخفي عن الصيدلية)، بينعمل مرة وحدة. */
