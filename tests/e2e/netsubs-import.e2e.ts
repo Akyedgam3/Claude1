@@ -33,3 +33,42 @@ test('internet subscribers: import from a RADIUS CSV', async () => {
     await close();
   }
 });
+
+// نفس الشي من ملف Excel بعناوين عربية فيه سعر وتاريخ (خانة تاريخ حقيقية بـ Excel)
+test('internet subscribers: import from an Arabic Excel sheet', async () => {
+  const ExcelJS = (await import('exceljs')).default;
+  const { app, page, close } = await launch();
+  try {
+    await activate(page);
+    await createCompany(page, { name: 'شبكة الأمل', activity: 'مزوّد إنترنت' });
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'subs-')), 'المشتركين.xlsx');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('المشتركين');
+    ws.addRow(['اسم المشترك', 'الهاتف', 'الباقة', 'السعر', 'مدفوع لحد', 'اسم المستخدم', 'العنوان']);
+    ws.addRow(['محمد الأحمد', '0955123456', '10 ميغا', 35000, new Date(Date.UTC(2027, 0, 15)), 'moh10', 'حي الجامع']);
+    ws.addRow(['خالد', '0966000111', '4 ميغا', '20,000', '20/12/2026', 'khaled', '']);
+    await wb.xlsx.writeFile(file);
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [f] })) as never;
+    }, file);
+    await nav(page, 'الاشتراكات');
+    await page.getByRole('button', { name: 'استيراد من Excel / RADIUS' }).click();
+    const m = page.locator('.modal');
+    await m.getByRole('button', { name: 'اختيار الملف…' }).click();
+    await expect(m).toContainText('لقينا 2 مشترك');
+    await expect(m).toContainText('15/01/2027');
+    await expect(m).toContainText('20/12/2026');
+    await m.getByRole('button', { name: 'استيراد 2 مشترك' }).click();
+    await toast(page, 'انضاف 2 مشترك');
+    const t = page.locator('table.netsubs-table');
+    await expect(t).toContainText('محمد الأحمد');
+    await expect(t).toContainText('10 ميغا');
+    const subs = (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state.netSubs;
+    const moh = Object.values(subs as Record<string, { username?: string; paidUntil: string; price: number; location?: string }>).find((s) => s.username === 'moh10')!;
+    expect(moh.paidUntil).toBe('2027-01-15');
+    expect(moh.location).toBe('حي الجامع');
+    expect(moh.price).toBeGreaterThan(0);
+  } finally {
+    await close();
+  }
+});
