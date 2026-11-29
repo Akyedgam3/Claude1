@@ -172,3 +172,33 @@ describe('registry: remove a revoked customer from the panel', () => {
     expect(reg.add({ name: 'جديد', machineId: M, plan: 'annual' }).status).toBe('active');
   });
 });
+
+// من 2.0.22: نسخة الجوال معها «الاتصال عن بعد» ببلاش
+describe('registry: phone licenses get remote for free', () => {
+  it('activation from the phone app marks it, phone keys always have it, the owner can mark old ones', () => {
+    const reg = new RegistryCore({ customers: [], agents: [] }, key);
+    const pub = publicKeyFromPrivate(key);
+    const feedOf = () => parseFeed(reg.buildFeed().text, pub)!.entries as Record<string, { cloud?: boolean }>;
+    const card = reg.createCard({ name: 'محل الجوال', plan: 'annual' });
+    // نسخة قديمة من التطبيق (ما بتبعت platform): متل قبل، بدون عن بعد
+    const pc = reg.redeem(card.code, ['AAAA-BBBB-CCCC-0001']);
+    expect(pc.onPhone).toBeUndefined();
+    expect(feedOf()[pc.id]?.cloud).toBeUndefined();
+    // نفس الكود من تطبيق الجوال الجديد
+    reg.redeem(card.code, ['AAAA-BBBB-CCCC-0001'], 'mobile');
+    expect(reg.find(pc.id).onPhone).toBe(true);
+    expect(feedOf()[pc.id]?.cloud).toBe(true);
+    // كمبيوتر + جوال: مفتاح الجوال إلو عن بعد، والكمبيوتر لأ (إلا إذا اشترى)
+    const both = reg.add({ name: 'محل تاني', machineId: 'AAAA-BBBB-CCCC-0002', plan: 'annual', mobile: true });
+    const ph = reg.addPhone(both.id, 'AAAA-BBBB-CCCC-0003');
+    expect(feedOf()[ph.id]?.cloud).toBe(true);
+    expect(feedOf()[both.id]?.cloud).toBeUndefined();
+    // تفعّل قبل التحديث: المدير بيعلّمه
+    const old = reg.add({ name: 'قديم', machineId: 'AAAA-BBBB-CCCC-0004', plan: 'annual' });
+    reg.setOnPhone(old.id, true);
+    expect(feedOf()[old.id]?.cloud).toBe(true);
+    reg.setOnPhone(old.id, false);
+    expect(feedOf()[old.id]?.cloud).toBeUndefined();
+    expect(() => reg.setOnPhone(ph.id, true)).toThrow();
+  });
+});

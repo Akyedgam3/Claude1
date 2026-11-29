@@ -873,7 +873,7 @@ export async function startHost(): Promise<void> {
   const machineId = IS_WEB_BUILD ? await webMachineId() : await native.machineId();
   const feedUrls = IS_TEST_BUILD ? (localStorage.getItem('wazn.testFeed') ? [localStorage.getItem('wazn.testFeed')!] : []) : LICENSE_FEED_URLS;
   const redeemUrls = IS_TEST_BUILD ? (localStorage.getItem('wazn.testRedeem') ? [localStorage.getItem('wazn.testRedeem')!] : []) : LICENSE_REDEEM_URLS;
-  license = new LicenseManager({ dataDir: USER_DATA, publicKey: LICENSE_PUBLIC_KEY, feedUrls, redeemUrls, appVersion: __APP_VERSION__, machineId });
+  license = new LicenseManager({ dataDir: USER_DATA, publicKey: LICENSE_PUBLIC_KEY, feedUrls, redeemUrls, appVersion: __APP_VERSION__, machineId, platform: 'mobile' });
   licenseStatus();
   registerHandlers();
   (window as unknown as { mizan: unknown }).mizan = {

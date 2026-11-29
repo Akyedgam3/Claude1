@@ -460,14 +460,16 @@ export class RegistryDO extends DurableObject<Env> {
     if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
     const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
     if (this.tooMany(`redeem|${ip}`)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
-    const body = (await req.json().catch(() => ({}))) as { code?: unknown; machineIds?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { code?: unknown; machineIds?: unknown; platform?: unknown };
     const machineIds = Array.isArray(body.machineIds) ? body.machineIds.map(String).slice(0, 4) : [];
     try {
       if (!(await this.privateKey())) throw new Error('التفعيل بالكود مش جاهز حالياً. اطلب المفتاح الطويل من البائع.');
       const reg = await this.registry();
       const before = reg.customers.length;
-      const c = reg.redeem(String(body.code ?? ''), machineIds);
-      if (reg.customers.length !== before) this.schedulePublish();
+      const phonesBefore = reg.customers.filter((x) => x.onPhone).length;
+      const c = reg.redeem(String(body.code ?? ''), machineIds, body.platform === 'mobile' ? 'mobile' : undefined);
+      // رخصة جديدة، أو صارت «نسخة جوال» (عن بعد ببلاش): منعيد نشر القائمة
+      if (reg.customers.length !== before || reg.customers.filter((x) => x.onPhone).length !== phonesBefore) this.schedulePublish();
       return json({ key: c.key, name: c.name, plan: c.plan, expiresAt: c.expiresAt }, 200, cors);
     } catch (e) {
       this.fail(`redeem|${ip}`);
@@ -735,10 +737,10 @@ export class RegistryDO extends DurableObject<Env> {
         }, str('agentId') && !(body['charge'] === true || body['charge'] === 'on') ? { free: true } : {}),
       );
     }
-    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|phone|reissue|transfer|remove|rebind|move)$/.exec(path);
+    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
     if (mc && req.method === 'POST') {
       const [, id, action] = mc;
-      if (action !== 'status' && action !== 'cloud') needKey();
+      if (action !== 'status' && action !== 'cloud' && action !== 'onphone') needKey();
       if (action === 'extend') {
         if (!(str('plan') in PLANS)) throw new HttpError(400, 'نوع الاشتراك غير معروف');
         return touch(reg.extend(id!, str('plan') as Plan, body['free'] === true ? { free: true } : {}));
@@ -752,6 +754,7 @@ export class RegistryDO extends DurableObject<Env> {
         return touch(plan ? reg.setCloudPlan(id!, plan as Plan | 'off') : reg.setCloud(id!, body['on'] === true));
       }
       if (action === 'phone') return touch(reg.addPhone(id!, str('machineId')));
+      if (action === 'onphone') return touch(reg.setOnPhone(id!, body['on'] === true));
       // امسح وفعّل من جديد: نفس البصمة (أو بصمة جديدة إذا انبعتت)، كود تفعيل جديد
       if (action === 'reissue') return touch(reg.reissue(id!, str('machineId') || undefined));
       // نقل الرخصة لوكيل (أو رجّعها مباشر)، مع خصم من رصيده أو بدون

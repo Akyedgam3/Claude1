@@ -43,6 +43,8 @@ export interface Customer {
   mobile?: boolean;
   /** هالسجل هو مفتاح الجوال لزبون الكمبيوتر هاد (ما بينخصم من رصيد الوكيل). */
   phoneOf?: string;
+  /** الرخصة متفعّلة على جوال (التطبيق بيقول هيك وقت التفعيل بالكود، أو المدير بيعلّمها): «عن بعد» ببلاش. */
+  onPhone?: boolean;
   /** كود التفعيل القصير (16 حرف): البرنامج بيجيب فيه المفتاح الطويل من لوحة الإدارة على النت. */
   code?: string;
   /** آخر محاولة تفعيل بالكود من جهاز بصمته غير المسجّلة (غالباً البصمة انكتبت غلط باللوحة). */
@@ -164,6 +166,8 @@ export function agentCloud(a: Agent): Balance & { plans: Record<Plan, Balance> }
   const sum = (k: keyof Balance) => CLOUD_PLANS.reduce((s, p) => s + plans[p][k], 0);
   return { total: sum('total'), used: sum('used'), left: sum('left'), plans };
 }
+/** نسخة الجوال: «الاتصال عن بعد» ببلاش معها (من 2.0.22) — مفتاح جوال لرخصة «كمبيوتر + جوال» أو رخصة متفعّلة على جوال. */
+export const phoneFreeCloud = (c: Customer): boolean => !!c.phoneOf || !!c.onPhone;
 /** «عن بعد» شغّال هلق لهالزبون؟ (مفعّل وما خلصت مدته) */
 export function cloudActive(c: Customer, now = Date.now()): boolean {
   return !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUntil).getTime() > now);
@@ -793,6 +797,18 @@ export class RegistryCore {
     return c;
   }
 
+  /** المدير بيعلّم رخصة إنها على جوال (للي تفعّلوا قبل 2.0.22 أو بالمفتاح الطويل): «عن بعد» ببلاش. */
+  setOnPhone(id: string, on: boolean): Customer {
+    const c = this.find(id);
+    if (c.phoneOf) throw new Error('مفتاح الجوال إلو «عن بعد» ببلاش أصلاً');
+    if (on) c.onPhone = true;
+    else delete c.onPhone;
+    c.history.push({ at: new Date().toISOString(), action: on ? 'نسخة جوال: الاتصال عن بعد ببلاش' : 'شيل علامة نسخة الجوال' });
+    this.note(`${c.name}: ${on ? 'نسخة جوال (عن بعد ببلاش)' : 'مش نسخة جوال'}`, { customerId: c.id });
+    this.save();
+    return c;
+  }
+
   /** نقل الرخصة للجهاز اللي حاول يتفعّل بالكود (نفس الكود، والبصمة الجديدة). agentId: الوكيل لزباينه بس. */
   rebind(id: string, agentId?: string): Customer {
     const c = this.find(id);
@@ -880,7 +896,19 @@ export class RegistryCore {
    * البرنامج بيبعت الكود القصير وبصمات الجهاز، ومنرجعله الترخيص (فيه المفتاح الطويل الموقّع).
    * كود زبون: لنفس جهازه بس. كرت: أول جهاز بياخده، ورخصة «+ جوال» بتاخد جهاز تاني.
    */
-  redeem(codeText: string, machineIds: string[]): Customer {
+  redeem(codeText: string, machineIds: string[], platform?: string): Customer {
+    const c = this.redeemInner(codeText, machineIds);
+    // التطبيق قال إنه جوال: «عن بعد» بينفتح ببلاش مع نسخة الجوال
+    if (platform === 'mobile' && !c.onPhone && !c.phoneOf) {
+      c.onPhone = true;
+      c.history.push({ at: new Date().toISOString(), action: 'تفعيل على جوال: الاتصال عن بعد ببلاش' });
+      this.note(`${c.name}: تفعيل على جوال، والاتصال عن بعد انفتح ببلاش`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
+      this.save();
+    }
+    return c;
+  }
+
+  private redeemInner(codeText: string, machineIds: string[]): Customer {
     const code = normalizeShortCode(codeText);
     if (!code) throw new Error('الكود غلط. تأكد إنو 16 حرف ورقم.');
     const ids = machineIds.map((m) => String(m ?? '').trim().toUpperCase()).filter((m) => /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m));
@@ -1120,7 +1148,7 @@ export class RegistryCore {
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) || phoneFreeCloud(c) ? { cloud: true } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),

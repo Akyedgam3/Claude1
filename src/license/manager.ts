@@ -53,6 +53,8 @@ export interface ManagerOptions {
   appVersion?: string;
   /** روابط التفعيل بالكود القصير (لوحة الإدارة على النت). */
   redeemUrls?: string[];
+  /** «mobile» للجوال (أندرويد والآيفون): اللوحة بتفتح «عن بعد» ببلاش مع نسخة الجوال. */
+  platform?: 'mobile' | 'desktop';
 }
 
 const DAY = 86_400_000;
@@ -166,7 +168,7 @@ export class LicenseManager {
     for (const url of this.o.redeemUrls ?? []) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId] }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }
