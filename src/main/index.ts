@@ -272,7 +272,7 @@ function handle(channel: string, fn: (...args: never[]) => unknown, opts: { allo
 }
 
 /** أحجام الورق العادية؛ الحراري بيضل على مقاس CSS (طول حسب الإيصال). */
-const PAGE_SIZES: Record<string, 'A4' | 'A5'> = { a4: 'A4', a5: 'A5' };
+const PAGE_SIZES: Record<string, 'A4' | 'A5' | 'A6'> = { a4: 'A4', a5: 'A5', a6: 'A6' };
 
 /** مقاس ورق مخصص بالمليمتر (ملصقات: 40×30، 50×25...) ← ميكرون لـ Electron. */
 function customSize(opts: { size?: { w: number; h: number } }): { width: number; height: number } | null {

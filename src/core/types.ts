@@ -129,7 +129,7 @@ export type Activity =
   | 'mobile-accessories'
   | MoreActivity;
 
-export type Paper = 'a4' | 'a5' | '80mm' | '58mm';
+export type Paper = 'a4' | 'a5' | 'a6' | '80mm' | '58mm';
 
 export interface PrintSettings {
   logo?: string; // data URL (صغير)

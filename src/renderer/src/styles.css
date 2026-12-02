@@ -4957,6 +4957,15 @@ body.mobile .pricing-big strong { font-size: 26px; }
 }
 /* A5 = نفس تصميم A4 مصغّر (متل طباعة A4 على A5): الأسماء ما بتنكسر لسطرين والفاتورة بتجي بورقة */
 @media print { body[data-paper='a5'] .invoice-doc { zoom: calc(0.78 * var(--fit-zoom, 1)); } }
+/* A6 (ربع A4): نفس تصميم A5 أصغر */
+@media print {
+  body[data-paper='a6'] .invoice-doc { zoom: calc(0.54 * var(--fit-zoom, 1)); }
+  body[data-paper='a6'] .invoice-doc .doc-bottom { flex-direction: column-reverse; gap: 8px; }
+  body[data-paper='a6'] .invoice-doc .doc-totals,
+  body[data-paper='a6'] .invoice-doc .doc-side { width: 100%; }
+  body[data-paper='a6'] .invoice-doc .doc-side .doc-qr { width: 64px; height: 64px; }
+  body[data-paper='a6'] .invoice-doc .doc-terms.long { columns: 1; }
+}
 /* سعر المستهلك بالإيصال: سطر كامل تحت الصنف */
 .thermal-doc .t-lines tr.t-cons td { padding: 0 2px 3px; text-align: right; font-size: 0.85em; border-top: none !important; }
 .thermal-doc .t-lines tr.t-cons b { font-weight: 700; display: inline-block; direction: ltr; }

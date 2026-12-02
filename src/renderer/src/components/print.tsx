@@ -8,11 +8,12 @@ export type DocKind = 'invoice' | 'receipt' | 'kitchen' | 'label' | 'report';
 const PAGE_CSS: Record<Paper, string> = {
   a4: '@page { size: A4; margin: 12mm; } html, body { background: #fff !important; }',
   a5: '@page { size: A5; margin: 8mm; } html, body { background: #fff !important; }',
+  a6: '@page { size: A6; margin: 5mm; } html, body { background: #fff !important; }',
   '80mm': '@page { size: 80mm auto; margin: 2mm 0; }',
   '58mm': '@page { size: 58mm auto; margin: 2mm 0; }',
 };
 
-export const PAPER_NAMES: Record<Paper, string> = { a4: 'A4', a5: 'A5', '80mm': 'حراري 80mm', '58mm': 'حراري 58mm' };
+export const PAPER_NAMES: Record<Paper, string> = { a4: 'A4', a5: 'A5', a6: 'A6 (ربع A4)', '80mm': 'حراري 80mm', '58mm': 'حراري 58mm' };
 
 /** يجهز الصفحة للطباعة بحجم الورق المطلوب، ينفذ العملية، ثم يعيدها كما كانت. */
 async function withPaper<T>(paper: Paper, fn: () => Promise<T>): Promise<T> {
@@ -96,7 +97,7 @@ export function usePrinter() {
 export function PrintButtons({ kind, name, papers }: { kind: DocKind; name: string; papers?: Paper[] }) {
   const printer = usePrinter();
   const [paper, setPaper] = useState<Paper>(printer.defaultPaper(kind));
-  const options = papers ?? (['a4', 'a5', '80mm', '58mm'] as Paper[]);
+  const options = papers ?? (['a4', 'a5', 'a6', '80mm', '58mm'] as Paper[]);
   return (
     <span className="button-row">
       {options.length > 1 && (

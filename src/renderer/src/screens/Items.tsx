@@ -1,5 +1,17 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 /** أصناف الاكسسوارات (تطلع بعد الجوالات) */
+/** خيارات ترتيب المواد (الزبون بيختار). */
+const ITEM_SORTS = {
+  default: 'الترتيب: الافتراضي',
+  name: 'الترتيب: الاسم (أ ← ي)',
+  category: 'الترتيب: التصنيف',
+  code: 'الترتيب: الرمز',
+  newest: 'الترتيب: الأحدث أول',
+  qtyDesc: 'الترتيب: الكمية (الأكتر أول)',
+  qtyAsc: 'الترتيب: الكمية (الأقل أول)',
+  price: 'الترتيب: سعر البيع',
+} as const;
+type ItemSort = keyof typeof ITEM_SORTS;
 const ACCESSORY_CATEGORIES = ['اكسسوارات', 'كفرات', 'شواحن', 'سماعات', 'حماية شاشة', 'بطاريات متنقلة'];
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
@@ -54,6 +66,23 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   // مواد الجوالات: الاسم بالإنكليزي أول (A ثم B...)، وبعدين العربي، والاكسسوارات بعد الجوالات
   const isAccessory = (i: Item) => ACCESSORY_CATEGORIES.includes(i.category ?? '');
   const phoneOrder = profile.id === 'mobile' || profile.id === 'mobile-accessories';
+  // ترتيب المواد: الزبون بيختار وبيضل محفوظ على هالجهاز
+  const [sortBy, setSortByState] = useState<ItemSort>(() => {
+    try {
+      const v = localStorage.getItem('wazn.items.sort') as ItemSort | null;
+      return v && v in ITEM_SORTS ? v : 'default';
+    } catch {
+      return 'default';
+    }
+  });
+  const setSortBy = (v: ItemSort) => {
+    setSortByState(v);
+    try {
+      localStorage.setItem('wazn.items.sort', v);
+    } catch {
+      /* التخزين مقفول */
+    }
+  };
   useEffect(() => setShown(PAGE), [deferredQuery, category, showDeleted, hideEmpty]);
   const items = useMemo(
     () =>
@@ -66,6 +95,15 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             (!hideEmpty || i.kind !== 'stock' || (state.stock[i.id]?.totalQty ?? 0) > 0),
         )
         .sort((a, b) => {
+          const byName = () => a.name.trim().localeCompare(b.name.trim(), 'ar', { sensitivity: 'base', numeric: true });
+          const qty = (i: Item) => state.stock[i.id]?.totalQty ?? 0;
+          if (sortBy === 'name') return byName();
+          if (sortBy === 'category') return (a.category ?? '\uffff').localeCompare(b.category ?? '\uffff', 'ar') || byName();
+          if (sortBy === 'code') return a.code.localeCompare(b.code, 'ar', { numeric: true });
+          if (sortBy === 'newest') return b.code.localeCompare(a.code, 'ar', { numeric: true });
+          if (sortBy === 'qtyDesc') return qty(b) - qty(a) || byName();
+          if (sortBy === 'qtyAsc') return qty(a) - qty(b) || byName();
+          if (sortBy === 'price') return (a.price ?? 0) - (b.price ?? 0) || byName();
           if (phoneOrder) {
             const acc = Number(isAccessory(a)) - Number(isAccessory(b));
             if (acc) return acc;
@@ -77,7 +115,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           }
           return a.code.localeCompare(b.code, 'ar', { numeric: true });
         }),
-    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder],
+    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder, sortBy],
   );
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة
@@ -329,6 +367,13 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             ))}
           </select>
         )}
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as ItemSort)} aria-label="ترتيب المواد" title="ترتيب المواد">
+          {(Object.keys(ITEM_SORTS) as ItemSort[]).map((k) => (
+            <option key={k} value={k}>
+              {ITEM_SORTS[k]}
+            </option>
+          ))}
+        </select>
         <button type="button" className={hideEmpty ? 'primary' : 'ghost'} onClick={() => setHideEmpty(!hideEmpty)} title="اخفي المواد اللي رصيدها صفر. اكبسه تاني لترجع">
           {hideEmpty ? 'عرض المواد اللي ما إلها موجود' : 'إخفاء المواد اللي مو موجودة'}
         </button>

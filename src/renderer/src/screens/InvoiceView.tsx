@@ -316,7 +316,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
       {more && (
         <div className="m-inv-more">
           <select className="paper-select" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>
-            {(['a4', 'a5', '80mm', '58mm'] as Paper[]).map((p) => (
+            {(['a4', 'a5', 'a6', '80mm', '58mm'] as Paper[]).map((p) => (
               <option key={p} value={p}>
                 ورق {PAPER_NAMES[p]}
               </option>
