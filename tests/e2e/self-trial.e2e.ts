@@ -24,6 +24,12 @@ function fakePanel(expiredDaysAgo: number | null) {
         const key = issueLicense({ id: 't1', customer: SELF_TRIAL_NAME, machineId: machineIds[0]!, plan: 'monthly', devices: 1, offlineDays: 7, issuedAt: issued, expiresAt: new Date(issued.getTime() + 7 * 86_400_000) }, devKey);
         return res.end(JSON.stringify({ key }));
       }
+      if (req.url === '/api/redeem') {
+        const { machineIds } = JSON.parse(body) as { machineIds: string[] };
+        const now = new Date();
+        const key = issueLicense({ id: 'paid1', customer: 'محل الشوكولا', machineId: machineIds[0]!, plan: 'annual', devices: 2, offlineDays: 7, issuedAt: now, expiresAt: new Date(now.getTime() + 365 * 86_400_000) }, devKey);
+        return res.end(JSON.stringify({ key }));
+      }
       res.statusCode = 404;
       res.end('{}');
     });
@@ -46,6 +52,11 @@ test('try Wazn for 7 days from the first screen; the trial bar shows the days an
     await bar.getByRole('button', { name: 'اشترك هلق' }).click();
     await expect(p.locator('.modal .sales-contact', { hasText: 'وكيل زاجل' })).toBeVisible();
     await p.screenshot({ path: 'test-results/screens/trial-bar.png' });
+    // اشترى قبل ما تخلص التجربة: الكود من نافذة «اشترك هلق»
+    await p.getByLabel('كود التفعيل').fill('ABCD-EFGH-JKMN-PQRS');
+    await p.locator('.modal').getByRole('button', { name: 'تفعيل' }).click();
+    await expect(p.locator('.toast').last()).toContainText('صرت مشترك');
+    await expect(p.locator('.trial-bar')).toHaveCount(0);
   } finally {
     delete process.env['MIZAN_REDEEM_URL'];
     await a.close();

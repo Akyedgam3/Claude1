@@ -1351,7 +1351,7 @@ function LicenseTab() {
         )}
       </div>
       <div className="inline-form">
-        <input dir="ltr" className="mono" placeholder="مفتاح جديد (عند التجديد بدون إنترنت)" value={key} onChange={(e) => setKey(e.target.value)} />
+        <input dir="ltr" className="mono" placeholder="كود التفعيل (16 حرف) أو مفتاح جديد" value={key} onChange={(e) => setKey(e.target.value)} />
         <button
           className="primary"
           disabled={!key.trim()}
