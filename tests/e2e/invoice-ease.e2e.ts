@@ -20,6 +20,12 @@ test('الفاتورة: كرّر آخر فاتورة، آخر سعر للزبو�
     await m.locator('.field', { hasText: 'الاسم' }).first().locator('input').fill('صابون');
     await m.getByRole('button', { name: 'حفظ', exact: true }).click();
     await expect(m).toHaveCount(0);
+    // سعر عادي غير سعر الزبون (وإلا السعر اللي بينكتب بالفاتورة لمادة بلا سعر بينحفظ عالمادة لحالو)
+    await page.evaluate(async () => {
+      const st = (await (window as any).mizan.invoke('company:state')).state;
+      const it = Object.values(st.items as Record<string, { name: string }>).find((i) => i.name === 'صابون')!;
+      await (window as any).mizan.invoke('company:call', 'saveItem', [{ ...it, price: 100000 }]);
+    });
     await page.locator('tbody tr', { hasText: 'صابون' }).getByRole('button', { name: '+ كمية' }).click();
     await m.locator('.field', { hasText: 'الكمية المضافة' }).locator('input').fill('20');
     await m.getByRole('button', { name: 'إضافة' }).click();
