@@ -219,6 +219,12 @@ export function Picker({
           setActive(0);
           setOpen(true);
         }}
+        // الكيبورد العربي على الجوال: بيبعت الحروف وهي لسا عم تتركّب (composition)، وما كانت القائمة تتفلتر إلا بعد ما تخلص
+        onCompositionUpdate={(e) => {
+          setQuery(e.currentTarget.value);
+          setActive(0);
+          setOpen(true);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') setActive((a) => Math.min(a + 1, list.length - 1));
           else if (e.key === 'ArrowUp') setActive((a) => Math.max(a - 1, 0));

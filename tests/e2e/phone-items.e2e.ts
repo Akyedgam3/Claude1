@@ -68,7 +68,9 @@ test('the auto-save of a sale price can be turned off from the pricing settings'
     await call('adjustStock', { kind: 'opening', date: '2026-01-01', lines: [{ itemId: 'np2', qty: 10, unitCost: 5000 }] });
     await nav(page, 'الإعدادات');
     await page.getByRole('button', { name: 'الضرائب والمخزون' }).click();
-    await page.getByRole('checkbox', { name: /احفظو على المادة تلقائياً/ }).uncheck();
+    const box = page.getByRole('checkbox', { name: /احفظو على المادة تلقائياً/ });
+    await box.click();
+    await expect(box).not.toBeChecked();
     await toast(page, 'مطفي');
     await nav(page, 'فاتورة مبيع');
     const row = page.locator('table.lines tbody tr').first();
