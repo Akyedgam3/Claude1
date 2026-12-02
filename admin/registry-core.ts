@@ -1,4 +1,4 @@
-import { buildPayload, CODE_ALPHABET, compareVersions, normalizeShortCode, issueLicense, parseLicense, publicKeyFromPrivate, signFeed, type FeedStatus, type LicenseFeed, type Plan, PLANS, type UpdateInfo } from '../src/license/format';
+import { buildPayload, CODE_ALPHABET, SELF_TRIAL_DAYS, SELF_TRIAL_NAME, compareVersions, normalizeShortCode, issueLicense, parseLicense, publicKeyFromPrivate, signFeed, type FeedStatus, type LicenseFeed, type Plan, PLANS, type UpdateInfo } from '../src/license/format';
 
 // سجل العملاء والوكلاء والتراخيص: نفس المنطق للوحة الإدارة على الجهاز (registry.ts) وعلى النت (panel/).
 // ما فيه node:fs ولا node:crypto حتى يشتغل بـ Cloudflare Workers كمان.
@@ -6,6 +6,12 @@ import { buildPayload, CODE_ALPHABET, compareVersions, normalizeShortCode, issue
 /** البصمة متل ما بيكتبها البائع: أرقام عربية، مسافات، حرف O بدل صفر، بدون شحطات. */
 /** كم مرة الوكيل بيقدر ينقل نفس الرخصة لجهاز جديد بالسنة (المدير بلا حد) */
 export const MOVE_LIMIT = 3;
+
+/** أرقام فريق وزن (بتبيّن بالبرنامج لما تخلص التجربة، جنب أرقام الوكلاء). */
+export const SALES_TEAM: { name: string; phone: string; city?: string }[] = [
+  { name: 'فريق وزن', phone: '+963 968 037 609' },
+  { name: 'فريق وزن', phone: '+963 980 072 891' },
+];
 
 export function normMachineId(text: string | undefined): string {
   const t = String(text ?? '')
@@ -896,6 +902,31 @@ export class RegistryCore {
    * البرنامج بيبعت الكود القصير وبصمات الجهاز، ومنرجعله الترخيص (فيه المفتاح الطويل الموقّع).
    * كود زبون: لنفس جهازه بس. كرت: أول جهاز بياخده، ورخصة «+ جوال» بتاخد جهاز تاني.
    */
+  /**
+   * «جرّب 7 أيام» من البرنامج نفسه (بدون مدير ولا وكيل): مرة وحدة لكل جهاز.
+   * إذا الجهاز أخد تجربة قبل منرجّع نفس التجربة (خلصت أو لأ)، وإذا إلو ترخيص عادي منطلب كوده.
+   */
+  selfTrial(machineIds: string[], platform?: string): Customer {
+    const ids = [...new Set(machineIds.map((m) => normMachineId(m)).filter((m) => /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m)))];
+    if (!ids.length) throw new Error('بصمة الجهاز غير صحيحة');
+    const old = this.data.customers.find((x) => x.trial && ids.includes(x.machineId) && x.status !== 'revoked');
+    if (old) return old;
+    if (this.data.customers.some((x) => x.trial && ids.includes(x.machineId))) throw new Error('التجربة لهالجهاز انتهت. تواصل معنا أو مع أقرب وكيل لتشترك.');
+    if (this.data.customers.some((x) => ids.includes(x.machineId) && x.status !== 'revoked')) throw new Error('هالجهاز مفعّل من قبل: اكتب كود التفعيل تبعك.');
+    return this.trial({ name: SELF_TRIAL_NAME, machineId: ids[0]!, days: SELF_TRIAL_DAYS, notes: `جرّب 7 أيام من ${platform === 'mobile' ? 'الجوال' : 'الكمبيوتر'}` });
+  }
+
+  /** أرقام البيع اللي بتبيّن بالبرنامج لما تخلص التجربة: فريقنا + الوكلاء الشغّالين اللي إلهن رقم. */
+  salesContacts(): { team: { name: string; phone: string; city?: string }[]; agents: { name: string; phone: string; city?: string }[] } {
+    return {
+      team: SALES_TEAM,
+      agents: (this.data.agents ?? [])
+        .filter((a) => a.active && a.phone?.trim())
+        .sort((a, b) => (a.city ?? '').localeCompare(b.city ?? '', 'ar') || a.name.localeCompare(b.name, 'ar'))
+        .map((a) => ({ name: a.name, phone: a.phone!.trim(), ...(a.city?.trim() ? { city: a.city.trim() } : {}) })),
+    };
+  }
+
   redeem(codeText: string, machineIds: string[], platform?: string): Customer {
     const c = this.redeemInner(codeText, machineIds);
     // التطبيق قال إنه جوال: «عن بعد» بينفتح ببلاش مع نسخة الجوال

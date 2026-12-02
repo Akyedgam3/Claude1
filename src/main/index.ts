@@ -482,11 +482,14 @@ function registerIpc(): void {
 
   handle('license:activate', async (key: string) => {
     // كود قصير (16 حرف) أو المفتاح الطويل
-    const s = normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key)) : license.activate(key);
+    const s = key === '__trial__' ? await license.startTrial() : normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key)) : license.activate(key);
     lastLicense = s;
     void refreshLicense();
     return s;
   }, { allowLocked: true });
+
+  // أرقام البيع (فريقنا والوكلاء) من اللوحة، أو آخر نسخة محفوظة
+  handle('license:contacts', async (refresh?: boolean) => license.contacts(refresh !== false), { allowLocked: true });
 
   handle('license:refresh', async () => {
     await refreshLicense();

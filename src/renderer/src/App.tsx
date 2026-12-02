@@ -13,6 +13,7 @@ import { QuickSearch } from './components/QuickSearch';
 import { Assistant, openAssistant } from './assistant/Assistant';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { UpdateNotice } from './components/UpdateNotice';
+import { TrialBar } from './components/SalesContacts';
 import { Accounts } from './screens/Accounts';
 import { Appointments } from './screens/Appointments';
 import { Dashboard } from './screens/Dashboard';
@@ -509,6 +510,7 @@ export function App() {
         <Tour />
         <main className="content">
           {lic.message && !lic.locked && <div className="banner">{lic.message}</div>}
+          {lic.trial && !lic.locked && ctx.session.kind === 'local' && <TrialBar daysLeft={lic.daysLeft} />}
           {ctx.session.cloud?.offline && (
             <div className="banner">
               الجهاز الرئيسي مطفي حالياً. عم تشتغل على آخر نسخة وصلت{ctx.session.cloud.syncedAt ? ` (${new Date(ctx.session.cloud.syncedAt).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })})` : ''}. العمليات الجديدة بتنحفظ وبتتنفّذ عليه لما يرجع

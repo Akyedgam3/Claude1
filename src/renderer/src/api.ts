@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createContext, useContext } from 'react';
 import { can as canDo, DEALER_BOX_ID, effectiveProfile, pharmacyValue, displayDecimals, oldLiraOn, findRate, formatMinor, niceUnitCost, toMinor, toUnitPrice, type ActivityProfile, type CompanyState, type Currency, type Feature, type Permission, type User } from '../../core';
-import type { LicenseStatus } from '../../license/manager';
+import type { LicenseStatus, SalesContacts } from '../../license/manager';
 import type { EventItem } from '../../app/lan-proto';
 
 /** نسخة الموبايل (أندرويد): مستقلة، بدون شبكة محلية ولا شاشة زبون. */
@@ -118,6 +118,9 @@ export const api = {
   info: () => inv<AppInfo>('app:info'),
   refocus: () => inv<boolean>('app:refocus'),
   activate: (key: string) => inv<LicenseStatus>('license:activate', key),
+  /** «جرّب 7 أيام» ببلاش (مرة وحدة لكل جهاز). */
+  startTrial: () => inv<LicenseStatus>('license:activate', '__trial__'),
+  salesContacts: (refresh = true) => inv<SalesContacts | null>('license:contacts', refresh),
   refreshLicense: () => inv<LicenseStatus>('license:refresh'),
   /** بالجوال: 'installing' أو 'permission' (لازم يسمح بالتنصيب ويرجع يضغط) أو 'browser'. */
   openUpdate: () => inv<boolean | 'installing' | 'permission' | 'browser'>('app:openUpdate'),

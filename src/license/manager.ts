@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { normalizeShortCode } from './format';
+import { normalizeShortCode, SELF_TRIAL_NAME } from './format';
 import { cleanFeedRates, type FeedRates } from '../core/feed-rates';
 import { checkLicense, machineIds as readMachineIds, offlineDaysOf, parseFeed, parseLicense, PLANS, updateFor, type LicenseCheck, type LicenseFeed, type UpdateInfo } from './license';
 
@@ -13,6 +13,14 @@ interface Stored {
   feed?: string; // آخر قائمة حالة موقّعة كما وصلت
   lastOnline?: string; // ISO
   lastSeen?: string; // ISO
+  /** آخر قائمة «تواصل معنا» (الفريق والوكلاء) وصلت من اللوحة، حتى تبيّن بدون نت. */
+  contacts?: SalesContacts;
+}
+
+/** أرقام البيع: فريق وزن والوكلاء (من لوحة الإدارة). */
+export interface SalesContacts {
+  team: { name: string; phone: string; city?: string }[];
+  agents: { name: string; phone: string; city?: string }[];
 }
 
 export interface LicenseStatus {
@@ -34,6 +42,8 @@ export interface LicenseStatus {
   feedIssuedAt?: string;
   /** أيام متبقية قبل القفل إن لم يتصل بالإنترنت. */
   offlineDaysLeft?: number;
+  /** «جرّب 7 أيام» (فعّلها الزبون من البرنامج). */
+  trial?: boolean;
   /** نسخة أحدث منشورة (من القائمة الموقّعة). */
   update?: UpdateInfo & { mandatory: boolean };
   /** سعر الصرف المنشور من لوحة الإدارة (من القائمة الموقّعة). */
@@ -142,7 +152,7 @@ export class LicenseManager {
       ...(this.feedOf(data) ? { feedIssuedAt: this.feedOf(data)!.issuedAt } : {}),
       ...(update ? { update } : {}),
       ...(cleanFeedRates(this.feedOf(data)?.rates) ? { rates: cleanFeedRates(this.feedOf(data)?.rates)! } : {}),
-      ...(payload ? { licenseId: payload.id, customer: payload.customer, planName: PLANS[payload.plan].nameAr } : {}),
+      ...(payload ? { licenseId: payload.id, customer: payload.customer, planName: payload.customer === SELF_TRIAL_NAME ? 'تجربة' : PLANS[payload.plan].nameAr, ...(payload.customer === SELF_TRIAL_NAME ? { trial: true } : {}) } : {}),
     };
     if (check.status === 'locked') return { ...base, reason: check.reason, message: check.message };
     const offlineDaysLeft = this.onlineEnabled
@@ -177,6 +187,60 @@ export class LicenseManager {
       if (typeof j.key === 'string') return this.activate(j.key);
     }
     throw new Error(offline);
+  }
+
+  /** روابط اللوحة (من رابط التفعيل بالكود). */
+  private panelUrl(pathname: string): string[] {
+    return (this.o.redeemUrls ?? []).map((u) => u.replace(/\/api\/redeem$/, pathname));
+  }
+
+  /**
+   * تجربة 7 أيام ببلاش، من البرنامج نفسه: اللوحة بتعطي مرة وحدة لكل جهاز (وإذا الجهاز أخدها قبل بترجّع نفس التجربة).
+   */
+  async startTrial(): Promise<LicenseStatus> {
+    const offline = 'ما قدرنا نوصل للسيرفر. التجربة بدها نت لحظة التفعيل بس، تأكد من النت وجرّب مرة تانية.';
+    for (const url of this.panelUrl('/api/trial')) {
+      let res: Response;
+      try {
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
+      } catch {
+        continue;
+      }
+      const j = (await res.json().catch(() => ({}))) as { key?: string; error?: string };
+      if (!res.ok) throw new Error(j.error || offline);
+      if (typeof j.key === 'string') {
+        const key = j.key.trim().replace(/\s+/g, '');
+        const payload = parseLicense(key, this.o.publicKey);
+        if (!payload) throw new Error('مفتاح التجربة غير صالح');
+        if (payload.machineId !== this.machineId && payload.machineId !== this.legacyId) throw new Error('هذا المفتاح صادر لجهاز آخر');
+        // التجربة اللي خلصت (أخدها الجهاز قبل): منحفظها متل ما هي فبتطلع شاشة «خلصت التجربة» مع أرقام البيع
+        this.write({ ...this.read(), key });
+        void this.contacts(true);
+        return this.status();
+      }
+    }
+    throw new Error(offline);
+  }
+
+  /** أرقام البيع (فريقنا والوكلاء) من اللوحة، والمحفوظة إذا ما في نت. */
+  async contacts(refresh = true): Promise<SalesContacts | null> {
+    const saved = this.read().contacts ?? null;
+    if (!refresh) return saved;
+    for (const url of this.panelUrl('/api/contacts')) {
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+        if (!res.ok) continue;
+        const j = (await res.json()) as SalesContacts;
+        const clean = (l: unknown) => (Array.isArray(l) ? l : []).filter((x) => x && typeof x.name === 'string' && typeof x.phone === 'string').slice(0, 60).map((x) => ({ name: String(x.name).slice(0, 80), phone: String(x.phone).slice(0, 30), ...(x.city ? { city: String(x.city).slice(0, 40) } : {}) }));
+        const c: SalesContacts = { team: clean(j.team), agents: clean(j.agents) };
+        if (!c.team.length && !c.agents.length) continue;
+        this.write({ ...this.read(), contacts: c });
+        return c;
+      } catch {
+        /* الرابط التاني */
+      }
+    }
+    return saved;
   }
 
   /** تفعيل مفتاح جديد. يرمي خطأ إن كان غير صالح لهذا الجهاز. */

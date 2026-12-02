@@ -5116,3 +5116,15 @@ body:not(.mobile) .stats .stat strong { white-space: nowrap; font-size: min(21px
 .adhkar-strip .ad-text { animation: ad-in 0.4s ease-out; }
 @keyframes ad-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .adhkar-strip .ad-text { animation: none; } }
+
+/* «جرّب 7 أيام» وأرقام البيع */
+.trial-card { border: 2px solid var(--primary); background: linear-gradient(135deg, var(--primary-soft), var(--surface)); }
+.trial-card .big { width: 100%; }
+.trial-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.trial-bar button { flex: none; }
+.sales-contacts h4 { margin: 10px 0 6px; color: var(--primary); }
+.sales-contacts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sales-contact { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.sales-contact > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.sales-contact .mono { font-size: 14px; }
+.sales-contact button { flex: none; display: inline-flex; align-items: center; gap: 6px; }

@@ -432,6 +432,8 @@ export class RegistryDO extends DurableObject<Env> {
         return feed ? new Response(feed, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } }) : new Response('', { status: 404 });
       }
       if (url.pathname === '/api/redeem') return await this.redeem(req);
+      if (url.pathname === '/api/trial') return await this.selfTrial(req);
+      if (url.pathname === '/api/contacts') return await this.contacts(req);
       if (req.method === 'POST') {
         // الطلبات من صفحتنا بس (الكوكي SameSite=Strict، وهاد حماية زيادة)
         if (req.headers.get('X-Wazn') !== '1') throw new HttpError(403, 'غير مصرح');
@@ -451,6 +453,37 @@ export class RegistryDO extends DurableObject<Env> {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       return json({ error: (e as Error).message || 'خطأ' }, 400);
     }
+  }
+
+  /** «جرّب 7 أيام» من البرنامج: مرة وحدة لكل جهاز، ومحدودة لكل عنوان إنترنت. */
+  private async selfTrial(req: Request): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    if (this.tooMany(`trial|${ip}`, 6)) return json({ error: 'تجارب كتير من نفس الشبكة، جرّب بعد شوي' }, 429, cors);
+    const body = (await req.json().catch(() => ({}))) as { machineIds?: unknown; platform?: unknown };
+    const machineIds = Array.isArray(body.machineIds) ? body.machineIds.map(String).slice(0, 4) : [];
+    try {
+      if (!(await this.privateKey())) throw new Error('التجربة مش جاهزة حالياً. تواصل معنا.');
+      const reg = await this.registry();
+      const before = reg.customers.length;
+      const c = reg.selfTrial(machineIds, body.platform === 'mobile' ? 'mobile' : undefined);
+      if (reg.customers.length !== before) {
+        this.fail(`trial|${ip}`); // كل تجربة جديدة بتنحسب على العنوان
+        this.schedulePublish();
+      }
+      return json({ key: c.key, expiresAt: c.expiresAt }, 200, cors);
+    } catch (e) {
+      return json({ error: (e as Error).message }, 400, cors);
+    }
+  }
+
+  /** أرقام البيع (فريقنا والوكلاء) للبرنامج لما تخلص التجربة. */
+  private async contacts(req: Request): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' };
+    if (req.method !== 'GET') return json({ error: 'غير مسموح' }, 405, cors);
+    return json((await this.registry()).salesContacts(), 200, cors);
   }
 
   /** البرنامج بيبعت الكود القصير وبصمات الجهاز، ومنرجعله المفتاح الطويل (مفتوح لكل البرامج، بدون كوكي). */

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, IS_MOBILE, IS_WEB, type AppInfo } from '../api';
 import { AuthShell, ConnectForm } from './Welcome';
 import { CloudConnectForm } from '../cloud/CloudConnect';
+import { SalesContacts } from '../components/SalesContacts';
 
 /** يظهر عند عدم وجود ترخيص صالح: لا يمكن فتح أي شركة على هذا الجهاز. */
 export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChanged: () => Promise<void>; notify: (m: string, k?: 'ok' | 'error') => void }) {
@@ -24,16 +25,52 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
     }
   };
 
+  const trialOver = !!lic.trial && lic.reason === 'expired';
+  const startTrial = async () => {
+    setBusy(true);
+    try {
+      const s = await api.startTrial();
+      // تجربة خلصت من قبل (نفس الجهاز): الشاشة نفسها بتشرح وبتعطي الأرقام
+      if (!s.locked) notify('أهلاً فيك! عندك 7 أيام تجرّب فيهن وزن ببلاش');
+      await onChanged();
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AuthShell info={info}>
     <div className="welcome lock">
       <div className="auth-head">
-        <h2>{lic.reason === 'none' ? 'تفعيل البرنامج' : 'البرنامج متوقف'}</h2>
-        <p className="muted">{lic.reason === 'none' ? 'خطوة وحدة وبتبلّش: اكتب كود التفعيل اللي وصلك.' : 'جدّد الترخيص أو تحقّق من جديد لترجع تشتغل.'}</p>
+        <h2>{trialOver ? 'خلصت فترة التجربة' : lic.reason === 'none' ? 'أهلاً فيك بوزن' : 'البرنامج متوقف'}</h2>
+        <p className="muted">
+          {trialOver
+            ? 'إن شاء الله عجبك البرنامج. اشترك لترجع تشتغل، وكل شي سجّلتو بيضل محفوظ متل ما هو.'
+            : lic.reason === 'none'
+              ? 'جرّب البرنامج 7 أيام ببلاش، أو اكتب كود التفعيل إذا اشتريت.'
+              : 'جدّد الترخيص أو تحقّق من جديد لترجع تشتغل.'}
+        </p>
       </div>
+      {lic.reason === 'none' && !IS_WEB && (
+        <section className="card lock-card trial-card">
+          <h3>جرّب وزن 7 أيام ببلاش</h3>
+          <p className="muted">كل الميزات مفتوحة، وبدون أي دفع. بدها نت لحظة التفعيل بس. ولما تشترك بيضل كل شي سجّلتو.</p>
+          <button className="primary big" disabled={busy} onClick={() => void startTrial()}>
+            ابدأ التجربة المجانية
+          </button>
+        </section>
+      )}
+      {(trialOver || (lic.reason === 'expired' && !lic.trial)) && (
+        <section className="card lock-card">
+          <h3>للاشتراك تواصل معنا أو مع أقرب وكيل</h3>
+          <SalesContacts />
+        </section>
+      )}
       <section className="card lock-card">
-        <h3>{lic.reason === 'none' ? 'كود التفعيل' : 'تجديد الترخيص'}</h3>
-        {lic.message && <div className={`banner ${lic.reason === 'none' ? '' : 'bad'}`}>{lic.message}</div>}
+        <h3>{lic.reason === 'none' ? 'عندك كود تفعيل؟' : trialOver ? 'اشتريت؟ اكتب كود التفعيل' : 'تجديد الترخيص'}</h3>
+        {lic.message && !trialOver && <div className={`banner ${lic.reason === 'none' ? '' : 'bad'}`}>{lic.message}</div>}
         <div className="kv">
           <span>بصمة الجهاز</span>
           <strong className="mono selectable big-code">{lic.machineId}</strong>

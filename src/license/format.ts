@@ -13,6 +13,9 @@ export const PLANS: Record<Plan, { nameAr: string; days: number | null }> = {
 };
 
 export const DEFAULT_OFFLINE_DAYS = 7;
+/** اسم الزبون بترخيص «جرّب 7 أيام» اللي بيفعّله الزبون من البرنامج لحالو (البرنامج بيعرف منه إنها تجربة). */
+export const SELF_TRIAL_NAME = 'نسخة تجريبية';
+export const SELF_TRIAL_DAYS = 7;
 
 export interface LicensePayload {
   v: 2;
