@@ -69,6 +69,27 @@ export function startImeCommit(): void {
   document.addEventListener('focusin', (e) => {
     if (isField(e.target)) last = e.target;
   });
+  // بعض الكيبوردات (سامسونج بالـWebView) ما بتبعت ولا إشارة وهي عم تركّب الكلمة — لا input ولا composition —
+  // والحروف بتبيّن بالخانة بس. فطول ما في خانة مفتوحة منقرا قيمتها كل عُشر ثانية، وإذا React ما شافها منبعتلو input.
+  let poll = 0;
+  const stopPoll = () => {
+    if (poll) window.clearInterval(poll);
+    poll = 0;
+  };
+  document.addEventListener(
+    'focusin',
+    (e) => {
+      stopPoll();
+      if (!isField(e.target)) return;
+      const el = e.target;
+      poll = window.setInterval(() => {
+        if (!el.isConnected || document.activeElement !== el) return stopPoll();
+        if (pending(el)) sync(el);
+      }, 100);
+    },
+    true,
+  );
+  document.addEventListener('focusout', stopPoll, true);
   document.addEventListener('compositionstart', (e) => isField(e.target) && ((composing = true), dirty.add(e.target)), true);
   // كيبورد الجوال (سامسونج، «العربية/تونسي»...) بيضل يركّب الكلمة وما بيبعت «input» لحد ما تخلص:
   // React كان يضل شايف القيمة القديمة، فالبحث ما يتفلتر، وأي تحديث للشاشة بيمسح الاسم (كله أو قسم منه).
