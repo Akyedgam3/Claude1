@@ -462,13 +462,14 @@ export class RegistryDO extends DurableObject<Env> {
     if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
     const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
     if (this.tooMany(`trial|${ip}`, 6)) return json({ error: 'تجارب كتير من نفس الشبكة، جرّب بعد شوي' }, 429, cors);
-    const body = (await req.json().catch(() => ({}))) as { machineIds?: unknown; platform?: unknown };
+    const body = (await req.json().catch(() => ({}))) as { machineIds?: unknown; platform?: unknown; name?: unknown; phone?: unknown };
     const machineIds = Array.isArray(body.machineIds) ? body.machineIds.map(String).slice(0, 4) : [];
+    const who = { name: typeof body.name === 'string' ? body.name.slice(0, 80) : '', phone: typeof body.phone === 'string' ? body.phone.slice(0, 30) : '' };
     try {
       if (!(await this.privateKey())) throw new Error('التجربة مش جاهزة حالياً. تواصل معنا.');
       const reg = await this.registry();
       const before = reg.customers.length;
-      const c = reg.selfTrial(machineIds, body.platform === 'mobile' ? 'mobile' : undefined);
+      const c = reg.selfTrial(machineIds, body.platform === 'mobile' ? 'mobile' : undefined, who);
       if (reg.customers.length !== before) {
         this.fail(`trial|${ip}`); // كل تجربة جديدة بتنحسب على العنوان
         this.schedulePublish();

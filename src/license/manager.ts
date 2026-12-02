@@ -212,12 +212,12 @@ export class LicenseManager {
   /**
    * تجربة 7 أيام ببلاش، من البرنامج نفسه: اللوحة بتعطي مرة وحدة لكل جهاز (وإذا الجهاز أخدها قبل بترجّع نفس التجربة).
    */
-  async startTrial(): Promise<LicenseStatus> {
+  async startTrial(who: { name?: string; phone?: string } = {}): Promise<LicenseStatus> {
     const offline = 'ما قدرنا نوصل للسيرفر. التجربة بدها نت لحظة التفعيل بس، تأكد من النت وجرّب مرة تانية.';
     for (const url of this.panelUrl('/api/trial')) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(who.name?.trim() ? { name: who.name.trim() } : {}), ...(who.phone?.trim() ? { phone: who.phone.trim() } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }

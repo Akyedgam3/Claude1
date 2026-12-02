@@ -18,7 +18,8 @@ function fakePanel(expiredDaysAgo: number | null) {
       res.setHeader('Content-Type', 'application/json');
       if (req.url === '/api/contacts') return res.end(JSON.stringify(CONTACTS));
       if (req.url === '/api/trial') {
-        const { machineIds } = JSON.parse(body) as { machineIds: string[] };
+        const { machineIds, name } = JSON.parse(body) as { machineIds: string[]; name?: string };
+        if (name !== 'محل التجربة') { res.statusCode = 400; return res.end(JSON.stringify({ error: 'الاسم ما وصل' })); }
         const now = Date.now();
         const issued = expiredDaysAgo === null ? new Date(now) : new Date(now - (7 + expiredDaysAgo) * 86_400_000);
         const key = issueLicense({ id: 't1', customer: SELF_TRIAL_NAME, machineId: machineIds[0]!, plan: 'monthly', devices: 1, offlineDays: 7, issuedAt: issued, expiresAt: new Date(issued.getTime() + 7 * 86_400_000) }, devKey);
@@ -43,6 +44,8 @@ test('try Wazn for 7 days from the first screen; the trial bar shows the days an
   const a = await launch();
   try {
     const p = a.page;
+    await p.getByLabel('اسم المحل').fill('محل التجربة');
+    await p.getByLabel('رقم الموبايل').fill('0999 000 111');
     await p.getByRole('button', { name: 'ابدأ التجربة المجانية' }).click();
     await expect(p.getByText('شركة جديدة')).toBeVisible({ timeout: 20000 });
     await expect(p.getByText(/مرخّص لـ نسخة تجريبية/)).toBeVisible();
@@ -70,6 +73,8 @@ test('when the trial is over the app shows our numbers and the agents', async ()
   const a = await launch();
   try {
     const p = a.page;
+    await p.getByLabel('اسم المحل').fill('محل التجربة');
+    await p.getByLabel('رقم الموبايل').fill('0999 000 111');
     await p.getByRole('button', { name: 'ابدأ التجربة المجانية' }).click();
     await expect(p.getByRole('heading', { name: 'خلصت فترة التجربة' })).toBeVisible({ timeout: 20000 });
     await expect(p.locator('.sales-contact', { hasText: 'وكيل زاجل' })).toContainText('إدلب');

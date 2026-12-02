@@ -119,4 +119,15 @@ describe('self trial', () => {
     expect(s.planName).toBe('شراء دائم');
     expect(s.expiresAt).toBeNull();
   });
+
+  it('the customer writes his name before the trial: the panel shows it, the key still says «نسخة تجريبية», and after buying the key has his name', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const t = r.selfTrial([M1], 'desktop', { name: 'محل أبو أحمد', phone: '0999 123 456' });
+    expect(t.name).toBe('محل أبو أحمد');
+    expect(t.phone).toBe('0999 123 456');
+    expect(parseLicense(t.key, PUB)!.customer).toBe(SELF_TRIAL_NAME);
+    const c = r.extend(t.id, 'annual');
+    expect(c.name).toBe('محل أبو أحمد');
+    expect(parseLicense(c.key, PUB)!.customer).toBe('محل أبو أحمد');
+  });
 });

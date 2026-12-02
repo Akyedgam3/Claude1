@@ -58,6 +58,8 @@ export interface Customer {
   moves?: string[];
   /** مدة تجريبية (1–7 أيام) ببلاش: ما بتنخصم من رصيد الوكيل، ومرة وحدة لكل جهاز. */
   trial?: boolean;
+  /** التجربة فعّلها الزبون من البرنامج لحالو («جرّب 7 أيام»): المفتاح بيطلع باسم «نسخة تجريبية» حتى البرنامج يعرفها، واللوحة بتعرض اسمه الحقيقي. */
+  selfTrial?: boolean;
   /** «امسح وفعّل من جديد»: هالرخصة انلغت وحلّت محلها رخصة جديدة (نفس البصمة، كود تاني). */
   replacedBy?: string;
   /** «حذف نهائي» لرخصة ملغاة: بتختفي من اللوحة، بس بتضل بالقائمة «ملغاة» (إذا انشالت من القائمة مفتاحها بيرجع يمشي). */
@@ -338,7 +340,7 @@ export class RegistryCore {
     return issueLicense(
       {
         id: c.id,
-        customer: c.name,
+        customer: c.trial && c.selfTrial ? SELF_TRIAL_NAME : c.name,
         machineId: c.machineId,
         plan: c.plan,
         devices: c.devices,
@@ -415,7 +417,7 @@ export class RegistryCore {
    * مدة تجريبية من 1 لـ 7 أيام: ببلاش، ما بتنخصم من رصيد الوكيل، ومرة وحدة بس لكل جهاز.
    * لما الزبون يشتري، التفعيل العادي على نفس البصمة بيلغي التجربة لحالو.
    */
-  trial(input: { name: string; phone?: string; machineId: string; days: number; agentId?: string; notes?: string }): Customer {
+  trial(input: { name: string; phone?: string; machineId: string; days: number; agentId?: string; notes?: string; self?: boolean }): Customer {
     if (!input.name?.trim()) throw new Error('اسم الزبون مطلوب');
     input = { ...input, machineId: normMachineId(input.machineId) };
     const days = Number(input.days);
@@ -444,6 +446,7 @@ export class RegistryCore {
       history: [{ at: issued.toISOString(), action: `تجربة ${days} ${days === 1 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'}` + (agent ? ` عن طريق الوكيل ${agent.name}` : '') }],
       ...(agent ? { agentId: agent.id } : {}),
       trial: true,
+      ...(input.self ? { selfTrial: true } : {}),
       code: this.newCode(),
     };
     c.key = this.sign(c);
@@ -907,14 +910,16 @@ export class RegistryCore {
    * «جرّب 7 أيام» من البرنامج نفسه (بدون مدير ولا وكيل): مرة وحدة لكل جهاز.
    * إذا الجهاز أخد تجربة قبل منرجّع نفس التجربة (خلصت أو لأ)، وإذا إلو ترخيص عادي منطلب كوده.
    */
-  selfTrial(machineIds: string[], platform?: string): Customer {
+  selfTrial(machineIds: string[], platform?: string, who: { name?: string; phone?: string } = {}): Customer {
     const ids = [...new Set(machineIds.map((m) => normMachineId(m)).filter((m) => /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m)))];
     if (!ids.length) throw new Error('بصمة الجهاز غير صحيحة');
     const old = this.data.customers.find((x) => x.trial && ids.includes(x.machineId) && x.status !== 'revoked');
     if (old) return old;
     if (this.data.customers.some((x) => x.trial && ids.includes(x.machineId))) throw new Error('التجربة لهالجهاز انتهت. تواصل معنا أو مع أقرب وكيل لتشترك.');
     if (this.data.customers.some((x) => ids.includes(x.machineId) && x.status !== 'revoked')) throw new Error('هالجهاز مفعّل من قبل: اكتب كود التفعيل تبعك.');
-    return this.trial({ name: SELF_TRIAL_NAME, machineId: ids[0]!, days: SELF_TRIAL_DAYS, notes: `جرّب 7 أيام من ${platform === 'mobile' ? 'الجوال' : 'الكمبيوتر'}` });
+    const name = who.name?.trim().slice(0, 80) || SELF_TRIAL_NAME;
+    const phone = who.phone?.trim().slice(0, 30);
+    return this.trial({ name, ...(phone ? { phone } : {}), machineId: ids[0]!, days: SELF_TRIAL_DAYS, notes: `جرّب 7 أيام من ${platform === 'mobile' ? 'الجوال' : 'الكمبيوتر'}`, self: true });
   }
 
   /** أرقام البيع اللي بتبيّن بالبرنامج لما تخلص التجربة: فريقنا + الوكلاء الشغّالين اللي إلهن رقم. */

@@ -26,10 +26,16 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
   };
 
   const trialOver = !!lic.trial && lic.reason === 'expired';
+  const [trialName, setTrialName] = useState('');
+  const [trialPhone, setTrialPhone] = useState('');
   const startTrial = async () => {
     setBusy(true);
     try {
-      const s = await api.startTrial();
+      if (!trialName.trim()) {
+        notify('اكتب اسمك أو اسم محلك', 'error');
+        return;
+      }
+      const s = await api.startTrial({ name: trialName.trim(), phone: trialPhone.trim() });
       // تجربة خلصت من قبل (نفس الجهاز): الشاشة نفسها بتشرح وبتعطي الأرقام
       if (!s.locked) notify('أهلاً فيك! عندك 7 أيام تجرّب فيهن وزن ببلاش');
       await onChanged();
@@ -57,9 +63,25 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
         <section className="card lock-card trial-card">
           <h3>جرّب وزن 7 أيام ببلاش</h3>
           <p className="muted">كل الميزات مفتوحة، وبدون أي دفع. بدها نت لحظة التفعيل بس. ولما تشترك بيضل كل شي سجّلتو.</p>
-          <button className="primary big" disabled={busy} onClick={() => void startTrial()}>
-            ابدأ التجربة المجانية
-          </button>
+          <form
+            className="trial-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void startTrial();
+            }}
+          >
+            <label className="field">
+              <span>اسمك أو اسم المحل</span>
+              <input value={trialName} onChange={(e) => setTrialName(e.target.value)} maxLength={80} required aria-label="اسم المحل" />
+            </label>
+            <label className="field">
+              <span>رقم الموبايل (واتساب)</span>
+              <input value={trialPhone} onChange={(e) => setTrialPhone(e.target.value)} dir="ltr" inputMode="tel" maxLength={30} placeholder="09..." aria-label="رقم الموبايل" />
+            </label>
+            <button className="primary big" disabled={busy || !trialName.trim()}>
+              ابدأ التجربة المجانية
+            </button>
+          </form>
         </section>
       )}
       {(trialOver || (lic.reason === 'expired' && !lic.trial)) && (

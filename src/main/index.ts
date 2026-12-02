@@ -480,9 +480,9 @@ function registerIpc(): void {
     { allowLocked: true },
   );
 
-  handle('license:activate', async (key: string) => {
+  handle('license:activate', async (key: string, who?: { name?: string; phone?: string }) => {
     // كود قصير (16 حرف) أو المفتاح الطويل
-    const s = key === '__trial__' ? await license.startTrial() : normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key)) : license.activate(key);
+    const s = key === '__trial__' ? await license.startTrial({ name: String(who?.name ?? ''), phone: String(who?.phone ?? '') }) : normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key)) : license.activate(key);
     lastLicense = s;
     void refreshLicense();
     return s;
