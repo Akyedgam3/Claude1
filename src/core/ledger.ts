@@ -9,7 +9,7 @@ import { loadDemo } from './demo';
 import { buildSchedule, installmentState } from './electronics';
 import { cashAccountFor, SYSTEM_ACCOUNTS } from './chart-templates';
 import { convertMinor, currencyProblem, type Currency } from './money';
-import { invoiceMoves } from './stock';
+import { invoiceMoves, roundQty } from './stock';
 import { costPlan } from './recost';
 import { isBuiltinList } from './price-tiers';
 import { invoiceProfit } from './reports';
@@ -1398,23 +1398,55 @@ export class Ledger {
     trial.actor = this.actor;
     trial.autoRecost = false;
     if (this.invoiceCheck) trial.invoiceCheck = this.invoiceCheck;
+    // فاتورة شراء انباع جزء منها: إلغاؤها لحالو بيطلّع أكتر من الموجود، فمنحكم على النتيجة (القديمة ملغاة + الجديدة):
+    // المهم ما يصير المخزون سالب بالآخر (إلا إذا كان سالب من قبل).
+    let net = false;
     try {
       trial.voidInvoice(old.id, old.date);
     } catch (e) {
-      if (old.kind !== 'purchase') throw e;
-      fail(`${(e as Error).message}. لتعدّل السعر بس خلّي المواد والكميات متل ما هي. ولتغيّر الكمية: رجّع البضاعة للمستودع الأصلي (إلغاء التحويل)، أو اعمل مرتجع شراء بالفرق.`);
+      const simple = old.kind === 'purchase' && !old.lines.some((l) => l.serials?.length || l.batches?.some((b) => b.batch));
+      if (!simple) {
+        if (old.kind !== 'purchase') throw e;
+        fail(`${(e as Error).message}. لتعدّل السعر بس خلّي المواد والكميات متل ما هي. ولتغيّر الكمية: رجّع البضاعة للمستودع الأصلي (إلغاء التحويل)، أو اعمل مرتجع شراء بالفرق.`);
+      }
+      net = true;
+      trial.withNegativeStock(() => trial.voidInvoice(old.id, old.date));
     }
     trial.postInvoice(next, { number: old.number, replaces: old.id });
+    if (net && !this.state.info?.allowNegativeStock) {
+      for (const m of invoiceMoves(this.state, old)) {
+        const before = this.state.stock[m.itemId]?.qty[m.warehouseId] ?? 0;
+        const after = trial.state.stock[m.itemId]?.qty[m.warehouseId] ?? 0;
+        if (after < Math.min(0, before) - 1e-9) {
+          const item = this.state.items[m.itemId];
+          fail(`لا يمكن: اللي طلع من "${item?.name ?? m.itemId}" (بيع أو إنتاج أو تحويل) أكتر من الكمية الجديدة، فالمخزون بيصير ${roundQty(after)} ${item?.unit ?? ''}. زيد الكمية بالفاتورة، أو اعمل مرتجع شراء بالفرق.`);
+        }
+      }
+    }
     this.recostPaused++;
     let result: Invoice;
     try {
-      this.voidInvoice(old.id, old.date);
+      const run = () => this.voidInvoice(old.id, old.date);
+      if (net) this.withNegativeStock(run);
+      else run();
       result = this.postInvoice(next, { number: old.number, replaces: old.id });
     } finally {
       this.recostPaused--;
     }
     this.afterStockChange(new Set([...stockItemsOf(this.state, old.lines), ...stockItemsOf(this.state, result.lines)]));
     return result;
+  }
+
+  /** بينفّذ عملية والمخزون السالب مسموح مؤقتاً (للتعديل اللي المهم فيه النتيجة النهائية). */
+  withNegativeStock<T>(fn: () => T): T {
+    const info = this.state.info;
+    if (!info || info.allowNegativeStock) return fn();
+    info.allowNegativeStock = true;
+    try {
+      return fn();
+    } finally {
+      delete this.state.info!.allowNegativeStock;
+    }
   }
 
   /**

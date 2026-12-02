@@ -76,7 +76,7 @@ export function assertMovesPossible(state: CompanyState, moves: StockMove[]): vo
     const have = state.stock[itemId]?.qty[wh] ?? 0;
     if (have + 1e-9 < q) {
       const item = state.items[itemId];
-      fail(`لا يمكن: الكمية المتوفرة من "${item?.name ?? itemId}" هي ${roundQty(Math.max(have, 0))} ${item?.unit ?? ''} فقط (بيع جزء منها)`);
+      fail(`لا يمكن: الكمية المتوفرة من "${item?.name ?? itemId}" هي ${roundQty(Math.max(have, 0))} ${item?.unit ?? ''} فقط (طلع جزء منها ببيع أو إنتاج أو تحويل)`);
     }
   }
   for (const [k, q] of batchNeed) {

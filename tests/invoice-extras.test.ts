@@ -148,3 +148,37 @@ describe('item options on invoice lines (colour, size, weight)', () => {
     expect(attributesText(b.lines[0]!.attributes)).toBe('الحجم: كبير · اللون: أحمر');
   });
 });
+
+// زبون: فاتورة شراء سكر انباع جزء منها، وبدو يصلّح الكمية («الكمية المتوفرة 20 كيلو فقط»)
+describe('edit the quantity of a purchase that was partly sold', () => {
+  it('allows any quantity that keeps the stock from going negative', () => {
+    const l = shop();
+    l.saveItem({ id: 'sugar', code: '0002', name: 'سكر', kind: 'stock', unit: 'كيلو', price: 200, priceCurrency: 'SYP' });
+    const p = l.postInvoice({ kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 100, price: 100 }, { itemId: 'rice', qty: 2, price: 10_000 }], paid: 0 });
+    l.postInvoice({ kind: 'sale', date: '2026-03-02', lines: [{ itemId: 'sugar', qty: 80, price: 200 }] });
+    expect(l.state.stock['sugar']!.totalQty).toBe(20);
+    // تنقيص (كان 100 والصح 90): بيمشي
+    const re = l.replaceInvoice(p.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 90, price: 100 }, { itemId: 'rice', qty: 2, price: 10_000 }], paid: 0 });
+    expect(re.number).toBe(p.number);
+    expect(l.state.stock['sugar']!.totalQty).toBe(10);
+    expect(l.state.info!.allowNegativeStock).toBeUndefined();
+    // زيادة: بيمشي
+    const re2 = l.replaceInvoice(re.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 120, price: 100 }, { itemId: 'rice', qty: 2, price: 10_000 }], paid: 0 });
+    expect(l.state.stock['sugar']!.totalQty).toBe(40);
+    // تحت المباع: بينرفض وما بيتغيّر شي
+    expect(() => l.replaceInvoice(re2.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 50, price: 100 }, { itemId: 'rice', qty: 2, price: 10_000 }], paid: 0 })).toThrow(/أكتر من الكمية الجديدة/);
+    expect(l.state.stock['sugar']!.totalQty).toBe(40);
+    expect(l.state.info!.allowNegativeStock).toBeUndefined();
+  });
+  it('works when the goods went into production', () => {
+    const l = shop();
+    l.saveItem({ id: 'sugar', code: '0002', name: 'سكر', kind: 'stock', unit: 'كيلو', price: 200, priceCurrency: 'SYP' });
+    l.saveItem({ id: 'jelly', code: '0003', name: 'جيلي', kind: 'stock', unit: 'علبة', price: 500, priceCurrency: 'SYP', recipe: [{ itemId: 'sugar', qty: 2 }] });
+    const p = l.postInvoice({ kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 413, price: 100 }], paid: 0 });
+    l.postProduction({ date: '2026-03-02', outputs: [{ itemId: 'jelly', qty: 100 }] });
+    expect(l.state.stock['sugar']!.totalQty).toBe(213);
+    l.replaceInvoice(p.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 300, price: 100 }], paid: 0 });
+    expect(l.state.stock['sugar']!.totalQty).toBe(100);
+    expect(() => l.replaceInvoice(l.state.invoices.at(-1)!.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 150, price: 100 }], paid: 0 })).toThrow(/بيع أو إنتاج/);
+  });
+});
