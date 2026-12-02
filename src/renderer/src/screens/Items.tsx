@@ -1,5 +1,41 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 /** أصناف الاكسسوارات (تطلع بعد الجوالات) */
+/** فلترة المواد (الزبون بيختار شو يشوف). */
+const ITEM_SHOWS = {
+  all: 'عرض: كل المواد',
+  inStock: 'عرض: الموجودة بس',
+  out: 'عرض: الخالصة (صفر)',
+  negative: 'عرض: بالسالب',
+  low: 'عرض: تحت الحد الأدنى',
+  noPrice: 'عرض: بلا سعر بيع',
+  noBarcode: 'عرض: بلا باركود',
+  stock: 'عرض: بضاعة بس',
+  service: 'عرض: خدمات بس',
+} as const;
+type ItemShow = keyof typeof ITEM_SHOWS;
+function showMatches(show: ItemShow, i: Item, qty: number): boolean {
+  const stock = i.kind === 'stock';
+  switch (show) {
+    case 'inStock':
+      return stock && qty > 0;
+    case 'out':
+      return stock && qty === 0;
+    case 'negative':
+      return stock && qty < 0;
+    case 'low':
+      return stock && i.minStock !== undefined && i.minStock > 0 && qty <= i.minStock;
+    case 'noPrice':
+      return !(i.price > 0);
+    case 'noBarcode':
+      return !i.barcode?.trim();
+    case 'stock':
+      return stock;
+    case 'service':
+      return !stock;
+    default:
+      return true;
+  }
+}
 /** خيارات ترتيب المواد (الزبون بيختار). */
 const ITEM_SORTS = {
   default: 'الترتيب: الافتراضي',
@@ -75,6 +111,24 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       return 'default';
     }
   });
+  const [show, setShowState] = useState<ItemShow>(() => {
+    try {
+      const v = localStorage.getItem('wazn.items.show') as ItemShow | null;
+      return v && v in ITEM_SHOWS ? v : 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const setShow = (v: ItemShow) => {
+    setShowState(v);
+    try {
+      localStorage.setItem('wazn.items.show', v);
+    } catch {
+      /* التخزين مقفول */
+    }
+  };
+  const [brand, setBrand] = useSticky('items.brand', '');
+  const brands = useMemo(() => [...new Set(Object.values(state.items).filter((i) => !i.archived && i.brand?.trim()).map((i) => i.brand!.trim()))].sort((a, b) => a.localeCompare(b, 'ar')), [state.items]);
   const setSortBy = (v: ItemSort) => {
     setSortByState(v);
     try {
@@ -83,7 +137,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       /* التخزين مقفول */
     }
   };
-  useEffect(() => setShown(PAGE), [deferredQuery, category, showDeleted, hideEmpty]);
+  useEffect(() => setShown(PAGE), [deferredQuery, category, showDeleted, hideEmpty, show, brand]);
   const items = useMemo(
     () =>
       Object.values(state.items)
@@ -92,7 +146,9 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             (showDeleted ? i.archived && !i.hidden : !i.archived) &&
             itemMatches(i, deferredQuery) &&
             (!category || i.category === category) &&
-            (!hideEmpty || i.kind !== 'stock' || (state.stock[i.id]?.totalQty ?? 0) > 0),
+            (!hideEmpty || i.kind !== 'stock' || (state.stock[i.id]?.totalQty ?? 0) > 0) &&
+            (!brand || i.brand?.trim() === brand) &&
+            showMatches(show, i, state.stock[i.id]?.totalQty ?? 0),
         )
         .sort((a, b) => {
           const byName = () => a.name.trim().localeCompare(b.name.trim(), 'ar', { sensitivity: 'base', numeric: true });
@@ -115,7 +171,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           }
           return a.code.localeCompare(b.code, 'ar', { numeric: true });
         }),
-    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder, sortBy],
+    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder, sortBy, show, brand],
   );
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة
@@ -363,6 +419,23 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
+              </option>
+            ))}
+          </select>
+        )}
+        <select value={show} onChange={(e) => setShow(e.target.value as ItemShow)} aria-label="فلترة المواد" title="فلترة المواد" className={show !== 'all' ? 'active-filter' : ''}>
+          {(Object.keys(ITEM_SHOWS) as ItemShow[]).map((k) => (
+            <option key={k} value={k}>
+              {ITEM_SHOWS[k]}
+            </option>
+          ))}
+        </select>
+        {brands.length > 0 && (
+          <select value={brand} onChange={(e) => setBrand(e.target.value)} aria-label="الماركة">
+            <option value="">كل الماركات</option>
+            {brands.map((b) => (
+              <option key={b} value={b}>
+                {b}
               </option>
             ))}
           </select>

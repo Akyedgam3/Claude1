@@ -5141,3 +5141,5 @@ body:not(.mobile) .stats .stat strong { white-space: nowrap; font-size: min(21px
 /* فحص الكيبورد */
 .kb-check { max-width: 360px; margin: 8px 0; }
 .kb-log { max-height: 320px; overflow: auto; font-size: 11px; line-height: 1.5; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; white-space: pre-wrap; word-break: break-all; }
+
+select.active-filter { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
