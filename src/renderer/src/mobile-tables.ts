@@ -90,6 +90,11 @@ export function startImeCommit(): void {
     true,
   );
   document.addEventListener('focusout', stopPoll, true);
+  // المؤشر بيتحرك مع كل حرف حتى لو الكيبورد ما بعت شي: منلحق الكتابة فوراً بدل ما نستنى الدورة الجاية
+  document.addEventListener('selectionchange', () => {
+    const el = document.activeElement;
+    if (isField(el) && pending(el)) sync(el);
+  });
   document.addEventListener('compositionstart', (e) => isField(e.target) && ((composing = true), dirty.add(e.target)), true);
   // كيبورد الجوال (سامسونج، «العربية/تونسي»...) بيضل يركّب الكلمة وما بيبعت «input» لحد ما تخلص:
   // React كان يضل شايف القيمة القديمة، فالبحث ما يتفلتر، وأي تحديث للشاشة بيمسح الاسم (كله أو قسم منه).
