@@ -431,7 +431,16 @@ function PrintTab() {
   const papers = Object.keys(PAPER_NAMES) as Paper[];
   const printerSelect = (kind: 'invoice' | 'receipt' | 'kitchen' | 'label', label: string) => (
     <Field label={label}>
-      <select value={p.printers?.[kind] ?? ''} onChange={(e) => setP({ ...p, printers: { ...p.printers, [kind]: e.target.value || undefined } })}>
+      <select
+        aria-label={label}
+        value={p.printers?.[kind] ?? ''}
+        onChange={async (e) => {
+          // الطابعة بتنحفظ فوراً (كان لازم «حفظ» آخر الصفحة، فالزبون يختارها ويطلع وما تنحفظ)
+          const printers = { ...p.printers, [kind]: e.target.value || undefined };
+          setP({ ...p, printers });
+          if (await call('updateCompany', { print: { ...(state.info!.print ?? {}), printers } })) notify(e.target.value ? 'انحفظت الطابعة' : 'رح يسألك عن الطابعة وقت الطباعة');
+        }}
+      >
         <option value="">اسأل عند الطباعة</option>
         {printers.map((x) => (
           <option key={x.name} value={x.name}>
