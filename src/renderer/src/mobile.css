@@ -1249,3 +1249,7 @@ body.mobile .act-modal:has(.act-search input:focus) .act-modal-foot {
 body.mobile .act-modal:has(.act-search input:not(:placeholder-shown)) .act-preview {
   display: none;
 }
+
+/* اقتراحات الخانات (بدل datalist اللي ما بتمشي منيح عالآيفون) */
+body.mobile .m-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+body.mobile .m-suggest button { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; }

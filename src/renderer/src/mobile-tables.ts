@@ -210,3 +210,72 @@ export function startPlainKeyboard(): void {
   // احتياط: خانة انفتحت قبل ما يشوفها المراقب
   document.addEventListener('focusin', (e) => e.target instanceof Element && fix(e.target), true);
 }
+
+/**
+ * الجوال (والآيفون خصوصاً): خانات الاقتراحات (<input list> + <datalist>) بتتصرّف غلط — الآيفون بيحط الاقتراحات
+ * بشريط الكيبورد وأحياناً ما بيخلّي الزبون يكتب قيمة جديدة (متل تصنيف جديد للمادة).
+ * منشيل الربط بالـdatalist ومنعرض الاقتراحات تحت الخانة بنفسنا: بتكتب أي شي، وبتكبس اقتراح إذا بدك.
+ */
+export function startMobileSuggestions(): void {
+  let box: HTMLDivElement | null = null;
+  let owner: HTMLInputElement | null = null;
+  const close = () => {
+    box?.remove();
+    box = null;
+    owner = null;
+  };
+  const setValue = (el: HTMLInputElement, v: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const options = (el: HTMLInputElement): string[] => {
+    const id = el.dataset['list'];
+    const dl = id ? document.getElementById(id) : null;
+    return dl ? [...dl.querySelectorAll('option')].map((o) => o.value).filter(Boolean) : [];
+  };
+  const render = () => {
+    if (!owner) return;
+    const q = owner.value.trim();
+    const all = [...new Set(options(owner))];
+    const list = (q ? all.filter((o) => o.includes(q) && o !== q) : all).slice(0, 12);
+    if (!list.length) {
+      box?.remove();
+      box = null;
+      return;
+    }
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'm-suggest';
+      // الكبسة على اقتراح ما بتسكّر الكيبورد قبل ما توصل
+      box.addEventListener('mousedown', (e) => e.preventDefault());
+      box.addEventListener('click', (e) => {
+        const b = (e.target as Element).closest('button');
+        if (b && owner) {
+          setValue(owner, b.textContent ?? '');
+          close();
+        }
+      });
+    }
+    box.replaceChildren(...list.map((o) => Object.assign(document.createElement('button'), { type: 'button', textContent: o })));
+    if (!box.isConnected) owner.insertAdjacentElement('afterend', box);
+  };
+  document.addEventListener(
+    'focusin',
+    (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement)) return;
+      const id = el.getAttribute('list');
+      if (id) {
+        el.dataset['list'] = id;
+        el.removeAttribute('list');
+      }
+      if (!el.dataset['list']) return;
+      if (owner !== el) close();
+      owner = el;
+      render();
+    },
+    true,
+  );
+  document.addEventListener('input', (e) => e.target === owner && render(), true);
+  document.addEventListener('focusout', (e) => e.target === owner && setTimeout(() => document.activeElement !== owner && close(), 150), true);
+}
