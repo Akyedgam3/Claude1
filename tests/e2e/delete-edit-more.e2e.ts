@@ -29,6 +29,14 @@ test('production can be edited and voided; unused employee and warehouse delete'
     await expect.poll(async () => (await st()).stock['raw'].totalQty).toBe(14);
     expect((await st()).stock['out'].totalQty).toBe(3);
 
+    // تعديل الكميات الحقيقية بالطبخة: الطحين 7 بدل 6 (3 أكياس × 2)
+    await last.getByRole('button', { name: 'تعديل' }).click();
+    await page.getByLabel('كمية طحين تجربة').fill('7');
+    await page.getByRole('button', { name: 'حفظ التعديل' }).click();
+    await toast(page, 'تم تعديل الإنتاج');
+    await expect.poll(async () => (await st()).stock['raw'].totalQty).toBe(13);
+    expect((await st()).stock['out'].totalQty).toBe(3);
+
     await last.getByRole('button', { name: 'إلغاء' }).click();
     await page.locator('.modal').getByRole('button', { name: /نعم|تأكيد|موافق/ }).first().click();
     await toast(page, 'انلغت عملية الإنتاج');

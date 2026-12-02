@@ -9,6 +9,9 @@ export function Production() {
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<{ key: string; itemId: string; qty: string }[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  // الكميات الحقيقية اللي دخلت بالطبخة (null = حسب الوصفة)
+  const [custom, setCustom] = useState<{ key: string; itemId: string; qty: string }[] | null>(null);
+  const rawOptions = useMemo(() => itemOptions(state, (i) => i.kind === 'stock'), [state]);
   const canManage = can('production.manage');
   const products = useMemo(() => itemOptions(state, (i) => i.kind === 'stock' && !!i.recipe?.length), [state]);
   const showCost = can('costs.view');
@@ -18,6 +21,14 @@ export function Production() {
   for (const r of rows) {
     for (const line of state.items[r.itemId]?.recipe ?? []) needs.set(line.itemId, (needs.get(line.itemId) ?? 0) + line.qty * (Number(r.qty) || 0));
   }
+  const fromRecipe = () => [...needs].map(([itemId, q]) => ({ key: `r:${itemId}`, itemId, qty: String(Math.round(q * 1000) / 1000) }));
+  const inputs = custom ?? fromRecipe();
+  const editInputs = (next: { key: string; itemId: string; qty: string }[]) => setCustom(next);
+  const reset = () => {
+    setRows([]);
+    setCustom(null);
+    setEditing(null);
+  };
 
   return (
     <div className="page">
@@ -30,7 +41,7 @@ export function Production() {
             {editing && (
               <p className="notice">
                 عم تعدّل عملية الإنتاج رقم {state.productions.find((p) => p.id === editing)?.number}: القديمة بتنلغى (المواد الأولية بترجع) وبتنسجّل الجديدة.{' '}
-                <button className="link" onClick={() => { setEditing(null); setRows([]); setDate(today()); }}>
+                <button className="link" onClick={() => { reset(); setDate(today()); }}>
                   إلغاء التعديل
                 </button>
               </p>
@@ -66,32 +77,48 @@ export function Production() {
               </tbody>
             </table>
             <Picker options={products} value={null} placeholder="+ أضف منتجاً" onChange={(id) => id && setRows([...rows, { key: uid(), itemId: id, qty: '1' }])} />
-            {needs.size > 0 && (
+            {(inputs.length > 0 || rows.length > 0) && (
               <>
-                <h4>المواد الأولية المطلوبة</h4>
-                <table className="table compact">
+                <h4>المواد الأولية {custom ? '(الكميات الحقيقية بالطبخة)' : 'حسب الوصفة'}</h4>
+                <p className="muted">فيك تعدّل كمية أي مادة حسب شو دخل فعلاً بالطبخة، أو تضيف مادة ما كانت بالوصفة.</p>
+                <table className="table compact production-inputs">
                   <thead>
                     <tr>
                       <th>المادة</th>
-                      <th className="num">المطلوب</th>
+                      <th className="num">الكمية</th>
                       <th className="num">المتوفر</th>
+                      <th />
                     </tr>
                   </thead>
                   <tbody>
-                    {[...needs].map(([id, q]) => {
-                      const have = state.stock[id]?.totalQty ?? 0;
+                    {inputs.map((r) => {
+                      const have = state.stock[r.itemId]?.totalQty ?? 0;
                       return (
-                        <tr key={id}>
-                          <td>{state.items[id]?.name}</td>
+                        <tr key={r.key}>
+                          <td>{state.items[r.itemId]?.name}</td>
                           <td className="num">
-                            {qtyText(Math.round(q * 1000) / 1000)} {state.items[id]?.unit}
+                            <input className="num-input" aria-label={`كمية ${state.items[r.itemId]?.name ?? ''}`} value={r.qty} inputMode="decimal" onChange={(e) => editInputs(inputs.map((x) => (x.key === r.key ? { ...x, qty: e.target.value } : x)))} />{' '}
+                            {state.items[r.itemId]?.unit}
                           </td>
-                          <td className={`num ${have < q ? 'bad' : ''}`}>{qtyText(have)}</td>
+                          <td className={`num ${have < (Number(r.qty) || 0) ? 'bad' : ''}`}>{qtyText(have)}</td>
+                          <td>
+                            <button className="icon" title="شيل المادة" onClick={() => editInputs(inputs.filter((x) => x.key !== r.key))}>
+                              <Icon name="close" size={16} />
+                            </button>
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
+                <div className="button-row">
+                  <Picker options={rawOptions} value={null} placeholder="+ مادة أولية" onChange={(id) => id && editInputs([...inputs, { key: uid(), itemId: id, qty: '1' }])} />
+                  {custom && needs.size > 0 && (
+                    <button type="button" className="link" onClick={() => setCustom(null)}>
+                      رجّع الكميات حسب الوصفة
+                    </button>
+                  )}
+                </div>
               </>
             )}
             <div className="form-actions">
@@ -99,12 +126,13 @@ export function Production() {
                 className="primary"
                 disabled={!rows.length}
                 onClick={async () => {
-                  const draft = { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })) };
+                  const manual = custom ? inputs.filter((x) => Number(x.qty) > 0).map((x) => ({ itemId: x.itemId, qty: Number(x.qty) })) : null;
+                  if (custom && !manual!.length) return notify('حط كمية لمادة أولية وحدة على الأقل', 'error');
+                  const draft = { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })), ...(manual ? { inputs: manual } : {}) };
                   const res = editing ? await call('editProduction', editing, draft) : await call('postProduction', draft);
                   if (res) {
                     notify(editing ? 'تم تعديل الإنتاج' : 'تم تسجيل الإنتاج');
-                    setRows([]);
-                    setEditing(null);
+                    reset();
                   }
                 }}
               >
@@ -149,6 +177,11 @@ export function Production() {
                               setEditing(p.id);
                               setDate(p.date);
                               setRows(p.outputs.map((o) => ({ key: uid(), itemId: o.itemId, qty: String(o.qty) })));
+                              // إذا الكميات انعدّلت يدوياً وقتها منرجّعها متل ما هي، وإلا منضل على الوصفة (فتغيير كمية المنتج بيغيّرها)
+                              const byRecipe = new Map<string, number>();
+                              for (const o of p.outputs) for (const l of state.items[o.itemId]?.recipe ?? []) byRecipe.set(l.itemId, (byRecipe.get(l.itemId) ?? 0) + l.qty * o.qty);
+                              const same = p.inputs.length === byRecipe.size && p.inputs.every((i) => Math.abs((byRecipe.get(i.itemId) ?? -1) - i.qty) < 1e-6);
+                              setCustom(same ? null : p.inputs.map((i) => ({ key: uid(), itemId: i.itemId, qty: String(i.qty) })));
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
                           >
