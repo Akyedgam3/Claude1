@@ -3,6 +3,7 @@ import { sendWhatsApp } from '../components/whatsapp';
 import { api, convertPrice, dateText, fxRates, IS_MOBILE, money, parsePrice, plainMoney, qtyText, qtyTotalText, rateLine, today, useCompany } from '../api';
 import { itemPrice } from './InvoiceEditor';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { invoiceBrowseScope, setInvoiceBrowseScope } from '../components/sticky';
 import { CommercialDoc, type DocModel } from '../components/CommercialDoc';
 import { ThermalReceipt, type ReceiptData } from '../components/ThermalReceipt';
 import { PAPER_NAMES, PrintButtons, usePrinter } from '../components/print';
@@ -165,7 +166,11 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
       : paidNow > 0
         ? { t: 'مدفوع جزء منها', c: 'partial' }
         : { t: inv.kind === 'sale' || inv.kind === 'purchase_return' ? 'آجل (ما انقبض شي)' : 'آجل (ما اندفع شي)', c: 'credit' };
-  const sameKind = state.invoices.filter((x) => x.kind === inv.kind && !x.deleted).sort((a, b) => a.number - b.number);
+  // من كشف حساب الشخص أو الديون: السابقة/التالية على فواتيرو هو بس (كل الأنواع، حسب التاريخ)
+  const [onlyParty, setOnlyParty] = useState(() => invoiceBrowseScope() === 'party' && !!inv.partyId);
+  const sameKind = onlyParty
+    ? state.invoices.filter((x) => x.partyId === inv.partyId && !x.deleted).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.number - b.number)
+    : state.invoices.filter((x) => x.kind === inv.kind && !x.deleted).sort((a, b) => a.number - b.number);
   const idx = sameKind.findIndex((x) => x.id === inv.id);
   const prev = idx > 0 ? sameKind[idx - 1] : undefined;
   const next = idx >= 0 && idx < sameKind.length - 1 ? sameKind[idx + 1] : undefined;
@@ -216,6 +221,19 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
           </button>
         )}
         <span className="inv-nav">
+          {party && (
+            <label className="check small" title="السابقة والتالية على فواتير هالشخص بس">
+              <input
+                type="checkbox"
+                checked={onlyParty}
+                onChange={(e) => {
+                  setOnlyParty(e.target.checked);
+                  setInvoiceBrowseScope(e.target.checked ? 'party' : null);
+                }}
+              />{' '}
+              فواتير {party.name} بس
+            </label>
+          )}
           <button className="ghost small" disabled={!prev} onClick={() => prev && navigate('invoice', prev.id)} title="الفاتورة السابقة">
             ‹ السابقة
           </button>

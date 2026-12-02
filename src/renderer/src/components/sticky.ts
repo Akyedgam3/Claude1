@@ -36,3 +36,18 @@ export function isReturnTo(id: string, param: string | undefined): boolean {
   mem.set(key, param ?? '');
   return back;
 }
+
+/**
+ * فاتورة انفتحت من كشف حساب شخص أو الديون: «السابقة/التالية» بيمشوا على فواتيرو هو بس.
+ * من أي مكان تاني (سجل الفواتير...) على كل الفواتير.
+ */
+let invoiceScope: 'party' | null = null;
+const PARTY_SCREENS = new Set(['statement', 'debts', 'parties']);
+export function noteInvoiceNav(from: string, to: string): void {
+  if (to !== 'invoice' || from === 'invoice') return;
+  invoiceScope = PARTY_SCREENS.has(from) ? 'party' : null;
+}
+export const invoiceBrowseScope = (): 'party' | null => invoiceScope;
+export function setInvoiceBrowseScope(v: 'party' | null): void {
+  invoiceScope = v;
+}

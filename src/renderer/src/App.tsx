@@ -1,4 +1,4 @@
-import { setBackNav, setStickyScope } from './components/sticky';
+import { noteInvoiceNav, setBackNav, setStickyScope } from './components/sticky';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { applyEvent, ROLE_NAMES, type CompanyState, type Feature, type Permission } from '../../core';
 import type { EventItem } from '../../app/lan';
@@ -200,6 +200,7 @@ export function App() {
   const navigate = useCallback((key: string, param?: string) => {
     const cur = screenRef.current;
     if (cur.key !== key || cur.param !== param) trail.current = [...trail.current.slice(-29), cur];
+    noteInvoiceNav(cur.key, key);
     setBackNav(false);
     setScreen(param ? { key, param } : { key });
   }, []);
