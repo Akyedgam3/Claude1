@@ -984,7 +984,8 @@ export class RegistryCore {
     const done = this.data.customers.find((c) => card.used.includes(c.id) && ids.includes(c.machineId));
     if (done) return done;
     // الجهاز إلو ترخيص من قبل: الكرت بيجدده (زبون اشترى كود تجديد)
-    const existing = !card.used.length ? this.data.customers.find((c) => ids.includes(c.machineId) && c.status !== 'revoked' && !c.phoneOf) : undefined;
+    // (التجربة ما بتتجدد: الكرت بيعمل زبون جديد باسمه ووكيله، و«add» بيلغي التجربة)
+    const existing = !card.used.length ? this.data.customers.find((c) => ids.includes(c.machineId) && c.status !== 'revoked' && !c.phoneOf && !c.trial) : undefined;
     if (existing) {
       if (existing.plan === 'lifetime') throw new Error('هالجهاز إلو ترخيص دائم أصلاً، ما بيحتاج كود. تواصل مع البائع ليلغي الكود ويرجعلك ياه.');
       const prev = this.actor;

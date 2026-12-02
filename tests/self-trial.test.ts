@@ -78,4 +78,27 @@ describe('self trial', () => {
       globalThis.fetch = realFetch;
     }
   });
+
+  it('a buyer after a self trial: the agent card or the fingerprint makes a real customer and ends the trial', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل', phone: '0999' });
+    r.addPackage(a.id, { tier: 'p25' });
+    // بالكرت (كود 16 حرف)
+    r.selfTrial([M1]);
+    const card = r.createCard({ name: 'محل الشوكولا', plan: 'annual', agentId: a.id });
+    const c = r.redeem(card.code, [M1]);
+    expect(c.name).toBe('محل الشوكولا');
+    expect(c.trial).toBeUndefined();
+    expect(c.agentId).toBe(a.id);
+    expect(parseLicense(c.key, PUB)!.customer).toBe('محل الشوكولا');
+    expect(r.customers.find((x) => x.name === SELF_TRIAL_NAME && x.machineId === M1)!.status).toBe('revoked');
+    // بالبصمة
+    const M2 = '2222-3333-4444-5555';
+    r.selfTrial([M2]);
+    const d = r.add({ name: 'محل تاني', machineId: M2, plan: 'annual', agentId: a.id });
+    expect(d.trial).toBeUndefined();
+    expect(r.customers.find((x) => x.name === SELF_TRIAL_NAME && x.machineId === M2)!.status).toBe('revoked');
+    // ورجع طلب التجربة على نفس الجهاز: مرفوض (مش تجربة جديدة)
+    expect(() => r.selfTrial([M2])).toThrow();
+  });
 });
