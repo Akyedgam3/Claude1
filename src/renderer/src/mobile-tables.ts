@@ -70,7 +70,20 @@ export function startImeCommit(): void {
     if (isField(e.target)) last = e.target;
   });
   document.addEventListener('compositionstart', (e) => isField(e.target) && ((composing = true), dirty.add(e.target)), true);
-  document.addEventListener('compositionupdate', (e) => isField(e.target) && ((composing = true), dirty.add(e.target)), true);
+  // كيبورد الجوال (سامسونج، «العربية/تونسي»...) بيضل يركّب الكلمة وما بيبعت «input» لحد ما تخلص:
+  // React كان يضل شايف القيمة القديمة، فالبحث ما يتفلتر، وأي تحديث للشاشة بيمسح الاسم (كله أو قسم منه).
+  // بكل حرف منبعت «input» بإيدنا بعد ما تتحدّث الخانة، فالحالة بتلحق الكتابة أول بأول.
+  document.addEventListener(
+    'compositionupdate',
+    (e) => {
+      if (!isField(e.target)) return;
+      composing = true;
+      dirty.add(e.target);
+      const el = e.target;
+      setTimeout(() => sync(el), 0);
+    },
+    true,
+  );
   document.addEventListener(
     'compositionend',
     (e) => {

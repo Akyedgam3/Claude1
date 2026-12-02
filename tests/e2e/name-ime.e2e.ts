@@ -79,3 +79,33 @@ test('item and customer names keep the last word the phone keyboard did not send
     await close();
   }
 });
+
+// زبون (فيديو 30/11): بفاتورة المبيع بيكتب اسم الزبون بالكيبورد العربي والقائمة ما بتتفلتر لحد ما تخلص الكلمة،
+// والاسم بينمسح لما الشاشة تتحدّث. هلق كل حرف «قيد التركيب» بيوصل للبرنامج.
+test('picker filters while the phone keyboard is still composing the word', async () => {
+  const { page, close } = await launch();
+  try {
+    await activate(page);
+    await createCompany(page, { name: 'محل', activity: 'تجارة عامة' });
+    const call = (method: string, ...args: unknown[]) => page.evaluate(([mm, a]) => (window as any).mizan.invoke('company:call', mm, a), [method, args] as const);
+    await call('saveParty', { id: 'p1', kind: 'customer', name: 'وائل شحادة' });
+    await call('saveParty', { id: 'p2', kind: 'customer', name: 'يوسف يوسف' });
+    await call('saveParty', { id: 'p3', kind: 'customer', name: 'نوار خرشي' });
+    await nav(page, 'فاتورة مبيع');
+    const input = page.locator('.field', { hasText: 'العميل' }).locator('.picker input').first();
+    await input.click();
+    await expect(page.locator('.picker-list li').filter({ hasText: 'يوسف يوسف' })).toBeVisible();
+    // «وائ» قيد التركيب: لا input ولا change من الكيبورد، بس compositionupdate
+    await page.evaluate(() => {
+      const el = document.activeElement as HTMLInputElement;
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, 'وائ');
+      el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: 'وائ' }));
+    });
+    await expect(page.locator('.picker-list li').filter({ hasText: 'يوسف يوسف' })).toHaveCount(0);
+    await expect(page.locator('.picker-list li').filter({ hasText: 'وائل شحادة' })).toBeVisible();
+    await expect(input).toHaveValue('وائ');
+  } finally {
+    await close();
+  }
+});
