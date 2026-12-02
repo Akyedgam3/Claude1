@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * توقيع APK وزن (مخطط v2) بمفتاح keys/wazn-android.jks (مكتبة apksig الرسمية من غوغل)، ثم التحقق منه.
+ * توقيع APK وزن (مخطط v1 + v2) بمفتاح keys/wazn-android.jks (مكتبة apksig الرسمية من غوغل)، ثم التحقق منه.
  * الاستعمال: java -cp apksig.jar:. SignApk in.apk out.apk keystore.jks storePassword alias
  */
 public class SignApk {
@@ -29,7 +29,7 @@ public class SignApk {
             .setInputApk(new File(a[0]))
             .setOutputApk(new File(a[1]))
             .setMinSdkVersion(24)
-            .setV1SigningEnabled(false) // أندرويد 7+ (minSdk 24) بيكفيه v2
+            .setV1SigningEnabled(true) // v1 كمان: مثبّتات بعض الجوالات بترفض ملف v2 بس («التطبيق ليس مثبتاً»)
             .setV2SigningEnabled(true)
             .build()
             .sign();
@@ -38,6 +38,6 @@ public class SignApk {
             for (Object e : r.getErrors()) System.err.println(e);
             throw new IllegalStateException("التوقيع ما زبط");
         }
-        System.out.println("signed: v1=" + r.isVerifiedUsingV1Scheme() + " v2=" + r.isVerifiedUsingV2Scheme());
+        System.out.println("signed: v1(jar)=" + (new java.util.zip.ZipFile(a[1]).getEntry("META-INF/MANIFEST.MF") != null) + " v2=" + r.isVerifiedUsingV2Scheme());
     }
 }
