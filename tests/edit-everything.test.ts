@@ -148,6 +148,8 @@ describe('chart of accounts: delete an unused account', () => {
     expect(l.state.stock['raw']!.totalQty).toBe(10);
     expect(l.state.stock['bread']!.totalQty).toBe(5);
     const p2 = l.editProduction(p.id, { date: D, outputs: [{ itemId: 'bread', qty: 3 }] });
+    expect(p2.number).toBe(p.number);
+    expect(p2.replaces).toBe(p.id);
     expect(l.state.productions.find((x) => x.id === p.id)!.voided).toBeTruthy();
     expect(l.state.stock['raw']!.totalQty).toBe(14);
     expect(l.state.stock['bread']!.totalQty).toBe(3);

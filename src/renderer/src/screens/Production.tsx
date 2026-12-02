@@ -158,7 +158,7 @@ export function Production() {
               </tr>
             </thead>
             <tbody>
-              {[...state.productions].reverse().slice(0, 100).map((p) => (
+              {[...state.productions].filter((p) => !(p.voided && state.productions.some((x) => x.replaces === p.id))).reverse().slice(0, 100).map((p) => (
                 <tr key={p.id} className={p.voided ? 'voided' : ''}>
                   <td>{p.number}</td>
                   <td>{dateText(p.date)}</td>

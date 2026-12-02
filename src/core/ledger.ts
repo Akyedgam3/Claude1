@@ -2012,8 +2012,9 @@ export class Ledger {
     return this.state.transfers.find((t) => t.id === transferId)!;
   }
 
-  postProduction(d: ProductionDraft): Production {
-    const production = { ...buildProduction(this.ops(), d), seq: this.state.entries.length + 0.5 };
+  postProduction(d: ProductionDraft, edit?: { number: number; replaces: string }): Production {
+    const built = buildProduction(this.ops(), d);
+    const production: Production = { ...built, ...(edit ? { number: edit.number, replaces: edit.replaces, memo: d.memo?.trim() || `إنتاج رقم ${edit.number}` } : {}), seq: this.state.entries.length + 0.5 };
     this.emit({ type: 'production.posted', production });
     this.afterStockChange([...production.inputs.map((i) => i.itemId), ...production.outputs.map((o) => o.itemId)]);
     return production;
@@ -2032,12 +2033,13 @@ export class Ledger {
     const p = this.state.productions.find((x) => x.id === productionId) ?? fail('عملية الإنتاج غير موجودة');
     const trial = this.trialCopy();
     trial.voidProduction(p.id);
-    trial.postProduction(d);
+    const edit = { number: p.number, replaces: p.id };
+    trial.postProduction(d, edit);
     this.recostPaused++;
     let res: Production;
     try {
       this.emit({ type: 'production.voided', productionId, date: p.date, by: this.actor });
-      res = this.postProduction(d);
+      res = this.postProduction(d, edit);
     } finally {
       this.recostPaused--;
     }
