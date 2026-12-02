@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { priceList, type CompanyState, type PriceListGroup } from '../../../core';
-import { dateText, money, today, useCompany } from '../api';
+import { dateText, major, money, today, useCompany } from '../api';
 import { ImageShareDialog } from '../components/ImageShareDialog';
 import { Icon } from '../components/icons';
-import { DocHeader, PrintButtons } from '../components/print';
+import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, PageHeader, SearchBox } from '../components/ui';
 import type { ShareImage } from './hall-images';
 
@@ -15,7 +15,16 @@ export function PriceList() {
   const [picked, setPicked] = useState<string[]>([]);
   const [whole, setWhole] = useState(true);
   const [sharing, setSharing] = useState(false);
-  const groups = useMemo(() => priceList(state, { query, ...(picked.length ? { categories: picked.map((c) => (c === 'أخرى' ? '' : c)) } : {}) }), [state, query, picked]);
+  // خيارات بتضل محفوظة عالجهاز: الترتيب (حسب التصنيف ثم الرمز أو الاسم) وإخفاء اللي ما إلها موجود
+  const [order, setOrderState] = useState<'code' | 'name'>(() => load('wazn.pricelist.order', 'code') as 'code' | 'name');
+  const [inStock, setInStockState] = useState<boolean>(() => load('wazn.pricelist.inStock', '0') === '1');
+  const setOrder = (v: 'code' | 'name') => (setOrderState(v), save('wazn.pricelist.order', v));
+  const setInStock = (v: boolean) => (setInStockState(v), save('wazn.pricelist.inStock', v ? '1' : '0'));
+  const groups = useMemo(
+    () => priceList(state, { query, order, inStockOnly: inStock, ...(picked.length ? { categories: picked.map((c) => (c === 'أخرى' ? '' : c)) } : {}) }),
+    [state, query, picked, order, inStock],
+  );
+  const showCode = order === 'code';
   const anyWhole = groups.some((g) => g.rows.some((r) => r.wholesale));
   const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
   return (
@@ -26,10 +35,48 @@ export function PriceList() {
             <Icon name="message" size={16} /> إرسال بالواتس
           </button>
         )}
+        {groups.length > 0 && (
+          <ExportButtons
+            name={`نشرة الأسعار ${dateText(today())}`}
+            sheets={() => [
+              {
+                name: 'نشرة الأسعار',
+                title: `نشرة أسعار ${state.info?.name ?? ''} — ${dateText(today())}`,
+                columns: [
+                  { header: 'التصنيف', key: 'cat' },
+                  { header: 'الرمز', key: 'code' },
+                  { header: 'الصنف', key: 'name' },
+                  { header: 'الوحدة', key: 'unit' },
+                  { header: 'سعر المفرق', key: 'retail', type: 'money' },
+                  ...(anyWhole ? [{ header: 'سعر الجملة', key: 'whole', type: 'money' as const }] : []),
+                  { header: 'العملة', key: 'cur' },
+                ],
+                rows: groups.flatMap((g) =>
+                  g.rows.map((r) => ({
+                    cat: g.category,
+                    code: r.sub ? '' : (r.code ?? ''),
+                    name: r.name,
+                    unit: r.unit,
+                    retail: major(state, r.retail, r.currency),
+                    whole: r.wholesale ? major(state, r.wholesale, r.currency) : null,
+                    cur: state.currencies[r.currency]?.symbol ?? r.currency,
+                  })),
+                ),
+              },
+            ]}
+          />
+        )}
         <PrintButtons kind="report" name={`نشرة الأسعار ${dateText(today())}`} papers={['a4']} />
       </PageHeader>
       <div className="toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="ابحث عن صنف..." />
+        <select value={order} onChange={(e) => setOrder(e.target.value as 'code' | 'name')} aria-label="ترتيب النشرة">
+          <option value="code">الترتيب: التصنيف ثم الرمز</option>
+          <option value="name">الترتيب: التصنيف ثم الاسم</option>
+        </select>
+        <button type="button" className={inStock ? 'primary' : 'ghost'} onClick={() => setInStock(!inStock)} title="اخفي البضاعة اللي رصيدها صفر">
+          {inStock ? 'عرض كل المواد' : 'إخفاء المواد اللي مو موجودة'}
+        </button>
         {anyWhole && (
           <label className="check">
             <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} /> سعر الجملة
@@ -62,6 +109,7 @@ export function PriceList() {
           <table className="table">
             <thead>
               <tr>
+                {showCode && <th>الرمز</th>}
                 <th>الصنف</th>
                 <th className="num">سعر المفرق</th>
                 {whole && anyWhole && <th className="num">سعر الجملة</th>}
@@ -70,10 +118,11 @@ export function PriceList() {
             <tbody>
               {groups.map((g) => [
                 <tr key={g.category} className="group-row">
-                  <td colSpan={whole && anyWhole ? 3 : 2}>{g.category}</td>
+                  <td colSpan={(whole && anyWhole ? 3 : 2) + (showCode ? 1 : 0)}>{g.category}</td>
                 </tr>,
                 ...g.rows.map((r, i) => (
                   <tr key={g.category + r.itemId + i} className={r.sub ? 'sub-row' : ''}>
+                    {showCode && <td className="mono">{r.sub ? '' : r.code}</td>}
                     <td>{r.sub ? <span className="muted">↳ {r.name}</span> : <strong>{r.name}</strong>}{!r.sub && <span className="muted"> / {r.unit}</span>}</td>
                     <td className="num">{money(state, r.retail, r.currency)}</td>
                     {whole && anyWhole && <td className="num">{r.wholesale ? money(state, r.wholesale, r.currency) : '—'}</td>}
@@ -162,4 +211,19 @@ async function priceListImage(state: CompanyState, groups: PriceListGroup[], who
   const png = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) png[i] = bin.charCodeAt(i);
   return { png, dataUrl };
+}
+
+function load(key: string, fallback: string): string {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(key: string, v: string): void {
+  try {
+    localStorage.setItem(key, v);
+  } catch {
+    /* التخزين مقفول */
+  }
 }

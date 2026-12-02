@@ -82,6 +82,18 @@ describe('foodstuff price list', () => {
     const rice = grains.rows.filter((r) => r.itemId === 'f-rice');
     expect(rice.map((r) => [r.name, r.retail, r.wholesale])).toEqual([['رز مصري', 170000, 155000], ['كيس 25 كغ (25 كيلو)', 4250000, 3875000]]);
     expect(priceList(d.state, { categories: ['زيوت وسمون'] }).map((g) => g.category)).toEqual(['زيوت وسمون']);
+    // ترتيب التصنيف ثم الرمز، وإخفاء اللي ما إلها موجود
+    const byCode = priceList(d.state, { order: 'code' });
+    for (const g of byCode) {
+      const codes = g.rows.filter((r) => !r.sub).map((r) => r.code!);
+      expect(codes).toEqual([...codes].sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })));
+    }
+    const all = priceList(d.state).flatMap((g) => g.rows.filter((r) => !r.sub)).length;
+    const someId = Object.values(d.state.items).find((i) => i.kind === 'stock' && i.price > 0 && (d.state.stock[i.id]?.totalQty ?? 0) > 0)!.id;
+    d.adjustStock({ kind: 'damage', date: '2026-10-05', lines: [{ itemId: someId, qty: d.state.stock[someId]!.totalQty }] } as never);
+    const inStock = priceList(d.state, { inStockOnly: true }).flatMap((g) => g.rows.filter((r) => !r.sub));
+    expect(inStock.some((r) => r.itemId === someId)).toBe(false);
+    expect(inStock.length).toBeLessThan(all);
   });
 });
 
