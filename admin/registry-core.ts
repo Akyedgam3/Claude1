@@ -9,8 +9,7 @@ export const MOVE_LIMIT = 3;
 
 /** أرقام فريق وزن (بتبيّن بالبرنامج لما تخلص التجربة، جنب أرقام الوكلاء). */
 export const SALES_TEAM: { name: string; phone: string; city?: string }[] = [
-  { name: 'فريق وزن', phone: '+963 968 037 609' },
-  { name: 'فريق وزن', phone: '+963 980 072 891' },
+  { name: 'فريق وزن', phone: '+963 968 037 609', city: 'إدلب' },
 ];
 
 export function normMachineId(text: string | undefined): string {
