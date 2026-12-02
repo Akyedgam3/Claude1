@@ -5128,3 +5128,7 @@ body:not(.mobile) .stats .stat strong { white-space: nowrap; font-size: min(21px
 .sales-contact > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
 .sales-contact .mono { font-size: 14px; }
 .sales-contact button { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+
+/* فحص الكيبورد */
+.kb-check { max-width: 360px; margin: 8px 0; }
+.kb-log { max-height: 320px; overflow: auto; font-size: 11px; line-height: 1.5; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; white-space: pre-wrap; word-break: break-all; }

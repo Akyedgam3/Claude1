@@ -10,6 +10,7 @@ import { sampleReceipt, ThermalReceipt } from '../components/ThermalReceipt';
 import { askConfirm, Field, Modal, PageHeader, Tabs } from '../components/ui';
 import { CloudTab } from '../cloud/CloudTab';
 import { DEFAULT_REMINDER, reminderText } from '../components/whatsapp';
+import { KeyboardCheck } from '../components/KeyboardCheck';
 
 type Tab = 'company' | 'customize' | 'print' | 'receipt' | 'taxes' | 'lan' | 'cloud' | 'backup' | 'period' | 'account' | 'license' | 'reset' | 'health';
 
@@ -56,6 +57,7 @@ export function Settings({ tab: initial }: { tab?: string }) {
       {tab === 'license' && <LicenseTab />}
       {tab === 'reset' && <ResetTab />}
       {tab === 'health' && <HealthTab />}
+      {tab === 'health' && <KeyboardCheck />}
     </div>
   );
 }
