@@ -69,6 +69,21 @@ export interface ManagerOptions {
 
 const DAY = 86_400_000;
 
+/**
+ * اسم الخطة والتجربة حسب الانتهاء الفعلي (بعد قائمة الحالة): التجربة اللي حوّلها المدير/الوكيل لاشتراك من اللوحة
+ * بتضل بنفس المفتاح (اسمه «نسخة تجريبية») بس انتهاؤها بيتغيّر بالقائمة، فما منعتبرها تجربة إلا إذا مدّتها قصيرة.
+ */
+function planInfo(payload: { id: string; customer: string; plan: keyof typeof PLANS; issuedAt: string }, expiresAt: string | null): Pick<LicenseStatus, 'licenseId' | 'customer' | 'planName' | 'trial'> {
+  const selfTrial = payload.customer === SELF_TRIAL_NAME;
+  const span = expiresAt === null ? Infinity : (new Date(expiresAt).getTime() - new Date(payload.issuedAt).getTime()) / DAY;
+  if (selfTrial && span <= 8) return { licenseId: payload.id, customer: payload.customer, planName: 'تجربة', trial: true };
+  // الانتهاء الفعلي غيّر المدة (تمديد من اللوحة): اسم الخطة حسب المدة الحقيقية
+  let plan = payload.plan;
+  if (expiresAt === null) plan = 'lifetime';
+  else if (selfTrial || plan === 'lifetime') plan = span > 300 ? 'annual' : span > 150 ? 'semiannual' : span > 60 ? 'quarterly' : 'monthly';
+  return { licenseId: payload.id, customer: selfTrial ? 'مشترك بوزن' : payload.customer, planName: PLANS[plan].nameAr };
+}
+
 async function defaultFetch(url: string): Promise<string> {
   const sep = url.includes('?') ? '&' : '?';
   const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
@@ -152,7 +167,7 @@ export class LicenseManager {
       ...(this.feedOf(data) ? { feedIssuedAt: this.feedOf(data)!.issuedAt } : {}),
       ...(update ? { update } : {}),
       ...(cleanFeedRates(this.feedOf(data)?.rates) ? { rates: cleanFeedRates(this.feedOf(data)?.rates)! } : {}),
-      ...(payload ? { licenseId: payload.id, customer: payload.customer, planName: payload.customer === SELF_TRIAL_NAME ? 'تجربة' : PLANS[payload.plan].nameAr, ...(payload.customer === SELF_TRIAL_NAME ? { trial: true } : {}) } : {}),
+      ...(payload ? planInfo(payload, check.status === 'valid' ? check.expiresAt : payload.expiresAt) : {}),
     };
     if (check.status === 'locked') return { ...base, reason: check.reason, message: check.message };
     const offlineDaysLeft = this.onlineEnabled

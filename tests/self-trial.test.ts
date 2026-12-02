@@ -101,4 +101,22 @@ describe('self trial', () => {
     // ورجع طلب التجربة على نفس الجهاز: مرفوض (مش تجربة جديدة)
     expect(() => r.selfTrial([M2])).toThrow();
   });
+
+  it('a self trial the owner extends to lifetime in the panel shows as lifetime, not «تجربة» (same key, the feed changes it)', async () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const t = r.selfTrial([M1]);
+    const feed = () => r.buildFeed().text;
+    const m = new LicenseManager({ dataDir: dir, publicKey: PUB, feedUrls: ['https://feed.test/feed.txt'], machineId: M1, fetcher: async () => feed() });
+    m.activate(t.key);
+    await m.refresh();
+    expect(m.status().trial).toBe(true);
+    r.extend(t.id, 'lifetime');
+    expect(r.customers.find((x) => x.id === t.id)!.name).not.toBe(SELF_TRIAL_NAME);
+    await m.refresh();
+    const s = m.status();
+    expect(s.locked).toBe(false);
+    expect(s.trial).toBeUndefined();
+    expect(s.planName).toBe('شراء دائم');
+    expect(s.expiresAt).toBeNull();
+  });
 });

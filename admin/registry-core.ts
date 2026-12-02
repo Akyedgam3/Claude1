@@ -517,6 +517,8 @@ export class RegistryCore {
     // التجربة كانت بيوم واحد بدون نت؛ الاشتراك المدفوع بياخد الأيام العادية
     if (c.offlineDays < 7) c.offlineDays = 7;
     delete c.trial;
+    // تجربة من البرنامج صارت اشتراك: ما يضل اسمها «نسخة تجريبية» باللوحة (المدير بيقدر يعدّلو لاسم الزبون)
+    if (c.name === SELF_TRIAL_NAME) c.name = 'زبون (كان تجربة)';
     c.status = 'active';
     delete c.message;
     c.key = this.sign(c);
