@@ -539,7 +539,7 @@ function customerRow(c, owner) {
         ${!c.phoneOf && (S.agents ?? []).length ? `<button class="small" data-c="transfer" data-id="${c.id}">نقل لوكيل</button>` : ''}
         ${c.status !== 'revoked' ? `<button class="small danger" data-c="revoke" data-id="${c.id}">إلغاء</button>` : `<button class="small danger" data-c="remove" data-id="${c.id}">حذف نهائي</button>`}`
       : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small primary" data-c="renew" data-id="${c.id}">تجديد / تحويل</button>` : ''}
-        ${!phoneFree(c) && (c.cloud || S.cloud?.left > 0) ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
+        ${!phoneFree(c) && !c.phoneOf ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
 }
