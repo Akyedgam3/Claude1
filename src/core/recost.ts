@@ -106,6 +106,7 @@ export function costPlan(state: CompanyState, only?: Set<string>): CostPlan {
   // الإنتاج ما إلو قيد: ترتيبه محفوظ وقت ما انعمل (والقديم: حسب وقت إنشائه بين القيود)
   const entryTimes = state.entries.map((e) => (e as { createdAt?: string }).createdAt ?? '');
   for (const p of state.productions) {
+    if (p.voided) continue; // الإنتاج الملغى: دخوله وخروجه بيلغوا بعض
     const seq = p.seq ?? (p.createdAt ? entryTimes.filter((t) => t && t <= p.createdAt!).length + 0.5 : 0);
     for (const i of p.inputs) if (stockItem(i.itemId)) moves.push({ date: p.date, seq, itemId: i.itemId, qty: -i.qty, value: i.cost });
     for (const o of p.outputs) if (stockItem(o.itemId)) moves.push({ date: p.date, seq, itemId: o.itemId, qty: o.qty, value: o.cost, last: true });

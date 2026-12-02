@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DeleteRecord } from '../components/DeleteRecord';
 import { ALL_PERMISSIONS, permissionsOf, PERMISSIONS, ROLE_NAMES, type Permission, type Role, type User } from '../../../core';
 import { uid, useCompany } from '../api';
 import { Field, Modal, PageHeader } from '../components/ui';
@@ -235,6 +236,7 @@ function UserForm({ user, onClose }: { user: User | null; onClose: () => void })
           </div>
         )}
         <div className="form-actions wide">
+          {user && user.role !== 'owner' && <DeleteRecord method="deleteUser" id={user.id} name={user.displayName} onDone={onClose} />}
           <button type="button" onClick={onClose}>
             إلغاء
           </button>

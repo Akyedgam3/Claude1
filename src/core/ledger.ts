@@ -62,6 +62,7 @@ import type {
   Account,
   Appointment,
   CompanyEvent,
+  DeletableKind,
   CompanyInfo,
   PriceBasis,
   PriceListDef,
@@ -287,6 +288,9 @@ export function validateEvent(state: CompanyState, event: CompanyEvent): void {
     case 'account.deleted':
       if (!state.accounts[event.accountId]) fail('الحساب غير موجود');
       return;
+    case 'record.deleted':
+      if (!recordMap(state, event.kind)?.[event.id]) fail('السجل غير موجود');
+      return;
     case 'rate.set':
       if (!DATE_RE.test(event.rate.date)) fail('تاريخ غير صالح');
       if (!state.currencies[event.rate.currency]) fail('عملة غير معرّفة');
@@ -406,6 +410,11 @@ export function applyEvent(state: CompanyState, event: CompanyEvent): CompanySta
     case 'account.deleted':
       delete state.accounts[event.accountId];
       break;
+    case 'record.deleted': {
+      const m = recordMap(state, event.kind);
+      if (m) delete m[event.id];
+      break;
+    }
     case 'rate.set': {
       const r = event.rate;
       const i = state.rates.findIndex((x) => x.date === r.date && x.currency === r.currency && x.kind === r.kind);
@@ -561,6 +570,11 @@ export interface CloseOrderOptions {
 
 /** يستقبل الحدث ليحفظه (على الملف مثلاً) قبل اعتماده في الذاكرة. */
 export type EventSink = (event: CompanyEvent) => void;
+
+const RECORD_MAPS: Record<DeletableKind, keyof CompanyState> = { employee: 'employees', partner: 'partners', warehouse: 'warehouses', vehicle: 'vehicles', user: 'users' };
+function recordMap(state: CompanyState, kind: DeletableKind): Record<string, unknown> | undefined {
+  return state[RECORD_MAPS[kind]] as Record<string, unknown> | undefined;
+}
 
 export class Ledger {
   /** اسم المستخدم الذي ينفّذ العمليات حالياً (يُسجَّل في كل مستند). */
@@ -731,6 +745,44 @@ export class Ledger {
     const { accounts: _a, ...rest } = this.state;
     if (JSON.stringify(rest).includes(`"${accountId}"`)) fail('هالحساب انستعمل بحركات أو إعدادات، فما بينحذف حتى ما تخرب الأرصدة. فيك تأرشفه: افتحه وعلّم «مؤرشف (إيقاف الاستخدام)».');
     this.emit({ type: 'account.deleted', accountId });
+  }
+
+  /**
+   * حذف نهائي لسجل (موظف، شريك، مستودع، سيارة/جهاز، مستخدم) بشرط ما يكون إلو أي ذكر بالحركات أو الإعدادات.
+   * اللي انستعمل بيتوقف بدل ما ينحذف حتى ما تخرب الأرصدة والسجلات القديمة.
+   */
+  private deleteRecord(kind: DeletableKind, id: string, label: string, instead: string): void {
+    const map = recordMap(this.state, kind) ?? {};
+    if (!map[id]) fail(`${label} غير موجود`);
+    const rest: Record<string, unknown> = { ...this.state, [RECORD_MAPS[kind]]: Object.fromEntries(Object.entries(map).filter(([k]) => k !== id)) };
+    // المعرّف ممكن يكون جزء من مصدر مركّب (متل «موظف:سلفة:الشهر»)
+    const used = new RegExp(`["|:]${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["|:]`);
+    if (used.test(JSON.stringify(rest))) fail(`${label} إلو حركات بالبرنامج، فما بينحذف حتى ما تخرب الحسابات والسجلات. ${instead}`);
+    this.emit({ type: 'record.deleted', kind, id });
+  }
+
+  deleteEmployee(id: string): void {
+    this.deleteRecord('employee', id, 'الموظف', 'فيك توقفه: افتحه وشيل علامة «على رأس عمله».');
+  }
+
+  deletePartner(id: string): void {
+    this.deleteRecord('partner', id, 'الشريك', 'فيك توقفه من «تعديل» وشيل علامة «فعّال».');
+  }
+
+  deleteWarehouse(id: string): void {
+    if (Object.keys(this.state.warehouses).length <= 1) fail('لازم يضل مستودع واحد على الأقل');
+    this.deleteRecord('warehouse', id, 'المستودع', 'انقل بضاعته لمستودع تاني وخليه بدون استعمال.');
+  }
+
+  deleteVehicle(id: string): void {
+    this.deleteRecord('vehicle', id, 'السيارة/الجهاز', 'سجلات الصيانة القديمة مربوطة فيه.');
+  }
+
+  deleteUser(id: string): void {
+    const u = this.state.users[id] ?? fail('المستخدم غير موجود');
+    if (u.role === 'owner') fail('حساب المالك ما بينحذف');
+    if (id === this.actor) fail('ما فيك تحذف حسابك وأنت داخل فيه');
+    this.deleteRecord('user', id, 'المستخدم', 'فيك توقفه: افتحه وشيل علامة «فعّال».');
   }
 
   /** صندوق المورد الخاص (مخفي عن الصيدلية)، بينعمل مرة وحدة. */
@@ -1933,6 +1985,32 @@ export class Ledger {
     this.emit({ type: 'production.posted', production });
     this.afterStockChange([...production.inputs.map((i) => i.itemId), ...production.outputs.map((o) => o.itemId)]);
     return production;
+  }
+
+  /** إلغاء عملية إنتاج: المواد الأولية بترجع للمخزون والمنتج بيطلع (لازم يكون لسا موجود). */
+  voidProduction(productionId: string, date?: string): Production {
+    const p = this.state.productions.find((x) => x.id === productionId) ?? fail('عملية الإنتاج غير موجودة');
+    this.emit({ type: 'production.voided', productionId, date: date ?? p.date, by: this.actor });
+    this.afterStockChange([...p.inputs.map((i) => i.itemId), ...p.outputs.map((o) => o.itemId)]);
+    return this.state.productions.find((x) => x.id === productionId)!;
+  }
+
+  /** تعديل عملية إنتاج: إلغاء القديمة + جديدة (بعد ما تنجرّب على نسخة). */
+  editProduction(productionId: string, d: ProductionDraft): Production {
+    const p = this.state.productions.find((x) => x.id === productionId) ?? fail('عملية الإنتاج غير موجودة');
+    const trial = this.trialCopy();
+    trial.voidProduction(p.id);
+    trial.postProduction(d);
+    this.recostPaused++;
+    let res: Production;
+    try {
+      this.emit({ type: 'production.voided', productionId, date: p.date, by: this.actor });
+      res = this.postProduction(d);
+    } finally {
+      this.recostPaused--;
+    }
+    this.afterStockChange([...p.inputs.map((i) => i.itemId), ...res.outputs.map((o) => o.itemId), ...res.inputs.map((i) => i.itemId)]);
+    return res;
   }
 
   // ───────────── الصيانة ─────────────

@@ -17,5 +17,32 @@ export function entryTarget(state: CompanyState, entryId: string): { screen: str
   if (s.type === 'manual') return live ? { screen: 'journal', param: `edit:${orig.id}` } : { screen: 'journal' };
   if (s.type === 'debt') return { screen: 'debts' };
   if (s.type === 'adjustment' || s.type === 'recost') return { screen: 'stock', param: 'history' };
+  // باقي الأقسام: منفتح شاشتها (منها بيتعدّل أو بينلغى)
+  if (s.type === 'employee') return { screen: 'partners', param: 'employees' };
+  const screen = SOURCE_SCREENS[s.type];
+  if (screen) return { screen };
   return { screen: 'journal' };
 }
+
+const SOURCE_SCREENS: Record<string, string> = {
+  partner: 'partners',
+  tailor: 'tailor',
+  sitejob: 'sitejobs',
+  shipment: 'shipments',
+  printjob: 'printjobs',
+  netsub: 'netsubs',
+  fx: 'fx',
+  remit: 'remittances',
+  solar: 'solar',
+  booking: 'bookings',
+  appointment: 'appointments',
+  installment: 'installments',
+  woodlot: 'woodlots',
+  workorder: 'workshop',
+  stoneblock: 'stoneblocks',
+  boxtransfer: 'cashbox',
+  commission: 'marketers',
+  dealersale: 'dealers',
+  repair: 'repairs',
+  quote: 'quotes',
+};

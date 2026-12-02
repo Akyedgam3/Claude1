@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { dateText, money, qtyText, today, uid, useCompany } from '../api';
-import { Empty, Field, itemOptions, PageHeader, Picker } from '../components/ui';
+import { askConfirm, Empty, Field, itemOptions, PageHeader, Picker } from '../components/ui';
 import { Icon } from '../components/icons';
 
 /** الإنتاج (أفران، حلويات، تصنيع بسيط): مواد أولية ← منتج جاهز بتكلفته الحقيقية. */
@@ -8,6 +8,8 @@ export function Production() {
   const { state, call, notify, can } = useCompany();
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<{ key: string; itemId: string; qty: string }[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const canManage = can('production.manage');
   const products = useMemo(() => itemOptions(state, (i) => i.kind === 'stock' && !!i.recipe?.length), [state]);
   const showCost = can('costs.view');
 
@@ -25,6 +27,14 @@ export function Production() {
           <Empty>أضف وصفة إنتاج للمنتجات من شاشة المواد (تبويب "وصفة الإنتاج")</Empty>
         ) : (
           <>
+            {editing && (
+              <p className="notice">
+                عم تعدّل عملية الإنتاج رقم {state.productions.find((p) => p.id === editing)?.number}: القديمة بتنلغى (المواد الأولية بترجع) وبتنسجّل الجديدة.{' '}
+                <button className="link" onClick={() => { setEditing(null); setRows([]); setDate(today()); }}>
+                  إلغاء التعديل
+                </button>
+              </p>
+            )}
             <div className="form-grid four">
               <Field label="التاريخ">
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -89,14 +99,16 @@ export function Production() {
                 className="primary"
                 disabled={!rows.length}
                 onClick={async () => {
-                  const res = await call('postProduction', { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })) });
+                  const draft = { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })) };
+                  const res = editing ? await call('editProduction', editing, draft) : await call('postProduction', draft);
                   if (res) {
-                    notify('تم تسجيل الإنتاج');
+                    notify(editing ? 'تم تعديل الإنتاج' : 'تم تسجيل الإنتاج');
                     setRows([]);
+                    setEditing(null);
                   }
                 }}
               >
-                تسجيل الإنتاج
+                {editing ? 'حفظ التعديل' : 'تسجيل الإنتاج'}
               </button>
             </div>
           </>
@@ -110,17 +122,51 @@ export function Production() {
           <table className="table compact">
             <thead>
               <tr>
+                <th>رقم</th>
                 <th>التاريخ</th>
                 <th>المنتجات</th>
                 {showCost && <th className="num">التكلفة</th>}
+                {canManage && <th />}
               </tr>
             </thead>
             <tbody>
               {[...state.productions].reverse().slice(0, 100).map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className={p.voided ? 'voided' : ''}>
+                  <td>{p.number}</td>
                   <td>{dateText(p.date)}</td>
-                  <td>{p.outputs.map((o) => `${state.items[o.itemId]?.name} × ${qtyText(o.qty)}`).join('، ')}</td>
+                  <td>
+                    {p.outputs.map((o) => `${state.items[o.itemId]?.name} × ${qtyText(o.qty)}`).join('، ')}
+                    {p.voided && <small className="muted"> (ملغاة)</small>}
+                  </td>
                   {showCost && <td className="num">{money(state, p.outputs.reduce((s, o) => s + o.cost, 0))}</td>}
+                  {canManage && (
+                    <td className="row-actions">
+                      {!p.voided && (
+                        <>
+                          <button
+                            className="link"
+                            onClick={() => {
+                              setEditing(p.id);
+                              setDate(p.date);
+                              setRows(p.outputs.map((o) => ({ key: uid(), itemId: o.itemId, qty: String(o.qty) })));
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                          >
+                            تعديل
+                          </button>{' '}
+                          <button
+                            className="link danger"
+                            onClick={async () => {
+                              if (!(await askConfirm(`إلغاء عملية الإنتاج رقم ${p.number}؟ المواد الأولية بترجع للمخزون والمنتج بيطلع منه.`))) return;
+                              if (await call('voidProduction', p.id)) notify('انلغت عملية الإنتاج');
+                            }}
+                          >
+                            إلغاء
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

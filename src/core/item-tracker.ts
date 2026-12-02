@@ -125,6 +125,7 @@ function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
     for (const l of a.lines) push(l.itemId, { date: a.date, ...(at ? { at } : {}), type: ADJUSTMENT_NAMES[a.kind] ?? 'تعديل مخزون', kind: 'adjust', ref: `#${a.number}`, party: a.memo ?? '', qty: l.qty, sold: 0, unitPrice: l.qty ? Math.round(l.cost / l.qty) : 0, revenue: 0, cost: l.cost, profit: 0 });
   }
   for (const p of state.productions ?? []) {
+    if (p.voided) continue;
     for (const i of p.inputs) push(i.itemId, { date: p.date, ...(p.createdAt ? { at: p.createdAt } : {}), type: 'إنتاج (مادة خام)', kind: 'production', ref: `#${p.number}`, party: p.memo ?? '', qty: -i.qty, sold: 0, unitPrice: 0, revenue: 0, cost: -i.cost, profit: 0 });
     for (const o of p.outputs) push(o.itemId, { date: p.date, ...(p.createdAt ? { at: p.createdAt } : {}), type: 'إنتاج', kind: 'production', ref: `#${p.number}`, party: p.memo ?? '', qty: o.qty, sold: 0, unitPrice: o.qty ? Math.round(o.cost / o.qty) : 0, revenue: 0, cost: o.cost, profit: 0 });
   }

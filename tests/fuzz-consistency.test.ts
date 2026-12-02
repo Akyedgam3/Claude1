@@ -197,6 +197,14 @@ function run(seed: number, steps: number) {
           break;
         }
         case 18: {
+          const live = l.state.productions.filter((p) => !p.voided);
+          if (live.length && r() < 0.25) {
+            const p = pick(live);
+            if (r() < 0.5) l.voidProduction(p.id);
+            else l.editProduction(p.id, { date: p.date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }] });
+            ops.push('void/edit production');
+            break;
+          }
           l.postProduction({ date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }] });
           if (r() < 0.6) l.postInvoice({ kind: 'sale', date, currency: 'USD', paid: undefined, lines: [{ itemId: 'mix', qty: 1, price: 3000 }] });
           ops.push('production');

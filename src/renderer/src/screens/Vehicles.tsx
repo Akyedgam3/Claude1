@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DeleteRecord } from '../components/DeleteRecord';
 import type { AssetKind, Vehicle } from '../../../core';
 import { dateText, uid, useCompany } from '../api';
 import { Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
@@ -187,6 +188,7 @@ export function VehicleForm({ vehicle, onClose, onSaved, partyId }: { vehicle: V
               أمر صيانة جديد
             </button>
           )}
+          {vehicle && history.length === 0 && <DeleteRecord method="deleteVehicle" id={vehicle.id} name={assetLabel(vehicle)} onDone={onClose} />}
           <button type="button" onClick={onClose}>
             إلغاء
           </button>

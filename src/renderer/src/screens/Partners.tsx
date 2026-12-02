@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DeleteRecord } from '../components/DeleteRecord';
 import { PARTNER_MOVE_NAMES, partnerMoves, partnersSummary, type Partner, type PartnerMoveKind, type PartnerRow } from '../../../core';
 import { dateText, major, money, parseAmount, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -320,6 +321,7 @@ function PartnerForm({ partner, onClose }: { partner: Partner | null; onClose: (
           <button type="button" onClick={onClose}>
             إلغاء
           </button>
+          {partner && <DeleteRecord method="deletePartner" id={partner.id} name={partner.name} onDone={onClose} />}
         </div>
       </form>
     </Modal>

@@ -618,6 +618,9 @@ export interface StockTransfer {
 }
 
 /** تصنيع: تحويل مواد أولية إلى منتج جاهز (مخبز، حلويات). */
+/** سجلات بتنحذف نهائياً إذا ما انستعملت بأي حركة */
+export type DeletableKind = 'employee' | 'partner' | 'warehouse' | 'vehicle' | 'user';
+
 export interface Production {
   id: string;
   number: number;
@@ -630,6 +633,8 @@ export interface Production {
   createdAt?: string;
   /** ترتيبها بين القيود يوم ما انعملت (لتصحيح التكاليف بنفس اليوم) */
   seq?: number;
+  /** انلغت (المواد الأولية رجعت والمنتج طلع من المخزون) */
+  voided?: { date: string; by: string };
 }
 
 // ───────────── الصيانة: السيارات والأجهزة ─────────────
@@ -1402,6 +1407,7 @@ export type CompanyEvent =
   | { type: 'currency.saved'; currency: Currency }
   | { type: 'account.saved'; account: Account }
   | { type: 'account.deleted'; accountId: string }
+  | { type: 'record.deleted'; kind: DeletableKind; id: string }
   | { type: 'rate.set'; rate: ExchangeRate }
   | { type: 'tax.saved'; tax: Tax }
   | { type: 'entry.posted'; entry: JournalEntry }
@@ -1425,6 +1431,7 @@ export type CompanyEvent =
   | { type: 'stock.transferred'; transfer: StockTransfer }
   | { type: 'transfer.voided'; transferId: string; date: string; by: string }
   | { type: 'production.posted'; production: Production }
+  | { type: 'production.voided'; productionId: string; date: string; by: string }
   | { type: 'vehicle.saved'; vehicle: Vehicle }
   | { type: 'repair.saved'; repair: RepairOrder }
   | { type: 'table.saved'; table: DiningTable }

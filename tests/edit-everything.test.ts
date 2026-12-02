@@ -137,4 +137,45 @@ describe('chart of accounts: delete an unused account', () => {
     l.postVoucher({ kind: 'payment', date: '2026-11-01', amount: 1000, currency: 'SYP', accountId: '59992', cashAccountId: SYS_ACC.cash, memo: 'إيجار' } as never);
     expect(() => l.deleteAccount('59992')).toThrow(/انستعمل/);
   });
+
+  it('production: void puts raw materials back, edit = void + new, sold output blocks it', () => {
+    const l = shop();
+    const W = Object.keys(l.state.warehouses)[0]!;
+    l.saveItem({ id: 'raw', code: 'R', name: 'طحين', kind: 'stock', unit: 'كيلو', price: 0, priceCurrency: 'USD' });
+    l.saveItem({ id: 'bread', code: 'B', name: 'خبز', kind: 'stock', unit: 'ربطة', price: 300, priceCurrency: 'USD', recipe: [{ itemId: 'raw', qty: 2 }] });
+    l.adjustStock({ kind: 'opening', date: D, warehouseId: W, lines: [{ itemId: 'raw', qty: 20, unitCost: 100 }] });
+    const p = l.postProduction({ date: D, outputs: [{ itemId: 'bread', qty: 5 }] });
+    expect(l.state.stock['raw']!.totalQty).toBe(10);
+    expect(l.state.stock['bread']!.totalQty).toBe(5);
+    const p2 = l.editProduction(p.id, { date: D, outputs: [{ itemId: 'bread', qty: 3 }] });
+    expect(l.state.productions.find((x) => x.id === p.id)!.voided).toBeTruthy();
+    expect(l.state.stock['raw']!.totalQty).toBe(14);
+    expect(l.state.stock['bread']!.totalQty).toBe(3);
+    balanced(l);
+    l.postInvoice({ kind: 'sale', date: D, partyId: 'c', currency: 'USD', paid: 0, lines: [{ itemId: 'bread', qty: 2, price: 300 }] } as never);
+    expect(() => l.voidProduction(p2.id)).toThrow();
+    expect(() => l.voidProduction(p.id)).toThrow(/ملغاة/);
+    expect(l.recalculateCosts()).toBe(0);
+    balanced(l);
+  });
+
+  it('records: unused employee/partner/warehouse/user delete, used ones refuse', () => {
+    const l = shop();
+    l.saveEmployee({ id: 'e1', name: 'موظف غلط', salary: 0, payPeriod: 'monthly' } as never);
+    l.deleteEmployee('e1');
+    expect(l.state.employees?.['e1']).toBeUndefined();
+    l.saveWarehouse({ id: 'w2', name: 'مستودع تاني' } as never);
+    l.deleteWarehouse('w2');
+    expect(l.state.warehouses['w2']).toBeUndefined();
+    expect(() => l.deleteWarehouse(Object.keys(l.state.warehouses)[0]!)).toThrow(/واحد/);
+    l.saveUser({ id: 'u1', username: 'admin', displayName: 'المالك', role: 'owner', active: true });
+    l.saveUser({ id: 'u2', username: 'samer', displayName: 'سامر', role: 'cashier', active: true });
+    l.deleteUser('u2');
+    expect(l.state.users['u2']).toBeUndefined();
+    const owner = Object.values(l.state.users).find((u) => u.role === 'owner');
+    if (owner) expect(() => l.deleteUser(owner.id)).toThrow(/المالك/);
+    l.saveEmployee({ id: 'e2', name: 'موظف', salary: 1000, payPeriod: 'monthly' } as never);
+    l.employeeMove({ employeeId: 'e2', kind: 'advance', date: D, amount: 100 } as never);
+    expect(() => l.deleteEmployee('e2')).toThrow(/حركات/);
+  });
 });

@@ -673,6 +673,15 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
       if (!state.warehouses[event.production.warehouseId]) fail('المستودع غير موجود');
       if (event.production.outputs.length === 0) fail('حدد المنتجات');
       return;
+    case 'production.voided': {
+      const p = state.productions.find((x) => x.id === event.productionId) ?? fail('عملية الإنتاج غير موجودة');
+      if (p.voided) fail('عملية الإنتاج ملغاة من قبل');
+      checkDate(state, p.date);
+      if (Object.values(state.stoneBlocks ?? {}).some((b) => b.cuts?.some((c) => c.productionId === p.id))) fail('هالإنتاج من قص بلوك حجر؛ ما بينلغى من هون');
+      // المنتج لازم يكون لسا موجود (ما انباع) حتى يطلع من المخزون
+      assertMovesPossible(state, productionMoves(p).map(negate));
+      return;
+    }
   }
 }
 
@@ -901,6 +910,12 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
       bump(state, 'production', event.production.number);
       for (const m of productionMoves(event.production)) applyMove(state, m);
       return;
+    case 'production.voided': {
+      const p = state.productions.find((x) => x.id === event.productionId)!;
+      p.voided = { date: event.date, by: event.by };
+      for (const m of productionMoves(p)) applyMove(state, negate(m));
+      return;
+    }
   }
 }
 

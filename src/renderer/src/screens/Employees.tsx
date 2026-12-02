@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { DeleteRecord } from '../components/DeleteRecord';
 import { EMPLOYEE_MOVE_NAMES, PAY_PERIOD_NAMES, accruedFor, employeeBalance, employeeMoves, monthOf, type Employee, type EmployeeMoveKind } from '../../../core';
 import { dateText, major, money, parseAmount, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -268,6 +269,7 @@ function EmployeeForm({ emp, onClose }: { emp: Employee | null; onClose: () => v
           <button type="button" onClick={onClose}>
             إلغاء
           </button>
+          {emp && <DeleteRecord method="deleteEmployee" id={emp.id} name={emp.name} onDone={onClose} />}
         </div>
       </form>
     </Modal>

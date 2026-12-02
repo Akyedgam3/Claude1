@@ -731,14 +731,58 @@ function Transfer() {
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<StockRow[]>([]);
   const [newName, setNewName] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   return (
     <section className="card">
       <h4>المستودعات / الفروع</h4>
       <div className="chips-row">
         <ul className="chips">
-          {Object.values(state.warehouses).map((w) => (
-            <li key={w.id}>{w.name}</li>
-          ))}
+          {Object.values(state.warehouses).map((w) =>
+            renaming?.id === w.id ? (
+              <li key={w.id}>
+                <form
+                  className="inline-form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (renaming.name.trim() && (await call('saveWarehouse', { ...w, name: renaming.name.trim() }))) {
+                      notify('تم الحفظ');
+                      setRenaming(null);
+                    }
+                  }}
+                >
+                  <input value={renaming.name} onChange={(e) => setRenaming({ id: w.id, name: e.target.value })} autoFocus aria-label="اسم المستودع" />
+                  <button>حفظ</button>
+                  <button type="button" onClick={() => setRenaming(null)}>
+                    إلغاء
+                  </button>
+                </form>
+              </li>
+            ) : (
+              <li key={w.id} data-wh={w.name}>
+                {w.name}
+                {can('stock.transfer') && (
+                  <>
+                    {' '}
+                    <button className="link" title="تعديل الاسم" onClick={() => setRenaming({ id: w.id, name: w.name })}>
+                      تعديل
+                    </button>
+                    {ids.length > 1 && (
+                      <button
+                        className="link"
+                        title="حذف المستودع"
+                        onClick={async () => {
+                          if (!(await askConfirm(`حذف المستودع «${w.name}»؟`))) return;
+                          if (await call('deleteWarehouse', w.id)) notify('انحذف المستودع');
+                        }}
+                      >
+                        حذف
+                      </button>
+                    )}
+                  </>
+                )}
+              </li>
+            ),
+          )}
         </ul>
         {can('stock.transfer') && (
           <form

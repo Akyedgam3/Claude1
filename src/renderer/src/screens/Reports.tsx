@@ -17,6 +17,7 @@ import {
 import type { ExportSheet } from '../api';
 import { dateText, major, money, unitMoney, qtyText, today, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
+import { entryTarget } from '../components/openEntry';
 import { Empty, Field, PageHeader, Stat, Tabs } from '../components/ui';
 
 type Tab = 'daily' | 'income' | 'balance' | 'cash' | 'items' | 'people' | 'aging' | 'stock' | 'statement' | 'trial';
@@ -473,7 +474,7 @@ function Stock({ onSheet }: SheetProps) {
 }
 
 function Statement({ period, onSheet }: { period: Period } & SheetProps) {
-  const { state } = useCompany();
+  const { state, navigate } = useCompany();
   const [accountId, setAccountId] = useState('1101');
   const accounts = Object.values(state.accounts).sort((a, b) => a.id.localeCompare(b.id));
   const st = useMemo(() => accountStatement(state, accountId, period), [state, accountId, period]);
@@ -519,7 +520,7 @@ function Statement({ period, onSheet }: { period: Period } & SheetProps) {
             <td className="num">{money(state, st.opening)}</td>
           </tr>
           {st.rows.map((r) => (
-            <tr key={r.entryId}>
+            <tr key={r.entryId} className="clickable" title="اكبس لتفتح الحركة (وتعدّلها أو تلغيها)" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
               <td>{dateText(r.date)}</td>
               <td className="mono">{r.number}</td>
               <td>{r.memo}</td>
