@@ -543,6 +543,11 @@ function customerRow(c, owner) {
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
 }
+/** قائمة زباين المدير: المشتركين لحال، والتجارب (اللي جرّبو من البرنامج أو من وكيل) لحال، حتى ما تعبّي القائمة. */
+const CKINDS = [['paid', 'المشتركين'], ['trials', 'التجارب'], ['all', 'الكل']];
+let ckind = 'paid';
+const kindOf = (list, k) => (k === 'all' ? list : list.filter((c) => (k === 'trials' ? !!c.trial : !c.trial)));
+const ownerList = () => kindOf(filterCustomers(S.customers), ckind).slice().reverse().slice(0, 200).map((c) => customerRow(c, true)).join('') || '<p class="muted">لا يوجد</p>';
 function filterCustomers(list) {
   const s = q.trim().toLowerCase();
   // الرخص اللي انعمل بدالها رخصة جديدة («امسح وفعّل من جديد») ومفاتيح جوالها ما بتطلع
@@ -589,9 +594,12 @@ function ownerCustomers(el) {
       <button class="primary">إنشاء الكود</button></form>
       <details style="margin-top:10px"><summary class="muted">الأكواد (${S.cards.length})</summary><div class="list" style="margin-top:8px">${cardsList(S.cards, '/api/cards/:id/void')}</div></details></div>
     ${trialCard()}
+    <div class="row ckinds" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${CKINDS.map(([k, n]) => `<button class="small ${ckind === k ? 'primary' : ''}" data-kind="${k}">${n} (${kindOf(S.customers, k).length})</button>`).join('')}</div>
     <input id="cq" placeholder="بحث: اسم، موبايل، بصمة..." value="${esc(q)}" style="margin-bottom:10px" />
-    <div class="list" id="cl">${filterCustomers(S.customers).slice().reverse().slice(0, 200).map((c) => customerRow(c, true)).join('') || '<p class="muted">لا يوجد</p>'}</div>`;
-  $('#cq').oninput = (e) => { q = e.target.value; $('#cl').innerHTML = filterCustomers(S.customers).slice().reverse().slice(0, 200).map((c) => customerRow(c, true)).join(''); bindCustomers(el, true); };
+    <div class="list" id="cl">${ownerList()}</div>`;
+  const redraw = () => { $('#cl').innerHTML = ownerList(); bindCustomers(el, true); };
+  $('#cq').oninput = (e) => { q = e.target.value; redraw(); };
+  el.querySelectorAll('[data-kind]').forEach((bt) => (bt.onclick = () => { ckind = bt.dataset.kind; el.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('primary', x === bt)); redraw(); }));
   bindTrial(el, '/api/trial');
   if ($('#nca')) $('#nca').onchange = (e) => $('#ncc').classList.toggle('hidden', !e.target.value);
   $('#nc').onsubmit = async (e) => {
