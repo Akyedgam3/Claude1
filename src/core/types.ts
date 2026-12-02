@@ -556,6 +556,8 @@ export interface Invoice {
   vatNumber?: string;
   /** المسوّق اللي جاب الزبون (ما بيطلع بالفاتورة المطبوعة). */
   marketerId?: string;
+  /** رقم الورقة/الإيصال اليدوي أو رقم فاتورة المورد (مرجع للبحث) */
+  ref?: string;
   notes?: string;
   /** تكاليف إضافية (فواتير الشراء) */
   extras?: ExtraCost[];

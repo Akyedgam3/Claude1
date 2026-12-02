@@ -392,6 +392,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
             <b className="ltr">{money(state, Math.abs(profit.profit))}</b>
           </div>
         )}
+        {inv.ref && <p className="muted">{inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة'}: <b className="ltr">{inv.ref}</b></p>}
         {inv.notes && <p className="muted">{inv.notes}</p>}
         {inv.extras && inv.extras.length > 0 && (
           <div className="extra-sum">
@@ -527,6 +528,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     meta: [
       { label: 'التاريخ', value: <span className="ltr">{dateText(inv.date)}</span> },
       ...(inv.salesman ? [{ label: 'المندوب', value: inv.salesman }] : []),
+      ...(inv.ref ? [{ label: inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة', value: <span className="ltr">{inv.ref}</span> }] : []),
       ...(inv.currency !== company.baseCurrency ? [{ label: 'العملة', value: state.currencies[inv.currency]?.nameAr ?? inv.currency }] : []),
     ],
     party: {
@@ -619,7 +621,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     totals: model.totals,
     grand: { label: 'الصافي', value: m(inv.total) },
     after: model.after!,
-    ...(inv.notes && !order ? { note: inv.notes } : {}),
+    ...(inv.notes || inv.ref ? { note: [inv.ref ? `رقم الورقة: ${inv.ref}` : '', !order ? inv.notes ?? '' : ''].filter(Boolean).join(' — ') } : {}),
     ...(model.words ? { words: model.words } : {}),
     qrText: model.qrText!,
   };

@@ -82,7 +82,7 @@ export function Invoices({ initial }: { initial?: string } = {}) {
             (kind === 'all' || i.kind === kind) &&
             (!from || i.date >= from) &&
             (!to || i.date <= to) &&
-            matches(query, i.number, i.partyId ? state.parties[i.partyId]?.name : 'نقدي', i.notes, i.salesman, ...i.lines.flatMap((l) => l.serials ?? [])),
+            matches(query, i.number, i.ref, i.partyId ? state.parties[i.partyId]?.name : 'نقدي', i.notes, i.salesman, ...i.lines.flatMap((l) => l.serials ?? [])),
         )
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
         .slice(0, 1000),
@@ -150,7 +150,7 @@ export function Invoices({ initial }: { initial?: string } = {}) {
       )}
       {side !== 'drafts' && (<>
       <div className="toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="ابحث برقم الفاتورة، اسم العميل، المندوب، أو رقم IMEI..." />
+        <SearchBox value={query} onChange={setQuery} placeholder="ابحث برقم الفاتورة أو الورقة، اسم العميل، المندوب، أو رقم IMEI..." />
         <select value={kind} onChange={(e) => setKind(e.target.value as InvoiceKind | 'all')}>
           <option value="all">الكل (مع المرتجعات)</option>
           {SIDE_KINDS[side].map((k) => [k, INVOICE_KIND_NAMES[k]] as const).map(([k, v]) => (
@@ -207,7 +207,10 @@ export function Invoices({ initial }: { initial?: string } = {}) {
                 }}
               >
                 <td>{INVOICE_KIND_NAMES[i.kind]}</td>
-                <td className="mono">{i.number}</td>
+                <td className="mono">
+                  {i.number}
+                  {i.ref && <small className="muted"> ({i.ref})</small>}
+                </td>
                 <td>{dateText(i.date)}</td>
                 <td>{i.partyId ? state.parties[i.partyId]?.name : 'نقدي'}</td>
                 <td className="num">{money(state, i.total, i.currency)}</td>

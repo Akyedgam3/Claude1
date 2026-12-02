@@ -53,6 +53,7 @@ interface DraftData {
   vatNumber?: string;
   marketerId?: string;
   notes: string;
+  ref?: string;
   /** قائمة الأسعار المختارة بالفاتورة (فاضي = قائمة الزبون) */
   priceList?: string | null;
   /** التكاليف الإضافية (فاتورة الشراء) */
@@ -207,6 +208,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const [marketerId, setMarketerId] = useState(editing?.marketerId ?? d?.marketerId ?? '');
   const marketers = useMemo(() => Object.values(state.parties).filter((p) => isMarketer(p) && !p.archived), [state.parties]);
   const [notes, setNotes] = useState(editing?.notes ?? d?.notes ?? '');
+  const [refNo, setRefNo] = useState(editing?.ref ?? d?.ref ?? '');
   // التكاليف الإضافية (شراء بس): نقل، شحن، جمركة
   const [extraRows, setExtraRows] = useState<ExtraRow[]>(() => (editing ? extraRowsFrom(state, editing.extras, editing.currency, lockedBox ?? editing.cashAccountId) : (d?.extras ?? [])));
   const [newItem, setNewItem] = useState<string | null>(null);
@@ -541,9 +543,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     // فاضي للحظة، وكانت تنحفظ كمسودة وتطلع بـ«+ جديدة» (تقرير التجربة B2)
     if (editId || editing || savedRef.current) return;
     if (!used.length && !partyId && !notes.trim()) return invoiceDrafts.remove(company, draftId);
-    const data: DraftData = { partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, priceList: listKey, extras: extraRows };
+    const data: DraftData = { partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, ref: refNo, priceList: listKey, extras: extraRows };
     invoiceDrafts.save(company, { id: draftId, kind, title: (partyId && state.parties[partyId]?.name) || (isSale ? 'زبون نقدي' : 'مورد نقدي'), count: used.length, updated: Date.now(), data });
-  }, [editId, editing, company, draftId, kind, isSale, state.parties, used, partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, listKey, extraRows]);
+  }, [editId, editing, company, draftId, kind, isSale, state.parties, used, partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, refNo, listKey, extraRows]);
   const preview = useMemo(() => {
     try {
       const amounts = used.map((l) => {
@@ -703,6 +705,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         ...(salesman.trim() ? { salesman: salesman.trim() } : {}),
         ...(kind === 'sale' && marketerId && isMarketer(state.parties[marketerId]) ? { marketerId } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(refNo.trim() ? { ref: refNo.trim() } : {}),
         ...(kind === 'purchase' && extraCosts.length ? { extras: extraCosts } : {}),
       };
       const res = editing ? await call<Invoice>('replaceInvoice', editing.id, draft) : await call<Invoice>('postInvoice', draft);
@@ -808,7 +811,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     savingRef.current = true;
     setSaving(true);
     try {
-      const data: DraftData = { partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, priceList: listKey, extras: extraRows };
+      const data: DraftData = { partyId, date, currency, rateText, warehouseId, lines, discount, taxIds, paidText, payMode, cashAccountId, salesman, vatNumber, marketerId, notes, ref: refNo, priceList: listKey, extras: extraRows };
       const snapshot = used.map((l) => {
         const item = l.itemId ? state.items[l.itemId] : null;
         const price = parsePrice(state, l.price || '0', currency);
@@ -919,6 +922,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         </Field>
         <Field label="التاريخ">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label={kind === 'purchase' || kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة / المرجع'}>
+          <input value={refNo} onChange={(e) => setRefNo(e.target.value)} maxLength={40} placeholder="اختياري" aria-label="رقم المرجع" />
         </Field>
         <Field label="العملة">
           <CurrencySelect value={currency} onChange={changeCurrency} />

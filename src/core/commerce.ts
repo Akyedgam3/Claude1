@@ -972,6 +972,8 @@ export interface InvoiceDraft {
   vatNumber?: string;
   marketerId?: string;
   notes?: string;
+  /** رقم الورقة اليدوية أو فاتورة المورد */
+  ref?: string;
   /** تكاليف إضافية على فاتورة الشراء (نقل، شحن، جمركة) */
   extras?: ExtraCost[];
   source?: { type: string; id: string };
@@ -1247,6 +1249,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     ...(draft.vatNumber?.trim() ? { vatNumber: draft.vatNumber.trim() } : {}),
     ...(draft.marketerId ? { marketerId: draft.marketerId } : {}),
     ...(draft.notes ? { notes: draft.notes } : {}),
+    ...(draft.ref?.trim() ? { ref: draft.ref.trim().slice(0, 40) } : {}),
     ...(extras.length ? { extras: extras.map((x) => ({ amount: x.amount, split: x.split, pay: x.pay, ...(x.pay === 'cash' ? { cashAccountId: x.cashAccountId! } : {}), ...(x.pay === 'party' ? { partyId: x.partyId! } : {}), ...(x.memo?.trim() ? { memo: x.memo.trim().slice(0, 120) } : {}) })) } : {}),
     ...(draft.source ? { source: draft.source } : {}),
     ...(opts.replaces ? { replaces: opts.replaces } : {}),
