@@ -751,6 +751,24 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         }
         if (n) notify(`انحدّثت أسعار ${n} مادة`);
       }
+      if (res && kind === 'sale' && can('items.manage')) {
+        // مادة ما إلها سعر مبيع، والبائع كتب سعرها بالفاتورة: منحفظو على المادة لمرة الجاية (بنفس عملة السعر)
+        let n = 0;
+        for (const l of used) {
+          const item = l.itemId ? (latest[l.itemId] ?? state.items[l.itemId]) : null;
+          if (!item || item.price > 0 || !l.manualPrice || item.priceCurrency !== currency || !l.price.trim()) continue;
+          let price = 0;
+          try {
+            price = parsePrice(state, l.price, currency);
+          } catch {
+            continue;
+          }
+          if (!(price > 0)) continue;
+          latest[item.id] = { ...item, price };
+          if (await call('saveItem', latest[item.id])) n++;
+        }
+        if (n) notify(`انحفظ سعر البيع على ${n} مادة لمرة الجاية`);
+      }
       if (res && kind === 'purchase' && can('items.manage')) {
         // أماكن المواد بالمستودع (رف/ركن) اللي انكتبت أو تعدّلت على السطور
         for (const l of used) {

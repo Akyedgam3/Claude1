@@ -97,10 +97,42 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
+/**
+ * حقل بحث يتحمّل الكيبورد العربي على الجوال: أثناء ما الكيبورد عم يركّب الحرف (composition) ما منبعت للقيمة الكاملة،
+ * وإلا الحقل بيرجع يتقلب والاقتراحات ما بتطلع إلا لما تحذف حرف. بنحفظ النص محلياً ونبعت لما يخلص التركيب.
+ */
+export function useImeText(value: string, onChange: (v: string) => void): {
+  text: string;
+  bind: { value: string; onChange: (e: { target: { value: string } }) => void; onCompositionStart: () => void; onCompositionEnd: (e: { currentTarget: { value: string } }) => void };
+} {
+  const [text, setText] = useState(value);
+  const composing = useRef(false);
+  useEffect(() => {
+    if (!composing.current) setText(value);
+  }, [value]);
+  return {
+    text,
+    bind: {
+      value: text,
+      onChange: (e) => {
+        setText(e.target.value);
+        if (!composing.current) onChange(e.target.value);
+      },
+      onCompositionStart: () => {
+        composing.current = true;
+      },
+      onCompositionEnd: (e) => {
+        composing.current = false;
+        setText(e.currentTarget.value);
+        onChange(e.currentTarget.value);
+      },
+    },
+  };
+}
+
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return (
-    <input className="search" type="search" value={value} placeholder={placeholder ?? 'بحث...'} onChange={(e) => onChange(e.target.value)} autoFocus />
-  );
+  const { bind } = useImeText(value, onChange);
+  return <input className="search" type="search" placeholder={placeholder ?? 'بحث...'} autoFocus {...bind} />;
 }
 
 /** بحث يتجاهل الهمزات والتاء المربوطة ليسهل إيجاد الأسماء العربية. */

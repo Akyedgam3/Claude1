@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+/** أصناف الاكسسوارات (تطلع بعد الجوالات) */
+const ACCESSORY_CATEGORIES = ['اكسسوارات', 'كفرات', 'شواحن', 'سماعات', 'حماية شاشة', 'بطاريات متنقلة'];
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
 import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine } from '../../../core';
@@ -45,13 +47,37 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   // آلاف المواد (ملف منتجات كامل): منرسم أول 300 بس، والباقي بـ«عرض المزيد» أو بالبحث
   const PAGE = 300;
   const [shown, setShown] = useState(PAGE);
-  useEffect(() => setShown(PAGE), [query, category, showDeleted]);
+  // البحث المؤجّل: الكتابة بتبقى سريعة على الجوال حتى مع آلاف المواد
+  const deferredQuery = useDeferredValue(query);
+  // إخفاء المواد اللي رصيدها صفر (ما إلها موجود): بيرجعوا لما تطفي الزر
+  const [hideEmpty, setHideEmpty] = useSticky('items.hideEmpty', false);
+  // مواد الجوالات: الاسم بالإنكليزي أول (A ثم B...)، وبعدين العربي، والاكسسوارات بعد الجوالات
+  const isAccessory = (i: Item) => ACCESSORY_CATEGORIES.includes(i.category ?? '');
+  const phoneOrder = profile.id === 'mobile' || profile.id === 'mobile-accessories';
+  useEffect(() => setShown(PAGE), [deferredQuery, category, showDeleted, hideEmpty]);
   const items = useMemo(
     () =>
       Object.values(state.items)
-        .filter((i) => (showDeleted ? i.archived && !i.hidden : !i.archived) && itemMatches(i, query) && (!category || i.category === category))
-        .sort((a, b) => a.code.localeCompare(b.code, 'ar', { numeric: true })),
-    [state.items, query, category, showDeleted],
+        .filter(
+          (i) =>
+            (showDeleted ? i.archived && !i.hidden : !i.archived) &&
+            itemMatches(i, deferredQuery) &&
+            (!category || i.category === category) &&
+            (!hideEmpty || i.kind !== 'stock' || (state.stock[i.id]?.totalQty ?? 0) > 0),
+        )
+        .sort((a, b) => {
+          if (phoneOrder) {
+            const acc = Number(isAccessory(a)) - Number(isAccessory(b));
+            if (acc) return acc;
+            const la = /^[a-z]/i.test(a.name.trim());
+            const lb = /^[a-z]/i.test(b.name.trim());
+            if (la !== lb) return la ? -1 : 1;
+            const byName = a.name.trim().localeCompare(b.name.trim(), la ? 'en' : 'ar', { sensitivity: 'base', numeric: true });
+            if (byName) return byName;
+          }
+          return a.code.localeCompare(b.code, 'ar', { numeric: true });
+        }),
+    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder],
   );
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة
@@ -303,6 +329,9 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             ))}
           </select>
         )}
+        <button type="button" className={hideEmpty ? 'primary' : 'ghost'} onClick={() => setHideEmpty(!hideEmpty)} title="اخفي المواد اللي رصيدها صفر. اكبسه تاني لترجع">
+          {hideEmpty ? 'عرض المواد اللي ما إلها موجود' : 'إخفاء المواد اللي مو موجودة'}
+        </button>
         {(deletedCount > 0 || showDeleted) && (
           <button type="button" className={showDeleted ? 'primary' : 'ghost'} onClick={() => setShowDeleted(!showDeleted)}>
             {showDeleted ? '← رجوع للمواد' : `المحذوفة (${deletedCount})`}
