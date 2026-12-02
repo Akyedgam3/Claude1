@@ -751,7 +751,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         }
         if (n) notify(`انحدّثت أسعار ${n} مادة`);
       }
-      if (res && kind === 'sale' && can('items.manage')) {
+      if (res && kind === 'sale' && can('items.manage') && state.info?.autoPriceFromSale !== false) {
         // مادة ما إلها سعر مبيع، والبائع كتب سعرها بالفاتورة: منحفظو على المادة لمرة الجاية (بنفس عملة السعر)
         let n = 0;
         for (const l of used) {

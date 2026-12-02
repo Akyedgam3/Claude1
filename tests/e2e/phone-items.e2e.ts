@@ -57,3 +57,29 @@ test('sale of an item with no price saves the typed price on the item', async ()
       await close();
     }
   });
+
+test('the auto-save of a sale price can be turned off from the pricing settings', async () => {
+  const { page, close } = await launch();
+  try {
+    await activate(page);
+    await createCompany(page, { name: 'محل مطفي', activity: 'تجارة عامة' });
+    const call = (method: string, ...args: unknown[]) => page.evaluate(([mm, a]) => (window as any).mizan.invoke('company:call', mm, a), [method, args] as const);
+    await call('saveItem', { id: 'np2', code: 'NQ', name: 'مادة تانية بلا سعر', kind: 'stock', unit: 'قطعة', price: 0, priceCurrency: 'SYP' });
+    await call('adjustStock', { kind: 'opening', date: '2026-01-01', lines: [{ itemId: 'np2', qty: 10, unitCost: 5000 }] });
+    await nav(page, 'الإعدادات');
+    await page.getByRole('button', { name: 'الضرائب والمخزون' }).click();
+    await page.getByRole('checkbox', { name: /احفظو على المادة تلقائياً/ }).uncheck();
+    await toast(page, 'مطفي');
+    await nav(page, 'فاتورة مبيع');
+    const row = page.locator('table.lines tbody tr').first();
+    await pick(page, row.locator('.with-button input').first(), 'مادة تانية بلا سعر');
+    await row.locator('input.num-input').nth(1).fill('7500');
+    await page.getByRole('button', { name: /قبض كامل/ }).click();
+    await page.getByRole('button', { name: /حفظ الفاتورة/ }).click();
+    await toast(page, 'تم حفظ');
+    const item = (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state.items['np2'];
+    expect(item.price).toBe(0);
+  } finally {
+    await close();
+  }
+});

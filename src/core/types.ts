@@ -249,6 +249,8 @@ export interface CompanyInfo {
   allowNegativeStock?: boolean;
   /** أكبر خصم (%) على الفاتورة للموظفين (المالك بلا حد). فاضي = بلا حد */
   maxDiscountPct?: number;
+  /** حفظ سعر البيع على المادة لما البائع يكتب سعر لمادة بلا سعر بالفاتورة (الافتراضي: مفعّل). */
+  autoPriceFromSale?: boolean;
   /** عمولات المسوّقين القديمة انصحّحت لتصير من ربح الفاتورة (fixCommissionsOnce) */
   commissionsFromProfit?: boolean;
   /** عمولات «من الربح» انصحّحت لتلحق تصحيح التكاليف (syncCommissionsOnce) */

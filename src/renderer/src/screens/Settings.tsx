@@ -788,6 +788,20 @@ function TaxesTab() {
   return (
     <>
       <section className="card">
+        <h3>التسعير</h3>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={info.autoPriceFromSale !== false}
+            onChange={async (e) => {
+              if ((await call('updateCompany', { autoPriceFromSale: e.target.checked })) !== null) notify(e.target.checked ? 'مفعّل: سعر البيع بينحفظ على المادة تلقائياً' : 'مطفي: السعر اللي بتكتبو بالفاتورة ما بينحفظ على المادة');
+            }}
+          />{' '}
+          لما أكتب سعر لمادة بلا سعر بالفاتورة، احفظو على المادة تلقائياً
+        </label>
+        <p className="muted">إذا مطفي، السعر بيضل للفاتورة هاي بس، والمادة بتضل بلا سعر لحد ما تحطّو ببطاقة المادة.</p>
+      </section>
+      <section className="card">
         <h3>الضرائب والرسوم</h3>
         <p className="muted">حدد النسب حسب نوع نشاطك. الضرائب الفعّالة تُضاف تلقائياً في الفواتير ويمكن إلغاؤها من الفاتورة.</p>
         <table className="table">
