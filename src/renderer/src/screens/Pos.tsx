@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { compareItems, getItemSort } from '../components/itemSort';
 import { autoSendInvoice } from '../components/whatsapp';
 import { checkBelowCost } from '../components/cashGuard';
 import { invoiceText } from './InvoiceView';
@@ -124,6 +125,7 @@ export function Pos() {
   }, [state.invoices]);
   // كل المواد بتطلع (حتى اللي لسا ما إلها سعر: بتنعلّم «بدون سعر» بدل ما تختفي)
   const hasPrice = (i: Item) => i.price > 0 || !!i.units?.some((u) => (u.price ?? 0) > 0);
+  const sortBy = useMemo(getItemSort, []);
   const sellable = useMemo(() => Object.values(state.items).filter((i) => !i.archived && !i.dealerId), [state.items]);
   const [limit, setLimit] = useState(60);
   const categories = useMemo(() => [...new Set(sellable.map((i) => i.category).filter(Boolean))] as string[], [sellable]);
@@ -132,7 +134,8 @@ export function Pos() {
       sellable
         .filter((i) => (!category || i.category === category) && matches(query, i.name, i.code, i.barcode, i.partNumber, i.brand, ...(i.units ?? []).map((u) => u.barcode)))
         // الأكثر مبيعاً أول، والمسعّرة قبل اللي ما إلها سعر
-        .sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || (popularity[b.id] ?? 0) - (popularity[a.id] ?? 0) || a.name.localeCompare(b.name, 'ar')),
+        // ترتيب الزبون من شاشة المواد (إذا اختار)، وإلا الأكثر مبيعاً أول
+        .sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || compareItems(sortBy, state, a, b) || (popularity[b.id] ?? 0) - (popularity[a.id] ?? 0) || a.name.localeCompare(b.name, 'ar')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sellable, category, query, popularity],
   );

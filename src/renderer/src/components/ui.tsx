@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { compareItems, getItemSort } from './itemSort';
 import { itemColor, itemTitle, type CompanyState, type Item, type Party } from '../../../core';
 import { api, Company, currencyName, IS_MOBILE, shownCurrencies, useCompany, type CompanyCtx } from '../api';
 import { createPortal } from 'react-dom';
@@ -402,8 +403,10 @@ export function setStockQtyVisible(v: boolean): void {
 }
 
 export function itemOptions(state: CompanyState, filter?: (i: Item) => boolean): (Option & { item: Item })[] {
+  const sort = getItemSort();
   return Object.values(state.items)
     .filter((i) => !i.archived && !i.dealerId && (!filter || filter(i)))
+    .sort((a, b) => compareItems(sort, state, a, b))
     .map((item) => ({
       id: item.id,
       label: itemTitle(item),

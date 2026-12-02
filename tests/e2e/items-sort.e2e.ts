@@ -43,6 +43,11 @@ test('items can be sorted by category, name or quantity, and the choice is remem
     await nav(page, 'الرئيسية');
     await nav(page, 'المواد');
     await expect(page.getByLabel('ترتيب المواد')).toHaveValue('name');
+    // نفس الترتيب بنقطة البيع
+    await nav(page, 'نقطة البيع');
+    await page.locator('.pos-search input').first().fill('ترتيب');
+    const pos = async () => (await page.locator('.pos-item').allInnerTexts()).map((t) => (t.match(/(زيت|أرز|بسكوت|علبة|كيس) ترتيب/) ?? [''])[0]).filter(Boolean);
+    await expect.poll(async () => (await pos()).slice(0, 3)).toEqual(['أرز ترتيب', 'بسكوت ترتيب', 'زيت ترتيب']);
   } finally {
     await close();
   }
