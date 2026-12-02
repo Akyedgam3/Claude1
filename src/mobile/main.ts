@@ -9,9 +9,10 @@ async function boot() {
     const { startHost } = await import('./host');
     await startHost();
     await import('../renderer/src/main');
-    const { startTableCards, startImeCommit } = await import('../renderer/src/mobile-tables');
+    const { startTableCards, startImeCommit, startPlainKeyboard } = await import('../renderer/src/mobile-tables');
     startTableCards();
     startImeCommit();
+    startPlainKeyboard();
     finishIntro();
   } catch (e) {
     finishIntro(true);

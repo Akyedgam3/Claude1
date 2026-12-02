@@ -178,3 +178,35 @@ export function startImeCommit(): void {
     true,
   );
 }
+
+/**
+ * الجوال (أندرويد، كيبورد سامسونج وغيرو): الكيبورد بيضل «يركّب» الكلمة جوّاته (الاقتراحات والتصحيح التلقائي)
+ * وما بيسلّمها للتطبيق لحد ما تخلص، فالبحث ما بيتفلتر من أول حرف والاسم بينمسح.
+ * منقلّو للكيبورد «بلا اقتراحات وبلا تصحيح» على كل خانة كتابة، فبيسلّم كل حرف لحالو فوراً متل الكمبيوتر.
+ * (الاقتراحات منعطيها نحنا من أسماء الزباين والمواد.)
+ */
+export function startPlainKeyboard(): void {
+  const TEXT = new Set(['', 'text', 'search', 'tel', 'url', 'email']);
+  const fix = (el: Element) => {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+    if (el instanceof HTMLInputElement && !TEXT.has(el.type)) return;
+    if (el.dataset['plainKb']) return;
+    el.dataset['plainKb'] = '1';
+    el.setAttribute('autocomplete', 'off');
+    el.setAttribute('autocorrect', 'off');
+    el.setAttribute('autocapitalize', 'off');
+    el.setAttribute('spellcheck', 'false');
+  };
+  const scan = (root: ParentNode) => root.querySelectorAll('input, textarea').forEach(fix);
+  scan(document);
+  new MutationObserver((muts) => {
+    for (const m of muts)
+      for (const n of m.addedNodes) {
+        if (!(n instanceof Element)) continue;
+        fix(n);
+        scan(n);
+      }
+  }).observe(document.body, { childList: true, subtree: true });
+  // احتياط: خانة انفتحت قبل ما يشوفها المراقب
+  document.addEventListener('focusin', (e) => e.target instanceof Element && fix(e.target), true);
+}

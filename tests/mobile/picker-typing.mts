@@ -36,6 +36,10 @@ await p.locator('.sidebar nav button', { hasText: 'فاتورة مبيع' }).fir
 await p.waitForTimeout(600);
 await p.setViewportSize({ width: 390, height: 480 }); // الكيبورد مفتوح
 const inp = p.locator('.picker input').first();
+// الكيبورد بلا اقتراحات/تصحيح: بيسلّم كل حرف لحالو (سامسونج)
+const attrs = await inp.evaluate((el) => ['autocomplete', 'autocorrect', 'autocapitalize', 'spellcheck'].map((a) => el.getAttribute(a)).join(','));
+console.log('attrs', attrs);
+if (attrs !== 'off,off,off,false') process.exitCode = 1;
 const S = process.argv[2]!;
 const report = async (tag: string) => {
   const items = await p.locator('.picker-list li').allInnerTexts();
