@@ -181,4 +181,15 @@ describe('edit the quantity of a purchase that was partly sold', () => {
     expect(l.state.stock['sugar']!.totalQty).toBe(100);
     expect(() => l.replaceInvoice(l.state.invoices.at(-1)!.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 150, price: 100 }], paid: 0 })).toThrow(/بيع أو إنتاج/);
   });
+  it('edits another item of the invoice while one item was used up (gas, not sugar)', () => {
+    const l = shop();
+    l.saveItem({ id: 'sugar', code: '0002', name: 'سكر', kind: 'stock', unit: 'كيلو', price: 200, priceCurrency: 'SYP' });
+    l.saveItem({ id: 'gas', code: '0004', name: 'غاز', kind: 'stock', unit: 'كيلو', price: 2000, priceCurrency: 'SYP' });
+    const p = l.postInvoice({ kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 70, price: 100 }, { itemId: 'gas', qty: 10, price: 1600 }], paid: 0 });
+    l.postInvoice({ kind: 'sale', date: '2026-03-02', lines: [{ itemId: 'sugar', qty: 50, price: 200 }] });
+    l.replaceInvoice(p.id, { kind: 'purchase', date: '2026-03-01', partyId: 'sup', lines: [{ itemId: 'sugar', qty: 70, price: 100 }, { itemId: 'gas', qty: 1, price: 1600 }], paid: 0 });
+    expect(l.state.stock['sugar']!.totalQty).toBe(20);
+    expect(l.state.stock['gas']!.totalQty).toBe(1);
+  });
 });
+
