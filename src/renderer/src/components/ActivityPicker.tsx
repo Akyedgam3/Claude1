@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_LIST, FEATURE_INFO, MORE_ALIASES, MORE_GROUPS, type Activity } from '../../../core';
 import { Icon } from './icons';
-import { normalize } from './ui';
+import { imeStart, imeText, normalize } from './ui';
 
 const BASE_GROUPS: { id: string; title: string; ids: Activity[] }[] = [
   { id: 'retail', title: 'بيع بالتجزئة', ids: ['general', 'supermarket', 'clothing', 'perfumes', 'cosmetics', 'printshop', 'books', 'toys', 'baby', 'hardware', 'cleaning', 'gold', 'watches', 'optics', 'pets', 'flowers'] },
@@ -77,9 +77,15 @@ const ALIASES: Partial<Record<Activity, string>> = {
 };
 
 export function ActivityPicker({ value, onChange, preview = true }: { value: string; onChange: (id: Activity) => void; preview?: boolean }) {
-  const [query, setQuery] = useState('');
+  const [query, setQueryRaw] = useState('');
+  // الكلمة قيد التركيب (كيبوردات ما بتحدّث الخانة لحد ما تخلص الكلمة): للفلترة بس
+  const [typing, setTyping] = useState<string | null>(null);
+  const setQuery = (v: string) => {
+    setQueryRaw(v);
+    setTyping(null);
+  };
   const [group, setGroup] = useState<string>('all');
-  const q = normalize(query.trim());
+  const q = normalize((typing ?? query).trim());
   const list = useMemo(() => {
     const ordered = [...POPULAR, ...ACTIVITY_LIST.map((a) => a.id).filter((id) => !POPULAR.includes(id))].map((id) => ACTIVITIES[id]).filter(Boolean);
     const inGroup = group === 'all' ? ordered : ordered.filter((a) => GROUPS.find((g) => g.id === group)?.ids.includes(a.id));
@@ -95,7 +101,12 @@ export function ActivityPicker({ value, onChange, preview = true }: { value: str
         <div className="act-tools">
           <span className="act-search">
             <Icon name="search" size={16} />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="دوّر على نشاطك… (صيدلية، فروج، موبايلات)" aria-label="بحث عن النشاط" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onCompositionStart={(e) => imeStart(e.currentTarget)} onCompositionUpdate={(e) => {
+                const el = e.currentTarget;
+                const data = e.data;
+                setTimeout(() => setTyping(imeText(el, data)), 0);
+              }}
+              onCompositionEnd={(e) => setQuery(e.currentTarget.value)} placeholder="دوّر على نشاطك… (صيدلية، فروج، موبايلات)" aria-label="بحث عن النشاط" />
           </span>
           {!q && (
             <div className="act-groups" role="tablist" aria-label="الأقسام">

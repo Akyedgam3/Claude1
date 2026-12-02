@@ -101,9 +101,31 @@ export function Empty({ children }: { children: ReactNode }) {
  * حقل بحث يتحمّل الكيبورد العربي على الجوال: أثناء ما الكيبورد عم يركّب الحرف (composition) ما منبعت للقيمة الكاملة،
  * وإلا الحقل بيرجع يتقلب والاقتراحات ما بتطلع إلا لما تحذف حرف. بنحفظ النص محلياً ونبعت لما يخلص التركيب.
  */
+/** النص الكامل وقت التركيب: اللي قبل وبعد الكلمة (من أول التركيب) + الكلمة اللي عم تتركّب (data). بعض الكيبوردات ما بتحدّث الخانة لحد ما تخلص الكلمة. */
+const imeBase = new WeakMap<EventTarget, { before: string; after: string; value: string }>();
+export function imeStart(el: HTMLInputElement | HTMLTextAreaElement): void {
+  const v = el.value;
+  const s = el.selectionStart ?? v.length;
+  const e = el.selectionEnd ?? v.length;
+  imeBase.set(el, { before: v.slice(0, s), after: v.slice(e), value: v });
+}
+export function imeText(el: HTMLInputElement | HTMLTextAreaElement, data: string | null | undefined): string {
+  const b = imeBase.get(el);
+  if (!b || data === null || data === undefined) return el.value;
+  // الخانة فيها الكلمة اللي عم تتركّب (الكيبوردات العادية)؟ منعتمدها. ما فيها (لسا ما اتحدّثت)؟ منركّب النص من الكلمة
+  if (!data || el.value.includes(data)) return el.value;
+  return b.before + data + b.after;
+}
+
 export function useImeText(value: string, onChange: (v: string) => void): {
   text: string;
-  bind: { value: string; onChange: (e: { target: { value: string } }) => void; onCompositionStart: () => void; onCompositionEnd: (e: { currentTarget: { value: string } }) => void };
+  bind: {
+    value: string;
+    onChange: (e: { target: { value: string } }) => void;
+    onCompositionStart: (e: React.CompositionEvent<HTMLInputElement>) => void;
+    onCompositionUpdate: (e: React.CompositionEvent<HTMLInputElement>) => void;
+    onCompositionEnd: (e: { currentTarget: { value: string } }) => void;
+  };
 } {
   const [text, setText] = useState(value);
   const composing = useRef(false);
@@ -114,12 +136,21 @@ export function useImeText(value: string, onChange: (v: string) => void): {
     text,
     bind: {
       value: text,
+      // الفلترة مع كل حرف حتى والكلمة لسا عم تتركّب (كيبوردات الجوال بتركّب الكلمة كلها، فكانت القائمة تستنى لآخرها).
+      // النص المحلي هو نفسه اللي بالخانة، فالرسم من جديد ما بيمسح شي.
       onChange: (e) => {
         setText(e.target.value);
-        if (!composing.current) onChange(e.target.value);
+        onChange(e.target.value);
       },
-      onCompositionStart: () => {
+      onCompositionStart: (e) => {
         composing.current = true;
+        imeStart(e.currentTarget);
+      },
+      // الكلمة قيد التركيب: منفلتر فيها (للأب) بس ما منلمس الخانة، وإلا بيتكرّر الحرف
+      onCompositionUpdate: (e) => {
+        const el = e.currentTarget;
+        const data = e.data;
+        setTimeout(() => onChange(imeText(el, data)), 0);
       },
       onCompositionEnd: (e) => {
         composing.current = false;
@@ -182,15 +213,22 @@ export function Picker({
   createLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQueryRaw] = useState('');
+  // نص الفلترة: متل الخانة، أو الكلمة اللي عم تتركّب (بعض كيبوردات الجوال ما بتحدّث الخانة لحد ما تخلص الكلمة)
+  const [typing, setTyping] = useState<string | null>(null);
+  const setQuery = (v: string) => {
+    setQueryRaw(v);
+    setTyping(null);
+  };
+  const q = typing ?? query;
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.id === value);
   const PICKER_MAX = 50;
   const { list, total } = useMemo(() => {
-    const all = options.filter((o) => (filter ? filter(o, query) : matches(query, o.label, o.hint)));
+    const all = options.filter((o) => (filter ? filter(o, q) : matches(q, o.label, o.hint)));
     return { list: all.slice(0, PICKER_MAX), total: all.length };
-  }, [options, query, filter]);
+  }, [options, q, filter]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
@@ -220,11 +258,18 @@ export function Picker({
           setOpen(true);
         }}
         // الكيبورد العربي على الجوال: بيبعت الحروف وهي لسا عم تتركّب (composition)، وما كانت القائمة تتفلتر إلا بعد ما تخلص
+        onCompositionStart={(e) => imeStart(e.currentTarget)}
         onCompositionUpdate={(e) => {
-          setQuery(e.currentTarget.value);
-          setActive(0);
-          setOpen(true);
+          const el = e.currentTarget;
+          const data = e.data;
+          // بعد ما الكيبورد يحدّث الخانة (إذا بيحدّثها): منفلتر بس، ما منكتب بالخانة
+          setTimeout(() => {
+            setTyping(imeText(el, data));
+            setActive(0);
+            setOpen(true);
+          }, 0);
         }}
+        onCompositionEnd={(e) => setQuery(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') setActive((a) => Math.min(a + 1, list.length - 1));
           else if (e.key === 'ArrowUp') setActive((a) => Math.max(a - 1, 0));

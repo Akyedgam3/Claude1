@@ -52,12 +52,38 @@ await inp.fill(''); await p.waitForTimeout(150);
 // 2) composition
 const cdp = await p.context().newCDPSession(p);
 await inp.click();
-await cdp.send('Input.imeSetComposition', { text: 'ر', selectionStart: 1, selectionEnd: 1 }); await p.waitForTimeout(250); await report('ime');
+console.log('before ime', JSON.stringify(await inp.inputValue())); await cdp.send('Input.imeSetComposition', { text: 'ر', selectionStart: 1, selectionEnd: 1 }); await p.waitForTimeout(250); const afterIme = await inp.inputValue(); console.log('after ime', JSON.stringify(afterIme)); if (afterIme !== 'ر') { console.log('FAIL doubled'); process.exitCode = 1; } await report('ime');
 await cdp.send('Input.insertText', { text: 'ر' });
 await inp.fill(''); await p.waitForTimeout(150);
 // 3) صامت (سامسونج)
 await inp.click();
 await inp.evaluate((el: HTMLInputElement) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, 'ر'); });
 await p.waitForTimeout(300); await report('silent');
+// 4) كيبورد بيركّب الكلمة كلها وما بيحدّث الخانة لحد ما تخلص (اللي عند الزبون): بس compositionupdate فيها الكلمة
+await inp.fill(''); await p.waitForTimeout(150);
+await inp.click();
+await inp.evaluate((el: HTMLInputElement) => {
+  el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+  el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: 'رن' }));
+});
+await p.waitForTimeout(300); await report('stale');
+const stale = await p.locator('.picker-list li').allInnerTexts();
+if (!stale.some((x) => x.startsWith('رنا')) || stale.some((x) => x.startsWith('علي'))) { console.log('FAIL stale picker'); process.exitCode = 1; }
+await inp.evaluate((el: HTMLInputElement) => el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'رن' })));
+// خانة البحث بشاشة الزباين (SearchBox): نفس الشي
+await p.setViewportSize({ width: 390, height: 844 });
+await p.locator('.mobile-bar .menu').click();
+await p.locator('.sidebar nav button', { hasText: 'العملاء' }).first().click();
+await p.waitForTimeout(500);
+const sb = p.locator('.content input.search').first();
+await sb.click();
+await sb.evaluate((el: HTMLInputElement) => {
+  el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+  el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: 'ر' }));
+});
+await p.waitForTimeout(400);
+const txt = await p.locator('.content').innerText();
+console.log('search stale', txt.includes('رنا'), txt.includes('علي'));
+if (!txt.includes('رنا') || txt.includes('علي')) { console.log('FAIL stale search'); process.exitCode = 1; }
 await p.screenshot({ path: `${S}/picker-mobile.png` });
 await b.close();
