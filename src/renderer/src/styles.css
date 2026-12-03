@@ -2540,6 +2540,8 @@ strong.good {
   }
   :root[data-theme='dark'] .table th,
   :root[data-theme='dark'] .table tfoot td,
+  :root[data-theme='dark'] .table tr.group-row td,
+  :root[data-theme='dark'] .table tr.st-items td,
   :root[data-theme='dark'] .tag,
   :root[data-theme='dark'] .status,
   :root[data-theme='dark'] .chips li {
@@ -5146,3 +5148,19 @@ select.active-filter { border-color: var(--primary); background: var(--primary-s
 
 .trial-form { display: grid; gap: 10px; }
 .trial-form .field { display: grid; gap: 4px; }
+
+/* كشف الحساب: تفاصيل مواد الفاتورة تحت سطرها */
+.table tr.st-items td {
+  padding-top: 0;
+  font-size: 0.86em;
+  color: var(--muted);
+  border-top: none;
+}
+.st-items ul {
+  margin: 0;
+  padding: 0 14px 0 0;
+  list-style: disc;
+}
+.st-items li span {
+  white-space: nowrap;
+}

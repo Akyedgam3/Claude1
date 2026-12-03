@@ -1,8 +1,8 @@
 // كشف الحساب: لأي زبون أو مورد أو حساب (صندوق، بنك، مصاريف...)، بأي فترة، كل عملة لحالها،
 // مع نوع كل حركة ورقمها والرصيد بعدها، والفاتورة بتنفتح بكبسة. طباعة A4 أو حراري، وتصدير Excel.
 import { useMemo, useState } from 'react';
-import { fullStatement, type StatementTarget } from '../../../core';
-import { dateText, major, money, useCompany } from '../api';
+import { fullStatement, lineAmount, type StatementTarget } from '../../../core';
+import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, Field, PageHeader, partyOptions, Picker, Stat } from '../components/ui';
@@ -23,6 +23,9 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const [period, setPeriod] = usePeriod('all', 'statements.period');
   const [currency, setCurrency] = useSticky<string | undefined>('statements.currency', undefined, undefined, !!given);
   const [hideVoided, setHideVoided] = useSticky('statements.hideVoided', true);
+  // تفاصيل المواد: تحت كل فاتورة شو أخد الزبون وبأي سعر (طلب زبون: الكشف كان بيبيّن المبلغ بس)
+  const [showItems, setShowItems] = useSticky('statements.showItems', false);
+  const invoiceById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices]);
   const p = asPeriod(period);
   const parties = useMemo(() => partyOptions(state), [state.parties]);
   const accounts = useMemo(() => Object.values(state.accounts).filter((a) => !a.hidden || can('accounts.manage')).sort((a, b) => a.id.localeCompare(b.id)), [state.accounts]);
@@ -90,6 +93,9 @@ export function Statements({ initial }: { initial?: string } = {}) {
             <label className="check">
               <input type="checkbox" checked={hideVoided} onChange={(e) => setHideVoided(e.target.checked)} /> خبّي الفواتير والسندات الملغاة
             </label>
+            <label className="check">
+              <input type="checkbox" checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
+            </label>
             <PrintButtons kind="report" name={`كشف حساب ${name}`} papers={['a4', '80mm']} />
             <ExportButtons
               name={`كشف حساب ${name}`}
@@ -142,7 +148,10 @@ export function Statements({ initial }: { initial?: string } = {}) {
                     <td colSpan={5}>رصيد أول المدة</td>
                     <td className="num">{m(st.opening)}</td>
                   </tr>
-                  {st.rows.map((r) => (
+                  {st.rows.map((r) => {
+                    const inv = showItems && r.invoiceId && !r.type.startsWith('إلغاء') ? invoiceById.get(r.invoiceId) : undefined;
+                    const im = (v: number) => money(state, v, inv!.currency);
+                    return [
                     <tr key={r.entryId} className={`clickable ${r.voided ? 'voided' : ''}`} title="اكبس لتفتح الحركة (وتعدّلها)" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
                       <td>{dateText(r.date)}</td>
                       <td>{r.type}</td>
@@ -152,8 +161,28 @@ export function Statements({ initial }: { initial?: string } = {}) {
                       <td className="num">
                         <b>{m(r.running)}</b>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>,
+                    inv && inv.lines.length > 0 && (
+                      <tr key={`${r.entryId}-items`} className={`st-items ${r.voided ? 'voided' : ''}`}>
+                        <td colSpan={2} />
+                        <td colSpan={4}>
+                          <ul>
+                            {inv.lines.map((l, i) => {
+                              const unit = l.unit ?? (l.itemId ? state.items[l.itemId]?.unit : '') ?? '';
+                              return (
+                                <li key={i}>
+                                  {l.description} <span>— {qtyText(l.qty)} {unit} × {im(l.price)}{l.discount > 0 ? ` (خصم ${im(l.discount)})` : ''} = {im(lineAmount(l))}</span>
+                                </li>
+                              );
+                            })}
+                            {inv.discount > 0 && <li>خصم على الفاتورة: <span>{im(inv.discount)}</span></li>}
+                            {inv.paid > 0 && <li>{inv.kind === 'sale' || inv.kind === 'purchase_return' ? 'انقبض مع الفاتورة' : 'اندفع مع الفاتورة'}: <span>{im(inv.paid)}</span></li>}
+                          </ul>
+                        </td>
+                      </tr>
+                    ),
+                    ];
+                  })}
                 </tbody>
                 <tfoot>
                   <tr>
