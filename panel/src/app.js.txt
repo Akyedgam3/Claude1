@@ -6,9 +6,11 @@ const app = $('#app');
 let me = null, S = null, tab = 'home', q = '';
 const LINK = location.origin;
 
-async function api(path, body) {
+async function api(path, body, retried) {
   const r = await fetch(path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Wazn': '1' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
+  // عملية حساسة: تأكيد كلمة السر وبعدين منعيد الطلب مرة وحدة
+  if (j.reauth && !retried) { if (await reauth()) return api(path, body, true); throw new Error('انلغت العملية'); }
   if (j.needOtp) { const e = new Error('اكتب رمز التحقق من تطبيق المصادقة'); e.needOtp = true; throw e; }
   if (r.status === 401 && me) { me = null; render(); }
   if (!r.ok) throw new Error(j.error || 'خطأ');
@@ -85,6 +87,25 @@ function modal(html, onMount) {
   onMount?.(bg);
   return bg;
 }
+/** نافذة تأكيد كلمة السر (والرمز إذا التحقق بخطوتين شغّال) قبل العمليات الحساسة */
+function reauth() {
+  return new Promise((resolve) => {
+    let done = false;
+    const m = modal(`<h2>🔒 تأكيد الهوية</h2><p class="muted">هالعملية حساسة. اكتب كلمة السر${me?.twoFactor ? ' ورمز التحقق' : ''} للمتابعة (صالح ربع ساعة).</p>
+      <form id="f"><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required /></label>
+      ${me?.twoFactor ? '<label>رمز التحقق<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>' : ''}
+      <div class="row" style="margin-top:12px"><button class="primary">تأكيد</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const finish = (ok) => { if (done) return; done = true; m.close(); resolve(ok); };
+    new MutationObserver((_, o) => { if (!m.isConnected) { o.disconnect(); finish(false); } }).observe(document.body, { childList: true });
+    $('#x', m).onclick = () => finish(false);
+    $('input', m).focus();
+    $('#f', m).onsubmit = async (e) => {
+      e.preventDefault();
+      try { await api('/api/reauth', Object.fromEntries(new FormData(e.target)), true); finish(true); } catch (err) { toast(err.message, true); }
+    };
+  });
+}
+
 function showKey(c, extra = '') {
   const m = modal(`<h2>الترخيص جاهز: ${esc(c.name)}</h2><p class="muted">ابعت كود التفعيل للزبون، بيكتبه بشاشة التفعيل بوزن (من النسخة 1.2.23).</p>
     ${c.code ? `<div class="code">${esc(c.code)}</div>` : ''}${extra}
@@ -767,7 +788,7 @@ function ownerSettings(el) {
       <p class="muted">التحقق بخطوتين: بعد كلمة السر بيطلب رمز من تطبيق على جوالك (Google Authenticator أو Microsoft Authenticator). حتى لو انسرقت كلمة السر ما حدا بيدخل.</p>
       <div class="row">${me.twoFactor ? '<button class="danger" id="tfoff">إيقاف التحقق بخطوتين</button>' : '<button class="primary" id="tfon">تفعيل التحقق بخطوتين</button>'}
         <button id="outall">خروج من كل الأجهزة</button>
-        <a class="btn" href="/api/backup" download>تنزيل نسخة احتياطية</a></div>
+        <button id="bk">تنزيل نسخة احتياطية</button></div>
       <p class="muted">النسخة الاحتياطية فيها كل الزباين والوكلاء (بدون مفتاح التوقيع ورمز GitHub). احفظها كل فترة على جهازك.</p></div>
     <div class="card"><h2>النشر</h2>${publishBanner() || '<p class="muted">لسا ما صار نشر.</p>'}<p class="muted">القائمة بتنتشر لحالها بعد كل تغيير. هاد الزر للحالات الخاصة بس.</p><button id="pub">نشر هلق</button>
       <p class="muted">رابط القائمة من اللوحة: <span class="mono">${esc(LINK)}/feed.txt</span></p></div>`;
@@ -776,6 +797,15 @@ function ownerSettings(el) {
   $('#ghs').onclick = async () => { const r = await run(() => api('/api/settings/github', { token: $('#gh').value })); if (r) toast(r.publish?.ok ? 'انحفظ رمز GitHub وانتشرت القائمة ✓' : 'انحفظ الرمز، بس النشر ما زبط: ' + (r.publish?.message ?? ''), !r.publish?.ok); };
   $('#reg').onchange = async (e) => { const registry = await readFile(e.target); const r = await run(() => api('/api/import', { registry })); if (r) toast(`انتقل ${r.customers} زبون و${r.agents} وكيل`); };
   $('#pub').onclick = async () => { const r = await run(() => api('/api/publish', {})); if (r) toast(r.message, !r.ok); };
+  $('#bk').onclick = async () => {
+    let r = await fetch('/api/backup', { credentials: 'same-origin' });
+    if (r.status === 403) { if (!(await reauth())) return; r = await fetch('/api/backup', { credentials: 'same-origin' }); }
+    if (!r.ok) return toast('ما قدرت نزّل النسخة', true);
+    const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || 'wazn-registry.json';
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
   $('#outall').onclick = () => confirm('خروج من كل الأجهزة (وهاد كمان)؟') && api('/api/logout-all', {}).then(() => { me = null; renderLogin(false); });
   const on = $('#tfon');
   if (on) on.onclick = async () => {

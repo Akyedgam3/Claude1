@@ -8,6 +8,7 @@ def appVersionCode = vp[0] * 10000 + vp[1] * 100 + vp[2]
 
 android {
     namespace = "sy.wazn.app"
+    buildFeatures { buildConfig true }
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.waznsy.wazn"
@@ -36,8 +37,10 @@ android {
     // direct: نسخة الموقع (APK، بتحدّث حالها). play: نسخة Google Play (AAB، بتتحدّث من المتجر)
     flavorDimensions = ["store"]
     productFlavors {
-        direct { dimension "store" }
-        play { dimension "store" }
+        // SIGNER = بصمة SHA-256 لشهادة التوقيع: إذا انعاد توقيع التطبيق بمفتاح تاني (نسخة معدّلة) ما بيفتح.
+        // نسخة Play بتوقّعها غوغل بمفتاحها، فما منفحصها (فاضية).
+        direct { dimension "store"; buildConfigField "String", "SIGNER", '"42ab19926e18d181773523bdc55a8fb8e58ab8949fe60191bf0b57c6c830a3d7"' }
+        play { dimension "store"; buildConfigField "String", "SIGNER", '""' }
     }
     buildTypes {
         release {

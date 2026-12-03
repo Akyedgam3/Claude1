@@ -19,6 +19,10 @@ public class MainActivity extends BridgeActivity {
             // نسخة Google Play
         }
         super.onCreate(savedInstanceState);
+        if (!Integrity.signatureOk(this)) {
+            Integrity.block(this, getBridge().getWebView());
+            return;
+        }
         // خط الجوال المكبّر كتير بيكبّر الواجهة وبيزحمها (الأسطر بتطلع برّا الشاشة): منسمح بتكبير لحد 115% بس
         try {
             android.webkit.WebSettings settings = getBridge().getWebView().getSettings();

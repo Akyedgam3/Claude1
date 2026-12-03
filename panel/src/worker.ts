@@ -22,6 +22,8 @@ export interface Env {
   FEED_REPO: string;
   FEED_PATH: string;
   FEED_BRANCH: string;
+  /** للتجربة بس: مدة صلاحية تأكيد كلمة السر بالثواني (الافتراضي ربع ساعة) */
+  REAUTH_SECONDS?: string;
 }
 
 export default {
@@ -169,6 +171,9 @@ interface Session {
   username: string;
   role: Role;
   agentId: string | null;
+  /** بصمة رمز الجلسة ووقت آخر تأكيد لكلمة السر */
+  tokenHash?: string;
+  authAt?: number;
 }
 
 const SESSION_DAYS = 30;
@@ -180,6 +185,9 @@ const MAX_USER_FAILS = 20;
 /** حد الطلبات لكل عنوان بالدقيقة. */
 const RATE_PER_MIN = 240;
 const LOCK_MINUTES = 15;
+/** عمليات المدير اللي بدها تأكيد كلمة السر من جديد (إذا مر أكتر من ربع ساعة عالدخول أو آخر تأكيد) */
+const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github)|agents|agents\/[^/]+\/(reset|login|delete))$/;
+const REAUTH_MS = 15 * 60_000;
 const PUBLISH_DELAY_MS = 4000;
 const DAILY_MS = 24 * 60 * 60_000;
 const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
@@ -205,6 +213,12 @@ export class RegistryDO extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`);
     try {
       this.sql.exec(`ALTER TABLE users ADD COLUMN totp TEXT`);
+    } catch {
+      // العمود موجود
+    }
+    try {
+      // وقت آخر تأكيد لكلمة السر بهالجلسة (للعمليات الحساسة)
+      this.sql.exec(`ALTER TABLE sessions ADD COLUMN auth_at INTEGER NOT NULL DEFAULT 0`);
     } catch {
       // العمود موجود
     }
@@ -301,7 +315,7 @@ export class RegistryDO extends DurableObject<Env> {
     const token = this.cookieToken(req);
     if (!token) return null;
     const h = await sha256(token);
-    const s = this.sql.exec<{ username: string; expires: number }>(`SELECT username, expires FROM sessions WHERE token = ?`, h).toArray()[0];
+    const s = this.sql.exec<{ username: string; expires: number; auth_at: number }>(`SELECT username, expires, auth_at FROM sessions WHERE token = ?`, h).toArray()[0];
     if (!s || s.expires < Date.now()) return null;
     const u = this.sql.exec<UserRow>(`SELECT * FROM users WHERE username = ?`, s.username).toArray()[0];
     if (!u || u.disabled) return null;
@@ -309,14 +323,14 @@ export class RegistryDO extends DurableObject<Env> {
       const a = (await this.registry()).agents.find((x) => x.id === u.agent_id);
       if (!a || !a.active) return null;
     }
-    return { username: u.username, role: u.role, agentId: u.agent_id };
+    return { username: u.username, role: u.role, agentId: u.agent_id, tokenHash: h, authAt: s.auth_at ?? 0 };
   }
 
   private async newSession(username: string): Promise<string> {
     const token = randomHex(32);
     const role = this.sql.exec<{ role: string }>(`SELECT role FROM users WHERE username = ?`, username).toArray()[0]?.role;
     const days = role === 'owner' ? OWNER_SESSION_DAYS : SESSION_DAYS;
-    this.sql.exec(`INSERT INTO sessions (token, username, expires) VALUES (?, ?, ?)`, await sha256(token), username, Date.now() + days * 86_400_000);
+    this.sql.exec(`INSERT INTO sessions (token, username, expires, auth_at) VALUES (?, ?, ?, ?)`, await sha256(token), username, Date.now() + days * 86_400_000, Date.now());
     this.sql.exec(`DELETE FROM sessions WHERE expires < ?`, Date.now());
     return `wazn_s=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${days * 86400}`;
   }
@@ -565,7 +579,11 @@ export class RegistryDO extends DurableObject<Env> {
       this.sql.exec(`DELETE FROM fails WHERE k = ?`, `u|${username}`);
       const reg0 = await this.registry();
       const who = u.role === 'owner' ? 'المدير' : (reg0.agents.find((a) => a.id === u.agent_id)?.name ?? username);
-      reg0.record(`دخول ${who} (${country})`, u.agent_id ? { agentId: u.agent_id } : {});
+      // دخول من بلد أول مرة منشوفه لهالحساب: تنبيه بالسجل (ممكن حدا عرف كلمة السر)
+      const seen = JSON.parse(this.kvGet(`countries:${username}`) ?? '[]') as string[];
+      const fresh = seen.length > 0 && !seen.includes(country);
+      if (!seen.includes(country)) this.kvSet(`countries:${username}`, JSON.stringify([...seen, country].slice(-20)));
+      reg0.record(`${fresh ? '⚠ دخول من بلد جديد: ' : 'دخول '}${who} (${country})`, u.agent_id ? { agentId: u.agent_id } : {});
       return json({ ok: true }, 200, { 'Set-Cookie': await this.newSession(username) });
     }
     if (path === '/api/logout' && req.method === 'POST') {
@@ -576,6 +594,24 @@ export class RegistryDO extends DurableObject<Env> {
 
     const s = await this.session(req);
     if (!s) throw new HttpError(401, 'سجّل دخول من جديد');
+
+    // تأكيد كلمة السر (والرمز إذا التحقق بخطوتين شغّال) قبل العمليات الحساسة: صالح ربع ساعة بهالجلسة بس
+    if (path === '/api/reauth' && req.method === 'POST') {
+      if (this.tooMany(`u|${s.username}`, MAX_USER_FAILS) || this.tooMany(`ip|${ip}`)) throw new HttpError(429, 'محاولات كتير، جرّب بعد ربع ساعة');
+      const u = this.sql.exec<UserRow>(`SELECT * FROM users WHERE username = ?`, s.username).toArray()[0]!;
+      const passOk = sameString(await hashPassword(str('password'), u.salt), u.hash);
+      const otpOk = !u.totp || (await totpOk(await unseal(this.env.SECRET_KEY, u.totp), str('otp')));
+      if (!passOk || !otpOk) {
+        this.fail(`u|${s.username}`);
+        this.fail(`ip|${ip}`);
+        throw new HttpError(400, !passOk ? 'كلمة السر غلط' : 'رمز التحقق غلط');
+      }
+      this.sql.exec(`UPDATE sessions SET auth_at = ? WHERE token = ?`, Date.now(), s.tokenHash!);
+      return json({ ok: true });
+    }
+    if (s.role === 'owner' && SENSITIVE.test(path) && Date.now() - (s.authAt ?? 0) > (this.env.REAUTH_SECONDS ? Number(this.env.REAUTH_SECONDS) * 1000 : REAUTH_MS)) {
+      return json({ reauth: true, error: 'أكّد كلمة السر للمتابعة' }, 403);
+    }
 
     if (path === '/api/password' && req.method === 'POST') {
       const u = this.sql.exec<UserRow>(`SELECT * FROM users WHERE username = ?`, s.username).toArray()[0]!;
