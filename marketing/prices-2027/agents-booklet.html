@@ -1,0 +1,399 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>دفتر شروط وكالة وزن</title>
+<link rel="stylesheet" href="common.css">
+<style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; background: #fff; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; padding: 16mm 17mm 12mm 15mm; background: #fff; }
+.page:last-child { page-break-after: auto; }
+/* شريط التجليد على يمين الصفحة متل الدفتر */
+.page:not(.cover):not(.back)::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 7mm; background: linear-gradient(90deg, #e3f2ee, #0f6e5c); }
+.page:not(.cover):not(.back)::after { content: ''; position: absolute; top: 14mm; bottom: 14mm; right: 2.6mm; width: 1.8mm; background: radial-gradient(circle, #fff 0.75mm, transparent 0.8mm) 0 0 / 1.8mm 9mm repeat-y; }
+
+/* رأس وتذييل الصفحات الداخلية */
+.hd { display: flex; justify-content: space-between; align-items: center; padding-bottom: 3.5mm; border-bottom: 2px solid var(--g); font-size: 9.5pt; font-weight: 800; color: var(--muted); }
+.hd .brand { gap: 3mm; }
+.hd .brand img { width: 9mm; height: 9mm; border-radius: 2.5mm; box-shadow: none; }
+.hd .brand b { font-size: 14pt; color: var(--ink); }
+.hd .ch { color: var(--g); }
+.ft { margin-top: auto; padding-top: 3mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; align-items: center; font-size: 8.5pt; font-weight: 700; color: var(--muted); }
+.ft .pn { width: 9mm; height: 9mm; border-radius: 50%; background: var(--g); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 10pt; }
+.ft .ini { display: flex; align-items: center; gap: 2mm; }
+.ft .ini span { display: inline-block; width: 22mm; border-bottom: 1.5px dotted #9db5ad; height: 4mm; }
+
+/* عناوين الفصول */
+.chap { display: flex; align-items: center; gap: 4mm; margin: 7mm 0 4mm; }
+.chap .num { width: 14mm; height: 14mm; border-radius: 4mm; background: var(--g); color: #fff; font-size: 20pt; font-weight: 900; display: grid; place-items: center; flex: none; }
+.chap h2 { font-size: 20pt; font-weight: 900; line-height: 1.2; }
+.chap h2 small { display: block; font-size: 10pt; font-weight: 700; color: var(--muted); }
+h3 { font-size: 12.5pt; font-weight: 900; color: var(--g); margin: 5mm 0 2mm; display: flex; align-items: center; gap: 2mm; }
+h3::before { content: ''; width: 3mm; height: 3mm; border-radius: 1mm; background: var(--gold); }
+p { font-size: 10.5pt; line-height: 1.85; font-weight: 600; }
+p.lead { color: var(--muted); }
+
+/* البنود المرقّمة */
+.cl { list-style: none; counter-reset: none; }
+.cl li { display: grid; grid-template-columns: 12mm 1fr; gap: 3mm; padding: 3mm 0; border-bottom: 1px solid var(--line); font-size: 10.5pt; line-height: 1.8; font-weight: 600; }
+.cl li:last-child { border-bottom: 0; }
+.cl li > i { font-style: normal; width: 10mm; height: 10mm; border-radius: 3mm; background: var(--soft); color: var(--g); font-weight: 900; font-size: 11pt; display: grid; place-items: center; }
+.cl li b { font-weight: 900; }
+.cl.red li > i { background: #fde8e7; color: var(--red); }
+
+/* جداول */
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1.5px solid var(--line); border-radius: 3.5mm; overflow: hidden; margin-top: 2mm; }
+th { background: var(--g); color: #fff; font-size: 10pt; font-weight: 800; padding: 2.6mm 3mm; text-align: center; }
+td { padding: 2.4mm 3mm; font-size: 10.5pt; font-weight: 800; border-top: 1.5px solid var(--line); text-align: center; }
+th:first-child, td:first-child { text-align: start; }
+td.n { direction: ltr; font-weight: 900; }
+td.g { color: var(--g); }
+td.o { color: #b26a12; }
+tr.hl td { background: #f3faf7; }
+
+.box { border-radius: 4mm; padding: 4mm 5mm; margin-top: 4mm; }
+.box.green { background: #f3faf7; border: 1.5px solid #cfe6de; }
+.box.red { background: #fff5f4; border: 2px solid var(--red); }
+.box.gold { background: #fff8ea; border: 1.5px solid #f0d29c; }
+.box b.t { display: block; font-size: 12pt; font-weight: 900; margin-bottom: 1mm; }
+.box.red b.t { color: var(--red); }
+.box.green b.t { color: var(--g); }
+.box.gold b.t { color: #a8661a; }
+.box p { font-size: 10pt; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+
+/* خانات تعبئة */
+.fill { display: grid; grid-template-columns: 34mm 1fr; row-gap: 5.5mm; align-items: end; font-size: 11pt; font-weight: 800; margin-top: 4mm; }
+.fill span { border-bottom: 1.5px dotted #9db5ad; height: 7mm; }
+
+/* الفهرس */
+.toc { list-style: none; margin-top: 3mm; }
+.toc li { display: flex; align-items: baseline; gap: 2mm; padding: 1.4mm 0; font-size: 11pt; font-weight: 800; }
+.toc li i { font-style: normal; color: var(--g); width: 7mm; font-weight: 900; }
+.toc li em { flex: 1; border-bottom: 1.5px dotted #b9cdc6; transform: translateY(-1.2mm); }
+.toc li b { font-weight: 900; color: var(--g); }
+
+/* خطوات */
+.steps { list-style: none; counter-reset: s; margin-top: 2mm; }
+.steps li { counter-increment: s; position: relative; padding: 2.4mm 13mm 2.4mm 0; font-size: 10.5pt; font-weight: 600; line-height: 1.75; }
+.steps li::before { content: counter(s); position: absolute; right: 0; top: 2.2mm; width: 9mm; height: 9mm; border-radius: 50%; border: 2px solid var(--g); color: var(--g); font-weight: 900; display: grid; place-items: center; font-size: 10.5pt; }
+.steps li b { font-weight: 900; }
+
+/* الغلاف */
+.cover { padding: 0; color: #fff; background: radial-gradient(130mm 110mm at 100% 0%, rgba(95,224,191,.30), transparent 60%), radial-gradient(120mm 110mm at 0% 100%, rgba(233,168,76,.28), transparent 60%), linear-gradient(160deg, #0f6e5c 0%, #0b4f43 50%, #082f29 100%); }
+.cover .spine { position: absolute; top: 0; bottom: 0; right: 0; width: 16mm; background: rgba(0,0,0,.22); border-left: 1.5px solid rgba(255,255,255,.18); }
+.cover .spine::after { content: ''; position: absolute; top: 18mm; bottom: 18mm; right: 6mm; width: 3mm; background: radial-gradient(circle, rgba(255,255,255,.85) 1.1mm, transparent 1.2mm) 0 0 / 3mm 12mm repeat-y; }
+.cover .in { position: absolute; inset: 0 16mm 0 0; padding: 22mm 18mm 16mm; display: flex; flex-direction: column; }
+.cover .brand img { width: 24mm; height: 24mm; border-radius: 6mm; box-shadow: 0 6mm 10mm -5mm rgba(0,0,0,.5); }
+.cover .brand b { font-size: 34pt; color: #fff; }
+.cover .brand small { font-size: 12pt; color: #9fe8d4; }
+.cover .tag { margin-top: 34mm; display: inline-block; align-self: flex-start; font-size: 12pt; font-weight: 900; color: #0b2a24; background: linear-gradient(135deg, #ffd486, #e9a84c); border-radius: 99px; padding: 1.5mm 6mm; }
+.cover h1 { font-size: 46pt; font-weight: 900; line-height: 1.15; margin-top: 6mm; }
+.cover h1 span { color: #ffd486; }
+.cover .sub { font-size: 14pt; font-weight: 700; color: #cff3e7; margin-top: 4mm; line-height: 1.7; }
+.cover .label { margin-top: auto; background: #fff; color: var(--ink); border-radius: 5mm; padding: 6mm 7mm; box-shadow: 0 10mm 18mm -10mm rgba(0,0,0,.6); }
+.cover .label .fill { grid-template-columns: 30mm 1fr; row-gap: 4.5mm; margin-top: 0; }
+.cover .ed { margin-top: 6mm; display: flex; justify-content: space-between; font-size: 10pt; font-weight: 700; color: #9fe8d4; }
+
+/* التوقيع */
+.sig { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 6mm; }
+.sig > div { border: 1.5px solid var(--line); border-radius: 4mm; padding: 5mm; }
+.sig h4 { font-size: 12pt; font-weight: 900; color: var(--g); }
+.sig .fill { grid-template-columns: 20mm 1fr; row-gap: 6mm; }
+.sig .stamp { margin-top: 6mm; height: 32mm; border: 2px dashed #b9cdc6; border-radius: 4mm; display: grid; place-items: center; font-size: 9.5pt; font-weight: 700; color: #9db5ad; }
+
+/* سجل الشحنات (مسطّر) */
+.ledger td { height: 10.4mm; font-weight: 600; }
+.ledger th { font-size: 9.5pt; }
+.ledger tr:nth-child(even) td { background: #fafdfc; }
+
+/* الغلاف الخلفي */
+.back { padding: 0; color: #fff; background: linear-gradient(200deg, #0f6e5c 0%, #0b4f43 50%, #082f29 100%); }
+.back .in { position: absolute; inset: 0; padding: 30mm 22mm 20mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.back .brand { flex-direction: column; gap: 4mm; }
+.back .brand img { width: 26mm; height: 26mm; border-radius: 7mm; }
+.back .brand b { font-size: 32pt; color: #fff; }
+.back .brand small { font-size: 12pt; color: #9fe8d4; }
+.back .q { margin-top: 22mm; font-size: 20pt; font-weight: 900; line-height: 1.5; }
+.back .q span { color: #ffd486; }
+.back .qr { margin-top: 12mm; width: 46mm; height: 46mm; background: #fff; border-radius: 5mm; padding: 3mm; }
+.back .qr img { width: 100%; height: 100%; display: block; }
+.back .site { margin-top: 4mm; font-size: 16pt; font-weight: 900; }
+.back .wa { margin-top: auto; display: flex; gap: 6mm; }
+.back .wa div { background: rgba(255,255,255,.1); border: 1.5px solid rgba(255,255,255,.22); border-radius: 4mm; padding: 3mm 6mm; font-size: 10pt; font-weight: 700; color: #cff3e7; }
+.back .wa b { display: block; font-size: 14pt; color: #fff; direction: ltr; }
+</style>
+</head>
+<body>
+
+<!-- 1: الغلاف -->
+<section class="page cover">
+  <div class="spine"></div>
+  <div class="in">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <span class="tag">للوكلاء المعتمدين</span>
+    <h1>دفتر شروط<br><span>وكالة وزن</span></h1>
+    <p class="sub">الأسعار، والباقات، وحقوق وواجبات الوكيل،<br>وإقرار الانضمام والتوقيع.</p>
+    <div class="label">
+      <div class="fill">
+        <b>اسم الوكيل</b><span></span>
+        <b>اسم المحل</b><span></span>
+        <b>المدينة</b><span></span>
+        <b>رقم الدفتر</b><span></span>
+      </div>
+    </div>
+    <div class="ed"><span>waznsy.com</span><span>إصدار كانون الأول 2026</span></div>
+  </div>
+</section>
+
+<!-- 2: بطاقة الوكيل + الفهرس -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">بطاقة الوكيل والفهرس</span></span></div>
+  <div class="chap" style="margin:5mm 0 3mm"><div class="num">✦</div><h2>بطاقة الوكيل<small>بتتعبّى عند الانضمام، وبتضل مع الدفتر</small></h2></div>
+  <div class="fill" style="row-gap:3.6mm">
+    <b>الاسم الكامل</b><span></span>
+    <b>اسم المحل</b><span></span>
+    <b>العنوان</b><span></span>
+    <b>رقم الجوال</b><span></span>
+    <b>اسم المستخدم</b><span></span>
+    <b>تاريخ الانضمام</b><span></span>
+    <b>الباقة الأولى</b><span></span>
+  </div>
+  <div class="box gold" style="padding:3mm 5mm"><b class="t">كيف تستعمل هالدفتر؟</b><p>اقرأ الشروط كلها قبل التوقيع. وقّع بأحرفك الأولى أسفل كل صفحة، وبالآخر وقّع إقرار الانضمام. خلّي الدفتر عندك وسجّل فيه كل شحنة رصيد.</p></div>
+  <div class="chap" style="margin:5mm 0 1mm"><div class="num">☰</div><h2>الفهرس</h2></div>
+  <ul class="toc">
+    <li><i>1</i>أهلاً فيك وتعريفات<em></em><b>3</b></li>
+    <li><i>2</i>الأسعار: النص بالنص<em></em><b>4</b></li>
+    <li><i>3</i>الباقات والاتصال عن بعد<em></em><b>5</b></li>
+    <li><i>4</i>البنود الأساسية<em></em><b>6</b></li>
+    <li><i>5</i>الرصيد والدفع والشغل مع الزبون<em></em><b>7</b></li>
+    <li><i>6</i>لوحة الوكيل والتفعيل<em></em><b>8</b></li>
+    <li><i>7</i>المخالفات والإنهاء<em></em><b>9</b></li>
+    <li><i>8</i>إقرار الانضمام والتوقيع<em></em><b>10</b></li>
+    <li><i>9</i>سجل شحنات الرصيد<em></em><b>11</b></li>
+  </ul>
+  <div class="ft"><span class="pn">2</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 3: ترحيب وتعريفات -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 1</span></span></div>
+  <div class="chap"><div class="num">1</div><h2>أهلاً فيك بعيلة وزن<small>مين نحنا، وشو يعني تكون وكيل</small></h2></div>
+  <p>وزن برنامج محاسبة وإدارة محلات عربي، بيشتغل على الكمبيوتر والجوال بدون إنترنت. بيخدم أكتر من 150 نوع نشاط: سوبرماركت، موبايلات، ألبسة، صيدليات، مطاعم، مواد بناء، وغيرها.</p>
+  <p class="lead" style="margin-top:2mm">الوكيل شريكنا بمنطقته: بيعرّف المحلات على وزن، وبيفعّلهم، وبيكون أول مين بيساعدهم. ومقابل هالشي بيربح نص سعر كل نسخة بيبيعها.</p>
+  <h3>تعريفات</h3>
+  <ul class="cl">
+    <li><i>أ</i><span><b>الشركة:</b> وزن، صاحبة البرنامج وكل حقوقه.</span></li>
+    <li><i>ب</i><span><b>الوكيل:</b> الشخص أو المحل اللي وقّع هالدفتر وانفتحله حساب وكيل باللوحة.</span></li>
+    <li><i>ج</i><span><b>الزبون:</b> المحل أو الشخص اللي بيشتري رخصة وزن عن طريق الوكيل.</span></li>
+    <li><i>د</i><span><b>الرخصة:</b> حق استعمال البرنامج لمدة معيّنة (شهري، 3 أشهر، 6 أشهر، سنوي) أو دائم، على جهازين.</span></li>
+    <li><i>هـ</i><span><b>كود التفعيل:</b> كود من 16 حرف بيطلع من لوحة الوكيل، لزبون واحد بس.</span></li>
+    <li><i>و</i><span><b>الرصيد:</b> عدد الرخص اللي دفع الوكيل حقها مسبقاً، وبيتسجّل بلوحته.</span></li>
+    <li><i>ز</i><span><b>السعر الرسمي:</b> السعر المعلن من الشركة للزبون، بالدولار الأمريكي.</span></li>
+    <li><i>ح</i><span><b>لوحة الوكيل:</b> صفحة على الإنترنت فيها رصيد الوكيل وزباينه، ومنها بيفعّل وبيجدد.</span></li>
+  </ul>
+  <div class="ft"><span class="pn">3</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 4: الأسعار -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 2</span></span></div>
+  <div class="chap"><div class="num">2</div><h2>الأسعار: النص بالنص<small>بتاخد النسخة بنص سعرها، وبتبيعها بالسعر الرسمي بالضبط</small></h2></div>
+  <table>
+    <tr><th>الاشتراك</th><th>سعر الوكيل</th><th>السعر الرسمي للزبون</th><th>ربحك بالنسخة</th></tr>
+    <tr class="hl"><td>شراء دائم</td><td class="n g">$57.50</td><td class="n">$115</td><td class="n o">$57.50</td></tr>
+    <tr class="hl"><td>اشتراك سنوي</td><td class="n g">$37.50</td><td class="n">$75</td><td class="n o">$37.50</td></tr>
+    <tr><td>اشتراك 6 أشهر</td><td class="n g">$27.50</td><td class="n">$54.99</td><td class="n o">$27.49</td></tr>
+    <tr><td>اشتراك 3 أشهر</td><td class="n g">$17.50</td><td class="n">$34.99</td><td class="n o">$17.49</td></tr>
+    <tr><td>اشتراك شهري</td><td class="n g">$7.50</td><td class="n">$14.99</td><td class="n o">$7.49</td></tr>
+  </table>
+  <p class="lead" style="margin-top:3mm">كل رخصة على جهازين (مثلاً كمبيوتر المحل وجوال صاحب المحل).</p>
+  <div class="grid2" style="margin-top:2mm">
+    <div class="box green"><b class="t">مثال 1</b><p>بعت <b>10 نسخ دائمة</b> بالشهر: بتدفع <b class="ltr">575$</b> وبتقبض <b class="ltr">1150$</b>، يعني ربحك <b class="ltr">575$</b>.</p></div>
+    <div class="box green"><b class="t">مثال 2</b><p>بعت <b>20 اشتراك سنوي</b>: بتدفع <b class="ltr">750$</b> وبتقبض <b class="ltr">1500$</b>، يعني ربحك <b class="ltr">750$</b>، وكل سنة بيتجدد إلك.</p></div>
+  </div>
+  <div class="box red"><b class="t">السعر للزبون ثابت: لا أكتر ولا أقل</b><p>أي بيع بسعر أعلى أو أقل من السعر الرسمي (حتى لو حسم أو «هدية») بيعتبر مخالفة جسيمة، وبتنسحب الوكالة فوراً بدون إنذار، والرصيد الباقي ما بينرد.</p></div>
+  <div class="box gold"><b class="t">تجربة 7 أيام ببلاش</b><p>فيك تعطي زبونك مدة تجريبية من يوم لـ 7 أيام، وما بتنخصم من رصيدك.</p></div>
+  <div class="ft"><span class="pn">4</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 5: الباقات والاتصال عن بعد -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 3</span></span></div>
+  <div class="chap"><div class="num">3</div><h2>الباقات والاتصال عن بعد<small>كل ما كبرت باقتك بتاخد أكواد ببلاش</small></h2></div>
+  <h3>باقات الأكواد</h3>
+  <table>
+    <tr><th>الباقة</th><th>عدد الأكواد</th><th>هدية</th><th>سنوي</th><th>دائم</th></tr>
+    <tr><td>انطلاقة (أقل باقة)</td><td>10</td><td>—</td><td class="n g">$375</td><td class="n g">$575</td></tr>
+    <tr><td>فضّي</td><td>25</td><td>+2</td><td class="n g">$937.50</td><td class="n g">$1,437.50</td></tr>
+    <tr class="hl"><td>ذهبي (الأكتر طلباً)</td><td>50</td><td>+5</td><td class="n g">$1,875</td><td class="n g">$2,875</td></tr>
+    <tr><td>ماسي</td><td>100</td><td>+12</td><td class="n g">$3,750</td><td class="n g">$5,750</td></tr>
+  </table>
+  <p class="lead" style="margin-top:2mm">الأكواد المجانية من نفس نوع الباقة. الشهري و3 و6 أشهر بالطلب بنص السعر.</p>
+  <h3>خدمة الاتصال عن بعد (اختيارية)</h3>
+  <p>خدمة إضافية فوق الرخصة: صاحب المحل بيشوف محله من جواله بالبيت عبر الإنترنت. الوكيل بياخدها كمان بنص سعرها وبيبيعها بالسعر الرسمي.</p>
+  <table>
+    <tr><th>المدة</th><th>سعر الوكيل</th><th>السعر الرسمي</th></tr>
+    <tr><td>شهري</td><td class="n g">$2.50</td><td class="n">$4.99</td></tr>
+    <tr><td>3 أشهر</td><td class="n g">$6.50</td><td class="n">$12.99</td></tr>
+    <tr><td>6 أشهر</td><td class="n g">$11.50</td><td class="n">$22.99</td></tr>
+    <tr><td>سنوي</td><td class="n g">$20</td><td class="n">$39.99</td></tr>
+    <tr class="hl"><td>دائم</td><td class="n g">$39.50</td><td class="n">$79</td></tr>
+  </table>
+  <div class="ft"><span class="pn">5</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 6: البنود الأساسية -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 4</span></span></div>
+  <div class="chap"><div class="num">4</div><h2>البنود الأساسية<small>مخالفة أي بند منها بتسحب الوكالة فوراً</small></h2></div>
+  <ul class="cl red">
+    <li><i>1</i><span><b>السعر الرسمي:</b> البيع للزبون بالسعر الرسمي المعلن بالضبط، بدون زيادة ولا نقصان ولا حسومات ولا عروض خاصة، إلا بموافقة مكتوبة من الشركة.</span></li>
+    <li><i>2</i><span><b>ممنوع حرق الأسعار</b> أو الإعلان بغير السعر الرسمي على أي منصة (فيسبوك، واتساب، تلغرام، محلات...).</span></li>
+    <li><i>3</i><span><b>كل كود تفعيل لزبون واحد:</b> ممنوع بيع أو مشاركة نفس الكود أو نفس الرخصة لأكتر من زبون، أو تفعيلها على أكتر من جهازين.</span></li>
+    <li><i>4</i><span><b>ممنوع</b> نسخ البرنامج أو تعديله أو فك حمايته، أو بيع نسخ غير مفعّلة من الشركة، أو الترويج لأي نسخة غير رسمية.</span></li>
+    <li><i>5</i><span><b>خصوصية بيانات الزبون:</b> ممنوع الوصول لبيانات الزبون أو أخذ نسخة منها أو استعمالها بأي شكل بدون إذنه المكتوب.</span></li>
+    <li><i>6</i><span><b>ممنوع ادعاء ملكية البرنامج</b> أو تقديم الوكيل لحاله كالشركة المطوّرة. الوكيل بيشتغل باسم «وكيل وزن المعتمد».</span></li>
+  </ul>
+  <div class="box red"><b class="t">ليش هالبنود صارمة؟</b><p>لأنها بتحمي كل الوكلاء: إذا وكيل حرق السعر، كل وكيل تاني بيخسر. وإذا تسرّبت نسخة معدّلة، الزبون بيخسر بياناته وثقته. ثبات السعر هو أكبر ضمان لربحك.</p></div>
+  <div class="ft"><span class="pn">6</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 7: الرصيد والزبون -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 5</span></span></div>
+  <div class="chap"><div class="num">5</div><h2>الرصيد والدفع والشغل مع الزبون</h2></div>
+  <h3>الرصيد والدفع</h3>
+  <ul class="cl">
+    <li><i>7</i><span><b>الدفع مسبق وكامل:</b> الرصيد بيتشحن بعد استلام المبلغ كامل، وما في بيع بالدين للوكيل.</span></li>
+    <li><i>8</i><span><b>الرصيد ما بينرد ولا بيتحوّل</b> لوكيل تاني، ولا بينصرف مصاري.</span></li>
+    <li><i>9</i><span><b>الأسعار بتتغيّر:</b> الشركة بتقدر تعدّل الأسعار بأي وقت، والرصيد المدفوع بيضل بالسعر اللي انشحن فيه.</span></li>
+  </ul>
+  <h3>الشغل مع الزبون</h3>
+  <ul class="cl">
+    <li><i>10</i><span><b>الدعم الأولي على الوكيل:</b> التنصيب والتفعيل والشرح الأساسي <b>ببلاش دايماً</b>، وما بيكونو شرط للبيع.</span></li>
+    <li><i>11</i><span><b>الخدمات الإضافية اختيارية</b> ومنفصلة عن سعر الرخصة، وما بتكون شرط للتفعيل، وما بتتجاوز السقف بالجدول تحت.</span></li>
+    <li><i>12</i><span><b>البصمة الصحيحة:</b> الوكيل مسؤول ياخد بصمة جهاز الزبون الصحيحة. التفعيل الغلط بيتصحّح من الشركة، بس الرصيد ما بيرجع إذا الغلط من الوكيل.</span></li>
+    <li><i>13</i><span><b>زبونك إلك:</b> الزبون اللي فعّلته بيضل تابع إلك، وتجديده بيمرّ عن طريقك طول ما الوكالة قائمة.</span></li>
+  </ul>
+  <table>
+    <tr><th>الخدمة الإضافية</th><th>السقف الأعلى</th></tr>
+    <tr><td>تدريب أونلاين</td><td>15$ للساعة</td></tr>
+    <tr><td>دورة بالمحل (ساعة ونص)</td><td class="n">$25</td></tr>
+    <tr><td>إدخال مواد</td><td>10$ لكل 250 مادة</td></tr>
+  </table>
+  <div class="ft"><span class="pn">7</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 8: لوحة الوكيل -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 6</span></span></div>
+  <div class="chap"><div class="num">6</div><h2>لوحة الوكيل والتفعيل<small>كل شغلك من الجوال، بأي وقت</small></h2></div>
+  <h3>كيف بتفعّل زبون جديد؟</h3>
+  <ol class="steps">
+    <li>الزبون بينزّل وزن من <b>waznsy.com</b> (كمبيوتر أو جوال) وبيعمل شركته.</li>
+    <li>من لوحتك: <b>زبون جديد</b> ← اسمه ورقمه ونوع الرخصة.</li>
+    <li>اللوحة بتعطيك <b>كود تفعيل</b> من 16 حرف (مثل <span class="ltr">XXXX-XXXX-XXXX-XXXX</span>).</li>
+    <li>الزبون بيكتب الكود بشاشة التفعيل ببرنامجه، وبيتفعّل خلال ثواني.</li>
+    <li>الرخصة بتنخصم من رصيدك، والزبون بيطلع بقائمة زباينك.</li>
+  </ol>
+  <h3>التجديد</h3>
+  <p>قبل ما تخلص رخصة زبونك، جدّدها من لوحتك بكبسة، وبتنخصم من رصيدك. الزبون ما بيحتاج يعمل شي.</p>
+  <h3>الأمان (بند 14)</h3>
+  <ul class="cl">
+    <li><i>14</i><span><b>حساب اللوحة شخصي:</b> ممنوع مشاركة كلمة السر. أي عملية من حسابك مسؤوليتك. فعّل التحقق بخطوتين، وإذا شكّيت إنو حدا عرف كلمة السر غيّرها فوراً وخبّر الشركة.</span></li>
+  </ul>
+  <div class="box green"><b class="t">شو بتاخد كوكيل</b><p>لوحة وكيل خاصة، وتجارب مجانية لزباينك، وفيديوهات شرح ومواد تسويق (بوسترات وفيديو باسمك)، ودعم فني من الشركة للمشاكل التقنية المتقدمة.</p></div>
+  <div class="ft"><span class="pn">8</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 9: المخالفات والإنهاء -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 7</span></span></div>
+  <div class="chap"><div class="num">7</div><h2>المخالفات والإنهاء</h2></div>
+  <table>
+    <tr><th>المخالفة</th><th>النتيجة</th></tr>
+    <tr><td>بيع بغير السعر الرسمي، أو حسم، أو إعلان بسعر تاني</td><td style="color:var(--red)">سحب الوكالة فوراً</td></tr>
+    <tr><td>بيع نفس الكود لأكتر من زبون</td><td style="color:var(--red)">سحب الوكالة فوراً</td></tr>
+    <tr><td>نسخة معدّلة أو مكسورة الحماية</td><td style="color:var(--red)">سحب الوكالة + ملاحقة قانونية</td></tr>
+    <tr><td>الوصول لبيانات زبون بدون إذنه</td><td style="color:var(--red)">سحب الوكالة فوراً</td></tr>
+    <tr><td>ادعاء ملكية البرنامج</td><td style="color:var(--red)">سحب الوكالة فوراً</td></tr>
+    <tr><td>فرض خدمة إضافية أو تجاوز سقفها</td><td class="o">إنذار مكتوب، ثم السحب</td></tr>
+    <tr><td>مشاركة حساب اللوحة</td><td class="o">إنذار مكتوب، ثم السحب</td></tr>
+  </table>
+  <ul class="cl" style="margin-top:3mm">
+    <li><i>15</i><span>الشركة بتسحب الوكالة فوراً عند مخالفة أي بند أساسي، وبعد إنذار واحد مكتوب عند مخالفة باقي البنود. الرصيد الباقي ما بينرد بحال السحب بسبب مخالفة.</span></li>
+    <li><i>16</i><span><b>زبائن الوكيل بيضلو شغّالين دايماً،</b> وبينتقلوا لإدارة الشركة أو لوكيل تاني.</span></li>
+    <li><i>17</i><span>الوكالة <b>مش حصرية</b> لمنطقة إلا باتفاق مكتوب، والشركة بتقدر تبيع مباشرة أو تعيّن وكلاء تانيين.</span></li>
+    <li><i>18</i><span>الوكيل بيقدر ينهي الوكالة بأي وقت برسالة للشركة، والرصيد الباقي بيضل إلو يستعمله لزباينه الحاليين.</span></li>
+    <li><i>19</i><span>الشركة بتقدر تحدّث هالشروط، وبتبلّغ الوكلاء قبل 15 يوم. النص الكامل لشروط الاستخدام على waznsy.com.</span></li>
+  </ul>
+  <div class="ft"><span class="pn">9</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 10: الإقرار والتوقيع -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 8</span></span></div>
+  <div class="chap"><div class="num">8</div><h2>إقرار الانضمام والتوقيع</h2></div>
+  <div class="box green" style="margin-top:0">
+    <p style="font-size:11pt; line-height:2.1">أنا الموقّع أدناه، <span style="display:inline-block; width:70mm; border-bottom:1.5px dotted #9db5ad"></span>، بقرّ إني قريت كل بنود هالدفتر (من 1 لـ 19) وفهمتها، وبوافق عليها كاملة، وبلتزم فيها من لحظة شحن أول رصيد. وبعرف إنو مخالفة أي بند أساسي بتسحب الوكالة فوراً، وإنو الرصيد الباقي ما بينرد بهالحالة.</p>
+  </div>
+  <div class="sig">
+    <div>
+      <h4>الطرف الأول: شركة وزن</h4>
+      <div class="fill"><b>الاسم</b><span></span><b>الصفة</b><span></span><b>التاريخ</b><span></span><b>التوقيع</b><span></span></div>
+      <div class="stamp">ختم الشركة</div>
+    </div>
+    <div>
+      <h4>الطرف التاني: الوكيل</h4>
+      <div class="fill"><b>الاسم</b><span></span><b>المدينة</b><span></span><b>التاريخ</b><span></span><b>التوقيع</b><span></span></div>
+      <div class="stamp">بصمة / ختم المحل</div>
+    </div>
+  </div>
+  <div class="box gold"><b class="t">نسختين</b><p>هالدفتر بينكتب بنسختين: نسخة عند الوكيل ونسخة عند الشركة، وإلهن نفس القيمة.</p></div>
+  <div class="ft"><span class="pn">10</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 11: سجل الشحنات -->
+<section class="page">
+  <div class="hd"><div class="brand"><img src="logo.png" alt=""><b>وزن</b></div><span>دفتر شروط الوكالة · <span class="ch">الفصل 9</span></span></div>
+  <div class="chap"><div class="num">9</div><h2>سجل شحنات الرصيد<small>سجّل كل شحنة، وطابقها مع لوحتك</small></h2></div>
+  <table class="ledger">
+    <tr><th style="width:8mm">#</th><th style="width:26mm">التاريخ</th><th>الباقة / النوع</th><th style="width:18mm">العدد</th><th style="width:24mm">المبلغ</th><th style="width:28mm">توقيع المستلم</th></tr>
+    <tr><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>3</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>4</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>5</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>6</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>7</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>8</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>9</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>10</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>11</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>12</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>13</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>14</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>15</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>16</td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <div class="ft"><span class="pn">11</span><span>waznsy.com</span><span class="ini">أحرف الوكيل <span></span></span></div>
+</section>
+
+<!-- 12: الغلاف الخلفي -->
+<section class="page back">
+  <div class="in">
+    <div class="brand"><img src="logo.png" alt=""><div><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <p class="q">سعر ثابت، وربح مضمون،<br><span>وزبون بيرجعلك كل سنة.</span></p>
+    <div class="qr"><img src="qr.svg" alt=""></div>
+    <div class="site">waznsy.com</div>
+    <div class="wa">
+      <div>واتساب الشركة<b>+963 968 037 609</b></div>
+      <div>واتساب الشركة<b>+963 980 072 891</b></div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
