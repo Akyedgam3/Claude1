@@ -158,6 +158,25 @@ function CustomizeTab() {
     setAttributes(ACTIVITIES[a].attributes ?? []);
   };
 
+  const usedBy = (cat: string) => Object.values(state.items).filter((i) => (i.category ?? '').trim() === cat).length;
+  // تعديل الاسم والحذف بيمشوا عالمواد فوراً (مش بس عالقائمة)
+  const renameCategory = async (from: string, to: string) => {
+    const r = await call<number>('renameCategory', from, to);
+    if (!r) return false;
+    const n = r.value;
+    setCategories((list) => [...new Set(list.map((x) => (x === from ? to : x)))]);
+    notify(n ? `تعدّل التصنيف على ${n} مادة` : 'تعدّل اسم التصنيف');
+    return true;
+  };
+  const removeCategory = async (cat: string) => {
+    const n = usedBy(cat);
+    if (!n) return setCategories((list) => list.filter((x) => x !== cat));
+    if (!(await askConfirm(`في ${n} مادة على تصنيف «${cat}». إذا حذفته بيصيروا بدون تصنيف (المواد نفسها ما بتنحذف). متأكد؟`))) return;
+    if (!(await call<number>('renameCategory', cat, ''))) return;
+    setCategories((list) => list.filter((x) => x !== cat));
+    notify(`انحذف التصنيف وصارت ${n} مادة بدون تصنيف`);
+  };
+
   const save = async () => {
     const b = ACTIVITIES[activity];
     const customize: ActivityCustomization = {
@@ -206,7 +225,8 @@ function CustomizeTab() {
       <div className="two-col">
         <section className="card">
           <h3>تصنيفات المواد</h3>
-          <ListEditor values={categories} onChange={setCategories} placeholder="تصنيف جديد" />
+          <p className="muted">اكبس على اسم التصنيف لتعدّله: بيتعدّل عكل المواد اللي عليه.</p>
+          <ListEditor values={categories} onChange={setCategories} placeholder="تصنيف جديد" onRename={renameCategory} onRemove={removeCategory} />
         </section>
         <section className="card">
           <h3>الوحدات</h3>
@@ -236,20 +256,46 @@ function CustomizeTab() {
   );
 }
 
-function ListEditor({ values, onChange, placeholder }: { values: string[]; onChange: (v: string[]) => void; placeholder: string }) {
+function ListEditor({
+  values,
+  onChange,
+  placeholder,
+  onRename,
+  onRemove,
+}: {
+  values: string[];
+  onChange: (v: string[]) => void;
+  placeholder: string;
+  /** إذا موجودة: الكبسة على العنصر بتفتح تعديل الاسم */
+  onRename?: (from: string, to: string) => Promise<boolean>;
+  onRemove?: (v: string) => void;
+}) {
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<{ from: string; to: string } | null>(null);
   const add = () => {
     const v = text.trim();
     if (v && !values.includes(v)) onChange([...values, v]);
     setText('');
+  };
+  const rename = async () => {
+    if (!editing || !onRename) return;
+    const to = editing.to.trim();
+    if (!to || to === editing.from) return setEditing(null);
+    if (await onRename(editing.from, to)) setEditing(null);
   };
   return (
     <>
       <ul className="chips editable">
         {values.map((v) => (
           <li key={v}>
-            {v}
-            <button type="button" className="chip-x" title="حذف" onClick={() => onChange(values.filter((x) => x !== v))}>
+            {onRename ? (
+              <button type="button" className="link chip-name" title="تعديل الاسم" onClick={() => setEditing({ from: v, to: v })}>
+                {v}
+              </button>
+            ) : (
+              v
+            )}
+            <button type="button" className="chip-x" title="حذف" aria-label={`حذف ${v}`} onClick={() => (onRemove ? onRemove(v) : onChange(values.filter((x) => x !== v)))}>
               <Icon name="close" size={12} />
             </button>
           </li>
@@ -268,6 +314,30 @@ function ListEditor({ values, onChange, placeholder }: { values: string[]; onCha
           <Icon name="plus" size={16} />
         </button>
       </form>
+      {editing && (
+        <Modal title={`تعديل «${editing.from}»`} onClose={() => setEditing(null)}>
+          <form
+            className="form-grid"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void rename();
+            }}
+          >
+            <Field label="الاسم الجديد" wide>
+              <input autoFocus value={editing.to} onChange={(e) => setEditing({ ...editing, to: e.target.value })} aria-label="الاسم الجديد" />
+            </Field>
+            <p className="muted wide">بيتغيّر الاسم عكل المواد اللي عليها هالتصنيف.</p>
+            <div className="form-actions wide">
+              <button className="primary" disabled={!editing.to.trim()}>
+                حفظ الاسم
+              </button>
+              <button type="button" className="ghost" onClick={() => setEditing(null)}>
+                إلغاء
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

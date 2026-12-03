@@ -2,7 +2,7 @@
 import type { CompanyState, Item } from '../../../core';
 
 export const ITEM_SORTS = {
-  default: 'الترتيب: الافتراضي',
+  default: 'الترتيب: التصنيف ثم الرمز',
   name: 'الترتيب: الاسم (أ ← ي)',
   category: 'الترتيب: التصنيف',
   code: 'الترتيب: الرمز',

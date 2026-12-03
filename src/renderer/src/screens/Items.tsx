@@ -37,7 +37,6 @@ function showMatches(show: ItemShow, i: Item, qty: number): boolean {
       return true;
   }
 }
-const ACCESSORY_CATEGORIES = ['اكسسوارات', 'كفرات', 'شواحن', 'سماعات', 'حماية شاشة', 'بطاريات متنقلة'];
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
 import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine } from '../../../core';
@@ -88,9 +87,6 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const deferredQuery = useDeferredValue(query);
   // إخفاء المواد اللي رصيدها صفر (ما إلها موجود): بيرجعوا لما تطفي الزر
   const [hideEmpty, setHideEmpty] = useSticky('items.hideEmpty', false);
-  // مواد الجوالات: الاسم بالإنكليزي أول (A ثم B...)، وبعدين العربي، والاكسسوارات بعد الجوالات
-  const isAccessory = (i: Item) => ACCESSORY_CATEGORIES.includes(i.category ?? '');
-  const phoneOrder = profile.id === 'mobile' || profile.id === 'mobile-accessories';
   // ترتيب المواد: الزبون بيختار وبيضل محفوظ على هالجهاز
   const [sortBy, setSortByState] = useState<ItemSort>(getItemSort);
   const [show, setShowState] = useState<ItemShow>(() => {
@@ -111,6 +107,10 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   };
   const [brand, setBrand] = useSticky('items.brand', '');
   const brands = useMemo(() => [...new Set(Object.values(state.items).filter((i) => !i.archived && i.brand?.trim()).map((i) => i.brand!.trim()))].sort((a, b) => a.localeCompare(b, 'ar')), [state.items]);
+  const catRank = useMemo(() => {
+    const rank = new Map(categories.map((c, i) => [c, i]));
+    return (i: Item) => rank.get(i.category ?? '') ?? categories.length;
+  }, [categories]);
   const setSortBy = (v: ItemSort) => {
     setSortByState(v);
     saveItemSort(v);
@@ -130,18 +130,13 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         )
         .sort((a, b) => {
           if (sortBy !== 'default') return compareItems(sortBy, state, a, b);
-          if (phoneOrder) {
-            const acc = Number(isAccessory(a)) - Number(isAccessory(b));
-            if (acc) return acc;
-            const la = /^[a-z]/i.test(a.name.trim());
-            const lb = /^[a-z]/i.test(b.name.trim());
-            if (la !== lb) return la ? -1 : 1;
-            const byName = a.name.trim().localeCompare(b.name.trim(), la ? 'en' : 'ar', { sensitivity: 'base', numeric: true });
-            if (byName) return byName;
-          }
+          // الافتراضي: حسب التصنيف (بترتيب قائمة التصنيفات، واللي بلا تصنيف بالآخر) وجوّا كل تصنيف حسب الرمز
+          const ca = catRank(a);
+          const cb = catRank(b);
+          if (ca !== cb) return ca - cb;
           return a.code.localeCompare(b.code, 'ar', { numeric: true });
         }),
-    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, phoneOrder, sortBy, show, brand],
+    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, catRank, sortBy, show, brand],
   );
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة

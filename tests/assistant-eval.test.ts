@@ -6,6 +6,8 @@ import { TOPICS } from '../src/renderer/src/assistant/knowledge';
 // الهدف: 95% عالأقل من أول جواب. أي فشل بيطبع السؤال وشو فهم بداله.
 const EVAL: [string, string][] = [
   // استيراد المشتركين (محلات الإنترنت)
+  ['كيف عدل اسم التصنيف', 'categories'],
+  ['بدي الغي تصنيف وعليه مواد', 'categories'],
   ['فيني اعمل استيراد للمشتركين من اكسل او راديوس', 'netsubs-import'],
   ['بدي نزل المشتركين من الميكروتك', 'netsubs-import'],
   ['عندي ملف المشتركين csv كيف حطو', 'netsubs-import'],

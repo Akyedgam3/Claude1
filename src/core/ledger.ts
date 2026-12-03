@@ -1138,6 +1138,33 @@ export class Ledger {
   }
 
   /**
+   * تعديل اسم تصنيف أو حذفه (to = ''): بيتغيّر عكل المواد اللي عليه (حتى المحذوفة)
+   * وبقائمة التصنيفات بالتخصيص إذا موجودة. بيرجّع عدد المواد اللي تغيّرت.
+   */
+  renameCategory(from: string, to: string): number {
+    const old = (from ?? '').trim();
+    const next = (to ?? '').trim();
+    if (!old) fail('التصنيف غير موجود');
+    if (next.length > 80) fail('اسم التصنيف طويل');
+    if (old === next) return 0;
+    let n = 0;
+    for (const item of Object.values(this.state.items)) {
+      if ((item.category ?? '').trim() !== old) continue;
+      const { category: _c, ...rest } = item;
+      this.emit({ type: 'item.saved', item: next ? { ...rest, category: next } : rest, checked: true });
+      n++;
+    }
+    const info = this.state.info!;
+    const c = info.customize ?? {};
+    const current = c.categories ?? ACTIVITIES[info.activity ?? 'general']?.categories ?? [];
+    let list = current.flatMap((x) => (x === old ? (next ? [next] : []) : [x]));
+    if (next && !list.includes(next)) list = [...list, next];
+    list = [...new Set(list)];
+    if (list.join('\n') !== current.join('\n') || !c.categories) this.emit({ type: 'company.updated', info: { customize: { ...c, categories: list } } });
+    return n;
+  }
+
+  /**
    * حذف مادة: بتختفي من المواد والبيع، وفواتيرها القديمة بتضل متل ما هي.
    * لازم رصيدها يكون صفر، وما تكون داخلة بوصفة مادة تانية.
    */

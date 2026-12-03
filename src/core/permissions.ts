@@ -140,6 +140,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   mergeParty: 'parties.manage',
   saveItem: 'items.manage',
   saveItems: 'items.manage',
+  renameCategory: 'items.manage',
   deleteItem: 'items.manage',
   restoreItem: 'items.manage',
   revalueItem: 'items.manage',
