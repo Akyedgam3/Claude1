@@ -104,16 +104,7 @@ export function InvoiceView({ id }: { id: string }) {
           </button>
         </div>
       )}
-      {inv.kind === 'sale' && !inv.voidEntryId && can('profits.view') && state.info!.print?.showInvoiceProfit !== false && (() => {
-        const p = invoiceProfit(state, inv);
-        return (
-          <div className={`profit-box no-print ${p.profit < 0 ? 'loss' : ''}`} style={{ maxWidth: 420 }}>
-            <span>{p.profit < 0 ? 'خسارة هالفاتورة' : 'ربح هالفاتورة'}</span>
-            <strong>{money(state, Math.abs(p.profit))}</strong>
-            {p.revenue > 0 && <small>{Math.round((p.profit / p.revenue) * 100)}% · المبيع بدون الضريبة {money(state, p.revenue)} · التكلفة {money(state, p.cost)} · قبل المصاريف</small>}
-          </div>
-        );
-      })()}
+      {inv.kind === 'sale' && !inv.voidEntryId && can('profits.view') && state.info!.print?.showInvoiceProfit !== false && <ProfitToggle key={inv.id} inv={inv} />}
       <InvoiceInfoBar inv={inv} />
       <div className="paper-preview">
         <InvoiceDocument inv={inv} />
@@ -286,6 +277,9 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
     document.querySelector('.content')?.scrollTo({ top: 0 });
   }, [inv.id]);
   const profit = inv.kind === 'sale' && !inv.voidEntryId && can('profits.view') && state.info!.print?.showInvoiceProfit !== false ? invoiceProfit(state, inv) : null;
+  // ربح الفاتورة مخفي افتراضياً بكل فاتورة (الزبون ممكن يكون واقف قدام الشاشة)، وبيبيّن بكبسة
+  const [showProfit, setShowProfit] = useState(false);
+  useLayoutEffect(() => setShowProfit(false), [inv.id]);
 
   return (
     <div className="page m-inv-page">
@@ -413,12 +407,16 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
             <b className="ltr">{m(remaining)}</b>
           </div>
         )}
-        {profit && (
-          <div className={profit.profit < 0 ? 'loss' : 'gain'}>
+        {profit && (showProfit ? (
+          <div className={profit.profit < 0 ? 'loss' : 'gain'} onClick={() => setShowProfit(false)}>
             <span>{profit.profit < 0 ? 'خسارة هالفاتورة' : 'ربح هالفاتورة'}</span>
             <b className="ltr">{money(state, Math.abs(profit.profit))}</b>
           </div>
-        )}
+        ) : (
+          <button type="button" className="ghost profit-show" onClick={() => setShowProfit(true)}>
+            إظهار ربح الفاتورة
+          </button>
+        ))}
         {inv.dueDate && !inv.voidEntryId && <DueLine inv={inv} />}
         {inv.ref && <p className="muted">{inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة'}: <b className="ltr">{inv.ref}</b></p>}
         {inv.notes && <p className="muted">{inv.notes}</p>}
@@ -756,5 +754,30 @@ function DueLine({ inv }: { inv: Invoice }) {
       تاريخ الاستحقاق: <b className="ltr">{dateText(inv.dueDate)}</b>
       {late ? ` — مستحقة وعليها ${money(state, rest, inv.currency)}` : !open ? ' — مسدّدة' : ''}
     </p>
+  );
+}
+
+/** ربح الفاتورة: مخفي افتراضياً، وزر «إظهار» / «إخفاء» لكل فاتورة. */
+function ProfitToggle({ inv }: { inv: Invoice }) {
+  const { state } = useCompany();
+  const [show, setShow] = useState(false);
+  if (!show)
+    return (
+      <div className="no-print profit-toggle">
+        <button type="button" className="ghost" onClick={() => setShow(true)}>
+          إظهار ربح الفاتورة
+        </button>
+      </div>
+    );
+  const p = invoiceProfit(state, inv);
+  return (
+    <div className={`profit-box no-print ${p.profit < 0 ? 'loss' : ''}`} style={{ maxWidth: 420 }}>
+      <span>{p.profit < 0 ? 'خسارة هالفاتورة' : 'ربح هالفاتورة'}</span>
+      <strong>{money(state, Math.abs(p.profit))}</strong>
+      {p.revenue > 0 && <small>{Math.round((p.profit / p.revenue) * 100)}% · المبيع بدون الضريبة {money(state, p.revenue)} · التكلفة {money(state, p.cost)} · قبل المصاريف</small>}
+      <button type="button" className="link" onClick={() => setShow(false)}>
+        إخفاء
+      </button>
+    </div>
   );
 }

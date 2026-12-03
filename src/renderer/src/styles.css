@@ -5167,3 +5167,8 @@ select.active-filter { border-color: var(--primary); background: var(--primary-s
 
 /* تاريخ الاستحقاق: فاتورة فات موعدها ولسا عليها باقي */
 .due-late { color: var(--danger, #c62828); font-weight: 700; }
+
+/* ربح الفاتورة مخفي افتراضياً: زر صغير بيبيّنه */
+.profit-toggle { margin: 10px 0 4px; }
+.profit-toggle button { font-size: 13px; }
+.profit-box > button.link { grid-column: 1 / -1; justify-self: start; font-size: 12px; }
