@@ -1404,7 +1404,8 @@ export class Ledger {
     try {
       trial.voidInvoice(old.id, old.date);
     } catch (e) {
-      const simple = old.kind === 'purchase' && !old.lines.some((l) => l.serials?.length || l.batches?.some((b) => b.batch));
+      // المواد بالدفعات/التسلسلي ما منحسبها بالصافي، إلا إذا سطورها نفسها ما تغيّرت (بتنلغى وبترجع متل ما هي)
+      const simple = old.kind === 'purchase' && this.trackedLinesSame(old, next);
       if (!simple) {
         if (old.kind !== 'purchase') throw e;
         fail(`${(e as Error).message}. لتعدّل السعر بس خلّي المواد والكميات متل ما هي. ولتغيّر الكمية: رجّع البضاعة للمستودع الأصلي (إلغاء التحويل)، أو اعمل مرتجع شراء بالفرق.`);
@@ -1461,6 +1462,27 @@ export class Ledger {
   }
 
   /** نفس المواد والكميات والوحدات والأرقام التسلسلية والدفعات والمستودع؟ */
+  /** سطور فاتورة الشراء اللي إلها دفعة أو أرقام تسلسلية: نفسها بالتعديل (نفس المادة والكمية والوحدة والدفعة والصلاحية والأرقام). */
+  private trackedLinesSame(old: Invoice, d: InvoiceDraft): boolean {
+    const wh = d.warehouseId ?? Object.keys(this.state.warehouses)[0];
+    const ser = (s?: string[]) => [...(s ?? [])].map((x) => x.trim()).filter(Boolean).sort().join('|');
+    const a = old.lines
+      .filter((l) => l.itemId && (l.serials?.length || l.batches?.some((b) => b.batch)))
+      .map((l) => [l.itemId, roundQty(l.qty), l.unit ?? '', l.batches?.[0]?.batch ?? '', l.batches?.[0]?.expiry ?? '', ser(l.serials)].join('~'))
+      .sort();
+    if (!a.length) return true;
+    if (wh !== old.warehouseId) return false;
+    const tracked = (id: string | null | undefined) => {
+      const it = id ? this.state.items[id] : undefined;
+      return !!it && (!!it.trackExpiry || !!it.trackSerial);
+    };
+    const b = d.lines
+      .filter((l) => l.itemId && (tracked(l.itemId) || l.serials?.length || l.batch?.trim()))
+      .map((l) => [l.itemId, roundQty(l.qty), l.unit ?? '', l.batch?.trim() || l.expiry || '', l.expiry ?? '', ser(l.serials)].join('~'))
+      .sort();
+    return a.length === b.length && a.every((x, i) => x === b[i]);
+  }
+
   private sameStock(old: Invoice, d: InvoiceDraft): boolean {
     const wh = d.warehouseId ?? Object.keys(this.state.warehouses)[0];
     if (wh !== old.warehouseId) return false;

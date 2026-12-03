@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { dateText, money, qtyText, today, uid, useCompany } from '../api';
-import { askConfirm, Empty, Field, itemOptions, PageHeader, Picker } from '../components/ui';
+import { askConfirm, Empty, Field, itemOptions, Modal, PageHeader, Picker } from '../components/ui';
+import { DocHeader, PrintButtons } from '../components/print';
+import type { Production as ProductionRec } from '../../../core';
 import { Icon } from '../components/icons';
 
 /** الإنتاج (أفران، حلويات، تصنيع بسيط): مواد أولية ← منتج جاهز بتكلفته الحقيقية. */
@@ -9,6 +11,7 @@ export function Production() {
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<{ key: string; itemId: string; qty: string }[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   // الكميات الحقيقية اللي دخلت بالطبخة (null = حسب الوصفة)
   const [custom, setCustom] = useState<{ key: string; itemId: string; qty: string }[] | null>(null);
   const rawOptions = useMemo(() => itemOptions(state, (i) => i.kind === 'stock'), [state]);
@@ -154,7 +157,7 @@ export function Production() {
                 <th>التاريخ</th>
                 <th>المنتجات</th>
                 {showCost && <th className="num">التكلفة</th>}
-                {canManage && <th />}
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -167,9 +170,11 @@ export function Production() {
                     {p.voided && <small className="muted"> (ملغاة)</small>}
                   </td>
                   {showCost && <td className="num">{money(state, p.outputs.reduce((s, o) => s + o.cost, 0))}</td>}
-                  {canManage && (
-                    <td className="row-actions">
-                      {!p.voided && (
+                  <td className="row-actions">
+                      <button className="link" onClick={() => setViewing(p.id)}>
+                        معاينة
+                      </button>{' '}
+                      {canManage && !p.voided && (
                         <>
                           <button
                             className="link"
@@ -199,13 +204,101 @@ export function Production() {
                         </>
                       )}
                     </td>
-                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
+      {viewing && state.productions.find((p) => p.id === viewing) && (
+        <ProductionView p={state.productions.find((p) => p.id === viewing)!} showCost={showCost} onClose={() => setViewing(null)} />
+      )}
     </div>
+  );
+}
+
+/** معاينة عملية إنتاج: المنتجات والمواد الأولية اللي انصرفت وتكلفتها، مع طباعة وPDF. */
+function ProductionView({ p, showCost, onClose }: { p: ProductionRec; showCost: boolean; onClose: () => void }) {
+  const { state } = useCompany();
+  const name = (id: string) => state.items[id]?.name ?? '—';
+  const unit = (id: string) => state.items[id]?.unit ?? '';
+  const total = p.outputs.reduce((s, o) => s + o.cost, 0);
+  const inputsCost = p.inputs.reduce((s, i) => s + i.cost, 0);
+  const wh = Object.keys(state.warehouses).length > 1 ? state.warehouses[p.warehouseId]?.name : undefined;
+  return (
+    <Modal title={`عملية الإنتاج رقم ${p.number}`} onClose={onClose} width={760}>
+      <div className="toolbar no-print">
+        <PrintButtons kind="report" name={`عملية إنتاج ${p.number}`} papers={['a4', 'a5', '80mm']} />
+      </div>
+      <div className="print-area">
+        <DocHeader title={`عملية إنتاج رقم ${p.number}`}>
+          <div>التاريخ: {dateText(p.date)}</div>
+          {wh && <div>المستودع: {wh}</div>}
+          {p.voided && <div className="danger">ملغاة بتاريخ {dateText(p.voided.date)}</div>}
+        </DocHeader>
+        <h3>المنتجات</h3>
+        <table className="table compact">
+          <thead>
+            <tr>
+              <th>المنتج</th>
+              <th className="num">الكمية</th>
+              {showCost && <th className="num">تكلفة الوحدة</th>}
+              {showCost && <th className="num">التكلفة</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {p.outputs.map((o, i) => (
+              <tr key={i}>
+                <td>
+                  {name(o.itemId)}
+                  {(o.batch || o.expiry) && <small className="muted"> · {o.expiry ? `صلاحية ${dateText(o.expiry)}` : o.batch}</small>}
+                </td>
+                <td className="num">
+                  {qtyText(o.qty)} {unit(o.itemId)}
+                </td>
+                {showCost && <td className="num">{money(state, o.qty ? Math.round(o.cost / o.qty) : 0)}</td>}
+                {showCost && <td className="num">{money(state, o.cost)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>المواد الأولية اللي انصرفت</h3>
+        <table className="table compact">
+          <thead>
+            <tr>
+              <th>المادة</th>
+              <th className="num">الكمية</th>
+              {showCost && <th className="num">التكلفة</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {p.inputs.map((i, k) => (
+              <tr key={k}>
+                <td>{name(i.itemId)}</td>
+                <td className="num">
+                  {qtyText(i.qty)} {unit(i.itemId)}
+                </td>
+                {showCost && <td className="num">{money(state, i.cost)}</td>}
+              </tr>
+            ))}
+          </tbody>
+          {showCost && (
+            <tfoot>
+              <tr>
+                <td>المجموع</td>
+                <td />
+                <td className="num">{money(state, inputsCost)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+        {showCost && (
+          <p style={{ marginTop: 12 }}>
+            <strong>تكلفة الإنتاج الكلية: {money(state, total)}</strong>
+          </p>
+        )}
+        {p.memo && <p className="muted">{p.memo}</p>}
+      </div>
+    </Modal>
   );
 }

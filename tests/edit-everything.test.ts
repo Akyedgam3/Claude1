@@ -161,6 +161,28 @@ describe('chart of accounts: delete an unused account', () => {
     balanced(l);
   });
 
+  // زبون (حلويات): فاتورة شراء فيها سكر بصلاحية انصرف منه بالإنتاج، وتعديل كمية الغاز كان ينرفض «الكمية المتوفرة من سكر»
+  it('purchase edit: a batch item used in production does not block changing another line', () => {
+    const l = shop();
+    l.saveParty({ id: 's', kind: 'supplier', name: 'الرشيد' });
+    l.saveItem({ id: 'sugar', code: 'S', name: 'سكر', kind: 'stock', unit: 'كيلو', price: 0, priceCurrency: 'USD', trackExpiry: true });
+    l.saveItem({ id: 'gas', code: 'G', name: 'غاز', kind: 'stock', unit: 'كيلو', price: 0, priceCurrency: 'USD' });
+    l.saveItem({ id: 'jelly', code: 'J', name: 'جليبون', kind: 'stock', unit: 'قطعة', price: 500, priceCurrency: 'USD', recipe: [{ itemId: 'sugar', qty: 2 }, { itemId: 'gas', qty: 0.1 }] });
+    const line = (gas: number, sugar = 50) => [{ itemId: 'sugar', qty: sugar, price: 100, expiry: '2027-06-01' }, { itemId: 'gas', qty: gas, price: 1600 }];
+    const inv = l.postInvoice({ kind: 'purchase', date: D, partyId: 's', paid: 0, lines: line(1) } as never);
+    l.postProduction({ date: D, outputs: [{ itemId: 'jelly', qty: 5 }] });
+    const r = l.replaceInvoice(inv.id, { kind: 'purchase', date: D, partyId: 's', paid: 0, lines: line(3) } as never);
+    expect(r.number).toBe(inv.number);
+    expect(l.state.stock['gas']!.totalQty).toBeCloseTo(2.5);
+    expect(l.state.stock['sugar']!.totalQty).toBe(40);
+    expect(Object.values(l.state.stock['sugar']!.batches!).map((b) => b.qty)).toEqual([40]);
+    expect(l.recalculateCosts()).toBe(0);
+    balanced(l);
+    // تنقيص السكر نفسه (مادة بدفعات) لسا بدو مرتجع شراء
+    expect(() => l.replaceInvoice(r.id, { kind: 'purchase', date: D, partyId: 's', paid: 0, lines: line(3, 5) } as never)).toThrow(/سكر/);
+    expect(l.state.stock['sugar']!.totalQty).toBe(40);
+  });
+
   it('records: unused employee/partner/warehouse/user delete, used ones refuse', () => {
     const l = shop();
     l.saveEmployee({ id: 'e1', name: 'موظف غلط', salary: 0, payPeriod: 'monthly' } as never);
