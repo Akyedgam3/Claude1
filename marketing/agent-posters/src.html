@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>بوسترات الوكلاء</title>
+<style>
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-arabic-900-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-latin-900-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+:root { --g: #0f6e5c; --g2: #14957c; --mint: #5fe0bf; --gold: #e7b75a; --gold2: #ffe29a; --gold3: #c9952f; --c1: #4aa8ff; --c2: #9fd2ff; --m1: #1d6fd8; --m2: #0b3c86; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: #03120e; }
+body { font-family: Cairo, sans-serif; color: #fff; }
+#p { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: radial-gradient(ellipse at 80% 10%, rgba(20, 149, 124, 0.55), transparent 55%), radial-gradient(ellipse at 10% 75%, var(--glow), transparent 55%), linear-gradient(170deg, #062a22, #03120e 60%); }
+#p::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.55) 100%); pointer-events: none; }
+.ab { position: absolute; }
+.c { left: 0; right: 0; text-align: center; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.ic svg { width: 100%; height: 100%; display: block; }
+.gold { background: linear-gradient(180deg, var(--gold2), var(--gold) 55%, var(--gold3)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 22px rgba(231, 183, 90, 0.4)); }
+.agc { background: linear-gradient(180deg, #fff, var(--c2) 45%, var(--c1)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 8px 26px var(--glow)); }
+.mint { color: var(--mint); }
+.brand { top: 48px; right: 56px; display: flex; align-items: center; gap: 16px; font-size: 46px; font-weight: 900; }
+.brand img { width: 70px; height: 70px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+.badge { top: 58px; left: 56px; padding: 10px 26px; border-radius: 999px; font-size: 28px; font-weight: 900; color: #fff; background: linear-gradient(135deg, var(--m1), var(--m2)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.mark { border-radius: 44px; display: grid; place-items: center; background: linear-gradient(140deg, var(--m1), var(--m2)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.15), 0 0 100px var(--glow); }
+.mark .ic { width: 58%; height: 58%; color: #fff; }
+.h1 { font-size: 96px; font-weight: 900; line-height: 1.15; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
+.h2 { font-size: 64px; font-weight: 900; line-height: 1.25; }
+.h3 { font-size: 40px; font-weight: 700; line-height: 1.4; color: #d8efe8; }
+.chip { display: inline-flex; align-items: center; gap: 14px; padding: 14px 30px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.2); font-size: 38px; font-weight: 900; white-space: nowrap; }
+.chip .ic { width: 44px; height: 44px; color: var(--mint); }
+.chip.goldc { background: linear-gradient(135deg, #f3cf7a, #c9952f); color: #2a1a00; border-color: rgba(255, 255, 255, 0.4); }
+.chip.goldc .ic { color: #2a1a00; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+
+/* شريط الوكيل تحت */
+.foot { left: 40px; right: 40px; bottom: 40px; height: 230px; border-radius: 44px; display: flex; align-items: center; gap: 30px; padding: 0 36px; background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)); border: 2px solid rgba(255, 255, 255, 0.2); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+.foot .mark { width: 150px; height: 150px; flex: none; border-radius: 40px; }
+.foot .info { flex: 1; min-width: 0; }
+.foot .nm { font-size: 54px; font-weight: 900; line-height: 1.2; }
+.foot .row { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; color: #e6f3ef; line-height: 1.5; }
+.foot .row .ic { width: 38px; height: 38px; flex: none; }
+.foot .tel { font-size: 46px; font-weight: 900; color: #fff; }
+.foot .qr { width: 170px; height: 170px; flex: none; padding: 12px; border-radius: 24px; background: #fff; }
+.foot .qr img { width: 100%; height: 100%; display: block; }
+
+/* أجهزة */
+.laptop .lid { background: #0b1210; border-radius: 26px 26px 8px 8px; padding: 14px; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.laptop .lid img { width: 100%; display: block; border-radius: 10px; aspect-ratio: 16/10; object-fit: cover; object-position: top right; }
+.laptop .base { height: 26px; margin: 0 -36px; background: linear-gradient(180deg, #d7dde2, #8c959c); border-radius: 0 0 30px 30px; }
+.phone { background: #0a1210; border-radius: 58px; padding: 13px; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(255, 255, 255, 0.1); }
+.phone img { width: 100%; display: block; border-radius: 46px; }
+
+/* كشف الحساب */
+.stmt { border-radius: 34px; background: #fff; color: #1d2433; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.stmt .hd { display: flex; justify-content: space-between; align-items: center; padding: 26px 38px; background: linear-gradient(135deg, var(--g2), var(--g)); color: #fff; }
+.stmt .hd b { font-size: 42px; font-weight: 900; }
+.stmt .hd span { font-size: 32px; font-weight: 700; opacity: 0.9; }
+.stmt .row { display: flex; justify-content: space-between; padding: 18px 38px; border-bottom: 2px solid #eef0f3; font-size: 34px; font-weight: 700; }
+.stmt .items { padding: 6px 38px 14px; background: #f5faf8; border-bottom: 2px solid #eef0f3; }
+.stmt .items div { display: flex; justify-content: space-between; font-size: 28px; font-weight: 700; color: #3d4757; padding: 7px 0; }
+.stmt .items i { font-style: normal; color: #0f6e5c; }
+.stmt .tot { display: flex; justify-content: space-between; padding: 22px 38px; background: #fff4f2; font-size: 38px; font-weight: 900; color: #c23b2e; }
+.wa { padding: 20px 30px; border-radius: 30px 30px 8px 30px; background: #1f8f4e; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); font-size: 34px; font-weight: 700; display: flex; align-items: center; gap: 18px; }
+.wa .ic { width: 50px; height: 50px; }
+.feat { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.feat div { display: flex; align-items: center; gap: 20px; padding: 24px 26px; border-radius: 30px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.14); font-size: 36px; font-weight: 900; line-height: 1.3; }
+.feat .ic { width: 70px; height: 70px; flex: none; padding: 14px; border-radius: 22px; background: linear-gradient(135deg, var(--g2), var(--g)); color: #fff; }
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+const ICONS = __ICONS__;
+const I = (n) => `<span class="ic">${ICONS[n]}</span>`;
+const q = new URLSearchParams(location.search);
+const A = JSON.parse(decodeURIComponent(q.get('a')));
+const n = +q.get('n');
+const r = document.documentElement.style;
+r.setProperty('--c1', A.c1); r.setProperty('--c2', A.c2); r.setProperty('--m1', A.m1); r.setProperty('--m2', A.m2); r.setProperty('--glow', A.glow);
+const contact = A.waOnly ? `${I('message-circle')}<span>واتساب</span> <span class="tel ltr">${A.phone}</span>` : `${I('phone')}<span class="tel ltr">${A.phone}</span>`;
+const foot = `<div class="ab foot"><div class="mark">${I(A.icon)}</div><div class="info"><div class="nm agc">${A.name}</div><div class="row">${contact}</div><div class="row">${I('map-pin').replace('class="ic"', 'class="ic" style="color:#ff6b5f"')}<span>${A.city}</span></div></div><div class="qr"><img src="qr.svg" /></div></div>`;
+const head = `<div class="ab brand"><img src="logo.png" />وزن</div><div class="ab badge">الوكيل المعتمد</div>`;
+const P = {
+  1: `${head}
+    <div class="ab c h3" style="top: 190px">برنامج المحاسبة السوري لمحلك</div>
+    <div class="ab" style="left: 290px; top: 290px; width: 220px; height: 220px"><img src="logo.png" style="width: 220px; height: 220px; border-radius: 60px; box-shadow: 0 30px 80px rgba(0,0,0,.5)" /></div>
+    <div class="ab c" style="top: 360px; font-size: 70px; font-weight: 900; color: rgba(255,255,255,.55)">×</div>
+    <div class="ab mark" style="left: 570px; top: 290px; width: 220px; height: 220px; border-radius: 60px">${I(A.icon)}</div>
+    <div class="ab c h3" style="top: 560px">وزن هلق عند</div>
+    <div class="ab c" style="top: 610px; font-size: ${A.size || 120}px; font-weight: 900; line-height: 1.25"><span class="agc">${A.name}</span></div>
+    <div class="ab c" style="top: 800px"><div class="chips"><span class="chip">${I('download')}تنصيب</span><span class="chip">${I('cap')}شرح</span><span class="chip">${I('headphones')}دعم</span></div></div>
+    ${foot}`,
+  2: `${head}
+    <div class="ab c h1" style="top: 170px; font-size: 84px">محلك كلّو <span class="gold">بكبسة</span></div>
+    <div class="ab laptop" style="left: 170px; width: 740px; top: 310px"><div class="lid"><img src="shots/d-pos.png" /></div><div class="base"></div></div>
+    <div class="ab c" style="top: 850px"><div class="chips" style="padding: 0 60px"><span class="chip">${I('scan-barcode')}بيع بالباركود</span><span class="chip">${I('printer')}فاتورة فورية</span><span class="chip">${I('layers')}مخزون</span><span class="chip">${I('trending-up')}أرباح</span></div></div>
+    ${foot}`,
+  3: `${head}
+    <div class="ab c h2" style="top: 200px">نزّلو وجرّبو</div>
+    <div class="ab c" style="top: 270px; font-size: 400px; font-weight: 900; line-height: 1.1"><span class="gold">7</span></div>
+    <div class="ab c h1" style="top: 700px">أيام <span class="gold">ببلاش</span></div>
+    <div class="ab c h3" style="top: 850px">كل الميزات… بلا إنترنت… وبالعربي</div>
+    ${foot}`,
+  4: `${head}
+    <div class="ab c h2" style="top: 170px">ديون الزباين؟ <span class="mint">ولا يهمك</span></div>
+    <div class="ab stmt" style="left: 90px; right: 90px; top: 265px">
+      <div class="hd"><b>كشف حساب</b><span>ميني ماركت الريان</span></div>
+      <div class="row"><span>فاتورة مبيع #1</span><span class="ltr">28,800</span></div>
+      <div class="items"><div><span>رز مصري 1 كغ — 10 × 1,650</span><i class="ltr">16,500</i></div><div><span>زيت دوار الشمس — 6 × 2,050</span><i class="ltr">12,300</i></div><div><span>انقبض مع الفاتورة</span><i class="ltr">-20,000</i></div></div>
+      <div class="row"><span>سند قبض #1</span><span class="ltr" style="color: #0f6e5c">-3,000</span></div>
+      <div class="tot"><span>الباقي عليه</span><span class="ltr">5,800 ل.س</span></div>
+    </div>
+    <div class="ab wa" style="left: 200px; right: 60px; top: 950px">${I('message-circle')}<div>كشف بالمواد والدفعات… عالواتساب</div></div>
+    ${foot}`,
+  5: `${head}
+    <div class="ab c h1" style="top: 170px; font-size: 82px">عالكمبيوتر <span class="mint">وعالجوال</span></div>
+    <div class="ab laptop" style="left: 50px; width: 760px; top: 340px"><div class="lid"><img src="shots/d-mgmt.png" /></div><div class="base"></div></div>
+    <div class="ab phone" style="left: 700px; width: 300px; top: 300px"><img src="shots/m-pos.png" /></div>
+    <div class="ab c" style="top: 880px"><div class="chips"><span class="chip">${I('wifi-off')}بلا إنترنت</span><span class="chip">${I('hand-coins')}ليرة ودولار</span><span class="chip goldc">${I('store')}+150 نشاط</span></div></div>
+    ${foot}`,
+};
+document.getElementById('p').innerHTML = P[n];
+document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))).then(() => (window.READY = true));
+</script>
+</body>
+</html>
