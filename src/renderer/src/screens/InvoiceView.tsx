@@ -193,6 +193,15 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
           <small>الباقي من هالفاتورة</small>
           <b className={remaining > 0 ? 'bad' : ''}>{m(remaining)}</b>
         </span>
+        {inv.dueDate && !inv.voidEntryId && remaining > 0 && (
+          <span>
+            <small>تاريخ الاستحقاق</small>
+            <b className={inv.dueDate < today() ? 'due-late' : ''}>
+              {dateText(inv.dueDate)}
+              {inv.dueDate < today() ? ' (مستحقة)' : ''}
+            </b>
+          </span>
+        )}
         {party && can('balances.view') && (
           <span>
             <small>حساب {party.name} كله</small>
@@ -410,6 +419,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
             <b className="ltr">{money(state, Math.abs(profit.profit))}</b>
           </div>
         )}
+        {inv.dueDate && !inv.voidEntryId && <DueLine inv={inv} />}
         {inv.ref && <p className="muted">{inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة'}: <b className="ltr">{inv.ref}</b></p>}
         {inv.notes && <p className="muted">{inv.notes}</p>}
         {inv.extras && inv.extras.length > 0 && (
@@ -547,6 +557,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
       { label: 'التاريخ', value: <span className="ltr">{dateText(inv.date)}</span> },
       ...(inv.salesman ? [{ label: 'المندوب', value: inv.salesman }] : []),
       ...(inv.ref ? [{ label: inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة', value: <span className="ltr">{inv.ref}</span> }] : []),
+      ...(inv.dueDate ? [{ label: 'تاريخ الاستحقاق', value: <span className="ltr">{dateText(inv.dueDate)}</span> }] : []),
       ...(inv.currency !== company.baseCurrency ? [{ label: 'العملة', value: state.currencies[inv.currency]?.nameAr ?? inv.currency }] : []),
     ],
     party: {
@@ -639,7 +650,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     totals: model.totals,
     grand: { label: 'الصافي', value: m(inv.total) },
     after: model.after!,
-    ...(inv.notes || inv.ref ? { note: [inv.ref ? `رقم الورقة: ${inv.ref}` : '', !order ? inv.notes ?? '' : ''].filter(Boolean).join(' — ') } : {}),
+    ...(inv.notes || inv.ref || inv.dueDate ? { note: [inv.ref ? `رقم الورقة: ${inv.ref}` : '', inv.dueDate ? `الاستحقاق: ${dateText(inv.dueDate)}` : '', !order ? inv.notes ?? '' : ''].filter(Boolean).join(' — ') } : {}),
     ...(model.words ? { words: model.words } : {}),
     qrText: model.qrText!,
   };
@@ -732,4 +743,18 @@ export function invoiceText(state: CompanyState, inv: Invoice): string {
   ]
     .filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0))
     .join('\n');
+}
+
+/** سطر تاريخ الاستحقاق بشاشة الفاتورة: أحمر إذا فات ولسا عليها باقي. */
+function DueLine({ inv }: { inv: Invoice }) {
+  const { state } = useCompany();
+  const rest = invoiceRemaining(state, inv);
+  const open = rest > 0;
+  const late = open && inv.dueDate! < today();
+  return (
+    <p className={late ? 'due-late' : 'muted'}>
+      تاريخ الاستحقاق: <b className="ltr">{dateText(inv.dueDate)}</b>
+      {late ? ` — مستحقة وعليها ${money(state, rest, inv.currency)}` : !open ? ' — مسدّدة' : ''}
+    </p>
+  );
 }

@@ -3,7 +3,7 @@ import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../component
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, priceFromMargin, resolveScan, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
-import { discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
+import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
 import { ItemForm } from './Items';
@@ -209,6 +209,8 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const marketers = useMemo(() => Object.values(state.parties).filter((p) => isMarketer(p) && !p.archived), [state.parties]);
   const [notes, setNotes] = useState(editing?.notes ?? d?.notes ?? '');
   const [refNo, setRefNo] = useState(editing?.ref ?? d?.ref ?? '');
+  // تاريخ الاستحقاق: null = تلقائي من مهلة الزبون/المورد، '' = بدون
+  const [dueOverride, setDueOverride] = useState<string | null>(editing ? (editing.dueDate ?? '') : null);
   // التكاليف الإضافية (شراء بس): نقل، شحن، جمركة
   const [extraRows, setExtraRows] = useState<ExtraRow[]>(() => (editing ? extraRowsFrom(state, editing.extras, editing.currency, lockedBox ?? editing.cashAccountId) : (d?.extras ?? [])));
   const [newItem, setNewItem] = useState<string | null>(null);
@@ -286,6 +288,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const savingRef = useRef(false);
 
   const party = partyId ? state.parties[partyId] : null;
+  const dueAuto = party?.payDays && (kind === 'sale' || kind === 'purchase') ? addDays(date, party.payDays) : '';
+  const dueValue = dueOverride ?? dueAuto;
+  const showDue = (kind === 'sale' || kind === 'purchase') && !!party && (!!party.payDays || !!dueValue || dueOverride !== null);
   const storedRate = findRate(state, currency, date);
   // بعض العملات سعرها بينكتب مقلوب (الشركة بالدولار والفاتورة بالليرة: «الدولار بكم ليرة»)
   const invertRate = rateInverted(state, currency);
@@ -706,6 +711,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         ...(kind === 'sale' && marketerId && isMarketer(state.parties[marketerId]) ? { marketerId } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(refNo.trim() ? { ref: refNo.trim() } : {}),
+        ...(dueOverride !== null ? { dueDate: dueOverride } : {}),
         ...(kind === 'purchase' && extraCosts.length ? { extras: extraCosts } : {}),
       };
       const res = editing ? await call<Invoice>('replaceInvoice', editing.id, draft) : await call<Invoice>('postInvoice', draft);
@@ -923,6 +929,11 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         <Field label="التاريخ">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
+        {showDue && (
+          <Field label={party?.payDays ? `تاريخ الاستحقاق (مهلة ${party.payDays} يوم)` : 'تاريخ الاستحقاق'}>
+            <input type="date" value={dueValue} min={date} onChange={(e) => setDueOverride(e.target.value)} aria-label="تاريخ الاستحقاق" />
+          </Field>
+        )}
         <Field label={kind === 'purchase' || kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة / المرجع'}>
           <input value={refNo} onChange={(e) => setRefNo(e.target.value)} maxLength={40} placeholder="اختياري" aria-label="رقم المرجع" />
         </Field>

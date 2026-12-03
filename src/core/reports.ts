@@ -701,3 +701,48 @@ export function partyDebts(state: CompanyState, partyId: string): PartyDebts[] {
   }
   return out.sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
 }
+
+/** فاتورة إلها تاريخ استحقاق ولسا عليها باقي. */
+export interface DueInvoice {
+  invoice: Invoice;
+  currency: string;
+  /** الباقي غير المسدّد (موجب، بعملة القيد) */
+  remaining: number;
+  /** أيام التأخير (سالب = لسا ما استحقّت) */
+  late: number;
+}
+
+const dueCache = new WeakMap<CompanyState, { sig: string; map: Map<string, { currency: string; remaining: number }> }>();
+
+/** الباقي من كل فاتورة إلها تاريخ استحقاق (حسب توزيع الدفعات على الأقدم، متل كشف الديون). */
+export function openInvoiceAmounts(state: CompanyState): Map<string, { currency: string; remaining: number }> {
+  // الحالة بتتعدّل بمكانها بالدفتر، فمنتأكد إنو ما تغيّر شي من آخر حساب
+  const sig = `${state.entries.length}|${Object.keys(state.voided).length}|${state.invoices.length}`;
+  const hit = dueCache.get(state);
+  if (hit && hit.sig === sig) return hit.map;
+  const out = new Map<string, { currency: string; remaining: number }>();
+  const parties = new Set(state.invoices.filter((i) => i.dueDate && i.partyId && !i.voidEntryId).map((i) => i.partyId!));
+  for (const pid of parties) {
+    for (const d of partyDebts(state, pid)) {
+      for (const m of d.open) if (m.source?.type === 'invoice') out.set(m.source.id, { currency: d.currency, remaining: Math.abs(m.remaining) });
+    }
+  }
+  dueCache.set(state, { sig, map: out });
+  return out;
+}
+
+/** الفواتير المستحقة (أو اللي بتستحق خلال `within` يوم) ولسا عليها باقي، الأقدم أولاً. */
+export function dueInvoices(state: CompanyState, today: string, within = 0): DueInvoice[] {
+  const rest = openInvoiceAmounts(state);
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86400000;
+  const out: DueInvoice[] = [];
+  for (const inv of state.invoices) {
+    if (!inv.dueDate || inv.voidEntryId) continue;
+    const r = rest.get(inv.id);
+    if (!r || r.remaining <= 0) continue;
+    const late = Math.round(day(today) - day(inv.dueDate));
+    if (late < -within) continue;
+    out.push({ invoice: inv, currency: r.currency, remaining: r.remaining, late });
+  }
+  return out.sort((a, b) => a.invoice.dueDate!.localeCompare(b.invoice.dueDate!));
+}

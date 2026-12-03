@@ -974,6 +974,8 @@ export interface InvoiceDraft {
   notes?: string;
   /** رقم الورقة اليدوية أو فاتورة المورد */
   ref?: string;
+  /** تاريخ الاستحقاق (إذا فاضي بينحسب من مهلة الزبون/المورد للفاتورة الآجلة). '' = بدون استحقاق */
+  dueDate?: string;
   /** تكاليف إضافية على فاتورة الشراء (نقل، شحن، جمركة) */
   extras?: ExtraCost[];
   source?: { type: string; id: string };
@@ -986,6 +988,28 @@ export interface InvoiceContext {
   resolveRate(currency: string, date: string): number | undefined;
   buildEntry(draft: EntryDraft): JournalEntry;
   partyBalance(partyId: string): number;
+}
+
+/** يضيف أيام لتاريخ YYYY-MM-DD (بدون مشاكل المنطقة الزمنية). */
+export function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * تاريخ استحقاق الفاتورة: المكتوب بالفاتورة، وإلا تاريخها + مهلة الزبون/المورد (للمبيع والشراء الآجل بس).
+ * draft.dueDate = '' يعني «بدون استحقاق» حتى لو في مهلة.
+ */
+export function invoiceDueDate(draft: Pick<InvoiceDraft, 'kind' | 'date' | 'dueDate'>, party: Party | null, total: number, paid: number): string | undefined {
+  if (!party || (draft.kind !== 'sale' && draft.kind !== 'purchase') || paid >= total) return undefined;
+  if (draft.dueDate !== undefined) {
+    if (!draft.dueDate) return undefined;
+    if (!DATE_RE.test(draft.dueDate)) fail('تاريخ الاستحقاق غير صالح');
+    if (draft.dueDate < draft.date) fail('تاريخ الاستحقاق قبل تاريخ الفاتورة');
+    return draft.dueDate;
+  }
+  return party.payDays && party.payDays > 0 ? addDaysIso(draft.date, Math.round(party.payDays)) : undefined;
 }
 
 /** يقسم مبلغاً على أوزان بالتناسب مع ضمان أن المجموع يساوي المبلغ تماماً. */
@@ -1227,6 +1251,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     ...(draft.createdBy ? { createdBy: draft.createdBy } : {}),
   });
 
+  const due = invoiceDueDate(draft, party, total, paid);
   const invoice: Invoice = {
     id,
     kind,
@@ -1250,6 +1275,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     ...(draft.marketerId ? { marketerId: draft.marketerId } : {}),
     ...(draft.notes ? { notes: draft.notes } : {}),
     ...(draft.ref?.trim() ? { ref: draft.ref.trim().slice(0, 40) } : {}),
+    ...(due ? { dueDate: due } : {}),
     ...(extras.length ? { extras: extras.map((x) => ({ amount: x.amount, split: x.split, pay: x.pay, ...(x.pay === 'cash' ? { cashAccountId: x.cashAccountId! } : {}), ...(x.pay === 'party' ? { partyId: x.partyId! } : {}), ...(x.memo?.trim() ? { memo: x.memo.trim().slice(0, 120) } : {}) })) } : {}),
     ...(draft.source ? { source: draft.source } : {}),
     ...(opts.replaces ? { replaces: opts.replaces } : {}),

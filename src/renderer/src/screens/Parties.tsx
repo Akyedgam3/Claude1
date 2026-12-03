@@ -374,6 +374,7 @@ export function PartyForm({
     listDiscount: party?.listDiscount !== undefined ? String(party.listDiscount) : '',
     creditLimit: party?.creditLimit ? toInput(state, party.creditLimit, base) : '',
     marketerRate: party?.marketerRate ? String(party.marketerRate) : '',
+    payDays: party?.payDays ? String(party.payDays) : '',
   });
   const [measurements, setMeasurements] = useState<Record<string, string>>(party?.measurements ?? {});
   const [newList, setNewList] = useState(false);
@@ -398,6 +399,7 @@ export function PartyForm({
             // قائمة الأسعار: شريحة (مفرق/جملة/...) أو سعر الكلفة أو قائمة من قوائم المحل
             ...(isBuiltinList(f.priceTier) && f.priceTier !== COST_LIST && f.priceTier !== FREE_LIST ? (f.priceTier !== 'retail' ? { priceTier: f.priceTier as Party['priceTier'] } : {}) : { priceList: f.priceTier }),
             ...(creditLimit > 0 ? { creditLimit } : {}),
+            ...(Number(f.payDays) > 0 ? { payDays: Math.min(3650, Math.round(Number(f.payDays))) } : {}),
             ...(Number(f.marketerRate) > 0 ? { marketerRate: Math.min(100, Number(f.marketerRate)) } : {}),
             // طريقة العمولة بتتعدّل من شاشة المسوّقين: هون منحافظ عليها
             ...(party?.commissionMode ? { commissionMode: party.commissionMode } : {}),
@@ -484,6 +486,9 @@ export function PartyForm({
             <input value={f.creditLimit} onChange={set('creditLimit')} inputMode="decimal" />
           </Field>
         )}
+        <Field label="مهلة الدفع بالأيام (فاضي = بلا استحقاق)">
+          <input value={f.payDays} onChange={(e) => setF({ ...f, payDays: e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '') })} inputMode="numeric" placeholder="مثلاً 7 أو 15" />
+        </Field>
         {party?.commissionMode === 'fixed' ? (
           <p className="muted">مسوّق بمبلغ ثابت على كل فاتورة (بيتعدّل من شاشة «المسوّقين»).</p>
         ) : (

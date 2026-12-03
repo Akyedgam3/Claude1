@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
-import { INVOICE_KIND_NAMES, invoiceProfit, type Invoice, type InvoiceKind } from '../../../core';
+import { INVOICE_KIND_NAMES, invoiceProfit, openInvoiceAmounts, type Invoice, type InvoiceKind } from '../../../core';
 import { dateText, major, money, today, useCompany } from '../api';
 import { ExportButtons } from '../components/print';
 import { ConfirmButton, Empty, Field, matches, PageHeader, SearchBox } from '../components/ui';
@@ -211,7 +211,15 @@ export function Invoices({ initial }: { initial?: string } = {}) {
                   {i.number}
                   {i.ref && <small className="muted"> ({i.ref})</small>}
                 </td>
-                <td>{dateText(i.date)}</td>
+                <td>
+                  {dateText(i.date)}
+                  {i.dueDate && !i.voidEntryId && (() => {
+                    const rest = openInvoiceAmounts(state).get(i.id);
+                    if (!rest || rest.remaining <= 0) return null;
+                    const late = i.dueDate < today();
+                    return <small className={late ? 'due-late' : 'muted'}> · {late ? 'مستحقة' : 'تستحق'} {dateText(i.dueDate)}</small>;
+                  })()}
+                </td>
                 <td>{i.partyId ? state.parties[i.partyId]?.name : 'نقدي'}</td>
                 <td className="num">{money(state, i.total, i.currency)}</td>
                 <td className="num">{money(state, paidOf(i), i.currency)}</td>

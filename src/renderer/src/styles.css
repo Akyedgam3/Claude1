@@ -5164,3 +5164,6 @@ select.active-filter { border-color: var(--primary); background: var(--primary-s
 .st-items li span {
   white-space: nowrap;
 }
+
+/* تاريخ الاستحقاق: فاتورة فات موعدها ولسا عليها باقي */
+.due-late { color: var(--danger, #c62828); font-weight: 700; }

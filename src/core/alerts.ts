@@ -5,7 +5,7 @@ import { displayDecimals } from './money';
 import { netSubList, netSubStatus } from './netsubs';
 import type { Permission } from './permissions';
 import { recurringStatus } from './recurring';
-import { partyBalance, stockReport } from './reports';
+import { dueInvoices, partyBalance, stockReport } from './reports';
 import { expiringBatches } from './stock';
 import type { CompanyState } from './types';
 
@@ -69,6 +69,13 @@ export function alertsFor(state: CompanyState, today: string): AppAlert[] {
     .filter((p) => !p.archived && p.debtDue && p.debtDue >= today && p.debtDue <= addDays(today, 3))
     .map((p) => ({ p, bal: partyBalance(state, p.id).base }))
     .filter((x) => x.bal > 0);
+  // فواتير إلها تاريخ استحقاق (مهلة الزبون/المورد) فات ولسا عليها باقي
+  const dueInv = dueInvoices(state, today).filter((d) => d.late > 0);
+  const lateSales = dueInv.filter((d) => d.invoice.kind === 'sale');
+  const latePurch = dueInv.filter((d) => d.invoice.kind === 'purchase');
+  const dueLine = (d: (typeof dueInv)[number]) => `فاتورة ${d.invoice.number} · ${state.parties[d.invoice.partyId ?? '']?.name ?? '—'}: ${fmt(d.remaining, d.currency)} (من ${d.late} يوم)`;
+  if (lateSales.length) out.push({ id: 'invoices-due', level: 'bad', title: `${lateSales.length} فاتورة مبيع فات تاريخ استحقاقها`, ...take(lateSales, dueLine), screen: 'invoices', action: 'سجل الفواتير', perm: 'balances.view' });
+  if (latePurch.length) out.push({ id: 'purchases-due', level: 'warn', title: `${latePurch.length} فاتورة شراء مستحقة للموردين`, ...take(latePurch, dueLine), screen: 'invoices', action: 'سجل الفواتير', perm: 'purchases.view' });
   if (soonDebts.length)
     out.push({ id: 'debts-soon', level: 'info', title: `${soonDebts.length} موعد سداد خلال 3 أيام`, ...take(soonDebts, (x) => `${x.p.name}: ${fmt(x.bal)} (${x.p.debtDue === today ? 'اليوم' : x.p.debtDue})`), screen: 'debts', action: 'الديون', perm: 'balances.view' });
 
