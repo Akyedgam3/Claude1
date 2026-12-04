@@ -82,19 +82,23 @@
     "nsis": {
       "artifactName": "Wazn-Setup.${ext}",
       "include": "build/installer.nsh",
-      "license": "build/license_ar.txt",
       "installerSidebar": "build/installerSidebar.bmp",
       "uninstallerSidebar": "build/installerSidebar.bmp",
       "installerHeader": "build/installerHeader.bmp",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "language": "1025",
       "shortcutName": "وزن",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerLanguages": [
+        "ar_SA",
+        "tr_TR"
+      ],
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true
     },
     "electronFuses": {
       "runAsNode": false,

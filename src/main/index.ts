@@ -1004,8 +1004,10 @@ function createWindow(): void {
     });
   }
 
-  if (isDev && process.env['ELECTRON_RENDERER_URL']) void win.loadURL(process.env['ELECTRON_RENDERER_URL']);
-  else void win.loadFile(path.join(here, '../renderer/index.html'));
+  // لغة ملف التنصيب (عربي/تركي): بتنفع أول مرة بس، بعدها اختيار الإعدادات بيغلب
+  const lang = installLang();
+  if (isDev && process.env['ELECTRON_RENDERER_URL']) void win.loadURL(process.env['ELECTRON_RENDERER_URL'] + (lang ? `?lang=${lang}` : ''));
+  else void win.loadFile(path.join(here, '../renderer/index.html'), lang ? { query: { lang } } : undefined);
 }
 
 // مجلد البيانات (الترخيص والإعدادات) ثابت على Mizan مهما تغيّر اسم المنتج، حتى ما يضيع شي عند الزباين
@@ -1054,4 +1056,16 @@ if (!app.requestSingleInstanceLock()) {
     void closeBackend();
   });
   app.on('window-all-closed', () => app.quit());
+}
+
+/** اللغة اللي اختارها الزبون بملف التنصيب (wazn-lang.txt جنب البرنامج)، أو WAZN_LANG للتجربة. */
+function installLang(): 'ar' | 'tr' | null {
+  const env = process.env['WAZN_LANG'];
+  if (env === 'tr' || env === 'ar') return env;
+  try {
+    const v = fs.readFileSync(path.join(path.dirname(app.getPath('exe')), 'wazn-lang.txt'), 'utf8').trim();
+    return v === 'tr' || v === 'ar' ? v : null;
+  } catch {
+    return null;
+  }
 }

@@ -1,0 +1,30 @@
+﻿Wazn Programı Kullanım Lisans Sözleşmesi
+
+Programı kurarak veya kullanarak aşağıdaki şartları kabul etmiş olursunuz. Şartlar ve gizlilik politikasının tam metni Wazn web sitesindedir:
+https://waznsy.com/terms.html
+
+1. Lisans
+Program, işletmenizin yönetiminde kullanmanız için münhasır olmayan ve devredilemez bir lisansla size verilir; bu, programın satışı anlamına gelmez. Tüm fikri mülkiyet hakları Wazn'a aittir.
+
+2. Etkinleştirme ve doğrulama
+- Program, cihazınızın parmak izine verilen bir etkinleştirme anahtarıyla ve lisansınızda belirtilen cihaz sayısında çalışır.
+- Program, defterlerinizden hiçbir veri göndermeden, abonelik durumunu ve güncellemeleri düzenli olarak internet üzerinden kontrol eder.
+- Lisansta belirtilen süre içinde (varsayılan 7 gün) en az bir kez internete bağlanılmalıdır; aksi halde doğrulama yapılana kadar program geçici olarak durur.
+- Wazn yönetimi, ödeme yapılmaması veya şartların ihlali halinde verilerinizi silmeden lisansı uzaktan durdurma hakkına sahiptir.
+
+3. Abonelik
+Abonelikler önceden ödenir ve yenileme otomatik değildir. Program 7 gün içinde çalıştırılamaz ve sorunu çözemezsek dışında, etkinleştirmeden sonra abonelik bedeli iade edilmez.
+
+4. Kısıtlamalar
+Programı satış amacıyla kopyalamak, kiralamak, etkinleştirme anahtarlarını dağıtmak, şifresini çözmek, tersine mühendislik yapmak veya lisans sistemini aşmaya çalışmak yasaktır.
+
+5. Verileriniz
+İşletmenizin verileri sadece cihazınızda, kendi şifrenizle şifrelenmiş olarak saklanır. Şifrenizi ve kurtarma kodunuzu korumaktan, düzenli yedek almaktan ve girilen verilerin doğruluğundan siz sorumlusunuz.
+
+6. Sorumluluk sınırı
+Program «olduğu gibi» sunulur. Wazn yönetimi dolaylı zararlardan sorumlu değildir ve sorumluluğu önceki on iki ayda ödenen abonelik bedelini aşmaz.
+
+7. Uygulanacak hukuk
+Bu sözleşme Suriye Arap Cumhuriyeti kanunlarına tabidir.
+
+Bu şartları kabul ediyorsanız «Kabul ediyorum»a basın.

@@ -30,3 +30,17 @@ test('Turkish UI: language switch, direction, translated menu', async () => {
     await close();
   }
 });
+
+// لغة ملف التنصيب (WAZN_LANG مكان wazn-lang.txt): البرنامج بيفتح بالتركي من أول شاشة
+test('install language opens the app in Turkish', async () => {
+  process.env.WAZN_LANG = 'tr';
+  const { page, close } = await launch();
+  delete process.env.WAZN_LANG;
+  try {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('.auth-lang button.on')).toHaveText('Türkçe');
+  } finally {
+    await close();
+  }
+});
