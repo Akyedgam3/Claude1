@@ -33,17 +33,21 @@ function write(t: Text, v: string): void {
 
 function element(el: Element, tr: Translator): void {
   if (skipped(el)) return;
-  const texts: Text[] = [];
-  let onlyText = true;
+  // عقد النص المتتالية (React بيقسم «عندك {n} مادة» لكذا عقدة، وأحياناً جنبها أيقونة): كل مجموعة منترجمها جملة وحدة
+  const runs: Text[][] = [];
+  let run: Text[] = [];
   for (const n of el.childNodes) {
-    if (n.nodeType === 3) texts.push(n as Text);
-    else if (n.nodeType === 1 || n.nodeType === 8) onlyText = n.nodeType === 8 ? onlyText : false;
+    if (n.nodeType === 3) run.push(n as Text);
+    else if (n.nodeType === 1) {
+      if (run.length) runs.push(run);
+      run = [];
+    }
   }
-  if (texts.length) {
+  if (run.length) runs.push(run);
+  for (const texts of runs) {
     const src = texts.map(sourceOf);
     let done = false;
-    // عنصر كله نصوص (React بيقسم «عندك {n} مادة» لكذا عقدة): منترجم الجملة كاملة
-    if (onlyText && texts.length > 1) {
+    if (texts.length > 1) {
       const joined = src.join('');
       const t = AR.test(joined) ? tr.text(joined) : null;
       if (t !== null) {

@@ -18,6 +18,14 @@ describe('Turkish translator', () => {
     expect(out).toContain('ürün bitmek üzere');
     expect(out).toContain('Satış faturası');
   });
+  it('joined alerts: the second template does not swallow the first', () => {
+    expect(t.text('3 مادة قربت تخلص (تحت الحد الأدنى) · 4 دفعة بتنتهي صلاحيتها خلال شهر')).not.toMatch(/[؀-ۿ]/);
+  });
+  it('number next to a unit, and short templates need a whole word', () => {
+    expect(t.text('38 قطعة')).toBe('38 Adet');
+    expect(t.text('مادة جديد')).toBeNull();
+    expect(t.text('ليرة تركية ₺')).toBe('Türk lirası ₺');
+  });
   it('non-Arabic text is left alone', () => {
     expect(t.text('12,500.00')).toBeNull();
   });

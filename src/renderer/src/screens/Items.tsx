@@ -467,7 +467,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                     {i.kind === 'composite' && <span className="tag">مركّب</span>}
                     {i.trackExpiry && <span className="tag">صلاحية</span>}
                     {i.trackSerial && <span className="tag">S/N</span>}
-                    {i.weighed && <span className="tag">وزن</span>}
+                    {i.weighed && <span className="tag">بالوزن</span>}
                     {i.hidden && <span className="tag">مخفية</span>}
                     {i.archived && (
                       <>
