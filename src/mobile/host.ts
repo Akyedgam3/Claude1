@@ -3,7 +3,7 @@
 // الموبايل نسخة مستقلة: ما في شبكة محلية ولا شاشة زبون، والطباعة والتصدير عبر أندرويد.
 import { Buffer } from 'buffer';
 import path from 'path-browserify';
-import { ACTIVITIES, can, chartFor, DEFAULT_CURRENCIES, defaultTaxes, PERMISSIONS, whatsappUrl, type Activity, type CompanyEvent, type Permission, type User } from '../core';
+import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappUrl, type Activity, type CompanyEvent, type Permission, type User } from '../core';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { execute } from '../app/executor';
 import { OFFLINE, type CloudClient } from '../cloud/client';
@@ -459,14 +459,14 @@ function registerHandlers(): void {
       info: {
         name: o.name.trim(),
         activity: o.activity,
-        baseCurrency: o.baseCurrency === 'USD' ? 'USD' : 'SYP',
+        baseCurrency: validBaseCurrency(o.baseCurrency),
         fiscalYearStart: '01-01',
         ...(o.phone ? { phone: o.phone } : {}),
         ...(o.address ? { address: o.address } : {}),
       },
-      currencies: DEFAULT_CURRENCIES,
-      accounts: chartFor(o.activity),
-      taxes: defaultTaxes(),
+      currencies: startCurrencies(validBaseCurrency(o.baseCurrency)),
+      accounts: chartFor(o.activity, validBaseCurrency(o.baseCurrency)),
+      taxes: defaultTaxes(validBaseCurrency(o.baseCurrency)),
       owner: { username: o.username, displayName: o.ownerName || o.username, password: o.password },
     });
     attach(s);

@@ -1,4 +1,5 @@
 import { ACTIVITIES } from './activities';
+import { currencyInfo } from './money';
 import type { Account, AccountType, Activity, Tax, Warehouse } from './types';
 
 // دليل حسابات عام لنشاط تجاري/خدمي، بترقيم شجري (رقم الأب بادئة لرقم الابن).
@@ -86,9 +87,16 @@ export function tradingChart(): Account[] {
 }
 
 /** الدليل العام مع تسميات خاصة بكل نشاط. */
-export function chartFor(activity: Activity = 'general'): Account[] {
+export function chartFor(activity: Activity = 'general', base = 'SYP'): Account[] {
   const names = ACTIVITIES[activity].accountNames;
-  return tradingChart().map((a) => ({ ...a, name: names[a.id] ?? a.name }));
+  const info = base !== 'SYP' && base !== 'USD' ? currencyInfo(base) : undefined;
+  return tradingChart().map((a) => {
+    const name = names[a.id] ?? a.name;
+    // شركة بعملة بلد تاني: «الصندوق (ريال سعودي)» بدل «الصندوق (ليرة)»
+    if (info && a.id === '1101' && name === 'الصندوق (ليرة)') return { ...a, name: `الصندوق (${info.nameAr})` };
+    if (info?.vat && a.id === '2103') return { ...a, name: 'ضريبة القيمة المضافة المستحقة' };
+    return { ...a, name };
+  });
 }
 
 export function defaultWarehouses(): Warehouse[] {
@@ -96,9 +104,10 @@ export function defaultWarehouses(): Warehouse[] {
 }
 
 // نسب الضرائب تختلف حسب نوع السلعة/النشاط، لذلك تبدأ معطّلة ويحددها المستخدم.
-export function defaultTaxes(): Tax[] {
+export function defaultTaxes(base = 'SYP'): Tax[] {
+  const vat = currencyInfo(base)?.vat;
   return [
-    { id: 'consumption', name: 'ضريبة الإنفاق الاستهلاكي', percent: 0, accountId: '2103', active: false },
+    vat ? { id: 'consumption', name: base === 'TRY' ? 'ضريبة القيمة المضافة (KDV)' : 'ضريبة القيمة المضافة', percent: vat, accountId: '2103', active: false } : { id: 'consumption', name: 'ضريبة الإنفاق الاستهلاكي', percent: 0, accountId: '2103', active: false },
     { id: 'other', name: 'رسوم أخرى', percent: 0, accountId: '2104', active: false },
   ];
 }

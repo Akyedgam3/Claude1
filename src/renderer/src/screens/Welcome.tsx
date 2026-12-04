@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ACTIVITIES, type Activity } from '../../../core';
+import { ACTIVITIES, CURRENCY_CATALOG, type Activity } from '../../../core';
 import logo from '../assets/logo.png';
 import { Icon } from '../components/icons';
 import { ActivityPicker } from '../components/ActivityPicker';
@@ -421,6 +421,13 @@ function NewCompany({ notify, onCreated }: { notify: (m: string, k?: 'ok' | 'err
               <option value="SYP">ليرة سورية جديدة (بعد حذف الصفرين)</option>
               <option value="SYP_OLD">ليرة سورية قديمة (بالأصفار)</option>
               <option value="USD">دولار أمريكي</option>
+              <optgroup label="عملات تانية">
+                {CURRENCY_CATALOG.filter((c) => c.code !== 'SYP' && c.code !== 'USD').map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.nameAr} — {c.country}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </Field>
           <Field label="الهاتف">

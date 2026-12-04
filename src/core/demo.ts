@@ -1,11 +1,30 @@
 import { newId } from './ids';
+import { currencyInfo } from './money';
 import type { Ledger } from './ledger';
 import type { Item, PrintJobLine } from './types';
 
 // بيانات تجريبية جاهزة لعرض البرنامج حسب النشاط (مطعم، خياطة، محل عام).
 // الأسعار بالليرة السورية الجديدة (منزلتين عشريتين).
 
-const P = (major: number) => Math.round(major * 100);
+// شركة بعملة غير الليرة: نفس الأسعار محوّلة تقريباً لعملتها (CUR وK بيتحدّدوا بـ loadDemo)
+let CUR = 'SYP';
+let K = 1;
+let DEC = 2;
+const P = (major: number) => Math.round(major * K * 10 ** DEC);
+/** مبلغ بالدولار (سنتات) — ما بيتحوّل. */
+const U = (major: number) => Math.round(major * 100);
+/** سعر صرف «ليرة لكل دولار» محوّل لعملة الشركة. */
+const rate = (syp: number) => Math.round(syp * K * 1e4) / 1e4;
+function usdRate(l: Ledger, date: string, syp: number): void {
+  if (CUR !== 'USD') l.setRate({ date, currency: 'USD', rate: rate(syp), kind: 'market' });
+}
+/** فاتورة تجريبية: بعملة غير الليرة التقريب ممكن يخلّي المدفوع يفرق قرش عن الإجمالي. */
+function postInvoice(l: Ledger, d: Parameters<Ledger['postInvoice']>[0]): ReturnType<Ledger['postInvoice']> {
+  if (K === 1 || d.paid === undefined) return l.postInvoice(d);
+  if (!d.partyId) return l.postInvoice({ ...d, paid: undefined });
+  const sum = d.lines.reduce((a, x) => a + Math.round((x.qty || 0) * x.price), 0);
+  return l.postInvoice({ ...d, paid: Math.min(d.paid, Math.max(0, sum - (d.discount ?? 0))) });
+}
 const day = (offset = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -13,7 +32,7 @@ const day = (offset = 0) => {
 };
 
 function item(l: Ledger, it: Omit<Item, 'priceCurrency'> & { priceCurrency?: string }): void {
-  l.saveItem({ priceCurrency: 'SYP', ...it });
+  l.saveItem({ priceCurrency: CUR, ...it });
 }
 
 function restaurant(l: Ledger): void {
@@ -136,13 +155,13 @@ function tailor(l: Ledger): void {
     dueDate: day(4),
     fittingDate: day(),
     status: 'fitting',
-    currency: 'SYP',
+    currency: CUR,
     garments: [{ description: 'بدلة رجالية', qty: 1, price: P(600) }],
     fabrics: [{ itemId: 'f-jokh', qty: 3, price: P(120) }],
     measurements: { 'الطول الكامل': '178', الكتف: '47', الصدر: '104' },
     tailor: 'أبو فادي',
   });
-  l.saveTailorOrder({ id: 'to-2', partyId: 'c-reem', date: day(-9), dueDate: day(-1), status: 'sewing', currency: 'SYP', garments: [{ description: 'فستان سهرة', qty: 1, price: P(900) }], fabrics: [], measurements: {}, ownFabric: '4 متر كريب زيتي', tailor: 'أم فادي' });
+  l.saveTailorOrder({ id: 'to-2', partyId: 'c-reem', date: day(-9), dueDate: day(-1), status: 'sewing', currency: CUR, garments: [{ description: 'فستان سهرة', qty: 1, price: P(900) }], fabrics: [], measurements: {}, ownFabric: '4 متر كريب زيتي', tailor: 'أم فادي' });
 
   // ورشة الإنتاج: متل دفتر الخياط — رسمة 5 يارد، كل مدة قطعة من كل نمرة
   const rolls = l.receiveRolls({
@@ -178,7 +197,7 @@ function tailor(l: Ledger): void {
     markerLength: 500,
     ratio: { '38': 1, '40': 1, '42': 1 },
     pieceRate: P(40),
-    currency: 'SYP',
+    currency: CUR,
     status: 'open',
   });
   l.addCut('wo-1', {
@@ -210,13 +229,13 @@ function tailor(l: Ledger): void {
     markerLength: 600,
     ratio: { '30': 1, '32': 1, '34': 1, '36': 1 },
     pieceRate: P(45),
-    currency: 'SYP',
+    currency: CUR,
     status: 'open',
   });
 }
 
 function mobile(l: Ledger): void {
-  l.setRate({ date: day(-40), currency: 'USD', rate: 120, kind: 'market' });
+  usdRate(l, day(-40), 120);
   l.saveParty({ id: 's-agent', kind: 'supplier', name: 'الوكيل الدولي للاتصالات', phone: '0944 100 200' });
   l.saveParty({ id: 'c-ali', kind: 'customer', name: 'أبو علي', phone: '0933 456 789' });
   l.saveParty({ id: 'c-rana', kind: 'customer', name: 'رنا الحسن', phone: '0955 222 111' });
@@ -230,7 +249,7 @@ function mobile(l: Ledger): void {
   let imei = 356_700_000_000_100;
   const serialsOf: Record<string, string[]> = {};
   for (const [id, name, usd, qty, attributes] of phones) {
-    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: P(usd), priceCurrency: 'USD', category: 'موبايلات', trackSerial: true, warrantyMonths: 12, attributes, minStock: 2 });
+    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: U(usd), priceCurrency: 'USD', category: 'موبايلات', trackSerial: true, warrantyMonths: 12, attributes, minStock: 2 });
     serialsOf[id] = Array.from({ length: qty }, () => String((imei += 17)));
   }
   item(l, { id: 'p-used', code: 'USED', name: 'موبايل مستعمل', kind: 'stock', unit: 'قطعة', price: 0, category: 'موبايلات مستعملة', trackSerial: true, attributes: { الحالة: 'مستعمل' } });
@@ -242,12 +261,12 @@ function mobile(l: Ledger): void {
     ['x-glass', 'لزقة شاشة زجاج', 'إكسسوارات', 40, 100],
   ];
   for (const [id, name, category, price] of acc) item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: P(price), category, minStock: 10 });
-  l.postInvoice({
+  postInvoice(l, {
     kind: 'purchase',
     date: day(-30),
     partyId: 's-agent',
     currency: 'USD',
-    lines: phones.map(([id, , usd, qty]) => ({ itemId: id, qty, price: P(Math.round(usd * 0.85)), serials: serialsOf[id]! })),
+    lines: phones.map(([id, , usd, qty]) => ({ itemId: id, qty, price: U(Math.round(usd * 0.85)), serials: serialsOf[id]! })),
     paid: 0,
   });
   l.adjustStock({ kind: 'opening', date: day(-30), lines: acc.map(([id, , , price, qty]) => ({ itemId: id, qty, unitCost: P(price * 0.5) })) });
@@ -259,7 +278,7 @@ function mobile(l: Ledger): void {
   ];
   let sn = 0;
   for (const [id, name, usd, qty, attributes] of laptops) {
-    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: P(usd), priceCurrency: 'USD', category: 'لابتوب', trackSerial: true, warrantyMonths: 12, attributes, minStock: 1 });
+    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: U(usd), priceCurrency: 'USD', category: 'لابتوب', trackSerial: true, warrantyMonths: 12, attributes, minStock: 1 });
     serialsOf[id] = Array.from({ length: qty }, () => `${id.slice(2, 4).toUpperCase()}${String(48201 + sn++).padStart(7, '0')}`);
   }
   item(l, { id: 'l-used', code: 'LUSED', name: 'لابتوب مستعمل', kind: 'stock', unit: 'قطعة', price: 0, category: 'لابتوب مستعمل', trackSerial: true, attributes: { الحالة: 'مستعمل' } });
@@ -272,22 +291,22 @@ function mobile(l: Ledger): void {
     ['c-psu', 'باور 650W + كيس', 'باور وكيسات', 75, 4, false],
     ['c-mon', 'شاشة 24 بوصة IPS 75Hz', 'شاشات', 115, 4, false],
   ];
-  for (const [id, name, category, usd, , serial] of parts) item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: P(usd), priceCurrency: 'USD', category, ...(serial ? { trackSerial: true, warrantyMonths: 24 } : {}), minStock: 2 });
+  for (const [id, name, category, usd, , serial] of parts) item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: U(usd), priceCurrency: 'USD', category, ...(serial ? { trackSerial: true, warrantyMonths: 24 } : {}), minStock: 2 });
   serialsOf['c-gpu'] = ['RTX3060-77120', 'RTX3060-77121'];
-  l.postInvoice({
+  postInvoice(l, {
     kind: 'purchase',
     date: day(-28),
     partyId: 's-agent',
     currency: 'USD',
     lines: [
-      ...laptops.map(([id, , usd, qty]) => ({ itemId: id, qty, price: P(Math.round(usd * 0.85)), serials: serialsOf[id]! })),
-      ...parts.map(([id, , , usd, qty, serial]) => ({ itemId: id, qty, price: P(Math.round(usd * 0.8)), ...(serial ? { serials: serialsOf[id]! } : {}) })),
+      ...laptops.map(([id, , usd, qty]) => ({ itemId: id, qty, price: U(Math.round(usd * 0.85)), serials: serialsOf[id]! })),
+      ...parts.map(([id, , , usd, qty, serial]) => ({ itemId: id, qty, price: U(Math.round(usd * 0.8)), ...(serial ? { serials: serialsOf[id]! } : {}) })),
     ],
     paid: 0,
   });
   // تجميعة كمبيوتر مبيوعة
   const usd = (n: number) => P(n * 121);
-  l.postInvoice({
+  postInvoice(l, {
     kind: 'sale',
     date: day(-4),
     partyId: 'c-samer',
@@ -304,9 +323,9 @@ function mobile(l: Ledger): void {
     notes: 'تجميعة جيمنج i5 — معالج i5-12400F · RTX 3060 · 32GB',
   });
   // بيع نقدي بالليرة
-  l.postInvoice({ kind: 'sale', date: day(-6), partyId: 'c-rana', lines: [{ itemId: 'p-a15', qty: 1, price: P(150 * 121), serials: [serialsOf['p-a15']![0]!] }, { itemId: 'x-cover', qty: 1, price: P(60) }, { itemId: 'x-glass', qty: 1, price: P(40) }], paid: P(150 * 121 + 100) });
+  postInvoice(l, { kind: 'sale', date: day(-6), partyId: 'c-rana', lines: [{ itemId: 'p-a15', qty: 1, price: P(150 * 121), serials: [serialsOf['p-a15']![0]!] }, { itemId: 'x-cover', qty: 1, price: P(60) }, { itemId: 'x-glass', qty: 1, price: P(40) }], paid: P(150 * 121 + 100) });
   // بيع بالتقسيط: دفعة أولى والباقي على 6 أشهر
-  const inst = l.postInvoice({ kind: 'sale', date: day(-65), partyId: 'c-ali', lines: [{ itemId: 'p-a55', qty: 1, price: P(380 * 120), serials: [serialsOf['p-a55']![0]!] }], paid: P(10000) });
+  const inst = postInvoice(l, { kind: 'sale', date: day(-65), partyId: 'c-ali', lines: [{ itemId: 'p-a55', qty: 1, price: P(380 * 120), serials: [serialsOf['p-a55']![0]!] }], paid: P(10000) });
   const plan = l.createInstallmentPlan({ partyId: 'c-ali', date: day(-65), invoiceId: inst.id, principal: inst.total - inst.paid, markupPercent: 10, count: 6, firstDue: day(-35), guarantor: 'أبو محمد', guarantorPhone: '0944 999 888' });
   l.collectInstallment(plan.id, { date: day(-34), amount: plan.schedule[0]!.amount });
   // بيع مع استبدال
@@ -332,8 +351,8 @@ function general(l: Ledger): void {
     ['g-soap', 'مسحوق غسيل 3 كغ', 'منظفات', 6500, 6000, 15],
   ];
   for (const [id, name, category, price, whole] of goods) item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'قطعة', price: P(price), wholesalePrice: P(whole), category, minStock: 10 });
-  l.postInvoice({ kind: 'purchase', date: day(-5), partyId: 's-1', lines: goods.map(([id, , , price, , qty]) => ({ itemId: id, qty, price: P(price * 0.75) })), paid: 0 });
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-2', lines: [{ itemId: 'g-rice', qty: 10, price: P(1650) }, { itemId: 'g-oil', qty: 6, price: P(2050) }], paid: P(20000) });
+  postInvoice(l, { kind: 'purchase', date: day(-5), partyId: 's-1', lines: goods.map(([id, , , price, , qty]) => ({ itemId: id, qty, price: P(price * 0.75) })), paid: 0 });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-2', lines: [{ itemId: 'g-rice', qty: 10, price: P(1650) }, { itemId: 'g-oil', qty: 6, price: P(2050) }], paid: P(20000) });
 }
 
 function sweets(l: Ledger): void {
@@ -385,7 +404,7 @@ function sweets(l: Ledger): void {
     ],
     memo: 'بضاعة أول المدة (تجريبي)',
   });
-  l.postInvoice({
+  postInvoice(l, {
     kind: 'sale', date: day(), partyId: null, paid: P(1850 + 240 + 2 * 120),
     lines: [
       { itemId: 'sw-baklava', qty: 1, unit: 'علبة كيلو', price: P(1850), note: 'علبة هدية' },
@@ -393,7 +412,7 @@ function sweets(l: Ledger): void {
       { itemId: 'sw-icecream', qty: 2, unit: 'كاسة وسط', price: P(120), note: 'فستق حلبي، قشطة' },
     ],
   });
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-2', paid: P(5000), lines: [{ itemId: 'sw-mabrouma', qty: 4, price: P(1700) }, { itemId: 'sw-torte', qty: 1, price: P(1500) }] });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-2', paid: P(5000), lines: [{ itemId: 'sw-mabrouma', qty: 4, price: P(1700) }, { itemId: 'sw-torte', qty: 1, price: P(1500) }] });
 }
 
 /** يعبّي شركة فاضية ببيانات تجريبية مناسبة لنشاطها. */
@@ -461,7 +480,7 @@ function supermarket(l: Ledger): void {
   // مبيعات اليوم: كاش، ودين على الزباين، وجملة للمطعم
   const sale = (partyId: string | null, paidShare: number, lines: { itemId: string; qty: number; price: number; unit?: string }[]) => {
     const total = lines.reduce((a, x) => a + x.qty * x.price, 0);
-    l.postInvoice({ kind: 'sale', date: day(), partyId, paid: P(total * paidShare), lines: lines.map((x) => ({ ...x, price: P(x.price) })) as never });
+    postInvoice(l, { kind: 'sale', date: day(), partyId, paid: P(total * paidShare), lines: lines.map((x) => ({ ...x, price: P(x.price) })) as never });
   };
   sale(null, 1, [{ itemId: 'g-rice', qty: 2, price: 1800 }, { itemId: 'g-milk', qty: 2, price: 1500 }, { itemId: 'w-tomato', qty: 1.5, price: 900 }, { itemId: 'g-bread', qty: 2, price: 500 }]);
   sale(null, 1, [{ itemId: 'w-cheese', qty: 0.75, price: 9000 }, { itemId: 'g-tea', qty: 1, price: 3800 }, { itemId: 'g-cola', qty: 6, price: 450 }]);
@@ -472,14 +491,14 @@ function supermarket(l: Ledger): void {
 }
 
 function gypsum(l: Ledger): void {
-  if (!l.state.rates.some((r) => r.currency === 'USD' && r.date <= day(-200))) l.setRate({ date: day(-200), currency: 'USD', rate: 118, kind: 'market' });
+  if (!l.state.rates.some((r) => r.currency === 'USD' && r.date <= day(-200))) usdRate(l, day(-200), 118);
   l.saveParty({ id: 'c-abuhasan', kind: 'customer', name: 'أبو حسن العاص', phone: '0944 210 330', notes: 'حماة — حي البعث، بناية الصيدلية، الطابق التاني' });
   l.saveParty({ id: 'c-umkhaled', kind: 'customer', name: 'أم خالد', phone: '0933 450 812', notes: 'حماة — الحاضر' });
   l.saveParty({ id: 'c-shop', kind: 'customer', name: 'محل الأمانة للألبسة', phone: '0988 711 205' });
   l.saveParty({ id: 's-gyps', kind: 'supplier', name: 'مستودع مواد الجبس', phone: '0955 100 220' });
-  item(l, { id: 'g-board', code: 'G1', name: 'لوح جبس بورد 12مم', kind: 'stock', unit: 'لوح', price: P(6), priceCurrency: 'USD', category: 'ألواح جبس بورد', minStock: 20 });
-  item(l, { id: 'g-profile', code: 'G2', name: 'بروفيل سقف 3م', kind: 'stock', unit: 'قطعة', price: P(1.5), priceCurrency: 'USD', category: 'بروفيلات', minStock: 50 });
-  item(l, { id: 'g-paste', code: 'G3', name: 'معجونة جبس 20كغ', kind: 'stock', unit: 'كيس', price: P(4), priceCurrency: 'USD', category: 'معجونة وشريط', minStock: 10 });
+  item(l, { id: 'g-board', code: 'G1', name: 'لوح جبس بورد 12مم', kind: 'stock', unit: 'لوح', price: U(6), priceCurrency: 'USD', category: 'ألواح جبس بورد', minStock: 20 });
+  item(l, { id: 'g-profile', code: 'G2', name: 'بروفيل سقف 3م', kind: 'stock', unit: 'قطعة', price: U(1.5), priceCurrency: 'USD', category: 'بروفيلات', minStock: 50 });
+  item(l, { id: 'g-paste', code: 'G3', name: 'معجونة جبس 20كغ', kind: 'stock', unit: 'كيس', price: U(4), priceCurrency: 'USD', category: 'معجونة وشريط', minStock: 10 });
   l.adjustStock({ kind: 'opening', date: day(-200), lines: [{ itemId: 'g-board', qty: 120, unitCost: P(560) }, { itemId: 'g-profile', qty: 300, unitCost: P(140) }, { itemId: 'g-paste', qty: 40, unitCost: P(380) }] });
   const L = (room: string, name: string, kind: 'area' | 'length' | 'count', length: number, width?: number, factor = 1) => ({ id: `${room}-${name}-${length}`, room, name, kind, length, ...(width ? { width } : {}), factor });
   // الكشف الورقي تبع أبو حسن (من 4 أشهر): مفوتر ومدفوع
@@ -491,7 +510,7 @@ function gypsum(l: Ledger): void {
     address: 'حي البعث، بناية الصيدلية، الطابق التاني',
     status: 'done',
     currency: 'USD',
-    rate: P(6),
+    rate: U(6),
     startDate: day(-122),
     endDate: day(-110),
     lines: [
@@ -507,11 +526,11 @@ function gypsum(l: Ledger): void {
       L('غرفة نوم', 'اسرب', 'length', 14.9, undefined, 0.5),
       L('مطبخ', 'سقف', 'area', 5.32, 3.73),
     ],
-    extras: [{ description: 'إنارة مخفية (تركيب شريط LED)', amount: P(60) }],
-    costs: [{ description: 'مواد (ألواح وبروفيلات ومعجونة)', amount: P(520) }, { description: 'أجور عمال 12 يوم', amount: P(360) }],
+    extras: [{ description: 'إنارة مخفية (تركيب شريط LED)', amount: U(60) }],
+    costs: [{ description: 'مواد (ألواح وبروفيلات ومعجونة)', amount: U(520) }, { description: 'أجور عمال 12 يوم', amount: U(360) }],
     notes: 'الزبون بدو نفس لون الدهان بالممر',
   });
-  l.addSiteJobDeposit('sj-1', { date: day(-124), amount: P(500) });
+  l.addSiteJobDeposit('sj-1', { date: day(-124), amount: U(500) });
   l.deliverSiteJob('sj-1', { date: day(-110) });
   // مشروع شغّال هلق بدفعة
   l.saveSiteJob({
@@ -522,21 +541,23 @@ function gypsum(l: Ledger): void {
     address: 'الحاضر، جانب الجامع',
     status: 'working',
     currency: 'USD',
-    rate: P(6.5),
+    rate: U(6.5),
     startDate: day(-3),
     lines: [L('صالون', 'سقف', 'area', 6, 4.2), L('صالون', 'مرد جالس', 'length', 40.4, undefined, 0.5), L('صالون', 'إنارة مخفية', 'length', 20.4), L('مدخل', 'سقف', 'area', 2.5, 1.6)],
     extras: [],
-    costs: [{ description: 'مواد الدفعة الأولى', amount: P(180) }],
+    costs: [{ description: 'مواد الدفعة الأولى', amount: U(180) }],
   });
-  l.addSiteJobDeposit('sj-2', { date: day(-5), amount: P(150) });
+  l.addSiteJobDeposit('sj-2', { date: day(-5), amount: U(150) });
   // كشف جديد لسا ما انعطى سعر
-  l.saveSiteJob({ id: 'sj-3', partyId: 'c-shop', date: day(), title: 'محل الأمانة — سقف ثانوي', status: 'survey', currency: 'USD', rate: P(6), lines: [L('محل', 'سقف', 'area', 8, 5), L('محل', 'كرنيش', 'length', 26)], extras: [], costs: [] });
+  l.saveSiteJob({ id: 'sj-3', partyId: 'c-shop', date: day(), title: 'محل الأمانة — سقف ثانوي', status: 'survey', currency: 'USD', rate: U(6), lines: [L('محل', 'سقف', 'area', 8, 5), L('محل', 'كرنيش', 'length', 26)], extras: [], costs: [] });
 }
 
 function customs(l: Ledger): void {
   // أجور الشحن للخليج غالباً بالريال السعودي
-  if (!l.state.currencies['SAR']) l.saveCurrency({ code: 'SAR', nameAr: 'ريال سعودي', symbol: 'ر.س', decimals: 2 });
-  l.setRate({ date: day(-30), currency: 'SAR', rate: 32.3, kind: 'market' });
+  if (CUR !== 'SAR') {
+    if (!l.state.currencies['SAR']) l.saveCurrency({ code: 'SAR', nameAr: 'ريال سعودي', symbol: 'ر.س', decimals: 2 });
+    l.setRate({ date: day(-30), currency: 'SAR', rate: rate(32.3), kind: 'market' });
+  }
   l.saveParty({ id: 'c-madani', kind: 'customer', name: 'أحمد مداني', phone: '0982 359 366' });
   l.saveParty({ id: 'c-fruit', kind: 'customer', name: 'شركة الشام لتصدير الفواكه', phone: '0944 120 330' });
   l.saveParty({ id: 'c-olive', kind: 'customer', name: 'معصرة الزيتون الذهبي', phone: '0933 777 410' });
@@ -598,7 +619,7 @@ function customs(l: Ledger): void {
     packages: 600,
     declaration: 'SY-2026-88412',
     currency: 'USD',
-    charges: [{ description: 'أجار سيارة + تخليص', amount: P(2200) }],
+    charges: [{ description: 'أجار سيارة + تخليص', amount: U(2200) }],
     costs: [],
   });
 }
@@ -618,8 +639,8 @@ function stone(l: Ledger): void {
   l.cutStoneBlock(b1.id, { date: day(-20), outputs: [{ itemId: 'st-tile', qty: 50, weight: 1 }, { itemId: 'st-step', qty: 12, weight: 0.36 }], close: true });
   l.addStoneBlock({ date: day(-8), partyId: 'q-aleppo', stone: 'حلبي', quarry: 'الشيخ سعيد', length: 2.4, width: 1.6, height: 1.5, pricePerM3: P(9000) });
   l.addStoneBlock({ date: day(-3), stone: 'كركوكي', length: 2, width: 1.2, height: 1.2, pricePerM3: P(7500) });
-  l.postInvoice({ kind: 'sale', date: day(-15), partyId: 'c-contractor', lines: [{ itemId: 'st-3', qty: 35, price: P(1350) }, { itemId: 'st-kor', qty: 20, price: P(650) }], paid: P(30000) });
-  l.postInvoice({ kind: 'sale', date: day(-4), partyId: 'c-villa', lines: [{ itemId: 'st-tile', qty: 22, price: P(1800) }, { itemId: 'st-step', qty: 6, price: P(1200) }] });
+  postInvoice(l, { kind: 'sale', date: day(-15), partyId: 'c-contractor', lines: [{ itemId: 'st-3', qty: 35, price: P(1350) }, { itemId: 'st-kor', qty: 20, price: P(650) }], paid: P(30000) });
+  postInvoice(l, { kind: 'sale', date: day(-4), partyId: 'c-villa', lines: [{ itemId: 'st-tile', qty: 22, price: P(1800) }, { itemId: 'st-step', qty: 6, price: P(1200) }] });
 }
 
 function poultry(l: Ledger): void {
@@ -637,7 +658,7 @@ function poultry(l: Ledger): void {
   const board = (bump: number) => Object.fromEntries(prices.map(([id, w, p]) => [id, { price: P(p + bump), wholesale: P(w + bump) }]));
   l.savePriceBoard(day(-1), board(-10));
   // حمولة مبارح: 3 وزنات، 6 أقفاص فاضية، 75 طير
-  l.postInvoice({
+  postInvoice(l, {
     kind: 'purchase', date: day(-1), partyId: 'p-farm', paid: P(40000),
     lines: [
       { itemId: 'pl-whole', qty: 0, price: P(240), weighing: { weights: [99, 110, 114], boxes: 6, tare: 42, count: 75, dead: 1 } },
@@ -647,11 +668,11 @@ function poultry(l: Ledger): void {
   });
   // تقطيع جزء من الفروج لقطعيات
   l.postProduction({ date: day(-1), inputs: [{ itemId: 'pl-whole', qty: 60 }], outputs: [{ itemId: 'pl-fillet', qty: 15, weight: 30 }, { itemId: 'pl-wings', qty: 8, weight: 7 }, { itemId: 'pl-thigh', qty: 22, weight: 22 }, { itemId: 'pl-back', qty: 12, weight: 3 }], memo: 'تقطيع (تجريبي)' });
-  l.postInvoice({ kind: 'sale', date: day(-1), partyId: 'c-koki', lines: [{ itemId: 'pl-whole', qty: 0, price: P(275), weighing: { weights: [48.5, 52], boxes: 3, tare: 21 } }, { itemId: 'pl-liver', qty: 3, price: P(240) }], paid: P(10000) });
+  postInvoice(l, { kind: 'sale', date: day(-1), partyId: 'c-koki', lines: [{ itemId: 'pl-whole', qty: 0, price: P(275), weighing: { weights: [48.5, 52], boxes: 3, tare: 21 } }, { itemId: 'pl-liver', qty: 3, price: P(240) }], paid: P(10000) });
   l.savePriceBoard(day(), board(0));
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-koki', lines: [{ itemId: 'pl-whole', qty: 0, price: P(285), weighing: { weights: [40, 38.5], boxes: 2, tare: 14 } }, { itemId: 'pl-wings', qty: 7, price: P(230) }, { itemId: 'pl-liver', qty: 2, price: P(250) }], paid: P(15000) });
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-abuali', lines: [{ itemId: 'pl-fillet', qty: 6, price: P(560) }, { itemId: 'pl-thigh', qty: 10, price: P(290) }, { itemId: 'pl-whole', qty: 25, price: P(285) }], paid: 0 });
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-rest', lines: [{ itemId: 'pl-fillet', qty: 5, price: P(560) }, { itemId: 'pl-gizzard', qty: 2, price: P(280) }], paid: P(3360) });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-koki', lines: [{ itemId: 'pl-whole', qty: 0, price: P(285), weighing: { weights: [40, 38.5], boxes: 2, tare: 14 } }, { itemId: 'pl-wings', qty: 7, price: P(230) }, { itemId: 'pl-liver', qty: 2, price: P(250) }], paid: P(15000) });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-abuali', lines: [{ itemId: 'pl-fillet', qty: 6, price: P(560) }, { itemId: 'pl-thigh', qty: 10, price: P(290) }, { itemId: 'pl-whole', qty: 25, price: P(285) }], paid: 0 });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-rest', lines: [{ itemId: 'pl-fillet', qty: 5, price: P(560) }, { itemId: 'pl-gizzard', qty: 2, price: P(280) }], paid: P(3360) });
 }
 
 function printshop(l: Ledger): void {
@@ -694,27 +715,27 @@ function printshop(l: Ledger): void {
     recipe: [{ itemId: 'p-bag', qty: 1 }, { itemId: 'p-nb60', qty: 6 }, { itemId: 'p-pencil', qty: 4 }, { itemId: 'p-eraser', qty: 2 }, { itemId: 'p-sharpener', qty: 1 }, { itemId: 'p-colors', qty: 1 }, { itemId: 'p-ruler', qty: 1 }],
   });
   // مبيعات قرطاسية
-  l.postInvoice({ kind: 'sale', date: day(-2), lines: [{ itemId: 'p-nb60', qty: 5, price: P(150) }, { itemId: 'p-pen-blue', qty: 3, price: P(50) }, { itemId: 'p-copy-bw', qty: 40, price: P(25) }] });
-  l.postInvoice({ kind: 'sale', date: day(-1), lines: [{ itemId: 'p-kit1', qty: 1, price: P(6500) }] });
-  l.postInvoice({ kind: 'sale', date: day(-1), partyId: 'c-school', lines: [{ itemId: 'p-a4', qty: 10, price: P(1650) }, { itemId: 'p-nb100', qty: 50, price: P(260) }], paid: P(15000) });
-  l.postInvoice({ kind: 'sale', date: day(), lines: [{ itemId: 'p-colors', qty: 2, price: P(450) }, { itemId: 'p-copy-color', qty: 6, price: P(100) }] });
+  postInvoice(l, { kind: 'sale', date: day(-2), lines: [{ itemId: 'p-nb60', qty: 5, price: P(150) }, { itemId: 'p-pen-blue', qty: 3, price: P(50) }, { itemId: 'p-copy-bw', qty: 40, price: P(25) }] });
+  postInvoice(l, { kind: 'sale', date: day(-1), lines: [{ itemId: 'p-kit1', qty: 1, price: P(6500) }] });
+  postInvoice(l, { kind: 'sale', date: day(-1), partyId: 'c-school', lines: [{ itemId: 'p-a4', qty: 10, price: P(1650) }, { itemId: 'p-nb100', qty: 50, price: P(260) }], paid: P(15000) });
+  postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 'p-colors', qty: 2, price: P(450) }, { itemId: 'p-copy-color', qty: 6, price: P(100) }] });
   // طلبات الطباعة
   const ln = (id: string, x: Partial<PrintJobLine> & Pick<PrintJobLine, 'kind' | 'name' | 'qty' | 'price'>): PrintJobLine => ({ id, ...x });
   l.savePrintJob({
-    id: 'pj-1', partyId: 'c-resto', date: day(-6), due: day(-3), title: 'آرمة واجهة المطعم', status: 'ready', currency: 'SYP',
+    id: 'pj-1', partyId: 'c-resto', date: day(-6), due: day(-3), title: 'آرمة واجهة المطعم', status: 'ready', currency: CUR,
     lines: [ln('a', { kind: 'area', name: 'فلكس', width: 4, height: 1.5, qty: 1, price: P(1200), material: { itemId: 'p-flex', qty: 6.4 } })],
     extras: [{ description: 'تصميم', amount: P(2000) }, { description: 'تركيب وشاسيه', amount: P(3500) }],
   });
   l.addPrintDeposit('pj-1', { date: day(-6), amount: P(5000) });
   l.deliverPrintJob('pj-1', { date: day(-2) });
   l.savePrintJob({
-    id: 'pj-2', partyId: 'c-student', date: day(-1), due: day(1), title: 'مشروع تخرج', status: 'printing', currency: 'SYP',
+    id: 'pj-2', partyId: 'c-student', date: day(-1), due: day(1), title: 'مشروع تخرج', status: 'printing', currency: CUR,
     lines: [ln('a', { kind: 'pages', name: 'طباعة ليزر', pages: 120, qty: 3, price: P(30) }), ln('b', { kind: 'pages', name: 'تصوير ملون', pages: 12, qty: 3, price: P(100) }), ln('c', { kind: 'count', name: 'تجليد حراري / كرتون', qty: 3, price: P(800) })],
     extras: [],
   });
   l.addPrintDeposit('pj-2', { date: day(-1), amount: P(5000) });
   l.savePrintJob({
-    id: 'pj-3', partyId: 'c-school', date: day(), due: day(3), title: 'رول أب + كروت المدرسة', status: 'design', currency: 'SYP',
+    id: 'pj-3', partyId: 'c-school', date: day(), due: day(3), title: 'رول أب + كروت المدرسة', status: 'design', currency: CUR,
     lines: [ln('a', { kind: 'count', name: 'رول أب', qty: 2, price: P(9000) }), ln('b', { kind: 'count', name: 'كروت شخصية (1000)', qty: 1, price: P(12000) }), ln('c', { kind: 'area', name: 'ستيكر / فينيل', width: 1, height: 0.5, qty: 10, price: P(1500), material: { itemId: 'p-vinyl', qty: 5.5 } })],
     extras: [{ description: 'تصميم', amount: P(3000) }],
   });
@@ -734,7 +755,7 @@ function pharmacyDealers(l: Ledger): void {
   for (const [id, name, sci, , price, dealer, , min] of meds) {
     item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'علبة', price: P(price), dealerPrice: P(dealer), category: 'أدوية', minStock: min, attributes: { 'الاسم العلمي': sci } });
   }
-  l.postInvoice({ kind: 'purchase', date: day(-20), partyId: 's-pharma', lines: meds.map(([id, , , cost, , , qty]) => ({ itemId: id, qty, price: P(cost) })), paid: P(300000) });
+  postInvoice(l, { kind: 'purchase', date: day(-20), partyId: 's-pharma', lines: meds.map(([id, , , cost, , , qty]) => ({ itemId: id, qty, price: P(cost) })), paid: P(300000) });
   l.updateCompany({ pricing: { retailMargin: 40, dealerMargin: 65 } });
   // موردين مستقلين
   const d1 = l.saveDealer({ id: 'd-samer', name: 'أبو سامر', phone: '0933 220 418' });
@@ -750,8 +771,8 @@ function pharmacyDealers(l: Ledger): void {
   l.postDealerSale({ dealerId: d2.id, date: day(-2), lines: [{ itemId: 'm-omeprazole', qty: 5, price: P(3300) }, { itemId: 'm-vitc', qty: 4, price: P(3000) }] });
   l.postDealerSale({ dealerId: d2.id, date: day(), lines: [{ itemId: 'm-zyrtec', qty: 3, price: P(4200) }, { itemId: 'm-panadol', qty: 8, price: P(1800) }] });
   // مبيعات الصيدلية العادية
-  l.postInvoice({ kind: 'sale', date: day(-1), lines: [{ itemId: 'm-panadol', qty: 6, price: P(1500) }, { itemId: 'm-vitc', qty: 2, price: P(2500) }] });
-  l.postInvoice({ kind: 'sale', date: day(), lines: [{ itemId: 'm-augmentin', qty: 1, price: P(8500) }, { itemId: 'm-brufen', qty: 3, price: P(1700) }] });
+  postInvoice(l, { kind: 'sale', date: day(-1), lines: [{ itemId: 'm-panadol', qty: 6, price: P(1500) }, { itemId: 'm-vitc', qty: 2, price: P(2500) }] });
+  postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 'm-augmentin', qty: 1, price: P(8500) }, { itemId: 'm-brufen', qty: 3, price: P(1700) }] });
 }
 
 function weddingHall(l: Ledger): void {
@@ -762,22 +783,22 @@ function weddingHall(l: Ledger): void {
   l.saveParty({ id: 'c-rima', kind: 'customer', name: 'ريما العلي', phone: '0955 640 318' });
   const L = (name: string, qty: number, price: number, perGuest = false) => ({ id: name, name, qty, price: P(price), ...(perGuest ? { perGuest: true } : {}) });
   const b1 = l.saveBooking({
-    id: 'b-1', partyId: 'c-ahmad', hall: 'الصالة الكبرى', date: day(-5), period: 'evening', eventType: 'عرس', title: 'أحمد ♥ سلمى', guests: 300, status: 'confirmed', currency: 'SYP',
+    id: 'b-1', partyId: 'c-ahmad', hall: 'الصالة الكبرى', date: day(-5), period: 'evening', eventType: 'عرس', title: 'أحمد ♥ سلمى', guests: 300, status: 'confirmed', currency: CUR,
     lines: [L('أجار الصالة', 1, 15000), L('ضيافة (بالراس)', 300, 75, true), L('كوشة وتزيين', 1, 4000), L('DJ وصوت', 1, 2500), L('تصوير فوتو وفيديو', 1, 3500)],
   });
   l.addBookingDeposit(b1.id, { date: day(-40), amount: P(10000) });
   l.invoiceBooking(b1.id, { date: day(-5) });
   const b2 = l.saveBooking({
-    id: 'b-2', partyId: 'c-samer', hall: 'الصالة الكبرى', date: day(3), period: 'evening', eventType: 'خطوبة', title: 'سامر ♥ نور', extras: 'جلسة تصوير وكيك', groomPhone: '0944 318 552', startTime: '19:30', endTime: '23:00', guests: 150, status: 'confirmed', currency: 'SYP',
+    id: 'b-2', partyId: 'c-samer', hall: 'الصالة الكبرى', date: day(3), period: 'evening', eventType: 'خطوبة', title: 'سامر ♥ نور', extras: 'جلسة تصوير وكيك', groomPhone: '0944 318 552', startTime: '19:30', endTime: '23:00', guests: 150, status: 'confirmed', currency: CUR,
     lines: [L('أجار الصالة', 1, 10000), L('ضيافة (بالراس)', 150, 75, true), L('كيك', 1, 1500), L('DJ وصوت', 1, 2500)],
   });
   l.addBookingDeposit(b2.id, { date: day(-10), amount: P(5000) });
   l.saveBooking({
-    id: 'b-3', partyId: 'c-uni', hall: 'صالة الحديقة', date: day(7), period: 'morning', eventType: 'تخرج', title: 'حفلة تخرج الهندسة', startTime: '10:00', endTime: '13:00', guests: 220, status: 'tentative', currency: 'SYP',
+    id: 'b-3', partyId: 'c-uni', hall: 'صالة الحديقة', date: day(7), period: 'morning', eventType: 'تخرج', title: 'حفلة تخرج الهندسة', startTime: '10:00', endTime: '13:00', guests: 220, status: 'tentative', currency: CUR,
     lines: [L('أجار الصالة', 1, 8000), L('عشاء (بالراس)', 220, 120, true), L('إضاءة وليزر', 1, 2000)],
   });
   const b4 = l.saveBooking({
-    id: 'b-4', partyId: 'c-rima', hall: 'الصالة الكبرى', date: day(12), period: 'full', eventType: 'عرس', title: 'عرس ريما', extras: 'زفة وفرقة', startTime: '20:00', endTime: '01:00', guests: 400, status: 'confirmed', currency: 'SYP',
+    id: 'b-4', partyId: 'c-rima', hall: 'الصالة الكبرى', date: day(12), period: 'full', eventType: 'عرس', title: 'عرس ريما', extras: 'زفة وفرقة', startTime: '20:00', endTime: '01:00', guests: 400, status: 'confirmed', currency: CUR,
     lines: [L('أجار الصالة', 1, 20000), L('عشاء (بالراس)', 400, 120, true), L('فرقة / زفة', 1, 6000), L('ورد طبيعي', 1, 3000)],
   });
   l.addBookingDeposit(b4.id, { date: day(-2), amount: P(20000) });
@@ -811,9 +832,9 @@ function foodstuff(l: Ledger): void {
     lines: goods.map(([id, , , , , , qty, cost, , , , expiry]) => ({ itemId: id, qty, unitCost: P(cost), ...(expiry ? { batch: 'B1', expiry: day(200) } : {}) })),
     memo: 'بضاعة أول المدة (تجريبي)',
   });
-  l.postInvoice({ kind: 'sale', date: day(-3), partyId: 'c-shop1', lines: [{ itemId: 'f-rice', qty: 50, price: P(1550) }, { itemId: 'f-sugar', qty: 100, price: P(1060) }], paid: P(100000) });
-  l.postInvoice({ kind: 'sale', date: day(-1), partyId: 'c-shop2', lines: [{ itemId: 'f-oil', qty: 24, price: P(2050) }, { itemId: 'f-tea', qty: 24, price: P(3550) }, { itemId: 'f-bulgur', qty: 50, price: P(980) }] });
-  l.postInvoice({ kind: 'sale', date: day(), lines: [{ itemId: 'f-rice', qty: 5, price: P(1700) }, { itemId: 'f-lentil', qty: 2, price: P(1500) }, { itemId: 'f-pasta', qty: 4, price: P(650) }] });
+  postInvoice(l, { kind: 'sale', date: day(-3), partyId: 'c-shop1', lines: [{ itemId: 'f-rice', qty: 50, price: P(1550) }, { itemId: 'f-sugar', qty: 100, price: P(1060) }], paid: P(100000) });
+  postInvoice(l, { kind: 'sale', date: day(-1), partyId: 'c-shop2', lines: [{ itemId: 'f-oil', qty: 24, price: P(2050) }, { itemId: 'f-tea', qty: 24, price: P(3550) }, { itemId: 'f-bulgur', qty: 50, price: P(980) }] });
+  postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 'f-rice', qty: 5, price: P(1700) }, { itemId: 'f-lentil', qty: 2, price: P(1500) }, { itemId: 'f-pasta', qty: 4, price: P(650) }] });
 }
 
 function perfumes(l: Ledger): void {
@@ -866,9 +887,9 @@ function perfumes(l: Ledger): void {
   l.postProduction({ date: day(-10), outputs: [{ itemId: 'p-cologne', qty: 40 }], memo: 'تصنيع كولونيا ليمون × 40 عبوة' });
   l.postProduction({ date: day(-6), outputs: [{ itemId: 'p-oud50', qty: 20 }], memo: 'تصنيع عطر عود × 20 عبوة' });
   l.postProduction({ date: day(-3), outputs: [{ itemId: 'p-musk', qty: 1000 }], memo: 'تصنيع مسك أبيض × 1000 مل' });
-  l.postInvoice({ kind: 'sale', date: day(-2), partyId: 'c-salon', lines: [{ itemId: 'p-cologne', qty: 12, price: P(2000) }, { itemId: 'p-cream', qty: 6, price: P(4000) }], paid: P(20000) });
-  l.postInvoice({ kind: 'sale', date: day(-1), lines: [{ itemId: 'p-oud50', qty: 1, price: P(9000) }, { itemId: 'p-musk', qty: 30, price: P(40) }] });
-  l.postInvoice({ kind: 'sale', date: day(), partyId: 'c-maya', lines: [{ itemId: 'p-sun', qty: 1, price: P(6500) }, { itemId: 'p-cologne', qty: 2, price: P(2500) }, { itemId: 'p-soap', qty: 3, price: P(900) }] });
+  postInvoice(l, { kind: 'sale', date: day(-2), partyId: 'c-salon', lines: [{ itemId: 'p-cologne', qty: 12, price: P(2000) }, { itemId: 'p-cream', qty: 6, price: P(4000) }], paid: P(20000) });
+  postInvoice(l, { kind: 'sale', date: day(-1), lines: [{ itemId: 'p-oud50', qty: 1, price: P(9000) }, { itemId: 'p-musk', qty: 30, price: P(40) }] });
+  postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-maya', lines: [{ itemId: 'p-sun', qty: 1, price: P(6500) }, { itemId: 'p-cologne', qty: 2, price: P(2500) }, { itemId: 'p-soap', qty: 3, price: P(900) }] });
 }
 
 function woodmill(l: Ledger): void {
@@ -894,7 +915,7 @@ function woodmill(l: Ledger): void {
 }
 
 function electrical(l: Ledger): void {
-  l.setRate({ date: day(-40), currency: 'USD', rate: 121, kind: 'market' });
+  usdRate(l, day(-40), 121);
   l.updateCompany({ listPricing: { buyDiscount: 15, masterDiscount: 10, retailMarkup: 5, brands: { 'نيوباور': 15 } } });
   l.saveParty({ id: 's-np', kind: 'supplier', name: 'نيوباور — الوكيل', phone: '0944 300 200' });
   l.saveParty({ id: 'c-m1', kind: 'customer', name: 'المعلم أبو سمير (كهربائي)', phone: '0944 518 220', priceTier: 'wholesale' });
@@ -982,9 +1003,9 @@ function electrical(l: Ledger): void {
   const opening = [...items.slice(0, 30), { id: 'cb-2', listPrice: 40 }, { id: 'cb-4', listPrice: 75 }, { id: 'led-12', listPrice: 120 }].map((it) => ({ itemId: it.id, qty: it.id.startsWith('cb') ? 500 : 200, unitCost: Math.round(it.listPrice * 0.85 * rate) }));
   l.adjustStock({ kind: 'opening', date: day(-30), lines: opening, memo: 'بضاعة أول المدة (تجريبي)' });
   const s1 = items[0]!, s2 = items[9]!, s3 = items[3]!;
-  l.postInvoice({ kind: 'sale', date: day(-2), partyId: 'c-m1', currency: 'USD', lines: [{ itemId: s1.id, qty: 40, price: s1.wholesalePrice }, { itemId: s2.id, qty: 30, price: s2.wholesalePrice }, { itemId: 'cb-2', qty: 100, price: 36 }], paid: 0 });
-  l.postInvoice({ kind: 'sale', date: day(-1), partyId: 'c-m2', currency: 'USD', lines: [{ itemId: s3.id, qty: 20, price: Math.round(s3.listPrice * 0.88) }], paid: 0 });
-  l.postInvoice({ kind: 'sale', date: day(), currency: 'USD', lines: [{ itemId: s1.id, qty: 3, price: s1.price }, { itemId: 'led-12', qty: 4, price: 126 }] });
+  postInvoice(l, { kind: 'sale', date: day(-2), partyId: 'c-m1', currency: 'USD', lines: [{ itemId: s1.id, qty: 40, price: s1.wholesalePrice }, { itemId: s2.id, qty: 30, price: s2.wholesalePrice }, { itemId: 'cb-2', qty: 100, price: 36 }], paid: 0 });
+  postInvoice(l, { kind: 'sale', date: day(-1), partyId: 'c-m2', currency: 'USD', lines: [{ itemId: s3.id, qty: 20, price: Math.round(s3.listPrice * 0.88) }], paid: 0 });
+  postInvoice(l, { kind: 'sale', date: day(), currency: 'USD', lines: [{ itemId: s1.id, qty: 3, price: s1.price }, { itemId: 'led-12', qty: 4, price: 126 }] });
 }
 
 function solar(l: Ledger): void {
@@ -1012,25 +1033,25 @@ function solar(l: Ledger): void {
   const home = [L('1', 'براد', 150, 1, 8, 6), L('2', 'ليدات إنارة', 10, 12, 0, 6), L('3', 'تلفزيون', 100, 1, 3, 4), L('4', 'راوتر إنترنت', 15, 1, 12, 12), L('5', 'غسالة', 500, 1, 1, 0), L('6', 'مروحة', 60, 2, 6, 6)];
   const ln = (id: string, part: 'panel' | 'inverter' | 'battery' | 'other' | 'labor', itemId: string | undefined, name: string, qty: number, price: number, warrantyMonths?: number, serials?: string[]) => ({ id, part, ...(itemId ? { itemId } : {}), name, qty, price: P(price), ...(warrantyMonths ? { warrantyMonths } : {}), ...(serials ? { serials } : {}) });
   const p1 = l.saveSolarProject({
-    id: 'sp-1', partyId: 'c-abuali', date: day(-20), title: 'بيت أبو علي — 3.6 كيلو', address: 'المزة، جانب الجامع', status: 'installed', installDate: day(-14), currency: 'SYP',
+    id: 'sp-1', partyId: 'c-abuali', date: day(-20), title: 'بيت أبو علي — 3.6 كيلو', address: 'المزة، جانب الجامع', status: 'installed', installDate: day(-14), currency: CUR,
     loads: home, design: { sunHours: 5, panelWatts: 550, batteryKwh: 5.12 },
     lines: [ln('a', 'panel', 's-p550', 'لوح شمسي 550 واط', 4, 9000, 120), ln('b', 'inverter', 's-inv36', 'انفرتر هايبرد 3.6 كيلو', 1, 36000, 24, ['INV36-2410-0087']), ln('c', 'battery', 's-lith5', 'بطارية ليثيوم 5.12 كيلو', 1, 90000, 60, ['LB5-77120']), ln('d', 'other', 's-mount', 'حامل ألواح (للوح)', 4, 1500), ln('e', 'other', 's-cable6', 'كبل DC 6 ملم', 30, 150), ln('f', 'labor', undefined, 'تركيب وتشغيل', 1, 15000)],
   });
   l.addSolarDeposit(p1.id, { date: day(-19), amount: P(80000) });
   l.invoiceSolarProject(p1.id, { date: day(-14) });
   const p2 = l.saveSolarProject({
-    id: 'sp-2', partyId: 'c-farm', date: day(-5), title: 'مضخة مي ومزرعة — 6 كيلو', address: 'الريّان، طريق المطار', status: 'accepted', currency: 'SYP',
+    id: 'sp-2', partyId: 'c-farm', date: day(-5), title: 'مضخة مي ومزرعة — 6 كيلو', address: 'الريّان، طريق المطار', status: 'accepted', currency: CUR,
     loads: [L('1', 'مضخة مي', 1500, 1, 5, 0), L('2', 'براد', 150, 1, 8, 6), L('3', 'ليدات إنارة', 10, 10, 0, 5)], design: { sunHours: 5, panelWatts: 620, batteryKwh: 5.12 },
     lines: [ln('a', 'panel', 's-p620', 'لوح شمسي 620 واط', 6, 11000, 120), ln('b', 'inverter', 's-inv6', 'انفرتر هايبرد 6 كيلو', 1, 60000, 24), ln('c', 'battery', 's-lith5', 'بطارية ليثيوم 5.12 كيلو', 1, 90000, 60), ln('d', 'other', 's-mount', 'حامل ألواح (للوح)', 6, 1500), ln('e', 'labor', undefined, 'تركيب وتشغيل', 1, 20000)],
   });
   l.addSolarDeposit(p2.id, { date: day(-4), amount: P(100000) });
   l.saveSolarProject({
-    id: 'sp-3', partyId: 'c-clinic', date: day(-1), title: 'عيادة — تشغيل نهاري', status: 'quote', currency: 'SYP',
+    id: 'sp-3', partyId: 'c-clinic', date: day(-1), title: 'عيادة — تشغيل نهاري', status: 'quote', currency: CUR,
     loads: [L('1', 'مكيف 1 طن', 1000, 1, 6, 0), L('2', 'لابتوب / كمبيوتر', 100, 2, 7, 0), L('3', 'ليدات إنارة', 10, 8, 7, 0)], design: { sunHours: 5, panelWatts: 550, batteryKwh: 5.12 },
     lines: [ln('a', 'panel', 's-p550', 'لوح شمسي 550 واط', 4, 9000, 120), ln('b', 'inverter', 's-inv36', 'انفرتر هايبرد 3.6 كيلو', 1, 36000, 24), ln('c', 'battery', 's-gel200', 'بطارية جل 200 أمبير', 2, 25000, 12), ln('d', 'labor', undefined, 'تركيب وتشغيل', 1, 15000)],
   });
-  l.postInvoice({ kind: 'sale', date: day(-2), lines: [{ itemId: 's-cable6', qty: 20, price: P(150) }, { itemId: 's-breaker', qty: 2, price: P(1200) }] });
-  l.postInvoice({ kind: 'sale', date: day(), lines: [{ itemId: 's-p550', qty: 2, price: P(9000) }] });
+  postInvoice(l, { kind: 'sale', date: day(-2), lines: [{ itemId: 's-cable6', qty: 20, price: P(150) }, { itemId: 's-breaker', qty: 2, price: P(1200) }] });
+  postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 's-p550', qty: 2, price: P(9000) }] });
 }
 
 export function loadDemo(l: Ledger): void {
@@ -1038,7 +1059,12 @@ export function loadDemo(l: Ledger): void {
   if (s.invoices.length > 0 || Object.keys(s.items).length > 0 || Object.keys(s.parties).length > 0) throw new Error('البيانات التجريبية بتنضاف لشركة فاضية بس');
   const activity = s.info?.activity ?? 'general';
   const today = day();
-  if (!s.rates.some((r) => r.currency === 'USD') && s.info?.baseCurrency === 'SYP') l.setRate({ date: today, currency: 'USD', rate: 121, kind: 'market' });
+  const base = s.info?.baseCurrency ?? 'SYP';
+  const info = currencyInfo(base);
+  CUR = base;
+  K = base === 'SYP' ? 1 : (info?.perUsd ?? 121) / 121;
+  DEC = s.currencies[CUR]?.decimals ?? 2;
+  if (!s.rates.some((r) => r.currency === 'USD') && base !== 'USD') l.setRate({ date: today, currency: 'USD', rate: info?.perUsd ?? 121, kind: 'market' });
   if (activity === 'restaurant') restaurant(l);
   else if (activity === 'tailor') tailor(l);
   else if (activity === 'gypsum') gypsum(l);

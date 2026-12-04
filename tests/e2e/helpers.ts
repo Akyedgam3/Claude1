@@ -66,13 +66,14 @@ export async function activate(page: Page, extra: { id?: string } = {}): Promise
 }
 
 /** معالج إنشاء شركة (النشاط ← بيانات المحل ← الحساب) لحد ما يطلع رمز الاسترجاع (ما بيكبس «حفظته»). */
-export async function companyWizard(page: Page, o: { activity: string; name: string; owner?: string; username?: string; password?: string; demo?: boolean }): Promise<void> {
+export async function companyWizard(page: Page, o: { activity: string; name: string; owner?: string; username?: string; password?: string; demo?: boolean; currency?: string }): Promise<void> {
   await page.getByRole('button', { name: 'شركة جديدة', exact: true }).click();
   await page.locator('.act-choose').click();
   await page.locator('.act-search input').fill(o.activity);
   await page.locator('.act-card').first().click();
   await page.locator('.act-modal-foot .primary').click();
   await page.locator('.field', { hasText: 'اسم الشركة' }).locator('input').fill(o.name);
+  if (o.currency) await page.locator('.field', { hasText: 'العملة الأساسية' }).locator('select').selectOption(o.currency);
   await page.getByRole('button', { name: 'التالي' }).click();
   await page.locator('.field', { hasText: 'اسمك' }).locator('input').fill(o.owner ?? 'المالك');
   await page.locator('.field', { hasText: 'اسم الدخول' }).locator('input').fill(o.username ?? 'admin');
@@ -83,7 +84,7 @@ export async function companyWizard(page: Page, o: { activity: string; name: str
 }
 
 /** إنشاء شركة جديدة من شاشة البداية حتى لوحة التحكم. */
-export async function createCompany(page: Page, o: { name: string; activity: string; username?: string; password?: string; demo?: boolean }): Promise<string> {
+export async function createCompany(page: Page, o: { name: string; activity: string; username?: string; password?: string; demo?: boolean; currency?: string }): Promise<string> {
   await companyWizard(page, o);
   const code = (await page.locator('.modal .big-code').innerText()).trim();
   await page.getByRole('button', { name: 'حفظته، تابع' }).click();

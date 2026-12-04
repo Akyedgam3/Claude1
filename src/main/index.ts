@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIVITIES, can, chartFor, DEFAULT_CURRENCIES, defaultTaxes, PERMISSIONS, whatsappUrl, type Activity, type Permission } from '../core';
+import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappUrl, type Activity, type Permission } from '../core';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { BACKUP_FILES, unpackBackup } from '../app/backup-pack';
 import { driveDownload, driveLink, driveList, driveState, driveStatus, driveUnlink, driveUploadNow, periodicDrive } from './gdrive-desktop';
@@ -544,14 +544,14 @@ function registerIpc(): void {
       info: {
         name: o.name.trim(),
         activity: o.activity,
-        baseCurrency: o.baseCurrency === 'USD' ? 'USD' : 'SYP',
+        baseCurrency: validBaseCurrency(o.baseCurrency),
         fiscalYearStart: '01-01',
         ...(o.phone ? { phone: o.phone } : {}),
         ...(o.address ? { address: o.address } : {}),
       },
-      currencies: DEFAULT_CURRENCIES,
-      accounts: chartFor(o.activity),
-      taxes: defaultTaxes(),
+      currencies: startCurrencies(validBaseCurrency(o.baseCurrency)),
+      accounts: chartFor(o.activity, validBaseCurrency(o.baseCurrency)),
+      taxes: defaultTaxes(validBaseCurrency(o.baseCurrency)),
       owner: { username: o.username, displayName: o.ownerName || o.username, password: o.password },
     });
     attach(new LocalBackend(store));

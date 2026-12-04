@@ -18,6 +18,56 @@ export const DEFAULT_CURRENCIES: Currency[] = [
   { code: 'USD', nameAr: 'دولار أمريكي', symbol: '$', decimals: 2 },
 ];
 
+/**
+ * عملات الدول العربية وتركيا (للعملة الأساسية بشركة جديدة). perUsd = سعر تقريبي (للبيانات التجريبية بس)،
+ * vat = نسبة ضريبة القيمة المضافة المعروفة (بتنضاف معطّلة والزبون بيفعّلها).
+ */
+export interface CurrencyInfo extends Currency {
+  country: string;
+  perUsd: number;
+  vat?: number;
+}
+export const CURRENCY_CATALOG: CurrencyInfo[] = [
+  { code: 'SYP', nameAr: 'ليرة سورية جديدة', symbol: 'ل.س', decimals: 2, country: 'سوريا', perUsd: 121 },
+  { code: 'USD', nameAr: 'دولار أمريكي', symbol: '$', decimals: 2, country: 'دولار', perUsd: 1 },
+  { code: 'TRY', nameAr: 'ليرة تركية', symbol: '₺', decimals: 2, country: 'تركيا', perUsd: 41, vat: 20 },
+  { code: 'SAR', nameAr: 'ريال سعودي', symbol: 'ر.س', decimals: 2, country: 'السعودية', perUsd: 3.75, vat: 15 },
+  { code: 'AED', nameAr: 'درهم إماراتي', symbol: 'د.إ', decimals: 2, country: 'الإمارات', perUsd: 3.67, vat: 5 },
+  { code: 'QAR', nameAr: 'ريال قطري', symbol: 'ر.ق', decimals: 2, country: 'قطر', perUsd: 3.64 },
+  { code: 'KWD', nameAr: 'دينار كويتي', symbol: 'د.ك', decimals: 3, country: 'الكويت', perUsd: 0.307 },
+  { code: 'BHD', nameAr: 'دينار بحريني', symbol: 'د.ب', decimals: 3, country: 'البحرين', perUsd: 0.376, vat: 10 },
+  { code: 'OMR', nameAr: 'ريال عماني', symbol: 'ر.ع', decimals: 3, country: 'عُمان', perUsd: 0.385, vat: 5 },
+  { code: 'JOD', nameAr: 'دينار أردني', symbol: 'د.أ', decimals: 3, country: 'الأردن', perUsd: 0.709, vat: 16 },
+  { code: 'IQD', nameAr: 'دينار عراقي', symbol: 'د.ع', decimals: 0, country: 'العراق', perUsd: 1310 },
+  { code: 'LBP', nameAr: 'ليرة لبنانية', symbol: 'ل.ل', decimals: 0, country: 'لبنان', perUsd: 89500, vat: 11 },
+  { code: 'EGP', nameAr: 'جنيه مصري', symbol: 'ج.م', decimals: 2, country: 'مصر', perUsd: 48.5, vat: 14 },
+  { code: 'LYD', nameAr: 'دينار ليبي', symbol: 'د.ل', decimals: 3, country: 'ليبيا', perUsd: 5.45 },
+  { code: 'TND', nameAr: 'دينار تونسي', symbol: 'د.ت', decimals: 3, country: 'تونس', perUsd: 2.95, vat: 19 },
+  { code: 'DZD', nameAr: 'دينار جزائري', symbol: 'د.ج', decimals: 2, country: 'الجزائر', perUsd: 130, vat: 19 },
+  { code: 'MAD', nameAr: 'درهم مغربي', symbol: 'د.م', decimals: 2, country: 'المغرب', perUsd: 9.2, vat: 20 },
+  { code: 'SDG', nameAr: 'جنيه سوداني', symbol: 'ج.س', decimals: 2, country: 'السودان', perUsd: 600 },
+  { code: 'YER', nameAr: 'ريال يمني', symbol: 'ر.ي', decimals: 0, country: 'اليمن', perUsd: 250 },
+  { code: 'MRU', nameAr: 'أوقية موريتانية', symbol: 'أ.م', decimals: 2, country: 'موريتانيا', perUsd: 39.8 },
+  { code: 'SOS', nameAr: 'شلن صومالي', symbol: 'ش.ص', decimals: 0, country: 'الصومال', perUsd: 571 },
+  { code: 'EUR', nameAr: 'يورو', symbol: '€', decimals: 2, country: 'أوروبا', perUsd: 0.86 },
+];
+
+export function currencyInfo(code: string): CurrencyInfo | undefined {
+  return CURRENCY_CATALOG.find((c) => c.code === code);
+}
+
+/** عملات شركة جديدة: سوريا (أو دولار) متل قبل = ليرة + دولار؛ غيرها = عملة البلد + دولار. */
+export function startCurrencies(base: string): Currency[] {
+  if (base === 'SYP' || base === 'USD' || !currencyInfo(base)) return DEFAULT_CURRENCIES;
+  const { country: _c, perUsd: _p, vat: _v, ...cur } = currencyInfo(base)!;
+  return [cur, DEFAULT_CURRENCIES[1]!];
+}
+
+/** العملة الأساسية المسموحة لشركة جديدة (أي عملة من القائمة، وإلا ليرة سورية). */
+export function validBaseCurrency(code: unknown): string {
+  return typeof code === 'string' && currencyInfo(code) ? code : 'SYP';
+}
+
 /** يتحقق من شكل العملة (رمز لاتيني، اسم، رمز مختصر، منازل عشرية). */
 export function currencyProblem(c: Currency): string | null {
   if (!c || typeof c.code !== 'string' || !/^[A-Z][A-Z0-9]{1,7}$/.test(c.code)) return 'رمز العملة من 2 إلى 8 أحرف إنكليزية كبيرة (مثل TRY أو EUR)';
