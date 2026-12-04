@@ -449,6 +449,8 @@ export interface StockLevel {
   totalQty: number;
   value: number; // قيمة المخزون بالعملة الأساسية (للتكلفة الوسطية)
   lastCost: number; // آخر تكلفة للوحدة بالعملة الأساسية
+  /** آخر سعر شراء للوحدة الأساسية بعملته الأصلية (حتى ما يتغيّر عالشاشة مع سعر الصرف) */
+  lastPrice?: UnitPrice;
   batches?: Record<string, Batch>; // المفتاح: مستودع|دفعة
   serials?: Record<string, string>; // الرقم التسلسلي ← المستودع
 }
@@ -580,6 +582,12 @@ export interface Invoice {
 
 export type AdjustmentKind = 'opening' | 'count' | 'damage' | 'consumption' | 'revalue';
 
+/** سعر وحدة بعملته (بأصغر وحدة، وممكن كسور). */
+export interface UnitPrice {
+  amount: number;
+  currency: string;
+}
+
 export interface AdjustmentLine {
   itemId: string;
   qty: number; // فرق الكمية بالوحدة الأساسية (موجب = زيادة)
@@ -587,6 +595,8 @@ export interface AdjustmentLine {
   shortfall?: number; // إدخال على رصيد سالب: فرق تكلفة اللي انباع قبل (على تكلفة البضاعة المباعة)
   /** «تعديل سعر الشراء» (revalue): سعر الشراء الجديد للوحدة (بيصير آخر سعر شراء، والكمية ما بتتغيّر) */
   unitCost?: number;
+  /** نفس سعر الشراء بالعملة اللي انكتب فيها (عملة المادة) */
+  unitPrice?: UnitPrice;
   batch?: string;
   expiry?: string;
   serials?: string[];

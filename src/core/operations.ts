@@ -94,6 +94,8 @@ export interface RevalueDraft {
   itemId: string;
   /** سعر الشراء الجديد للوحدة الأساسية (بالعملة الأساسية) */
   unitCost: number;
+  /** نفس السعر بالعملة اللي انكتب فيها (بيضل يبيّن متل ما هو حتى لو تغيّر سعر الصرف) */
+  unitPrice?: { amount: number; currency: string };
   /** كمان صحّح تكلفة البضاعة الموجودة هلق (الكمية ما بتتغيّر) */
   applyToStock: boolean;
   memo?: string;
@@ -117,7 +119,7 @@ export function buildRevalue(ctx: OpsContext, d: RevalueDraft): { adjustment: St
   const purchased = state.invoices.some((i) => i.kind === 'purchase' && !i.voidEntryId && i.lines.some((l) => l.itemId === item.id));
   const counter = purchased ? SYSTEM_ACCOUNTS.countDifferences : SYSTEM_ACCOUNTS.openingBalances;
   const memo = d.memo?.trim() || `تعديل سعر شراء «${item.name}»${delta ? ` وتكلفة الرصيد (${+qty.toFixed(3)} ${item.unit})` : ''}`;
-  return finishAdjustment(ctx, 'revalue', d.date, warehouseId, [{ itemId: item.id, qty: 0, cost: delta, unitCost: d.unitCost }], memo, counter);
+  return finishAdjustment(ctx, 'revalue', d.date, warehouseId, [{ itemId: item.id, qty: 0, cost: delta, unitCost: d.unitCost, ...(d.unitPrice && state.currencies[d.unitPrice.currency] && Number.isFinite(d.unitPrice.amount) && d.unitPrice.amount >= 0 ? { unitPrice: { amount: d.unitPrice.amount, currency: d.unitPrice.currency } } : {}) }], memo, counter);
 }
 
 /** سطر تسوية قبل تقسيمه حسب الدفعات. */

@@ -1,5 +1,5 @@
 import { roundPrice } from './money';
-import type { BatchMove, CompanyState, Invoice, InvoiceKind, Item, Production, StockAdjustment, StockLevel, StockTransfer } from './types';
+import type { UnitPrice, BatchMove, CompanyState, Invoice, InvoiceKind, Item, Production, StockAdjustment, StockLevel, StockTransfer } from './types';
 
 // كل حركات المخزون (فواتير، جرد، تحويل، إنتاج) تُختزل إلى "حركة" واحدة بهذا الشكل،
 // فيبقى منطق الكميات والدفعات والأرقام التسلسلية في مكان واحد.
@@ -13,6 +13,7 @@ export interface StockMove {
   lastCost?: boolean; // تحديث آخر تكلفة (عند الشراء)
   costValue?: number; // قيمة الشراء نفسها لآخر تكلفة (إذا القيمة غيرها لأنها غطّت رصيد سالب)
   setLastCost?: number; // «تعديل سعر الشراء»: آخر سعر شراء صار هاد
+  lastPrice?: UnitPrice; // آخر سعر شراء بعملته الأصلية (مع lastCost أو setLastCost)
 }
 
 function fail(message: string): never {
@@ -36,6 +37,10 @@ export function applyMove(state: CompanyState, m: StockMove): void {
   lvl.value += m.value;
   if (m.lastCost && m.qty > 0) lvl.lastCost = roundPrice((m.costValue ?? m.value) / m.qty); // بيحفظ أجزاء السنت (قطع رخيصة)
   if (m.setLastCost !== undefined) lvl.lastCost = m.setLastCost;
+  if ((m.lastCost && m.qty > 0) || m.setLastCost !== undefined) {
+    if (m.lastPrice) lvl.lastPrice = m.lastPrice;
+    else delete lvl.lastPrice;
+  }
   const sign = m.qty >= 0 ? 1 : -1;
   for (const b of m.batches ?? []) {
     const batches = (lvl.batches ??= {});
@@ -108,7 +113,7 @@ export function invoiceMoves(state: CompanyState, inv: Invoice): StockMove[] {
         ...(line.shortfall ? { costValue: dir * (line.cost ?? 0) } : {}),
         ...(line.batches ? { batches: line.batches } : {}),
         ...(line.serials ? { serials: line.serials } : {}),
-        ...(inv.kind === 'purchase' ? { lastCost: true } : {}),
+        ...(inv.kind === 'purchase' ? { lastCost: true, ...linePrice(inv, line) } : {}),
       });
     }
     for (const c of line.components ?? []) {
@@ -116,6 +121,14 @@ export function invoiceMoves(state: CompanyState, inv: Invoice): StockMove[] {
     }
   }
   return moves;
+}
+
+/** سعر الشراء للوحدة الأساسية بعملة الفاتورة (بعد خصم السطر). */
+function linePrice(inv: Invoice, line: Invoice['lines'][number]): { lastPrice?: UnitPrice } {
+  const q = line.qty * (line.factor ?? 1);
+  if (!(q > 0)) return {};
+  const net = line.price * line.qty - (line.discount ?? 0);
+  return net >= 0 ? { lastPrice: { amount: Math.round((net / q) * 1e6) / 1e6, currency: inv.currency } } : {};
 }
 
 export function adjustmentMoves(a: StockAdjustment): StockMove[] {
@@ -128,7 +141,7 @@ export function adjustmentMoves(a: StockAdjustment): StockMove[] {
     ...(l.batch ? { batches: [{ batch: l.batch, qty: Math.abs(l.qty), ...(l.expiry ? { expiry: l.expiry } : {}) }] } : {}),
     ...(l.serials ? { serials: l.serials } : {}),
     ...(a.kind === 'opening' ? { lastCost: true } : {}),
-    ...(a.kind === 'revalue' && l.unitCost !== undefined && !a.voidOf ? { setLastCost: l.unitCost } : {}),
+    ...(a.kind === 'revalue' && l.unitCost !== undefined && !a.voidOf ? { setLastCost: l.unitCost, ...(l.unitPrice ? { lastPrice: l.unitPrice } : {}) } : {}),
   }));
 }
 

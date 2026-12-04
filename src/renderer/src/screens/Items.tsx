@@ -39,13 +39,18 @@ function showMatches(show: ItemShow, i: Item, qty: number): boolean {
 }
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel } from '../../../core';
 import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
 import { PlaceInput } from '../components/PlaceInput';
 import { DealerForm } from './Dealers';
+
+/** التكلفة (بالعملة الأساسية) هي نفسها آخر سعر شراء؟ وقتها منعرض آخر سعر شراء بعملته الأصلية. */
+function sameAsLast(lvl: StockLevel, baseMinor: number): boolean {
+  return lvl.lastCost > 0 && Math.abs(baseMinor - lvl.lastCost) <= lvl.lastCost * 0.001 + 0.5;
+}
 
 export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const { state, profile, feature, can, call, notify, navigate } = useCompany();
@@ -141,9 +146,12 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة
   const rateNow = useMemo(() => fxRates(state, today()), [state]);
-  const costText = (baseMinor: number, cur: string) => {
+  const costText = (baseMinor: number, cur: string, lvl?: StockLevel) => {
     const b = state.info!.baseCurrency;
     if (cur === b) return unitMoney(state, baseMinor);
+    // السعر اللي انكتب بالدولار بيضل متل ما هو (ما بيتغيّر مع سعر الصرف)
+    const kept = lvl && sameAsLast(lvl, baseMinor) && lvl.lastPrice?.currency === cur ? lvl.lastPrice.amount : null;
+    if (kept !== null) return unitMoney(state, kept, cur);
     const v = convertPrice(state, baseMinor, b, cur, rateNow);
     return v === null ? unitMoney(state, baseMinor) : unitMoney(state, v, cur);
   };
@@ -499,8 +507,8 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                     )}
                   </td>
                   {showCost && (
-                    <td className="num" title={s ? `المتوسط: ${qty > 0 ? costText(s.value / qty, i.priceCurrency) : '—'} · آخر سعر شراء: ${s.lastCost ? costText(s.lastCost, i.priceCurrency) : '—'}` : undefined}>
-                      {lastCostView ? (s?.lastCost ? costText(s.lastCost, i.priceCurrency) : '—') : s && qty > 0 ? costText(s.value / qty, i.priceCurrency) : '—'}
+                    <td className="num" title={s ? `المتوسط: ${qty > 0 ? costText(s.value / qty, i.priceCurrency, s) : '—'} · آخر سعر شراء: ${s.lastCost ? costText(s.lastCost, i.priceCurrency, s) : '—'}` : undefined}>
+                      {lastCostView ? (s?.lastCost ? costText(s.lastCost, i.priceCurrency, s) : '—') : s && qty > 0 ? costText(s.value / qty, i.priceCurrency, s) : '—'}
                     </td>
                   )}
                   <td className="num">{money(state, i.price, i.priceCurrency)}</td>
@@ -770,6 +778,8 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
   const buyInitial = (() => {
     const last = stockLvl?.lastCost ?? 0;
     if (!last) return '';
+    const cur = item?.priceCurrency ?? base;
+    if (stockLvl?.lastPrice?.currency === cur) return toInput(state, Math.round(stockLvl.lastPrice.amount * 1e6) / 1e6, cur);
     const v = convertPrice(state, last, base, item?.priceCurrency ?? base, fxRates(state, today()));
     return v === null ? '' : toInput(state, Math.round(v * 1e6) / 1e6, item?.priceCurrency ?? base);
   })();
@@ -888,9 +898,12 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     }
     // سعر الشراء: بيتحوّل للعملة الأساسية بسعر اليوم
     let buyBase: number | null = null;
+    let buyPrice: { amount: number; currency: string } | null = null;
     if (canBuyPrice && data.kind === 'stock' && buy.trim() && buy.trim() !== buyInitial.trim()) {
       try {
-        buyBase = convertPrice(state, parsePrice(state, buy, data.priceCurrency), data.priceCurrency, base, fxRates(state, today()));
+        const amount = parsePrice(state, buy, data.priceCurrency);
+        buyPrice = { amount, currency: data.priceCurrency };
+        buyBase = convertPrice(state, amount, data.priceCurrency, base, fxRates(state, today()));
       } catch (e) {
         return notify((e as Error).message, 'error');
       }
@@ -903,7 +916,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     if (await call('saveItem', data)) {
       if (buyBase !== null) {
         const qty = state.stock[data.id]?.totalQty ?? 0;
-        const ok = await call('revalueItem', { date: today(), itemId: data.id, unitCost: Math.round(buyBase * 1e6) / 1e6, applyToStock: buyApply && qty > 0 });
+        const ok = await call('revalueItem', { date: today(), itemId: data.id, unitCost: Math.round(buyBase * 1e6) / 1e6, ...(buyPrice ? { unitPrice: buyPrice } : {}), applyToStock: buyApply && qty > 0 });
         if (!ok) return;
       }
       notify('تم الحفظ');

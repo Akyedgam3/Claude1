@@ -14,9 +14,9 @@ describe('renameCategory', () => {
   it('renames on every item and in the list', () => {
     const l = shop();
     expect(l.renameCategory('اكسسوارات', 'إكسسوارات')).toBe(2);
-    expect(l.state.items.a.category).toBe('إكسسوارات');
-    expect(l.state.items.b.category).toBe('إكسسوارات');
-    expect(l.state.items.c.category).toBe('HONOR');
+    expect(l.state.items.a!.category).toBe('إكسسوارات');
+    expect(l.state.items.b!.category).toBe('إكسسوارات');
+    expect(l.state.items.c!.category).toBe('HONOR');
     const list = l.state.info!.customize!.categories!;
     expect(list).toContain('إكسسوارات');
     expect(list).not.toContain('اكسسوارات');
@@ -25,8 +25,8 @@ describe('renameCategory', () => {
     const l = shop();
     l.updateCompany({ customize: { categories: ['HONOR', 'اكسسوارات'] } });
     expect(l.renameCategory('اكسسوارات', '')).toBe(2);
-    expect(l.state.items.a.category).toBeUndefined();
-    expect(l.state.items.a.name).toBe('شاحن');
+    expect(l.state.items.a!.category).toBeUndefined();
+    expect(l.state.items.a!.name).toBe('شاحن');
     expect(l.state.info!.customize!.categories).toEqual(['HONOR']);
   });
   it('merging into an existing name keeps one entry', () => {
@@ -34,6 +34,6 @@ describe('renameCategory', () => {
     l.updateCompany({ customize: { categories: ['HONOR', 'اكسسوارات'] } });
     l.renameCategory('اكسسوارات', 'HONOR');
     expect(l.state.info!.customize!.categories).toEqual(['HONOR']);
-    expect(l.state.items.a.category).toBe('HONOR');
+    expect(l.state.items.a!.category).toBe('HONOR');
   });
 });
