@@ -3379,6 +3379,15 @@ tr.strike td {
   body[data-paper='80mm'] *:has(.print-area),
   body[data-paper='58mm'] *:has(.print-area) { min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0 !important; }
 }
+/* نفس الشي على A4/A5: من نقطة البيع (مواد كتير) كانت تطلع 25 صفحة فاضية بعد الإيصال، لأن الشاشة كانت مخفية بس حاجزة مكانها */
+@media print {
+  body[data-paper='a4']:has(.print-area) *:not(.print-area):not(.print-area *):not(:has(.print-area)),
+  body[data-paper='a5']:has(.print-area) *:not(.print-area):not(.print-area *):not(:has(.print-area)),
+  body[data-paper='a6']:has(.print-area) *:not(.print-area):not(.print-area *):not(:has(.print-area)) { display: none !important; }
+  body[data-paper='a4'] *:has(.print-area),
+  body[data-paper='a5'] *:has(.print-area),
+  body[data-paper='a6'] *:has(.print-area) { min-height: 0 !important; height: auto !important; }
+}
 
 /* ───────────── شاشة الزبون ───────────── */
 .cdisplay { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 20%, #12493e 0%, #071c18 60%, #030b0a 100%); color: #fff; font-family: Cairo, sans-serif; direction: rtl; overflow: hidden; }
