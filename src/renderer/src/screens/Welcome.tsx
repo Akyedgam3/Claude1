@@ -6,6 +6,7 @@ import { ActivityPicker } from '../components/ActivityPicker';
 import { api, IS_MOBILE, IS_WEB, type AppInfo, type CompanyPeek, type DriveBackupFile } from '../api';
 import { Field, Modal } from '../components/ui';
 import { CloudConnectForm } from '../cloud/CloudConnect';
+import { LangSwitch } from '../components/LangSwitch';
 
 type Tab = 'open' | 'new' | 'connect' | 'cloud';
 
@@ -191,6 +192,7 @@ export function AuthShell({ info, children }: { info: AppInfo; children: React.R
   return (
     <div className="auth">
       <aside className="auth-brand">
+        <LangSwitch className="auth-lang" />
         <div className="auth-mark">
           <img src={logo} alt="" />
           <span>وزن</span>

@@ -8,6 +8,7 @@ import './styles.css';
 import './mobile.css';
 import { api, IS_MOBILE } from './api';
 import { startImeCommit } from './mobile-tables';
+import { initI18n } from './i18n';
 
 // ويندوز: أحياناً بعد نافذة نظام (طباعة، حفظ، تأكيد) الصفحة بتبطل تستلم الكتابة. إذا انكبس على الصفحة
 // وهي مش ماسكة الكيبورد، منطلب من البرنامج يرجّع التركيز إلها (بدل ما يضطر الزبون يسكّر ويفتح).
@@ -28,4 +29,9 @@ if (!IS_MOBILE && location.hash !== '#customer') {
 if (!IS_MOBILE && location.hash !== '#customer') startImeCommit();
 
 // نفس الواجهة بتنفتح بنافذة شاشة الزبون (#customer) بس بتعرض شاشة العرض لحالها
-createRoot(document.getElementById('root')!).render(location.hash === '#customer' ? <CustomerDisplay /> : <App />);
+// اللغة (عربي/تركي) قبل أول عرض، حتى ما يبيّن العربي ولا لحظة
+const render = () => createRoot(document.getElementById('root')!).render(location.hash === '#customer' ? <CustomerDisplay /> : <App />);
+void initI18n(new URLSearchParams(location.search).get('lang')).then(render, (e) => {
+  console.error(e);
+  render();
+});

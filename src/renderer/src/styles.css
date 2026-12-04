@@ -5181,3 +5181,39 @@ select.active-filter { border-color: var(--primary); background: var(--primary-s
 .profit-toggle { margin: 10px 0 4px; }
 .profit-toggle button { font-size: 13px; }
 .profit-box > button.link { grid-column: 1 / -1; justify-self: start; font-size: 12px; }
+
+/* زر اللغة (عربي / تركي) */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.lang-switch button.on {
+  background: #fff;
+  color: #14532d;
+  font-weight: 700;
+}
+.auth-brand .auth-lang {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+
+/* الواجهة التركية (ltr-ui): النص المترجم شمال ليمين */
+body.ltr-ui input.mono:placeholder-shown,
+body.ltr-ui .scan-input:placeholder-shown {
+  direction: ltr;
+  text-align: left;
+}

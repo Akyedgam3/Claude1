@@ -1,3 +1,4 @@
+import { LangSwitch } from '../components/LangSwitch';
 import { useEffect, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, healthCheck, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
 import { Icon } from '../components/icons';
@@ -21,6 +22,7 @@ export function Settings({ tab: initial }: { tab?: string }) {
   return (
     <div className="page">
       <PageHeader title="الإعدادات">
+        <LangSwitch />
         <button onClick={startTour}>
           <Icon name="sparkles" size={16} /> الجولة التعريفية
         </button>
