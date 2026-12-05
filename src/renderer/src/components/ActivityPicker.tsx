@@ -1,9 +1,10 @@
 // اختيار نوع النشاط: بحث، أقسام، بطاقات موحّدة، ولوحة «شو بيجهّزلك وزن» للنشاط المختار.
 // بتنستعمل بإنشاء الشركة (مع اللوحة) وبالإعدادات (مختصرة).
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_LIST, FEATURE_INFO, MORE_ALIASES, MORE_GROUPS, type Activity } from '../../../core';
 import { Icon } from './icons';
 import { imeStart, imeText, normalize } from './ui';
+import { getLang, tr } from '../i18n';
 
 const BASE_GROUPS: { id: string; title: string; ids: Activity[] }[] = [
   { id: 'retail', title: 'بيع بالتجزئة', ids: ['general', 'supermarket', 'clothing', 'perfumes', 'cosmetics', 'printshop', 'books', 'toys', 'baby', 'hardware', 'cleaning', 'gold', 'watches', 'optics', 'pets', 'flowers'] },
@@ -80,6 +81,7 @@ export function ActivityPicker({ value, onChange, preview = true }: { value: str
   const [query, setQueryRaw] = useState('');
   // الكلمة قيد التركيب (كيبوردات ما بتحدّث الخانة لحد ما تخلص الكلمة): للفلترة بس
   const [typing, setTyping] = useState<string | null>(null);
+  const composing = useRef(false);
   const setQuery = (v: string) => {
     setQueryRaw(v);
     setTyping(null);
@@ -90,7 +92,11 @@ export function ActivityPicker({ value, onChange, preview = true }: { value: str
     const ordered = [...POPULAR, ...ACTIVITY_LIST.map((a) => a.id).filter((id) => !POPULAR.includes(id))].map((id) => ACTIVITIES[id]).filter(Boolean);
     const inGroup = group === 'all' ? ordered : ordered.filter((a) => GROUPS.find((g) => g.id === group)?.ids.includes(a.id));
     if (!q) return inGroup;
-    return ordered.filter((a) => normalize(`${a.name} ${a.description} ${ALIASES[a.id] ?? ''}`).includes(q));
+    // بالتركي: كمان الاسم والوصف المترجمين (الزبون بيكتب «market» مش «سوبرماركت»)
+    const tq = getLang() === 'tr' ? normalize((typing ?? query).trim().toLocaleLowerCase('tr')) : '';
+    return ordered.filter(
+      (a) => normalize(`${a.name} ${a.description} ${ALIASES[a.id] ?? ''}`).includes(q) || (!!tq && normalize(`${tr(a.name)} ${tr(a.description)}`.toLocaleLowerCase('tr')).includes(tq)),
+    );
   }, [q, group]);
   const sel = ACTIVITIES[value as Activity] ?? ACTIVITIES.general;
   const feats = sel.features.map((f) => FEATURE_INFO[f]?.name).filter(Boolean) as string[];
@@ -101,12 +107,18 @@ export function ActivityPicker({ value, onChange, preview = true }: { value: str
         <div className="act-tools">
           <span className="act-search">
             <Icon name="search" size={16} />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onCompositionStart={(e) => imeStart(e.currentTarget)} onCompositionUpdate={(e) => {
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} onCompositionStart={(e) => {
+                composing.current = true;
+                imeStart(e.currentTarget);
+              }} onCompositionUpdate={(e) => {
                 const el = e.currentTarget;
                 const data = e.data;
-                setTimeout(() => setTyping(imeText(el, data)), 0);
+                setTimeout(() => composing.current && setTyping(imeText(el, data)), 0);
               }}
-              onCompositionEnd={(e) => setQuery(e.currentTarget.value)} placeholder="دوّر على نشاطك… (صيدلية، فروج، موبايلات)" aria-label="بحث عن النشاط" />
+              onCompositionEnd={(e) => {
+                composing.current = false;
+                setQuery(e.currentTarget.value);
+              }} placeholder="دوّر على نشاطك… (صيدلية، فروج، موبايلات)" aria-label="بحث عن النشاط" />
           </span>
           {!q && (
             <div className="act-groups" role="tablist" aria-label="الأقسام">
