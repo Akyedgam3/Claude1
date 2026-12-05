@@ -3865,6 +3865,12 @@ button.danger-soft {
 .ctx-menu button.danger { color: var(--danger); }
 .ctx-menu button.danger:not(.ghost) { background: var(--danger); color: #fff; }
 .ctx-menu .muted { padding: 8px 10px; font-size: 13px; }
+.ctx-menu.line-ctx { min-width: 250px; }
+.ctx-menu .ctx-info { display: grid; gap: 4px; padding: 6px 10px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.ctx-menu .ctx-info div { display: flex; justify-content: space-between; gap: 12px; }
+.ctx-menu .ctx-info span { color: var(--muted); }
+.ctx-menu .ctx-info .good { color: var(--success, #15803d); }
+.ctx-menu .ctx-info .bad { color: var(--danger); }
 
 /* لون المادة (الموبايلات): نقطة ملونة واسم اللون جنب الاسم */
 .item-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }

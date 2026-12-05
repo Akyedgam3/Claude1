@@ -15,5 +15,13 @@
  "محذوف": "Silinmiş",
  "مش للبيع (مواد أولية): ما بتطلع بفاتورة المبيع ونقطة البيع. بتنشرى وبتدخل بالإنتاج عادي، وفيك تلغي الإشارة أي وقت": "Satılık değil (hammadde): satış faturasında ve kasada görünmez. Normal şekilde alınır ve üretimde kullanılır; işareti istediğiniz zaman kaldırabilirsiniz",
  "مش للبيع": "Satılık değil",
- "كيف بخلّي مادة ما تطلع بفاتورة المبيع (مادة أولية)؟": "Bir ürünü satış faturasında nasıl gizlerim (hammadde)?"
+ "كيف بخلّي مادة ما تطلع بفاتورة المبيع (مادة أولية)؟": "Bir ürünü satış faturasında nasıl gizlerim (hammadde)?",
+ "التكلفة (رأس المال) لل{0}": "{0} başına maliyet (sermaye)",
+ "الربح بال{0}": "{0} başına kâr",
+ "ربح السطر ({0})": "Satır kârı ({0})",
+ "ما إلها تكلفة لسا": "Henüz maliyeti yok",
+ "فتح بطاقة المادة": "Ürün kartını aç",
+ "ملاحظة على السطر": "Satıra not",
+ "تكرار السطر": "Satırı çoğalt",
+ "حذف السطر": "Satırı sil"
 }

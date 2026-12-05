@@ -198,6 +198,41 @@ export function startPlainKeyboard(): void {
     el.setAttribute('spellcheck', 'false');
   };
   const scan = (root: ParentNode) => root.querySelectorAll('input, textarea').forEach(fix);
+  // كيبورد سامسونج (أندرويد): المسافة والحذف بيوصلوا كبسات (keydown) بس أحياناً ما بيعملوا شي بالخانة
+  // («محمد عمرانوالصر» والحذف ميت). إذا الكبسة ما جابت تغيير خلال لحظة منعملها نحنا، فبتمشي بكل الأحوال
+  // (وإذا اشتغلت لحالها ما منلمس شي).
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      const ke = e as KeyboardEvent;
+      const el = e.target;
+      if (ke.ctrlKey || ke.altKey || ke.metaKey || ke.isComposing) return;
+      const bs = ke.key === 'Backspace' || ke.keyCode === 8;
+      const sp = ke.key === ' ' || ke.keyCode === 32;
+      if (!bs && !sp) return;
+      if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TEXT.has(el.type))) || el.readOnly || el.disabled) return;
+      const before = el.value;
+      let moved = false;
+      let done = false;
+      const mark = () => (moved = true);
+      // القرار مع رفع الزر (بعد ما الكبسة عملت شغلها إذا بتعمل)، أو بعد لحظة إذا ما إجا رفع
+      const decide = () => {
+        if (done) return;
+        done = true;
+        el.removeEventListener('beforeinput', mark);
+        el.removeEventListener('input', mark);
+        el.removeEventListener('keyup', decide);
+        if (moved || ke.defaultPrevented || el.value !== before || document.activeElement !== el) return;
+        if (sp) document.execCommand('insertText', false, ' ');
+        else document.execCommand('delete');
+      };
+      el.addEventListener('beforeinput', mark);
+      el.addEventListener('input', mark);
+      el.addEventListener('keyup', decide);
+      setTimeout(decide, 60);
+    },
+    true,
+  );
   scan(document);
   new MutationObserver((muts) => {
     for (const m of muts)

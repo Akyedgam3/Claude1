@@ -214,6 +214,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   // التكاليف الإضافية (شراء بس): نقل، شحن، جمركة
   const [extraRows, setExtraRows] = useState<ExtraRow[]>(() => (editing ? extraRowsFrom(state, editing.extras, editing.currency, lockedBox ?? editing.cashAccountId) : (d?.extras ?? [])));
   const [newItem, setNewItem] = useState<string | null>(null);
+  // كليك يمين على سطر (الكمبيوتر): خيارات + التكلفة والربح لمين إلو صلاحية يشوف التكلفة
+  const [lineMenu, setLineMenu] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [editItemId, setEditItemId] = useState<string | null>(null);
   const [weighLine, setWeighLine] = useState<string | null>(null);
   const [measureLine, setMeasureLine] = useState<string | null>(null);
   // صيدلية مع موردين: بفاتورة الشراء منحط سعر الصيدلية وسعر المورّد لكل مادة
@@ -314,6 +317,22 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     const dec = (c: string) => state.currencies[c]?.decimals ?? 2;
     const priceBase = (price * rate * 10 ** (dec(base) - dec(currency))) / factor;
     return priceBase < cost - 0.5;
+  };
+  /** تكلفة الوحدة المختارة وسعرها بالعملة الأساسية (للقائمة بكليك يمين). */
+  const lineMoney = (l: LineState): { cost: number; price: number | null } | null => {
+    const item = l.itemId ? state.items[l.itemId] : null;
+    if (!item) return null;
+    const factor = (l.unit && item.units?.find((u) => u.name === l.unit)?.factor) || 1;
+    const cost = Math.round(itemUnitCost(state, item.id) * factor);
+    let price: number | null = null;
+    try {
+      const p = parsePrice(state, l.price, currency);
+      const dec = (c: string) => state.currencies[c]?.decimals ?? 2;
+      if (p > 0 && rate > 0) price = Math.round(p * rate * 10 ** (dec(base) - dec(currency)));
+    } catch {
+      price = null;
+    }
+    return { cost, price };
   };
   // مش للبيع: ما بتطلع بفاتورة المبيع (المرتجع بيضل يقبلها)
   const items = useMemo(() => itemOptions(state, (i) => (isSale ? !(i.noSale && kind === 'sale') : i.kind !== 'composite')), [state, isSale, kind]);
@@ -1038,7 +1057,15 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
               const idx = used.indexOf(l);
               const batches = item?.trackExpiry ? Object.values(state.stock[item.id]?.batches ?? {}).filter((b) => b.warehouseId === warehouseId && b.qty > 0) : [];
               return (
-                <tr key={l.key} data-line={l.key}>
+                <tr
+                  key={l.key}
+                  data-line={l.key}
+                  onContextMenu={(e) => {
+                    if (!l.itemId || (e.target as HTMLElement).closest('input, textarea, select')) return;
+                    e.preventDefault();
+                    setLineMenu({ key: l.key, x: e.clientX, y: e.clientY });
+                  }}
+                >
                   <td className="line-cell-item">
                     {l.itemId ? (
                       <div className="line-item">
@@ -1479,6 +1506,72 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           />
         );
       })()}
+      {lineMenu &&
+        (() => {
+          const l = lines.find((x) => x.key === lineMenu.key);
+          const item = l?.itemId ? state.items[l.itemId] : null;
+          if (!l || !item) return null;
+          const m = lineMoney(l);
+          const showCost = can('costs.view') && m && (item.kind === 'stock' || item.kind === 'composite');
+          const qty = Number(cleanNumber(l.qty)) || 0;
+          const unitName = l.unit || item.unit;
+          const close = () => setLineMenu(null);
+          return (
+            <div className="ctx-backdrop" onClick={close} onContextMenu={(e) => (e.preventDefault(), close())}>
+              <div className="ctx-menu line-ctx" style={{ left: Math.max(8, Math.min(lineMenu.x - 250, window.innerWidth - 260)), top: Math.min(lineMenu.y, window.innerHeight - 300) }} onClick={(e) => e.stopPropagation()}>
+                <b>{item.name}</b>
+                {showCost && (
+                  <div className="ctx-info">
+                    <div>
+                      <span>{`التكلفة (رأس المال) لل${unitName}`}</span> <strong>{m.cost > 0 ? money(state, m.cost, base) : 'ما إلها تكلفة لسا'}</strong>
+                    </div>
+                    {isSale && m.price !== null && m.cost > 0 && (
+                      <>
+                        <div>
+                          <span>{`الربح بال${unitName}`}</span>{' '}
+                          <strong className={m.price - m.cost < 0 ? 'bad' : 'good'}>
+                            {money(state, m.price - m.cost, base)} ({Math.round(((m.price - m.cost) / m.cost) * 1000) / 10}%)
+                          </strong>
+                        </div>
+                        {qty > 0 && qty !== 1 && (
+                          <div>
+                            <span>{`ربح السطر (${qtyText(qty)})`}</span> <strong className={m.price - m.cost < 0 ? 'bad' : 'good'}>{money(state, Math.round((m.price - m.cost) * qty), base)}</strong>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+                {(can('items.manage') || can('price.edit')) && (
+                  <button onClick={() => (close(), setEditItemId(item.id))}>
+                    <Icon name="customize" size={16} /> فتح بطاقة المادة
+                  </button>
+                )}
+                {l.note === undefined && (
+                  <button onClick={() => (close(), setLine(l.key, { note: '' }))}>
+                    <Icon name="file" size={16} /> ملاحظة على السطر
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    close();
+                    setLines((ls) => {
+                      const i = ls.findIndex((x) => x.key === l.key);
+                      const copy = { ...l, key: uid() };
+                      return withEmpty([...ls.slice(0, i + 1), copy, ...ls.slice(i + 1)]);
+                    });
+                  }}
+                >
+                  <Icon name="plus" size={16} /> تكرار السطر
+                </button>
+                <button className="danger ghost" onClick={() => (close(), setLines((ls) => withEmpty(ls.filter((x) => x.key !== l.key))))}>
+                  <Icon name="close" size={16} /> حذف السطر
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      {editItemId && state.items[editItemId] && <ItemForm item={state.items[editItemId]!} onClose={() => setEditItemId(null)} onSaved={() => setEditItemId(null)} />}
       {newItem && (
         <ItemForm
           item={null}
