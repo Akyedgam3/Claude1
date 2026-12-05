@@ -13,3 +13,4 @@ dist32/
 marketing/play-store/*.aab
 marketing/gallery/*.zip
 marketing/posters/*.zip
+apk-test/
