@@ -4,7 +4,7 @@ import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, priceFromMargin, resolveScan, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
-import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker, ScanInput } from '../components/ui';
+import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
 import { ItemForm } from './Items';
 import { PartyForm } from './Parties';
@@ -879,7 +879,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         <Field label={isSale ? 'العميل' : 'المورد'}>
           <div className="with-button">
             <Picker
-              options={partyOptions(state, isSale ? 'customer' : 'supplier')}
+              options={invoicePartyOptions(state, isSale ? 'customer' : 'supplier')}
               value={partyId}
               onChange={changeParty}
               placeholder={isSale ? 'زبون نقدي (اختياري)' : 'مورد نقدي (اختياري)'}

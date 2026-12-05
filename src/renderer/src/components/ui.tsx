@@ -326,6 +326,18 @@ export function partyOptions(state: CompanyState, side?: 'customer' | 'supplier'
     .map((p) => ({ id: p.id, label: p.name, ...(p.phone ? { hint: p.phone } : {}) }));
 }
 
+/** للفاتورة: جهة الفاتورة أول شي، وبعدها الجهة التانية (بيع لمورد بدون ما ينضاف للعملاء) مع إشارة. */
+export function invoicePartyOptions(state: CompanyState, side: 'customer' | 'supplier'): Option[] {
+  const other = side === 'customer' ? 'supplier' : 'customer';
+  const tag = other === 'supplier' ? 'مورد' : 'عميل';
+  return [
+    ...partyOptions(state, side),
+    ...Object.values(state.parties)
+      .filter((p: Party) => !p.archived && p.kind === other)
+      .map((p) => ({ id: p.id, label: p.name, hint: p.phone ? `${tag} · ${p.phone}` : tag })),
+  ];
+}
+
 /** ألوان الموبايلات الشائعة: الاسم ← لون العرض. */
 export const ITEM_COLORS: Record<string, string> = {
   أسود: '#1b1b1d',

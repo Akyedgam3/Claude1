@@ -1049,10 +1049,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   if (!state.warehouses[warehouseId]) fail('المستودع غير موجود');
   const partyId = draft.partyId ?? null;
   const party = partyId ? (state.parties[partyId] ?? fail('العميل/المورد غير موجود')) : null;
-  if (party) {
-    if (isSaleSide && party.kind === 'supplier') fail(`${party.name} مسجّل كمورد فقط`);
-    if (!isSaleSide && party.kind === 'customer') fail(`${party.name} مسجّل كعميل فقط`);
-  }
+  // البيع لمورد (أو الشراء من زبون) مسموح: الحساب بيتصفّى مع رصيده عنا بدون ما ينضاف للقائمة التانية
   if (draft.lines.length === 0) fail('الفاتورة فارغة');
   const allowNegative = !!state.info?.allowNegativeStock;
 

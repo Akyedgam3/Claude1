@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { SHIPMENT_CHARGE_PRESETS, SHIPMENT_STATUS_NAMES, shipmentTotals, type Invoice, type Shipment, type ShipmentStatus } from '../../../core';
-import { dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
+import { cleanNumber, dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { CurrencySelect, Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
 import { PartyForm } from './Parties';
@@ -218,7 +218,7 @@ function ShipmentForm({ shipment, onClose }: { shipment: Shipment | null; onClos
         costs: parse(costs),
         ...(f.refrigerated ? { refrigerated: true } : {}),
         ...(Number(f.packages) > 0 ? { packages: Number(f.packages) } : {}),
-        ...(Number(f.weight) > 0 ? { weight: Number(f.weight) } : {}),
+        ...(Number(cleanNumber(f.weight)) > 0 ? { weight: Number(cleanNumber(f.weight)) } : {}),
         ...opt('driver'),
         ...opt('driverPhone'),
         ...opt('plate'),

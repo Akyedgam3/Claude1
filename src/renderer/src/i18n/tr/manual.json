@@ -4,5 +4,12 @@
  "مبيعاتي اليوم: {0} فاتورة": "Bugünkü satışlarım: {0} fatura",
  "بالوزن": "Tartılı",
  "كمّل بـ «{0}»": "«{0}» ile devam et",
- "كمّل": "Devam et"
+ "كمّل": "Devam et",
+ "ترتيب بالاسم": "Ada göre sırala",
+ "بالمبلغ: اللي عليه أكتر أول": "Tutara göre: en çok borçlu olan önce",
+ "بالمبلغ: اللي إلو أكتر أول": "Tutara göre: en çok alacaklı olan önce",
+ "شريك (إيداع رأس مال)": "Ortak (sermaye yatırma)",
+ "شريك (سحب)": "Ortak (çekme)",
+ "نوع السحب": "Çekme türü",
+ "اختر الشريك": "Ortak seçin"
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DeleteRecord } from '../components/DeleteRecord';
 import { PARTNER_MOVE_NAMES, partnerMoves, partnersSummary, type Partner, type PartnerMoveKind, type PartnerRow } from '../../../core';
-import { dateText, major, money, parseAmount, today, toInput, uid, useCompany } from '../api';
+import { cleanNumber, dateText, major, money, parseAmount, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { askConfirm, Empty, Field, Modal, PageHeader } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -259,7 +259,7 @@ function PartnerForm({ partner, onClose }: { partner: Partner | null; onClose: (
               name: f.name,
               phone: f.phone,
               notes: f.notes,
-              ...(f.profitPercent.trim() !== '' ? { profitPercent: Number(f.profitPercent) } : {}),
+              ...(f.profitPercent.trim() !== '' ? { profitPercent: Number(cleanNumber(f.profitPercent)) } : {}),
               active: f.active,
             });
             if (!saved) return;

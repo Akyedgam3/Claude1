@@ -422,6 +422,8 @@ export function cleanNumber(text: string): string {
     .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
     .replace(/٫/g, '.')
     .replace(/٪/g, '%')
+    // فاصلة وحدة بدون نقطة وبعدها خانة أو خانتين («2,5» من كيبورد الأرقام أو بالتركي) = فاصلة عشرية؛ «1,500» = آلاف
+    .replace(/^([^,.]*?\d),(\d{1,2})$/, '$1.$2')
     .replace(/[٬،,\s]/g, '')
     .replace(/\.$/, '');
 }

@@ -6,7 +6,7 @@ import { invoiceText } from './InvoiceView';
 import { findRate, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
 import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
 import { usePrinter } from '../components/print';
-import { ItemName, matches, partyOptions, Picker, ScanInput } from '../components/ui';
+import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
 import { itemPrice } from './InvoiceEditor';
 import { Icon } from '../components/icons';
@@ -460,7 +460,7 @@ export function Pos() {
         )}
         <div className="with-button">
           <Picker
-            options={partyOptions(state, 'customer')}
+            options={invoicePartyOptions(state, 'customer')}
             value={partyId}
             onChange={setPartyId}
             placeholder="زبون نقدي"

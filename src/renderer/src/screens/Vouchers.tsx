@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { confirmCashOut } from '../components/cashGuard';
-import { amountInWords, displayDecimals, INVOICE_KIND_NAMES, partyDebts, type CompanyState, type JournalEntry } from '../../../core';
+import { amountInWords, displayDecimals, INVOICE_KIND_NAMES, PARTNER_MOVE_NAMES, partyDebts, type CompanyState, type JournalEntry, type PartnerMoveKind } from '../../../core';
 import { dateText, inputToRate, major, money, parseAmount, toInput, today, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { ConfirmButton, CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker } from '../components/ui';
@@ -10,7 +10,10 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
   const { state, call, notify, can } = useCompany();
   const base = state.info!.baseCurrency;
   const [kind, setKind] = useState<'receipt' | 'payment'>(initialKind ?? 'receipt');
-  const [target, setTarget] = useState<'party' | 'account'>('party');
+  const [target, setTarget] = useState<'party' | 'account' | 'partner'>('party');
+  // شريك: إيداع رأس مال (قبض)، أو سحب من رأس المال/الأرباح (دفع) — نفس حركات شاشة الشركاء
+  const [partnerId, setPartnerId] = useState<string>('');
+  const [partnerOut, setPartnerOut] = useState<PartnerMoveKind>('profit_out');
   const [partyId, setPartyId] = useState<string | null>(null);
   const [accountId, setAccountId] = useState('5209');
   const [amount, setAmount] = useState('');
@@ -69,7 +72,27 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
     [state.entries],
   );
 
+  const partners = Object.values(state.partners ?? {}).filter((p) => p.active !== false);
+  const canPartners = can('partners.manage') && partners.length > 0;
+  const partnerSel = partners.some((p) => p.id === partnerId) ? partnerId : (partners[0]?.id ?? '');
   const submit = async () => {
+    if (target === 'partner') {
+      let amt: number;
+      try {
+        amt = parseAmount(state, amount, base);
+      } catch (e) {
+        return notify((e as Error).message, 'error');
+      }
+      if (!partnerSel) return notify('اختر الشريك', 'error');
+      const moveKind: PartnerMoveKind = kind === 'receipt' ? 'capital_in' : partnerOut;
+      if (kind === 'payment' && !(await confirmCashOut(state, cashId, base, amt))) return;
+      if (await call('partnerMove', { partnerId: partnerSel, kind: moveKind, amount: amt, date, memo: memo.trim(), cashAccountId: cashId })) {
+        notify(`تم تسجيل ${PARTNER_MOVE_NAMES[moveKind]}`);
+        setAmount('');
+        setMemo('');
+      }
+      return;
+    }
     let minor: number;
     try {
       minor = parseAmount(state, amount, currency);
@@ -154,12 +177,40 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
           }}
         >
           <Field label={kind === 'receipt' ? 'مِن' : 'إلى'}>
-            <select value={target} onChange={(e) => setTarget(e.target.value as 'party' | 'account')}>
+            <select
+              value={target}
+              onChange={(e) => {
+                const t = e.target.value as typeof target;
+                setTarget(t);
+                if (t === 'partner') setCurrency(base);
+              }}
+            >
               <option value="party">عميل / مورد</option>
               <option value="account">{kind === 'payment' ? 'مصروف / حساب آخر' : 'إيراد / حساب آخر'}</option>
+              {canPartners && !editing && <option value="partner">{kind === 'receipt' ? 'شريك (إيداع رأس مال)' : 'شريك (سحب)'}</option>}
             </select>
           </Field>
-          {target === 'party' ? (
+          {target === 'partner' ? (
+            <>
+              <Field label="الشريك">
+                <select value={partnerSel} onChange={(e) => setPartnerId(e.target.value)}>
+                  {partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {kind === 'payment' && (
+                <Field label="نوع السحب">
+                  <select value={partnerOut} onChange={(e) => setPartnerOut(e.target.value as PartnerMoveKind)}>
+                    <option value="profit_out">{PARTNER_MOVE_NAMES.profit_out}</option>
+                    <option value="capital_out">{PARTNER_MOVE_NAMES.capital_out}</option>
+                  </select>
+                </Field>
+              )}
+            </>
+          ) : target === 'party' ? (
             <Field label="الاسم">
               <Picker options={partyOptions(state)} value={partyId} onChange={setPartyId} />
               {partyId && <PartyOpenInfo state={state} partyId={partyId} />}
@@ -178,10 +229,12 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
           <Field label="المبلغ">
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           </Field>
-          <Field label="العملة">
-            <CurrencySelect value={currency} onChange={setCurrency} />
-          </Field>
-          {currency !== base && (
+          {target !== 'partner' && (
+            <Field label="العملة">
+              <CurrencySelect value={currency} onChange={setCurrency} />
+            </Field>
+          )}
+          {currency !== base && target !== 'partner' && (
             <Field label="سعر الصرف (اختياري)">
               <input value={rate} onChange={(e) => setRate(e.target.value)} placeholder="سعر اليوم المسجّل" />
             </Field>

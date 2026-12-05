@@ -2,7 +2,7 @@ import { Fragment, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../components/sticky';
 import { reminderText, sendWhatsApp } from '../components/whatsapp';
 import { COST_LIST, FREE_LIST, customPriceLists, isBuiltinList, partyPriceList, priceListName, priceListRule, PRICE_TIERS, type PriceListDef, lineAmount, partyBalance, partyStatement, siteJobRooms, siteJobTotals, type Invoice, type Party } from '../../../core';
-import { major, money, parseAmount, qtyText, toInput, today, uid, useCompany, dateText } from '../api';
+import { cleanNumber, major, money, parseAmount, qtyText, toInput, today, uid, useCompany, dateText } from '../api';
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { Icon } from '../components/icons';
 import { PriceListForm } from '../components/PriceLists';
@@ -18,6 +18,8 @@ export function Parties({ focus }: { focus?: string }) {
   const [query, setQuery] = useSticky('parties.query', '', undefined, false, true);
   const [kind, setKind] = useSticky<'all' | 'customer' | 'supplier'>('parties.kind', 'all', undefined, false, true);
   const [tier, setTier] = useState<string>('all');
+  // ترتيب: بالاسم، أو بالمبلغ (الأكبر أول: اللي إلنا عليه، أو اللي إلو علينا)
+  const [order, setOrder] = useSticky<'name' | 'owed' | 'owe'>('parties.order', 'name', undefined, false, true);
   const [editing, setEditing] = useState<Party | 'new' | null>(null);
   const [selected, setSelected] = useState<string | null>(focus ?? null);
 
@@ -26,8 +28,12 @@ export function Parties({ focus }: { focus?: string }) {
       Object.values(state.parties)
         .filter((p) => !p.archived && (kind === 'all' || p.kind === kind || p.kind === 'both') && (tier === 'all' || partyPriceList(p) === tier) && matches(query, p.name, p.phone))
         .map((p) => ({ party: p, balance: partyBalance(state, p.id) }))
-        .sort((a, b) => a.party.name.localeCompare(b.party.name, 'ar')),
-    [state, query, kind, tier],
+        .sort((a, b) =>
+          order === 'owed' ? b.balance.base - a.balance.base || a.party.name.localeCompare(b.party.name, 'ar')
+          : order === 'owe' ? a.balance.base - b.balance.base || a.party.name.localeCompare(b.party.name, 'ar')
+          : a.party.name.localeCompare(b.party.name, 'ar'),
+        ),
+    [state, query, kind, tier, order],
   );
 
   return (
@@ -63,6 +69,11 @@ export function Parties({ focus }: { focus?: string }) {
             </button>
           ))}
         </div>
+        <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} aria-label="الترتيب">
+          <option value="name">ترتيب بالاسم</option>
+          <option value="owed">بالمبلغ: اللي عليه أكتر أول</option>
+          <option value="owe">بالمبلغ: اللي إلو أكتر أول</option>
+        </select>
         {feature('priceTiers') && kind !== 'supplier' && (
           <select value={tier} onChange={(e) => setTier(e.target.value as typeof tier)} aria-label="نوع الزبون">
             <option value="all">كل أنواع الزباين</option>
@@ -400,7 +411,7 @@ export function PartyForm({
             ...(isBuiltinList(f.priceTier) && f.priceTier !== COST_LIST && f.priceTier !== FREE_LIST ? (f.priceTier !== 'retail' ? { priceTier: f.priceTier as Party['priceTier'] } : {}) : { priceList: f.priceTier }),
             ...(creditLimit > 0 ? { creditLimit } : {}),
             ...(Number(f.payDays) > 0 ? { payDays: Math.min(3650, Math.round(Number(f.payDays))) } : {}),
-            ...(Number(f.marketerRate) > 0 ? { marketerRate: Math.min(100, Number(f.marketerRate)) } : {}),
+            ...(Number(cleanNumber(f.marketerRate)) > 0 ? { marketerRate: Math.min(100, Number(cleanNumber(f.marketerRate))) } : {}),
             // طريقة العمولة بتتعدّل من شاشة المسوّقين: هون منحافظ عليها
             ...(party?.commissionMode ? { commissionMode: party.commissionMode } : {}),
             ...(party?.commissionFixed ? { commissionFixed: party.commissionFixed } : {}),

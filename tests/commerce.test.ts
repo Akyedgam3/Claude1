@@ -125,7 +125,6 @@ describe('invoices and stock', () => {
   it('rejects bad invoices', () => {
     const l = shop();
     expect(() => l.postInvoice({ kind: 'sale', date: '2026-03-02', lines: [{ itemId: 'filter', qty: 1, price: 1 }], paid: 0 })).toThrow(/عميلاً/);
-    expect(() => l.postInvoice({ kind: 'sale', date: '2026-03-02', partyId: 'sup', lines: [{ itemId: 'filter', qty: 1, price: 1 }] })).toThrow(/مورد/);
     expect(() => l.postInvoice({ kind: 'sale', date: '2026-03-02', lines: [{ itemId: 'filter', qty: 0, price: 1 }] })).toThrow(/الكمية/);
     expect(() => l.postInvoice({ kind: 'sale', date: '2026-03-02', lines: [] })).toThrow(/فارغة/);
     expect(l.state.invoices).toHaveLength(0);
