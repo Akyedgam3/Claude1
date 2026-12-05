@@ -126,7 +126,7 @@ export function Pos() {
   // كل المواد بتطلع (حتى اللي لسا ما إلها سعر: بتنعلّم «بدون سعر» بدل ما تختفي)
   const hasPrice = (i: Item) => i.price > 0 || !!i.units?.some((u) => (u.price ?? 0) > 0);
   const sortBy = useMemo(getItemSort, []);
-  const sellable = useMemo(() => Object.values(state.items).filter((i) => !i.archived && !i.dealerId), [state.items]);
+  const sellable = useMemo(() => Object.values(state.items).filter((i) => !i.archived && !i.dealerId && !i.noSale), [state.items]);
   const [limit, setLimit] = useState(60);
   const categories = useMemo(() => [...new Set(sellable.map((i) => i.category).filter(Boolean))] as string[], [sellable]);
   const matching = useMemo(

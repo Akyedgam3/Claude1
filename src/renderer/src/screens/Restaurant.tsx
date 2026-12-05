@@ -318,7 +318,7 @@ function OrderPanel({ order, onBack, onSwitch }: { order: Order; onBack: () => v
   const cash = cashes.some((c) => c.id === cashPick) ? cashPick : (cashes.find((c) => c.currency === payCur) ?? cashes[0])?.id ?? '1101';
   const [moving, setMoving] = useState<'move' | 'merge' | null>(null);
   const [doc, setDoc] = useState<{ kind: 'ticket'; lines: OrderLine[] } | { kind: 'bill' } | { kind: 'receipt'; inv: Invoice } | null>(null);
-  const menu = useMemo(() => Object.values(state.items).filter((i) => !i.archived && i.price > 0 && i.category !== 'مواد أولية' && i.category !== 'مواد خام'), [state.items]);
+  const menu = useMemo(() => Object.values(state.items).filter((i) => !i.archived && !i.noSale && i.price > 0 && i.category !== 'مواد أولية' && i.category !== 'مواد خام'), [state.items]);
   const cats = [...new Set(menu.map((i) => i.category).filter(Boolean))] as string[];
   const shown = menu.filter((i) => (!category || i.category === category) && matches(query, i.name, i.code));
   const customers = useMemo(() => partyOptions(state, 'customer'), [state]);

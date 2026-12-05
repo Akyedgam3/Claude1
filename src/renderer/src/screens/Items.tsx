@@ -469,6 +469,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                     {i.trackSerial && <span className="tag">S/N</span>}
                     {i.weighed && <span className="tag">بالوزن</span>}
                     {i.hidden && <span className="tag">مخفية</span>}
+                    {i.noSale && <span className="tag">مش للبيع</span>}
                     {i.archived && (
                       <>
                         <span className="tag bad">محذوفة</span>
@@ -756,6 +757,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     consumerPrice: item?.consumerPrice !== undefined ? toInput(state, item.consumerPrice, item.priceCurrency) : '',
     dealerId: item?.dealerId ?? '',
     hidden: !!item?.hidden,
+    noSale: !!item?.noSale,
     minStock: item?.minStock !== undefined ? String(item.minStock) : '',
     trackExpiry: item?.trackExpiry ?? (feature('batches') && (profile.id === 'pharmacy' || profile.id === 'pharmacydealers')),
     trackSerial: item?.trackSerial ?? false,
@@ -881,6 +883,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
         ...(f.consumerPrice ? { consumerPrice: parsePrice(state, f.consumerPrice, cur) } : {}),
         ...(f.dealerId ? { dealerId: f.dealerId } : {}),
         ...(f.hidden ? { hidden: true } : {}),
+        ...(f.noSale ? { noSale: true } : {}),
         ...(f.minStock ? { minStock: Number(f.minStock) } : {}),
         ...(unitList.length ? { units: unitList } : {}),
         ...(recipeList.length ? { recipe: recipeList } : {}),
@@ -1039,6 +1042,10 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
                 </button>
               </div>
             </Field>
+            <label className="check wide">
+              <input type="checkbox" checked={f.noSale} onChange={(e) => setF({ ...f, noSale: e.target.checked })} />
+              مش للبيع (مواد أولية): ما بتطلع بفاتورة المبيع ونقطة البيع. بتنشرى وبتدخل بالإنتاج عادي، وفيك تلغي الإشارة أي وقت
+            </label>
             {can('items.hidden') && (
               <label className="check wide">
                 <input type="checkbox" checked={f.hidden} onChange={(e) => setF({ ...f, hidden: e.target.checked })} />

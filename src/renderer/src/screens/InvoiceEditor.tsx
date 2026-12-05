@@ -315,7 +315,8 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     const priceBase = (price * rate * 10 ** (dec(base) - dec(currency))) / factor;
     return priceBase < cost - 0.5;
   };
-  const items = useMemo(() => itemOptions(state, (i) => isSale || i.kind !== 'composite'), [state, isSale]);
+  // مش للبيع: ما بتطلع بفاتورة المبيع (المرتجع بيضل يقبلها)
+  const items = useMemo(() => itemOptions(state, (i) => (isSale ? !(i.noSale && kind === 'sale') : i.kind !== 'composite')), [state, isSale, kind]);
   const boxes = cashAccounts(state, currency);
   const cashId = boxes.some((b) => b.id === cashAccountId) ? cashAccountId : (boxes.find((b) => b.currency === currency) ?? boxes[0])?.id ?? '1101';
   const salesmen = useMemo(() => [...new Set(state.invoices.map((i) => i.salesman).filter(Boolean))] as string[], [state.invoices]);

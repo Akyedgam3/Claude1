@@ -111,7 +111,7 @@ export function QuoteEditor({ id }: { id?: string }) {
     })) ?? [],
   );
   const [converting, setConverting] = useState(false);
-  const items = useMemo(() => itemOptions(state), [state]);
+  const items = useMemo(() => itemOptions(state, (i) => !i.noSale), [state]);
   const party = partyId ? state.parties[partyId] : null;
 
   const build = (): Omit<Quote, 'number' | 'invoiceId' | 'createdBy'> => {
