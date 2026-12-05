@@ -897,7 +897,7 @@ export class Ledger {
     if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
     const box = this.state.accounts[d.from] ?? fail('الصندوق غير موجود');
     if (box.isGroup || box.type !== 'asset') fail(`«${box.name}» مش صندوق`);
-    const owner = this.state.accounts[SYSTEM_ACCOUNTS.partnersCurrent] ? SYSTEM_ACCOUNTS.partnersCurrent : fail('حساب جاري المالك غير موجود بدليل الحسابات');
+    const owner = this.partnerLeaf(this.state.accounts[SYSTEM_ACCOUNTS.partnersCurrent] ? SYSTEM_ACCOUNTS.partnersCurrent : fail('حساب جاري المالك غير موجود بدليل الحسابات'), 'المالك');
     const currency = d.currency ?? box.currency ?? this.base.code;
     if (box.currency && box.currency !== currency) fail(`«${box.name}» بيقبل ${box.currency} بس`);
     const cur = currency !== this.base.code ? { currency } : {};
@@ -918,7 +918,7 @@ export class Ledger {
     if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
     const box = this.state.accounts[d.to] ?? fail('الصندوق غير موجود');
     if (box.isGroup || box.type !== 'asset') fail(`«${box.name}» مش صندوق`);
-    const owner = this.state.accounts[SYSTEM_ACCOUNTS.partnersCurrent] ? SYSTEM_ACCOUNTS.partnersCurrent : fail('حساب جاري المالك غير موجود بدليل الحسابات');
+    const owner = this.partnerLeaf(this.state.accounts[SYSTEM_ACCOUNTS.partnersCurrent] ? SYSTEM_ACCOUNTS.partnersCurrent : fail('حساب جاري المالك غير موجود بدليل الحسابات'), 'المالك');
     const currency = d.currency ?? box.currency ?? this.base.code;
     if (box.currency && box.currency !== currency) fail(`«${box.name}» بيقبل ${box.currency} بس`);
     const cur = currency !== this.base.code ? { currency } : {};
@@ -2395,7 +2395,7 @@ export class Ledger {
     const partner = this.state.partners?.[d.partnerId] ?? fail('الشريك غير موجود');
     if (!(d.kind in PARTNER_MOVE_NAMES)) fail('نوع الحركة غير معروف');
     if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
-    const need = (id: string) => (this.state.accounts[id] ? id : fail('حسابات رأس المال وجاري الشركاء غير موجودة بدليل الحسابات'));
+    const need = (id: string) => this.partnerLeaf(this.state.accounts[id] ? id : fail('حسابات رأس المال وجاري الشركاء غير موجودة بدليل الحسابات'), partner.name);
     const cash = d.cashAccountId ?? cashAccountFor(this.state, this.base.code);
     const [debit, credit] =
       d.kind === 'capital_in' ? [cash, need(SYSTEM_ACCOUNTS.capital)]
@@ -2411,6 +2411,29 @@ export class Ledger {
       ],
       source: { type: 'partner', id: partnerSourceId(partner.id, d.kind) },
     });
+  }
+
+  /**
+   * الزبون خلّى «رأس المال» (أو جاري الشركاء) حساب تجميعي وعمل تحته حسابات (مثلاً لكل شريك):
+   * منرحّل على الحساب الفرعي اللي باسم الشريك، وإذا ما في منعملّه واحد («رأس المال — أحمد»).
+   */
+  private partnerLeaf(id: string, partnerName: string): string {
+    const acc = this.state.accounts[id]!;
+    if (!acc.isGroup) return id;
+    const all = Object.values(this.state.accounts);
+    const leaves: Account[] = [];
+    const walk = (pid: string) => {
+      for (const a of all) if (a.parentId === pid && !a.archived) a.isGroup ? walk(a.id) : leaves.push(a);
+    };
+    walk(id);
+    const name = partnerName.trim();
+    const mine = leaves.find((a) => a.name.includes(name));
+    if (mine) return mine.id;
+    let code = '';
+    for (let n = 1; n < 1000 && !code; n++) if (!this.state.accounts[`${id}${String(n).padStart(2, '0')}`]) code = `${id}${String(n).padStart(2, '0')}`;
+    if (!code) fail(`الحساب ${acc.name} تجميعي: اعمل تحته حساب للشريك ${name}`);
+    this.emit({ type: 'account.saved', account: { id: code, name: `${acc.name} — ${name}`, type: acc.type, parentId: id, isGroup: false, currency: null } });
+    return code;
   }
 
   /** إلغاء حركة شريك (قيد عكسي بتاريخ الإلغاء). */
