@@ -26,6 +26,10 @@ describe('Turkish translator', () => {
     expect(t.text('مادة جديد')).toBeNull();
     expect(t.text('ليرة تركية ₺')).toBe('Türk lirası ₺');
   });
+  it('activity picker confirm button and currency group', () => {
+    expect(t.text('كمّل بـ «تجارة عامة / خدمات»')).toBe('«Genel ticaret / hizmetler» ile devam et');
+    expect(t.text('عملات تانية')).toBe('Diğer para birimleri');
+  });
   it('non-Arabic text is left alone', () => {
     expect(t.text('12,500.00')).toBeNull();
   });

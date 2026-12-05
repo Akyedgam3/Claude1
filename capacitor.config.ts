@@ -7,7 +7,9 @@ const config: CapacitorConfig = {
   webDir: 'www',
   android: {
     allowMixedContent: false,
-    captureInput: true,
+    // لا: captureInput بيحط اتصال كيبورد وهمي بدل اتصال كروم، فالأحرف ما بتوصل للخانة إلا لما تخلص الكلمة
+    // (وبتنكتب بالـ JS من ورا React). بدونه الكيبورد بيكتب حرف حرف متل سفاري بالآيفون.
+    captureInput: false,
     webContentsDebuggingEnabled: false,
   },
   server: { androidScheme: 'https' },

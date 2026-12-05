@@ -2,7 +2,7 @@
 // React بيضل يكتب النص العربي، ونحنا منبدّله فوراً؛ النص الأصلي محفوظ فإذا React غيّره منرجع نترجم الجديد.
 import type { Translator } from './translate';
 
-const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-label'];
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-label', 'label'];
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
 const AR = /[؀-ۿ]/;
 

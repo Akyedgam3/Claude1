@@ -7,6 +7,7 @@ import { api, IS_MOBILE, IS_WEB, type AppInfo, type CompanyPeek, type DriveBacku
 import { Field, Modal } from '../components/ui';
 import { CloudConnectForm } from '../cloud/CloudConnect';
 import { LangSwitch } from '../components/LangSwitch';
+import { getLang } from '../i18n';
 
 type Tab = 'open' | 'new' | 'connect' | 'cloud';
 
@@ -296,7 +297,7 @@ function DriveRestore({ notify, onClose, onRestored }: { notify: (m: string, k?:
 }
 
 function NewCompany({ notify, onCreated }: { notify: (m: string, k?: 'ok' | 'error') => void; onCreated: (recovery: string) => void }) {
-  const [f, setF] = useState({ name: '', activity: '', baseCurrency: 'SYP', phone: '', address: '', ownerName: '', username: 'admin', password: '', confirm: '' });
+  const [f, setF] = useState({ name: '', activity: '', baseCurrency: getLang() === 'tr' ? 'TRY' : 'SYP', phone: '', address: '', ownerName: '', username: 'admin', password: '', confirm: '' });
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(false);
   // الليرة القديمة: نفس العملة، بس العرض بالأصفار (بيتغيّر من الإعدادات بأي وقت)
@@ -420,11 +421,19 @@ function NewCompany({ notify, onCreated }: { notify: (m: string, k?: 'ok' | 'err
                 setF({ ...f, baseCurrency: v === 'SYP_OLD' ? 'SYP' : v });
               }}
             >
-              <option value="SYP">ليرة سورية جديدة (بعد حذف الصفرين)</option>
-              <option value="SYP_OLD">ليرة سورية قديمة (بالأصفار)</option>
+              {/* بالواجهة التركية الليرة التركية أول شي، والسوري مع العملات التانية */}
+              {getLang() === 'tr' && (
+                <option value="TRY">
+                  {CURRENCY_CATALOG.find((c) => c.code === 'TRY')?.nameAr} — {CURRENCY_CATALOG.find((c) => c.code === 'TRY')?.country}
+                </option>
+              )}
+              {getLang() !== 'tr' && <option value="SYP">ليرة سورية جديدة (بعد حذف الصفرين)</option>}
+              {getLang() !== 'tr' && <option value="SYP_OLD">ليرة سورية قديمة (بالأصفار)</option>}
               <option value="USD">دولار أمريكي</option>
               <optgroup label="عملات تانية">
-                {CURRENCY_CATALOG.filter((c) => c.code !== 'SYP' && c.code !== 'USD').map((c) => (
+                {getLang() === 'tr' && <option value="SYP">ليرة سورية جديدة (بعد حذف الصفرين)</option>}
+                {getLang() === 'tr' && <option value="SYP_OLD">ليرة سورية قديمة (بالأصفار)</option>}
+                {CURRENCY_CATALOG.filter((c) => c.code !== 'SYP' && c.code !== 'USD' && !(getLang() === 'tr' && c.code === 'TRY')).map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.nameAr} — {c.country}
                   </option>
