@@ -70,6 +70,14 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
   // العملات المستعملة
   const used = new Set<string>();
   for (const e of state.entries) for (const l of e.lines) if (match(l)) used.add(l.currency);
+  // فاتورة نقدية كاملة باسم الزبون/المورد ما إلها سطر على حسابه (الصافي صفر)، بس لازم تبيّن بكشفه
+  // (مدين ودائن بنفس المبلغ فالرصيد ما بيتغيّر). بدونها الزبون اللي بيدفع كاش كان كشفه فاضي.
+  const cashInv = new Map<string, Invoice>();
+  if (!ids) for (const inv of state.invoices) if (inv.partyId === target.id && inv.total > 0) {
+    cashInv.set(inv.entryId, inv);
+    if (inv.voidEntryId) cashInv.set(inv.voidEntryId, inv);
+    used.add(inv.currency);
+  }
   const currencies = [...used].sort((a, b) => (a === base ? -1 : b === base ? 1 : a.localeCompare(b)));
   const currency = opts.currency && used.has(opts.currency) ? opts.currency : (currencies.length === 1 ? currencies[0]! : base);
   const inBase = currency === base && currencies.length > 1 && !opts.currency;
@@ -96,7 +104,18 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
         credit += l.credit;
       }
     }
-    if (debit === 0 && credit === 0) continue;
+    if (debit === 0 && credit === 0) {
+      const ci = cashInv.get(e.id);
+      if (!ci) continue;
+      let amt = 0;
+      if (inBase) for (const l of e.lines) {
+        if (l.accountId === ci.cashAccountId && l.currency === ci.currency) amt += l.baseDebit + l.baseCredit;
+      }
+      else if (ci.currency === currency) amt = ci.total;
+      if (!amt) continue;
+      if (period.from && e.date < period.from) continue;
+      debit = credit = amt;
+    }
     if (period.from && e.date < period.from) {
       opening += debit - credit;
       running = opening;
