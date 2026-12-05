@@ -224,6 +224,7 @@ export function Picker({
   const q = typing ?? query;
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
+  const composing = useRef(false);
   const selected = options.find((o) => o.id === value);
   const PICKER_MAX = 50;
   const { list, total } = useMemo(() => {
@@ -259,18 +260,26 @@ export function Picker({
           setOpen(true);
         }}
         // الكيبورد العربي على الجوال: بيبعت الحروف وهي لسا عم تتركّب (composition)، وما كانت القائمة تتفلتر إلا بعد ما تخلص
-        onCompositionStart={(e) => imeStart(e.currentTarget)}
+        onCompositionStart={(e) => {
+          composing.current = true;
+          imeStart(e.currentTarget);
+        }}
         onCompositionUpdate={(e) => {
           const el = e.currentTarget;
           const data = e.data;
           // بعد ما الكيبورد يحدّث الخانة (إذا بيحدّثها): منفلتر بس، ما منكتب بالخانة
           setTimeout(() => {
+            // إذا الكلمة خلصت قبل ما توصل هالدورة: ما منرجّع كلمة قديمة تفلتر القائمة
+            if (!composing.current) return;
             setTyping(imeText(el, data));
             setActive(0);
             setOpen(true);
           }, 0);
         }}
-        onCompositionEnd={(e) => setQuery(e.currentTarget.value)}
+        onCompositionEnd={(e) => {
+          composing.current = false;
+          setQuery(e.currentTarget.value);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') setActive((a) => Math.min(a + 1, list.length - 1));
           else if (e.key === 'ArrowUp') setActive((a) => Math.max(a - 1, 0));

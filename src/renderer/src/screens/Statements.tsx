@@ -5,7 +5,7 @@ import { fullStatement, lineAmount, type StatementTarget } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
-import { Empty, Field, PageHeader, partyOptions, Picker, Stat } from '../components/ui';
+import { Empty, Field, PageHeader, Picker, Stat } from '../components/ui';
 import { asPeriod, PeriodPicker, usePeriod } from '../components/PeriodPicker';
 import { isReturnTo, useSticky } from '../components/sticky';
 
@@ -27,7 +27,14 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const [showItems, setShowItems] = useSticky('statements.showItems', false);
   const invoiceById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices]);
   const p = asPeriod(period);
-  const parties = useMemo(() => partyOptions(state), [state.parties]);
+  // كل الأسماء، حتى المحذوفين (كشفهم لازم يضل يبيّن)، مرتّبين
+  const parties = useMemo(
+    () =>
+      Object.values(state.parties)
+        .map((p) => ({ id: p.id, label: p.name, hint: [p.archived ? 'محذوف' : p.kind === 'supplier' ? 'مورد' : p.kind === 'both' ? 'عميل ومورد' : 'عميل', p.phone].filter(Boolean).join(' · ') }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'ar')),
+    [state.parties],
+  );
   const accounts = useMemo(() => Object.values(state.accounts).filter((a) => !a.hidden || can('accounts.manage')).sort((a, b) => a.id.localeCompare(b.id)), [state.accounts]);
   const st = useMemo(() => (target ? fullStatement(state, target, p, { ...(currency ? { currency } : {}), hideVoided }) : null), [state, target, p.from, p.to, currency, hideVoided]);
   const name = target ? (target.kind === 'party' ? state.parties[target.id]?.name : state.accounts[target.id]?.name) ?? '' : '';

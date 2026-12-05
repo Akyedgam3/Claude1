@@ -82,7 +82,7 @@ await sb.evaluate((el: HTMLInputElement) => {
   el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: 'ر' }));
 });
 await p.waitForTimeout(400);
-const txt = await p.locator('.content').innerText();
+const txt = (await p.locator('.content table').allInnerTexts().catch(() => [])).join(' ') || (await p.locator('.content').innerText());
 console.log('search stale', txt.includes('رنا'), txt.includes('علي'));
 if (!txt.includes('رنا') || txt.includes('علي')) { console.log('FAIL stale search'); process.exitCode = 1; }
 await p.screenshot({ path: `${S}/picker-mobile.png` });
