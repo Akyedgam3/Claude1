@@ -22,6 +22,7 @@
   - التحميل (من 14/11/2026): https://waznsy.com/dl/Wazn-Setup.exe و`Wazn-Setup-32bit.exe` و`Wazn.apk` — بسوريا روابط GitHub Releases بدها VPN، فـ `pages.yml` بينسخ ملفات آخر Release لـ `/dl` بكل نشر، و`release.yml` بيشغّله بعد كل Release. كل أزرار الموقع عليها. **كل Release لازم يكون فيه `Wazn.apk`** (إذا ما في نسخة جوال جديدة انسخ APK النسخة اللي قبل) وإلا رابط الجوال بيخرب. (`dl/` بمستودع الكود = Worker احتياطي على Cloudflare ما انتشر لأن رمز Cloudflare بهالبيئة بلا صلاحية Workers.)
   - الرابط القديم بيضل شغّال: https://github.com/Akyedgam3/mizan-updates/releases/latest/download/Wazn-Setup.exe
   - صفحات الموقع تُعدَّل في `tools/pages/` ثم `python3 tools/build_site.py`.
+  - **الموقع التركي** (2.0.35): https://waznsy.com/tr/ مصدره `tools/pages-tr/index.html` (`page_tr`/`render_tr` بـ `build_site.py`، `<base href="../">`، صور `assets/img/tr/`)، ورابط «Türkçe»/«العربية» بالقائمة مع hreflang. نافذة التحميل بـ `site.js` بالتركي إذا `lang=tr`. خط Cairo latin-ext للحروف التركية.
   - التقييمات (`reviews.html` وقسم بالرئيسية): تسجيل دخول بغوغل عبر Firebase. الإعدادات بـ `assets/js/firebase-config.js` (عامة مش سرية)، والحماية بـ `firestore.rules` اللي بتنلصق بـ Firebase Console. الفيديوهات انشالت من الموقع بانتظار فيديوهات جديدة.
 
 ## الترخيص (مهم جداً)
