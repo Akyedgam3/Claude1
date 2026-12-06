@@ -36,15 +36,37 @@ export const native = {
     if (isNative()) return (await WaznPrint.print({ name })).ok;
     // المتصفح (سفاري خصوصاً على الآيفون): window.print بيرجع قبل ما تنرسم المعاينة، فلازم نضل محضّرين الصفحة
     // (حجم الورق، الإيصال أو A4، الأرقام مش مخفية) لحد ما تخلص الطباعة
-    await new Promise<void>((resolve) => {
+    // الآيفون: من أيقونة الشاشة الرئيسية (تطبيق ويب مثبّت) سفاري ما بيفتح نافذة الطباعة أبداً وبدون أي رسالة.
+    // إذا ما انفتحت (ما إجا beforeprint) منقول للزبون شو يعمل بدل ما يضل يكبس وما يصير شي.
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let opened = false;
+    const onBefore = () => (opened = true);
+    window.addEventListener('beforeprint', onBefore);
+    await new Promise<void>((resolve, reject) => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         window.removeEventListener('afterprint', finish);
+        window.removeEventListener('beforeprint', onBefore);
         resolve();
       };
       window.addEventListener('afterprint', finish);
+      if (ios)
+        setTimeout(() => {
+          if (opened || done) return;
+          done = true;
+          window.removeEventListener('afterprint', finish);
+          window.removeEventListener('beforeprint', onBefore);
+          const standalone = (navigator as { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+          reject(
+            new Error(
+              standalone
+                ? 'الآيفون ما بيسمح بالطباعة من أيقونة الشاشة الرئيسية. افتح وزن من سفاري (waznsy.com/app) واطبع من هونيك، أو استعمل «مشاركة» وابعت الفاتورة.'
+                : 'ما انفتحت نافذة الطباعة. جرّب كمان مرة، أو من قائمة سفاري (زر المشاركة ← طباعة).',
+            ),
+          );
+        }, 2500);
       window.print();
       // بعض المتصفحات ما بتبعت afterprint: منرجّع الصفحة بعد شوي على كل حال
       setTimeout(finish, 20_000);

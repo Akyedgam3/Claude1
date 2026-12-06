@@ -23,5 +23,7 @@
  "فتح بطاقة المادة": "Ürün kartını aç",
  "ملاحظة على السطر": "Satıra not",
  "تكرار السطر": "Satırı çoğalt",
- "حذف السطر": "Satırı sil"
+ "حذف السطر": "Satırı sil",
+ "الآيفون ما بيسمح بالطباعة من أيقونة الشاشة الرئيسية. افتح وزن من سفاري (waznsy.com/app) واطبع من هونيك، أو استعمل «مشاركة» وابعت الفاتورة.": "iPhone, ana ekran simgesinden yazdırmaya izin vermiyor. Wazn'ı Safari'den açın (waznsy.com/app) ve oradan yazdırın ya da faturayı «Paylaş» ile gönderin.",
+ "ما انفتحت نافذة الطباعة. جرّب كمان مرة، أو من قائمة سفاري (زر المشاركة ← طباعة).": "Yazdırma penceresi açılmadı. Tekrar deneyin veya Safari menüsünden (Paylaş ← Yazdır)."
 }
