@@ -1,0 +1,8 @@
+// لقطة عرضية (لابتوب) من نفس النسخة
+import { open, top } from './_setup_tr.mts';
+const OUT = process.argv[2]!;
+const { b, p } = await open();
+await p.setViewportSize({ width: 1280, height: 800 });
+await p.waitForTimeout(1500); await top(p);
+await p.screenshot({ path: `${OUT}/desk.png` });
+await b.close(); console.log('ok');

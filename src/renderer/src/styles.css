@@ -5223,3 +5223,9 @@ body.ltr-ui .scan-input:placeholder-shown {
   direction: ltr;
   text-align: left;
 }
+/* الإيصال الحراري بالتركي: شمال ليمين (كان يطلع بأعمدة مقلوبة: المادة عاليمين والمجموع عالشمال) */
+body.ltr-ui .thermal-doc { direction: ltr; }
+body.ltr-ui .thermal-doc .t-lines td.t-cons-col { direction: ltr; }
+body.ltr-ui[data-paper='58mm'] .thermal-doc .t-lines td.t-cons-col { text-align: left; }
+body.ltr-ui .thermal-doc .t-lines .t-n { text-align: left; }
+body.ltr-ui .thermal-doc .t-time { text-align: right; }
