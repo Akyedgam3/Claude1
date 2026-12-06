@@ -384,9 +384,22 @@ function registerHandlers(): void {
     package: () => 'الملف اللي نزل مش تطبيق وزن. نزّله من الموقع الرسمي.',
     signature: () => 'الملف اللي نزل مش من نسخة وزن الرسمية، فما رح ننصّبه. نزّله من الموقع الرسمي.',
   };
+  /** نسخة الويب (آيفون): ما في شي ينزّل، النسخة الجديدة بتنحمّل من الموقع. منجيب الملفات من جديد بدون الكاش ومنعيد التحميل.
+   *  (كانت تفتح صفحة التحميل، والآيفون بيطلّع «التطبيق ليس مثبتاً» لأنها لملف ويندوز/أندرويد.) */
+  const reloadWeb = async (): Promise<'browser'> => {
+    try {
+      await Promise.all(['./', './index.html'].map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined)));
+      await caches?.keys?.().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).catch(() => undefined);
+    } catch {
+      /* بدون نت: منعيد التحميل على كل حال */
+    }
+    location.reload();
+    return 'browser';
+  };
   handle('app:openUpdate', async () => {
     const u = (lastLicense ?? licenseStatus()).update;
     if (!u) throw new Error('لا يوجد تحديث');
+    if (!Capacitor.isNativePlatform()) return reloadWeb();
     if (native.isPlayStore()) {
       // نسخة Google Play: التحديث من المتجر
       await native.openUrl(PLAY_URL).catch(() => native.openUrl(PLAY_WEB));
@@ -440,6 +453,7 @@ function registerHandlers(): void {
   });
 
   handle('app:openUpdatePage', async () => {
+    if (!Capacitor.isNativePlatform()) return reloadWeb().then(() => true);
     if (native.isPlayStore()) {
       await native.openUrl(PLAY_URL).catch(() => native.openUrl(PLAY_WEB));
       return true;

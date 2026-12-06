@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LicenseStatus } from '../../../license/manager';
-import { api, IS_MOBILE, IS_PLAY } from '../api';
+import { api, IS_MOBILE, IS_PLAY, IS_WEB } from '../api';
 import { Icon } from './icons';
 
 type Update = NonNullable<LicenseStatus['update']>;
@@ -103,7 +103,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
                 ) : IS_PLAY ? (
                   <p className="muted">التحديث من Google Play، وبياناتك ما بتتأثر.</p>
                 ) : (
-                  <p className="muted">التطبيق بينزّل التحديث ويتأكد منه، وبعدين بينصّبه فوق النسخة الحالية. بياناتك ما بتتأثر.</p>
+                  <p className="muted">{IS_WEB ? 'كبوس «تحديث الآن» وبتنفتح النسخة الجديدة لحالها. بياناتك ما بتتأثر.' : 'التطبيق بينزّل التحديث ويتأكد منه، وبعدين بينصّبه فوق النسخة الحالية. بياناتك ما بتتأثر.'}</p>
                 )}
               </>
             ) : (
@@ -111,7 +111,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
             )}
             <div className="actions">
               <button className="primary" onClick={() => void download()} disabled={busy}>
-                <Icon name="download" size={16} /> {IS_PLAY ? 'تحديث من Google Play' : IS_MOBILE && (state === 'permission' || state === 'installing') ? 'تنصيب التحديث' : busy ? 'عم ينزل…' : 'تحميل التحديث'}
+                <Icon name="download" size={16} /> {IS_WEB ? 'تحديث الآن' : IS_PLAY ? 'تحديث من Google Play' : IS_MOBILE && (state === 'permission' || state === 'installing') ? 'تنصيب التحديث' : busy ? 'عم ينزل…' : 'تحميل التحديث'}
               </button>
               {IS_MOBILE && !IS_PLAY && state === 'error' && (
                 <button className="ghost" onClick={() => void api.openUpdatePage().catch(() => undefined)}>
