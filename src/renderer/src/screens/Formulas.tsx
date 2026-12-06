@@ -11,6 +11,8 @@ function unitCostOf(state: ReturnType<typeof useCompany>['state'], id: string): 
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+// بخانات التعديل: دقة أعلى حتى ما تضيع الكميات الصغيرة (صبغة، نكهة) لما تنحفظ من جديد
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /**
  * الخلطات والوصفات (عطور، كولونيا، كريمات، حلويات...): كل منتج إلو وصفة (كحول + زيت + مثبت + عبوة)
@@ -133,7 +135,7 @@ function FormulaEditor({ product, onClose }: { product: Item | null; onClose: ()
   };
   const y = Number(yieldText) > 0 ? Number(yieldText) : 1;
   const [rows, setRows] = useState<{ key: string; itemId: string; qty: string }[]>(() =>
-    (product?.recipe ?? []).map((r) => ({ key: uid(), itemId: r.itemId, qty: String(round3(r.qty * (product?.recipeYield || 1))) })),
+    (product?.recipe ?? []).map((r) => ({ key: uid(), itemId: r.itemId, qty: String(round6(r.qty * (product?.recipeYield || 1))) })),
   );
   const materials = useMemo(() => itemOptions(state, (i) => i.kind === 'stock' && i.id !== productId), [state, productId]);
   const productOptions = useMemo(() => itemOptions(state, (i) => i.kind === 'stock'), [state]);
@@ -146,7 +148,7 @@ function FormulaEditor({ product, onClose }: { product: Item | null; onClose: ()
     if (it?.recipe?.length) {
       const yy = it.recipeYield || 1;
       setYieldText(String(yy));
-      setRows(it.recipe.map((r) => ({ key: uid(), itemId: r.itemId, qty: String(round3(r.qty * yy)) })));
+      setRows(it.recipe.map((r) => ({ key: uid(), itemId: r.itemId, qty: String(round6(r.qty * yy)) })));
     }
   };
 

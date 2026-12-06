@@ -769,7 +769,11 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
   const [units, setUnits] = useState<{ name: string; factor: string; price: string; barcode: string }[]>(
     () => item?.units?.map((u) => ({ name: u.name, factor: String(u.factor), price: u.price !== undefined ? toInput(state, u.price, item.priceCurrency) : '', barcode: u.barcode ?? '' })) ?? [],
   );
-  const [recipe, setRecipe] = useState<{ itemId: string; qty: string }[]>(() => item?.recipe?.map((r) => ({ itemId: r.itemId, qty: String(r.qty) })) ?? []);
+  // الوصفة مكتوبة لكمية (recipeYield، من شاشة الخلطات): منعرضها ومنحفظها لنفس الكمية حتى ما ترجع لوحدة وحدة
+  const [recipeYield, setRecipeYield] = useState(String(item?.recipeYield && item.recipeYield > 0 ? item.recipeYield : 1));
+  const [recipe, setRecipe] = useState<{ itemId: string; qty: string }[]>(
+    () => item?.recipe?.map((r) => ({ itemId: r.itemId, qty: String(Math.round(r.qty * (item.recipeYield && item.recipeYield > 0 ? item.recipeYield : 1) * 1e6) / 1e6) })) ?? [],
+  );
   const [attrs, setAttrs] = useState<Record<string, string>>(item?.attributes ?? {});
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const stockItems = useMemo(() => itemOptions(state, (i) => i.kind === 'stock' && i.id !== item?.id), [state, item]);
@@ -862,7 +866,8 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
           ...(u.price ? { price: parsePrice(state, u.price, cur) } : {}),
           ...(u.barcode.trim() ? { barcode: u.barcode.trim() } : {}),
         }));
-      const recipeList: RecipeLine[] = recipe.filter((r) => r.itemId && Number(r.qty) > 0).map((r) => ({ itemId: r.itemId, qty: Number(r.qty) }));
+      const ry = f.kind !== 'composite' && Number(recipeYield) > 0 ? Number(recipeYield) : 1;
+      const recipeList: RecipeLine[] = recipe.filter((r) => r.itemId && Number(r.qty) > 0).map((r) => ({ itemId: r.itemId, qty: Number(r.qty) / ry }));
       const attributes = Object.fromEntries(Object.entries(attrs).filter(([, v]) => v.trim()));
       data = {
         id: item?.id ?? uid(),
@@ -886,7 +891,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
         ...(f.noSale ? { noSale: true } : {}),
         ...(f.minStock ? { minStock: Number(f.minStock) } : {}),
         ...(unitList.length ? { units: unitList } : {}),
-        ...(recipeList.length ? { recipe: recipeList } : {}),
+        ...(recipeList.length ? { recipe: recipeList, ...(ry !== 1 ? { recipeYield: ry } : {}) } : {}),
         ...(Object.keys(attributes).length ? { attributes } : {}),
         ...(f.kind === 'stock' && f.trackExpiry ? { trackExpiry: true } : {}),
         ...(f.kind === 'stock' && f.trackSerial ? { trackSerial: true } : {}),
@@ -1268,7 +1273,14 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
 
         {tab === 'recipe' && (
           <div className="field wide">
-            <span>{f.kind === 'composite' ? 'المكوّنات التي تُنقص من المخزون عند بيع وحدة واحدة' : 'المواد الأولية اللازمة لإنتاج وحدة واحدة'}</span>
+            {f.kind === 'composite' ? (
+              <span>المكوّنات التي تُنقص من المخزون عند بيع وحدة واحدة</span>
+            ) : (
+              <span>
+                المواد الأولية اللازمة لإنتاج{' '}
+                <input className="num-input" style={{ width: 80 }} value={recipeYield} onChange={(e) => setRecipeYield(e.target.value)} inputMode="decimal" aria-label="الوصفة بتعطي" /> {f.unit}
+              </span>
+            )}
             <table className="table compact">
               <thead>
                 <tr>
