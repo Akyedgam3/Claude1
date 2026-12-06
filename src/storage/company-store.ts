@@ -41,7 +41,8 @@ interface Snapshot {
   v?: number;
 }
 // 2: إلغاء التحويل كان يضيّع الأرقام التسلسلية (1.2.48)
-const STATE_VERSION = 2;
+// 3: آخر سعر شراء بعملته (lastPrice) — إعادة البناء من السجل بتطلّعه للمواد اللي انشرت قبل التحديث
+const STATE_VERSION = 3;
 
 interface KeyEntry extends WrappedKey {
   userId: string;
