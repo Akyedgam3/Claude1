@@ -29,5 +29,14 @@
  "تحديث الآن": "Şimdi güncelle",
  "كبوس «تحديث الآن» وبتنفتح النسخة الجديدة لحالها. بياناتك ما بتتأثر.": "«Şimdi güncelle»ye dokunun, yeni sürüm kendiliğinden açılır. Verileriniz etkilenmez.",
  "المواد الأولية اللازمة لإنتاج": "Üretim için gereken hammaddeler:",
- "الوصفة بتعطي": "Tarif verimi"
+ "الوصفة بتعطي": "Tarif verimi",
+ "التكلفة الإضافية {0}: اختار الحساب": "Ek maliyet {0}: hesabı seçin",
+ "إضافة تكاليف غير مخزنية للإنتاج (كهربا، غاز، أجار، أجور)": "Üretime stok dışı maliyet ekle (elektrik, gaz, kira, işçilik)",
+ "بتنضاف على تكلفة المنتج. إذا المصروف مسجّل قبل (فاتورة كهربا مثلاً) اختار حسابه وبيتحمّل عالمنتج؛ وإذا دفعتها هلق اختار الصندوق.": "Ürün maliyetine eklenir. Gider daha önce kaydedildiyse (ör. elektrik faturası) hesabını seçin, ürüne yüklenir; şimdi ödüyorsanız kasayı seçin.",
+ "مثلاً: كهربا": "Ör: elektrik",
+ "من مصروف (بيتحمّل عالمنتج)": "Giderden (ürüne yüklenir)",
+ "دفعتها هلق من صندوق": "Şimdi kasadan ödendi",
+ "تكلفة تانية": "Başka maliyet",
+ "تفاصيل وشرح الطبخة (اختياري)": "Parti detayı ve açıklama (isteğe bağlı)",
+ "تكاليف غير مخزنية": "Stok dışı maliyetler"
 }

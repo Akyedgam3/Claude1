@@ -3,6 +3,7 @@ import type { Item, RecipeLine } from '../../../core';
 import { money, parsePrice, qtyText, today, uid, unitMoney, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { Empty, Field, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
+import { extrasTotal, ProductionExtrasEditor, productionExtrasOf, type ExtraCostRow } from '../components/ProductionExtras';
 
 /** متوسط تكلفة الوحدة الأساسية للمادة (أو آخر تكلفة إذا خلصت). */
 function unitCostOf(state: ReturnType<typeof useCompany>['state'], id: string): number {
@@ -284,6 +285,8 @@ function ManufactureDialog({ product, onClose }: { product: Item; onClose: () =>
   const [qtyText_, setQty] = useState(String(y));
   const [date, setDate] = useState(today());
   const [expiry, setExpiry] = useState('');
+  const [memo, setMemo] = useState('');
+  const [extras, setExtras] = useState<ExtraCostRow[]>([]);
   const qty = Number(qtyText_) || 0;
   // الكمية الفعلية: إذا ما تعدّلت بتمشي عالوصفة
   const [edited, setEdited] = useState<Record<string, string>>({});
@@ -301,11 +304,18 @@ function ManufactureDialog({ product, onClose }: { product: Item; onClose: () =>
     if (!(qty > 0)) return notify('اكتب الكمية اللي بدك تصنّعها', 'error');
     if (lines.some((l) => !(l.used >= 0) || !Number.isFinite(l.used))) return notify('كمية مادة غير صحيحة', 'error');
     const changed = Object.keys(edited).some((k) => edited[k]?.trim());
+    let extraCosts;
+    try {
+      extraCosts = productionExtrasOf(state, extras);
+    } catch (e) {
+      return notify((e as Error).message, 'error');
+    }
     const res = await call('postProduction', {
       date,
       outputs: [{ itemId: product.id, qty, ...(expiry ? { expiry } : {}) }],
       ...(changed ? { inputs: lines.filter((l) => l.used > 0).map((l) => ({ itemId: l.itemId, qty: l.used })) } : {}),
-      memo: `تصنيع ${product.name} × ${qtyText(qty)} ${product.unit}`,
+      memo: memo.trim() || `تصنيع ${product.name} × ${qtyText(qty)} ${product.unit}`,
+      ...(extraCosts.length ? { extras: extraCosts } : {}),
     });
     if (res) {
       notify(`تصنّع ${qtyText(qty)} ${product.unit} ${product.name} وانخصمت المواد من المخزون`);
@@ -329,6 +339,9 @@ function ManufactureDialog({ product, onClose }: { product: Item; onClose: () =>
             <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
           </Field>
         )}
+        <Field label="البيان" wide>
+          <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="تفاصيل وشرح الطبخة (اختياري)" />
+        </Field>
       </div>
       <div className="qty-chips">
         {[0.5, 1, 2, 5, 10].map((m) => (
@@ -362,9 +375,10 @@ function ManufactureDialog({ product, onClose }: { product: Item; onClose: () =>
           </small>
         </div>
       </div>
+      <ProductionExtrasEditor state={state} rows={extras} onChange={setExtras} />
       {can('costs.view') && qty > 0 && (
         <p className="muted">
-          التكلفة: <b>{money(state, Math.round(cost))}</b> · الـ{product.unit} بـ <b>{unitMoney(state, cost / qty)}</b>
+          التكلفة: <b>{money(state, Math.round(cost + extrasTotal(state, extras)))}</b> · الـ{product.unit} بـ <b>{unitMoney(state, (cost + extrasTotal(state, extras)) / qty)}</b>
           {product.price > 0 && <> · سعر المبيع {money(state, product.price, product.priceCurrency)}</>}
         </p>
       )}

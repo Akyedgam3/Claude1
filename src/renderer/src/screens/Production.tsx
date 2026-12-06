@@ -4,6 +4,7 @@ import { askConfirm, Empty, Field, itemOptions, Modal, PageHeader, Picker } from
 import { DocHeader, PrintButtons } from '../components/print';
 import type { Production as ProductionRec } from '../../../core';
 import { Icon } from '../components/icons';
+import { extraRowsOf, ProductionExtrasEditor, productionExtrasOf, type ExtraCostRow } from '../components/ProductionExtras';
 
 /** الإنتاج (أفران، حلويات، تصنيع بسيط): مواد أولية ← منتج جاهز بتكلفته الحقيقية. */
 export function Production() {
@@ -12,6 +13,9 @@ export function Production() {
   const [rows, setRows] = useState<{ key: string; itemId: string; qty: string }[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  // البيان (تفاصيل الطبخة) والتكاليف غير المخزنية (كهربا، أجار...)
+  const [memo, setMemo] = useState('');
+  const [extras, setExtras] = useState<ExtraCostRow[]>([]);
   // الكميات الحقيقية اللي دخلت بالطبخة (null = حسب الوصفة)
   const [custom, setCustom] = useState<{ key: string; itemId: string; qty: string }[] | null>(null);
   const rawOptions = useMemo(() => itemOptions(state, (i) => i.kind === 'stock'), [state]);
@@ -31,6 +35,8 @@ export function Production() {
     setRows([]);
     setCustom(null);
     setEditing(null);
+    setMemo('');
+    setExtras([]);
   };
 
   return (
@@ -52,6 +58,9 @@ export function Production() {
             <div className="form-grid four">
               <Field label="التاريخ">
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </Field>
+              <Field label="البيان" wide>
+                <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="تفاصيل وشرح الطبخة (اختياري)" />
               </Field>
             </div>
             <table className="table lines">
@@ -124,6 +133,7 @@ export function Production() {
                 </div>
               </>
             )}
+            {rows.length > 0 && <ProductionExtrasEditor state={state} rows={extras} onChange={setExtras} />}
             <div className="form-actions">
               <button
                 className="primary"
@@ -131,7 +141,13 @@ export function Production() {
                 onClick={async () => {
                   const manual = custom ? inputs.filter((x) => Number(x.qty) > 0).map((x) => ({ itemId: x.itemId, qty: Number(x.qty) })) : null;
                   if (custom && !manual!.length) return notify('حط كمية لمادة أولية وحدة على الأقل', 'error');
-                  const draft = { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })), ...(manual ? { inputs: manual } : {}) };
+                  let extraCosts;
+                  try {
+                    extraCosts = productionExtrasOf(state, extras);
+                  } catch (e) {
+                    return notify((e as Error).message, 'error');
+                  }
+                  const draft = { date, outputs: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty) })), ...(manual ? { inputs: manual } : {}), ...(memo.trim() ? { memo: memo.trim() } : {}), ...(extraCosts.length ? { extras: extraCosts } : {}) };
                   const res = editing ? await call('editProduction', editing, draft) : await call('postProduction', draft);
                   if (res) {
                     notify(editing ? 'تم تعديل الإنتاج' : 'تم تسجيل الإنتاج');
@@ -168,6 +184,7 @@ export function Production() {
                   <td>
                     {p.outputs.map((o) => `${state.items[o.itemId]?.name} × ${qtyText(o.qty)}`).join('، ')}
                     {p.voided && <small className="muted"> (ملغاة)</small>}
+                    {p.memo && !/^إنتاج رقم \d+$/.test(p.memo) && <small className="muted production-memo"><br />{p.memo}</small>}
                   </td>
                   {showCost && <td className="num">{money(state, p.outputs.reduce((s, o) => s + o.cost, 0))}</td>}
                   <td className="row-actions">
@@ -181,6 +198,8 @@ export function Production() {
                             onClick={() => {
                               setEditing(p.id);
                               setDate(p.date);
+                              setMemo(/^إنتاج رقم \d+$/.test(p.memo) ? '' : p.memo);
+                              setExtras(extraRowsOf(state, p.extras));
                               setRows(p.outputs.map((o) => ({ key: uid(), itemId: o.itemId, qty: String(o.qty) })));
                               // إذا الكميات انعدّلت يدوياً وقتها منرجّعها متل ما هي، وإلا منضل على الوصفة (فتغيير كمية المنتج بيغيّرها)
                               const byRecipe = new Map<string, number>();
@@ -292,6 +311,22 @@ function ProductionView({ p, showCost, onClose }: { p: ProductionRec; showCost: 
             </tfoot>
           )}
         </table>
+        {p.extras?.length ? (
+          <>
+            <h3>تكاليف غير مخزنية</h3>
+            <table className="table compact">
+              <tbody>
+                {p.extras.map((x, k) => (
+                  <tr key={k}>
+                    <td>{x.memo || state.accounts[x.accountId]?.name}</td>
+                    <td className="muted">{x.memo ? state.accounts[x.accountId]?.name : ''}</td>
+                    {showCost && <td className="num">{money(state, x.amount)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : null}
         {showCost && (
           <p style={{ marginTop: 12 }}>
             <strong>تكلفة الإنتاج الكلية: {money(state, total)}</strong>

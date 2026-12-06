@@ -26,6 +26,7 @@ export function entryTarget(state: CompanyState, entryId: string): { screen: str
 
 const SOURCE_SCREENS: Record<string, string> = {
   partner: 'partners',
+  production: 'production',
   tailor: 'tailor',
   sitejob: 'sitejobs',
   shipment: 'shipments',

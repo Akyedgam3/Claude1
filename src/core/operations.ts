@@ -3,7 +3,7 @@ import { allocate } from './commerce';
 import { SYSTEM_ACCOUNTS } from './chart-templates';
 import type { EntryDraft, LineDraft } from './ledger';
 import { roundQty, StockPlanner } from './stock';
-import type { AdjustmentKind, AdjustmentLine, BatchMove, CompanyState, JournalEntry, Production, StockAdjustment, StockTransfer } from './types';
+import type { AdjustmentKind, AdjustmentLine, BatchMove, CompanyState, JournalEntry, Production, ProductionExtra, StockAdjustment, StockTransfer } from './types';
 
 function fail(message: string): never {
   throw new Error(message);
@@ -284,6 +284,8 @@ export interface ProductionDraft {
   /** مواد أولية محددة يدوياً؛ إن لم تُحدد تُحسب من وصفة كل منتج. */
   inputs?: { itemId: string; qty: number }[];
   memo?: string;
+  /** تكاليف غير مخزنية (كهربا، أجار...) بتنضاف لتكلفة المنتج */
+  extras?: ProductionExtra[];
 }
 
 /** الإنتاج: يُخرج المواد الأولية بتكلفتها ويُدخل المنتجات بنفس القيمة (موزعة حسب الكمية). */
@@ -312,7 +314,14 @@ export function buildProduction(ctx: OpsContext, d: ProductionDraft): Production
     const res = planner.out(itemId, warehouseId, qty, { allowNegative });
     return { itemId, qty, cost: res.cost, ...(res.batches ? { batches: res.batches } : {}) };
   });
-  const totalCost = inputs.reduce((s, i) => s + i.cost, 0);
+  const extras = (d.extras ?? []).filter((x) => x.amount !== 0).map((x, i) => {
+    const acc = state.accounts[x.accountId] ?? fail(`التكلفة الإضافية ${i + 1}: الحساب غير موجود`);
+    if (acc.isGroup) fail(`«${acc.name}» حساب تجميعي، اختار حساب فرعي`);
+    if (acc.id === SYSTEM_ACCOUNTS.inventory) fail('التكلفة الإضافية ما بتنسجّل على حساب المخزون نفسه');
+    if (!Number.isInteger(x.amount) || x.amount < 0) fail(`التكلفة الإضافية ${i + 1}: المبلغ غير صحيح`);
+    return { accountId: acc.id, amount: x.amount, ...(x.memo?.trim() ? { memo: x.memo.trim() } : {}) };
+  });
+  const totalCost = inputs.reduce((s, i) => s + i.cost, 0) + extras.reduce((s, x) => s + x.amount, 0);
   const weighted = d.outputs.every((o) => (o.weight ?? 0) > 0);
   const costs = allocate(totalCost, d.outputs.map((o) => (weighted ? o.weight! : o.qty)));
   const outputs = d.outputs.map((o, i) => {
@@ -332,6 +341,7 @@ export function buildProduction(ctx: OpsContext, d: ProductionDraft): Production
     outputs,
     inputs,
     memo: d.memo?.trim() || `إنتاج رقم ${number}`,
+    ...(extras.length ? { extras } : {}),
     createdBy: ctx.actor,
     createdAt: new Date().toISOString(),
   };

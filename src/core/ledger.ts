@@ -2063,8 +2063,23 @@ export class Ledger {
 
   postProduction(d: ProductionDraft, edit?: { number: number; replaces: string }): Production {
     const built = buildProduction(this.ops(), d);
-    const production: Production = { ...built, ...(edit ? { number: edit.number, replaces: edit.replaces, memo: d.memo?.trim() || `إنتاج رقم ${edit.number}` } : {}), seq: this.state.entries.length + 0.5 };
+    const extrasTotal = (built.extras ?? []).reduce((s, x) => s + x.amount, 0);
+    // التكاليف الإضافية (كهربا، أجار...): مدين المخزون (دخلت بتكلفة المنتج)، دائن الحساب اللي انختار
+    const entry =
+      extrasTotal > 0
+        ? this.buildEntry({
+            date: built.date,
+            memo: `تكاليف إضافية على ${d.memo?.trim() || `إنتاج رقم ${edit?.number ?? built.number}`}`,
+            source: { type: 'production', id: built.id },
+            lines: [
+              { accountId: SYSTEM_ACCOUNTS.inventory, debit: extrasTotal },
+              ...built.extras!.filter((x) => x.amount > 0).map((x) => ({ accountId: x.accountId, credit: x.amount, ...(x.memo ? { memo: x.memo } : {}) })),
+            ],
+          })
+        : null;
+    const production: Production = { ...built, ...(edit ? { number: edit.number, replaces: edit.replaces, memo: d.memo?.trim() || `إنتاج رقم ${edit.number}` } : {}), ...(entry ? { entryId: entry.id } : {}), seq: this.state.entries.length + 0.5 };
     this.emit({ type: 'production.posted', production });
+    if (entry) this.emit({ type: 'entry.posted', entry });
     this.afterStockChange([...production.inputs.map((i) => i.itemId), ...production.outputs.map((o) => o.itemId)]);
     return production;
   }
@@ -2073,6 +2088,7 @@ export class Ledger {
   voidProduction(productionId: string, date?: string): Production {
     const p = this.state.productions.find((x) => x.id === productionId) ?? fail('عملية الإنتاج غير موجودة');
     this.emit({ type: 'production.voided', productionId, date: date ?? p.date, by: this.actor });
+    if (p.entryId) this.voidOwnEntry(p.entryId, date ?? p.date);
     this.afterStockChange([...p.inputs.map((i) => i.itemId), ...p.outputs.map((o) => o.itemId)]);
     return this.state.productions.find((x) => x.id === productionId)!;
   }
@@ -2088,6 +2104,7 @@ export class Ledger {
     let res: Production;
     try {
       this.emit({ type: 'production.voided', productionId, date: p.date, by: this.actor });
+      if (p.entryId) this.voidOwnEntry(p.entryId, p.date);
       res = this.postProduction(d, edit);
     } finally {
       this.recostPaused--;

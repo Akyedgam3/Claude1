@@ -13,6 +13,8 @@ test('due date from party terms, overdue in red; production preview', async () =
     await call('saveItem', { id: 'jelly', code: '0002', name: 'جليبون', kind: 'stock', unit: 'قطعة', price: 50000, priceCurrency: 'SYP', recipe: [{ itemId: 'sugar', qty: 2 }] });
     await call('adjustStock', { kind: 'opening', date: '2026-01-01', lines: [{ itemId: 'sugar', qty: 100, unitCost: 10000 }] });
     await call('postProduction', { date: '2026-01-02', outputs: [{ itemId: 'jelly', qty: 10 }] });
+    // بيان + تكاليف غير مخزنية (كهربا من الصندوق)
+    await call('postProduction', { date: '2026-01-03', memo: 'طبخة الصبح', outputs: [{ itemId: 'jelly', qty: 5 }], extras: [{ accountId: '1101', amount: 2500000, memo: 'كهربا' }] });
     // فاتورة قديمة آجلة: استحقاقها فات
     await call('postInvoice', { kind: 'sale', date: '2026-01-05', partyId: 'c', paid: 0, lines: [{ itemId: 'jelly', qty: 2, price: 50000 }] });
 
@@ -47,6 +49,18 @@ test('due date from party terms, overdue in red; production preview', async () =
     await expect(page.locator('.modal')).toContainText('المواد الأولية اللي انصرفت');
     await expect(page.locator('.modal')).toContainText('سكر');
     await page.screenshot({ path: 'test-results/production-view.png' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('body')).toContainText('طبخة الصبح');
+    await page.locator('tr', { hasText: 'طبخة الصبح' }).getByRole('button', { name: 'معاينة' }).click();
+    await expect(page.locator('.modal')).toContainText('تكاليف غير مخزنية');
+    await expect(page.locator('.modal')).toContainText('كهربا');
+    await page.screenshot({ path: 'test-results/production-extras-view.png' });
+    await page.keyboard.press('Escape');
+    // التعديل بيرجّع البيان والتكاليف عالفورم
+    await page.locator('tr', { hasText: 'طبخة الصبح' }).getByRole('button', { name: 'تعديل' }).click();
+    await expect(page.getByPlaceholder('تفاصيل وشرح الطبخة (اختياري)')).toHaveValue('طبخة الصبح');
+    await expect(page.getByPlaceholder('مثلاً: كهربا')).toHaveValue('كهربا');
+    await page.screenshot({ path: 'test-results/production-extras-form.png' });
   } finally {
     await close();
   }

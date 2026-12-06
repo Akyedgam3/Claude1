@@ -201,11 +201,13 @@ function run(seed: number, steps: number) {
           if (live.length && r() < 0.25) {
             const p = pick(live);
             if (r() < 0.5) l.voidProduction(p.id);
-            else l.editProduction(p.id, { date: p.date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }] });
+            else l.editProduction(p.id, { date: p.date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }], ...(r() < 0.5 ? { extras: [{ accountId: '5209', amount: int(1, 9) * 1000 }] } : {}) });
             ops.push('void/edit production');
             break;
           }
-          l.postProduction({ date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }] });
+          // تكاليف إضافية (كهربا من حساب مصروف، أو مدفوعة من الصندوق)
+          const extras = r() < 0.5 ? [{ accountId: r() < 0.5 ? '5209' : '1101', amount: int(1, 9) * 1000 }] : undefined;
+          l.postProduction({ date, inputs: [{ itemId: 'b', qty: int(1, 2) }, { itemId: 'c', qty: 1 }], outputs: [{ itemId: 'mix', qty: int(1, 3) }], ...(extras ? { extras } : {}) });
           if (r() < 0.6) l.postInvoice({ kind: 'sale', date, currency: 'USD', paid: undefined, lines: [{ itemId: 'mix', qty: 1, price: 3000 }] });
           ops.push('production');
           break;
