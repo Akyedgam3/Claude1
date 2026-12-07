@@ -7,3 +7,4 @@ Next step: لما يوصل الصوت: faster-whisper ← words.json ← صور 
 ## 7/12/2026
 - Built on the owner's own VO mix (`wazn_original_creative_ad_mixed.mp3`, 54.7s) — `body.js` here (engine head.js from ad-comeback), `words.json` timings. DURATION 61.5 (numbers board 54.6–61.5 with all agents + ours + waznsy.com).
 - Contact sheets `out/sheet1.jpg`, `out/sheet2.jpg` sent for approval. Next: sample → full render (VO mix + SFX + soft tail, −14 LUFS).
+- Full render sent 7/12 (final.mp4 61.5s, 29MB; audio = owner's mix + sfx.py, loudnorm −14). Video not committed (size).
