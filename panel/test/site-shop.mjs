@@ -13,7 +13,7 @@ const mock = http.createServer((req, res) => { let raw=''; req.on('data',c=>raw+
     return send(201,{id:m[1],status:'COMPLETED',payer:{email_address:'b@example.com'},purchase_units:[{payments:{captures:[{id:'C',status:'COMPLETED',amount:{currency_code:'USD',value:o.amount}}]}}]});}
   send(404,{});});});
 await new Promise(r=>mock.listen(8799,'127.0.0.1',r));
-const FAKE_SDK = `window.paypal={Buttons(o){return{render(el){const b=document.createElement('button');b.type='button';b.className='fake-pp';b.textContent='PayPal';b.style.cssText='width:100%;height:45px;background:#ffc439;border:0;border-radius:4px;font-weight:700';
+const FAKE_SDK = `window.paypal={FUNDING:{CARD:'card',PAYPAL:'paypal'},Buttons(o){return{isEligible:()=>true,render(el){const b=document.createElement('button');b.type='button';b.className='fake-pp';b.textContent=o.fundingSource==='card'?'Debit or Credit Card':'PayPal';if(o.fundingSource==='card')b.dataset.card='1';b.style.cssText='width:100%;height:45px;background:#ffc439;border:0;border-radius:4px;font-weight:700';
 b.onclick=async()=>{let ok=true;await o.onClick({}, {resolve:()=>{},reject:()=>{ok=false}});if(!ok)return;let id;try{id=await o.createOrder();}catch(e){return}await o.onApprove({orderID:id});};el.append(b);return Promise.resolve();}}}};`;
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 const fails=[]; const check=(ok,w)=>{if(!ok)fails.push(w);console.log(ok?'✓':'✗',w);};
@@ -44,14 +44,14 @@ for (const [name, vp] of [['desk',{width:1280,height:900}],['phone',{width:390,h
   await p.locator('[data-add=monthly]').click();
   check((await p.locator('.cart-fab b').textContent())==='3', name+': badge 3');
   await p.locator('.cart-fab').click();
-  await p.locator('.fake-pp').waitFor();
+  await p.locator('.fake-pp[data-card]').waitFor();
   await p.locator('[data-inc="2"]').click();
   check((await p.locator('.cart-sum b').textContent())==='$97.97', name+': total 97.97');
-  await p.locator('.fake-pp').click();
+  await p.locator('.fake-pp[data-card]').click();
   check(await p.locator('.cart-err').isVisible(), name+': needs buyer');
   await p.fill('input[name=name]','محل تجربة'); await p.fill('input[name=phone]','+963 999 111 222');
   await p.screenshot({ path: `${OUT}/${name}-cart.png` });
-  await p.locator('.fake-pp').click();
+  await p.locator('.fake-pp[data-card]').click();
   await p.locator('.cart-done').waitFor({timeout:15000});
   const codes = await p.locator('.code-row code').allTextContents();
   check(codes.length===3 && codes.every(c=>/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)), name+': 3 codes '+codes.join(' '));
