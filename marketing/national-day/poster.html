@@ -15,7 +15,7 @@
 html, body { width: 1080px; height: 1350px; overflow: hidden; background: #02140c; }
 body { font-family: Cairo, sans-serif; color: #fff; }
 #p { position: relative; width: 1080px; height: 1350px; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 18%, rgba(0,122,61,.55), transparent 60%), radial-gradient(ellipse at 90% 85%, rgba(206,17,38,.22), transparent 50%), radial-gradient(ellipse at 5% 70%, var(--glow), transparent 50%), linear-gradient(175deg, #063322, #02140c 65%); }
+  background: radial-gradient(ellipse at 50% 18%, rgba(0,122,61,.55), transparent 60%), radial-gradient(ellipse at 50% 75%, rgba(231,183,90,.16), transparent 55%), radial-gradient(ellipse at 5% 70%, var(--glow), transparent 50%), linear-gradient(175deg, #063322, #02140c 65%); }
 #p::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(0,0,0,.55) 100%); pointer-events: none; }
 .ab { position: absolute; }
 .c { left: 0; right: 0; text-align: center; }
@@ -25,31 +25,31 @@ body { font-family: Cairo, sans-serif; color: #fff; }
 .brand { top: 44px; right: 52px; display: flex; align-items: center; gap: 14px; font-size: 44px; font-weight: 900; z-index: 3; }
 .brand img { width: 66px; height: 66px; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .badge { top: 54px; left: 52px; padding: 10px 26px; border-radius: 999px; font-size: 27px; font-weight: 900; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); z-index: 3; display: flex; align-items: center; gap: 10px; }
-.badge i { width: 14px; height: 14px; border-radius: 50%; background: var(--fr); box-shadow: 0 0 12px var(--fr); }
+.badge i { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
 
-/* العلم */
-.flagwrap { top: 150px; left: 50%; width: 480px; margin-left: -230px; height: 320px; perspective: 1400px; z-index: 2; }
-.flag { width: 100%; height: 100%; border-radius: 14px; overflow: hidden; position: relative; transform: rotateY(12deg) rotateX(3deg); transform-origin: left center; box-shadow: 0 40px 90px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.12); }
-.flag svg { width: 100%; height: 100%; display: block; }
-.flag::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.0) 0%, rgba(255,255,255,.22) 14%, rgba(0,0,0,.18) 30%, rgba(255,255,255,.18) 48%, rgba(0,0,0,.2) 64%, rgba(255,255,255,.16) 80%, rgba(0,0,0,.14) 100%); mix-blend-mode: soft-light; }
-.pole { top: 128px; left: 50%; margin-left: -252px; width: 14px; height: 360px; border-radius: 8px; background: linear-gradient(90deg, #8c959c, #eef2f4, #8c959c); z-index: 1; box-shadow: 0 20px 40px rgba(0,0,0,.5); }
-.pole::before { content: ''; position: absolute; top: -18px; left: -9px; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3c4, var(--gold) 55%, var(--gold3)); }
+/* الأجهزة */
+.laptop .lid { background: #0b1210; border-radius: 24px 24px 8px 8px; padding: 13px; box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.08); }
+.laptop .lid img { width: 100%; display: block; border-radius: 10px; aspect-ratio: 16/10; object-fit: cover; object-position: top right; }
+.laptop .base { height: 24px; margin: 0 -34px; background: linear-gradient(180deg, #d7dde2, #8c959c); border-radius: 0 0 28px 28px; }
+.phone { background: #0a1210; border-radius: 50px; padding: 11px; box-shadow: 0 40px 100px rgba(0,0,0,.65), 0 0 0 3px rgba(255,255,255,.1); }
+.phone img { width: 100%; display: block; border-radius: 40px; }
+.spark { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff6d5, var(--gold) 60%, transparent 70%); }
 .conf { width: 12px; height: 26px; border-radius: 4px; opacity: .85; }
 
-.t1 { top: 488px; font-size: 76px; font-weight: 900; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.5); }
-.t2 { top: 580px; font-size: 40px; font-weight: 700; color: #d8efe8; }
-.off { top: 648px; display: flex; justify-content: center; align-items: center; gap: 30px; }
-.off .pc { font-size: 230px; font-weight: 900; line-height: 1; direction: ltr; letter-spacing: -6px; }
+.t1 { top: 140px; font-size: 70px; font-weight: 900; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.t2 { top: 226px; font-size: 36px; font-weight: 700; color: #d8efe8; }
+.off { top: 282px; display: flex; justify-content: center; align-items: center; gap: 30px; }
+.off .pc { font-size: 168px; font-weight: 900; line-height: 1; direction: ltr; letter-spacing: -6px; }
 .off .side { text-align: right; }
-.off .side b { display: block; font-size: 92px; font-weight: 900; line-height: 1; }
-.off .side span { display: inline-block; margin-top: 14px; padding: 8px 24px; border-radius: 14px; background: linear-gradient(135deg, #e5323f, #9c0c1c); font-size: 34px; font-weight: 900; box-shadow: 0 14px 30px rgba(206,17,38,.45); }
-.t3 { top: 905px; font-size: 38px; font-weight: 900; }
+.off .side b { display: block; font-size: 70px; font-weight: 900; line-height: 1; }
+.off .side span { display: inline-block; margin-top: 10px; padding: 6px 22px; border-radius: 14px; background: linear-gradient(135deg, #e5323f, #9c0c1c); font-size: 30px; font-weight: 900; box-shadow: 0 14px 30px rgba(206,17,38,.45); }
+.t3 { top: 468px; font-size: 36px; font-weight: 900; }
 .t3 em { font-style: normal; color: var(--mint); }
-.plans { top: 975px; display: flex; justify-content: center; gap: 14px; }
-.plans span { padding: 8px 22px; border-radius: 999px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); font-size: 28px; font-weight: 900; }
+.plans { top: 528px; display: flex; justify-content: center; gap: 14px; }
+.plans span { padding: 4px 20px; border-radius: 999px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); font-size: 26px; font-weight: 900; }
 
 /* شريط الوكيل */
-.foot { left: 40px; right: 40px; bottom: 40px; height: 230px; border-radius: 44px; display: flex; align-items: center; gap: 30px; padding: 0 36px; background: linear-gradient(150deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 2px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.45); z-index: 3; }
+.foot { left: 40px; right: 40px; bottom: 36px; height: 220px; border-radius: 44px; display: flex; align-items: center; gap: 30px; padding: 0 36px; background: linear-gradient(150deg, #1c3d33, #0c241d); border: 2px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.45); z-index: 3; }
 .foot .mark { width: 150px; height: 150px; flex: none; border-radius: 40px; display: grid; place-items: center; background: linear-gradient(140deg, var(--m1), var(--m2)); box-shadow: 0 24px 60px rgba(0,0,0,.5), 0 0 0 3px rgba(255,255,255,.15), 0 0 80px var(--glow); }
 .foot .mark .ic { width: 58%; height: 58%; color: #fff; }
 .foot .mark img { width: 100%; height: 100%; border-radius: 40px; }
@@ -71,31 +71,26 @@ const I = (n) => `<span class="ic">${ICONS[n] || ICONS.store}</span>`;
 const a = JSON.parse(new URLSearchParams(location.search).get('a'));
 const root = document.documentElement.style;
 for (const k of ['c1', 'c2', 'm1', 'm2', 'glow']) if (a[k]) root.setProperty('--' + k, a[k]);
-const star = (cx, cy, r) => { let d = ''; for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.382 : r; const t = -Math.PI / 2 + (i * Math.PI) / 5; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(t)).toFixed(2) + ' ' + (cy + rr * Math.sin(t)).toFixed(2); } return `<path d="${d}Z" fill="#ce1126"/>`; };
-// علم سوريا: أخضر / أبيض / أسود وتلات نجوم حمر
-const flag = `<svg viewBox="0 0 900 600"><rect width="900" height="200" fill="#007a3d"/><rect y="200" width="900" height="200" fill="#fff"/><rect y="400" width="900" height="200" fill="#000"/>${star(225, 300, 72)}${star(450, 300, 72)}${star(675, 300, 72)}</svg>`;
-// قصاصات احتفال بألوان العلم
 let conf = '';
 let s = 7;
 const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-const cols = ['#007a3d', '#ffffff', '#ce1126', '#e7b75a', '#5fe0bf'];
-for (let i = 0; i < 46; i++) {
-  const x = rnd() * 1060, y = 110 + rnd() * 900;
-  if (y > 140 && y < 1040 && x > 150 && x < 930) continue;
-  conf += `<div class="ab conf" style="left:${x}px;top:${y}px;background:${cols[i % cols.length]};transform:rotate(${rnd() * 180}deg) scale(${0.6 + rnd() * 0.7})"></div>`;
+for (let i = 0; i < 60; i++) {
+  const x = rnd() * 1060, y = 110 + rnd() * 960;
+  if (y > 130 && y < 1080 && x > 110 && x < 960) continue;
+  conf += `<div class="ab spark" style="left:${x}px;top:${y}px;transform:scale(${0.5 + rnd() * 1.4});opacity:${0.4 + rnd() * 0.6}"></div>`;
 }
 const general = !!a.general;
 document.getElementById('p').innerHTML = `
   ${conf}
   <div class="ab brand"><img src="logo.png"><span>وزن</span></div>
-  <div class="ab badge"><i></i>العيد الوطني السوري</div>
-  <div class="ab pole"></div>
-  <div class="ab flagwrap"><div class="flag">${flag}</div></div>
+  <div class="ab badge"><i></i>بمناسبة العيد الوطني السوري</div>
   <div class="ab c t1"><span class="gold">كل عام وسوريا بخير</span></div>
-  <div class="ab c t2">بمناسبة العيد الوطني، هدية من وزن إلكم</div>
+  <div class="ab c t2">هدية من وزن إلكم بمناسبة العيد الوطني</div>
   <div class="ab c off"><div class="pc gold">30%</div><div class="side"><b>خصم</b><span>لفترة محدودة</span></div></div>
   <div class="ab c t3">على كل اشتراكات وزن · <em>كمبيوتر وجوال</em></div>
   <div class="ab c plans"><span>شهري</span><span>3 أشهر</span><span>6 أشهر</span><span>سنوي</span><span>دائم</span></div>
+  <div class="ab laptop" style="left: 130px; width: 620px; top: 640px"><div class="lid"><img src="desk.png"></div><div class="base"></div></div>
+  <div class="ab phone" style="left: 700px; width: 210px; top: 618px"><img src="phone.png"></div>
   <div class="ab foot">
     <div class="mark">${general ? '<img src="logo.png">' : I(a.icon)}</div>
     <div class="info">

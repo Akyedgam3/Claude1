@@ -16,6 +16,8 @@ const shots = fs.mkdtempSync(path.join(os.tmpdir(), 'natday-shots-'));
 execFileSync('python3', ['-I', path.join(M, 'agent-posters/build.py'), tmp, shots]);
 const icons = /const ICONS = (\{.*?\});\n/s.exec(fs.readFileSync(path.join(tmp, 'index.html'), 'utf8'))[1];
 fs.writeFileSync(path.join(tmp, 'nd.html'), fs.readFileSync(path.join(D, 'poster.html'), 'utf8').replace('__ICONS__', icons));
+fs.copyFileSync(path.join(M, 'poster-agent-hama/shot-desktop.png'), path.join(tmp, 'desk.png'));
+fs.copyFileSync(path.join(M, 'poster-agent-hama/shot-phone.png'), path.join(tmp, 'phone.png'));
 const agents = JSON.parse(fs.readFileSync(path.join(M, 'agent-posters/agents.json'), 'utf8'));
 const list = [{ file: 'وزن', general: true, name: 'وزن للمحاسبة', phone: '+963 968 037 609', city: 'إدلب · waznsy.com' }, ...agents.map((a) => ({ ...a, file: a.name }))];
 fs.mkdirSync(out, { recursive: true });
