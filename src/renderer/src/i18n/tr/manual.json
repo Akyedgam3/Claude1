@@ -38,5 +38,9 @@
  "دفعتها هلق من صندوق": "Şimdi kasadan ödendi",
  "تكلفة تانية": "Başka maliyet",
  "تفاصيل وشرح الطبخة (اختياري)": "Parti detayı ve açıklama (isteğe bağlı)",
- "تكاليف غير مخزنية": "Stok dışı maliyetler"
+ "تكاليف غير مخزنية": "Stok dışı maliyetler",
+ "الرقم التسلسلي مكرر بـ\"{0}\": {1}{2}": "\"{0}\" içinde tekrarlanan seri numarası: {1}{2}",
+ "مكرر:": "Tekrar:",
+ "شيل المكرر": "Tekrarları sil",
+ "الأرقام:": "Numaralar:"
 }

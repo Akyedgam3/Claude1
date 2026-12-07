@@ -306,7 +306,10 @@ export class StockPlanner {
     if (item.trackSerial) {
       serials = (opts.serials ?? []).map((s) => s.trim()).filter(Boolean);
       if (serials.length !== qty) fail(`أدخل ${qty} رقم تسلسلي لـ"${item.name}"`);
-      if (new Set(serials).size !== serials.length) fail('يوجد رقم تسلسلي مكرر');
+      if (new Set(serials).size !== serials.length) {
+        const dups = [...new Set(serials.filter((x, i) => serials!.indexOf(x) !== i))];
+        fail(`الرقم التسلسلي مكرر بـ"${item.name}": ${dups.slice(0, 5).join('، ')}${dups.length > 5 ? ` (+${dups.length - 5})` : ''}`);
+      }
       for (const s of serials) {
         if (w.serials[s]) fail(`الرقم التسلسلي ${s} موجود مسبقاً في المخزون`);
         w.serials[s] = warehouseId;

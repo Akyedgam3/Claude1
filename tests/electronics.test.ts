@@ -13,6 +13,10 @@ function shop() {
 }
 
 describe('electronics: IMEI, warranty, installments and trade-in', () => {
+  it('a duplicated IMEI names the item and the number', () => {
+    const l = shop();
+    expect(() => l.postInvoice({ kind: 'purchase', date: '2026-01-06', partyId: 'sup', lines: [{ itemId: 'a54', qty: 3, price: 3_000_000, serials: ['3501', '3502', '3501'] }], paid: 0 })).toThrow(/Samsung A54 128GB.*3501/);
+  });
   it('scanning an IMEI finds the exact device in stock', () => {
     const l = shop();
     const r = resolveScan(l.state, '350000000000011');

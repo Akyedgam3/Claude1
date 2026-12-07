@@ -1212,6 +1212,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             onChange={(e) => setLine(l.key, { serials: e.target.value })}
                           />
                         )}
+                        {item?.trackSerial && l.serials.trim() && <SerialsHint text={l.serials} need={Number(l.qty) * factor} onFix={(v) => setLine(l.key, { serials: v })} />}
                         {/* ملاحظة على السطر: رقم اشتراك، لون، مقاس... بتنطبع تحت اسم المادة */}
                         {l.note !== undefined ? (
                           <input
@@ -1709,6 +1710,26 @@ function PaySwitch({ kind, mode, onChange, cashOnly }: { kind: InvoiceKind; mode
           {labels[m]}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** عدد الأرقام التسلسلية المكتوبة والمكرر منها (مع زر يشيل المكرر) */
+function SerialsHint({ text, need, onFix }: { text: string; need: number; onFix: (v: string) => void }) {
+  const list = text.split(/[\s,،]+/).filter(Boolean);
+  const dups = [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
+  const bad = list.length !== need || dups.length > 0;
+  return (
+    <div className={`serials-hint${bad ? ' bad' : ''}`}>
+      الأرقام: {list.length} من {need}
+      {dups.length > 0 && (
+        <>
+          {' · '}مكرر: <span className="mono">{dups.slice(0, 5).join('، ')}{dups.length > 5 ? ` (+${dups.length - 5})` : ''}</span>{' '}
+          <button type="button" className="link" onClick={() => onFix([...new Set(list)].join(' '))}>
+            شيل المكرر
+          </button>
+        </>
+      )}
     </div>
   );
 }
