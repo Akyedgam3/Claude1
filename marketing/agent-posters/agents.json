@@ -1,7 +1,7 @@
 [
   {"dir": "1-زاجل التجارية", "name": "زاجل التجارية", "phone": "+352 681 520 222", "waOnly": true, "city": "إدلب", "icon": "mail", "c1": "#ffa940", "c2": "#ffe2b8", "m1": "#f08a24", "m2": "#a24d06", "glow": "rgba(255,169,64,0.45)", "size": 120},
   {"dir": "2-Digital World", "name": "Digital World", "phone": "0988 715 555", "city": "إدلب — شرق دوار الكرة بـ 20 متر", "icon": "globe", "c1": "#4aa8ff", "c2": "#9fd2ff", "m1": "#1d6fd8", "m2": "#0b3c86", "glow": "rgba(74,168,255,0.45)", "size": 130},
-  {"dir": "3-شام تك التقني", "name": "شام تك التقني", "phone": "0954 518 116", "city": "إدلب — منطقة الدانا", "icon": "monitor", "c1": "#b57bff", "c2": "#e2c8ff", "m1": "#8a3ffc", "m2": "#4b1a99", "glow": "rgba(181,123,255,0.45)", "size": 120},
+  {"dir": "3-شام تك التقني", "name": "شام التقني", "phone": "0954 518 116", "city": "إدلب — منطقة الدانا", "icon": "monitor", "c1": "#b57bff", "c2": "#e2c8ff", "m1": "#8a3ffc", "m2": "#4b1a99", "glow": "rgba(181,123,255,0.45)", "size": 120},
   {"dir": "4-السعد", "name": "السعد", "phone": "0956 073 301", "city": "حلب", "icon": "handshake", "c1": "#2ee6d6", "c2": "#c2fbf5", "m1": "#13b5a6", "m2": "#0a6a62", "glow": "rgba(46,230,214,0.4)", "size": 170},
   {"dir": "5-LaptopHome", "name": "LaptopHome", "phone": "0937 205 475", "city": "حماة", "icon": "laptop", "c1": "#ff7ab6", "c2": "#ffd2e7", "m1": "#e0458f", "m2": "#8a1f55", "glow": "rgba(255,122,182,0.42)", "size": 140},
   {"dir": "6-جيغا تك", "name": "جيغا تك", "phone": "0996 994 636", "city": "عزاز", "icon": "zap", "c1": "#ff5a5f", "c2": "#ffd0d1", "m1": "#e53935", "m2": "#8e1116", "glow": "rgba(255,90,95,0.45)", "size": 160}
