@@ -85,8 +85,8 @@ export interface Card {
   /** الزباين يلي انعملوا من هالكرت (الكمبيوتر، وبعدين الجوال). */
   used: string[];
   void?: boolean;
-  /** نسخة الجوال لحالها: الكود ما بيفعّل غير على جوال */
-  only?: 'mobile';
+  /** نسخة الجوال لحالها (الكود ما بيفعّل غير على جوال) أو الكمبيوتر بس (ما بيفعّل على جوال) */
+  only?: 'mobile' | 'pc';
   /** اشتراك «الاتصال عن بعد» بينفتح مع التفعيل */
   cloud?: Plan;
   /** طلب المتجر (PayPal) اللي انعمل منه */
@@ -193,7 +193,8 @@ export function cloudActive(c: Customer, now = Date.now()): boolean {
  * الجوال (كمبيوتر + جوال) من رصيد «مع الجوال» بنفس الترتيب (المرن للكمبيوتر بس).
  * preferFlex: الوكيل اختار يصرف من المرن. بيرجّع اللي لازم ينكتب بـ uses، أو بيرمي غلط واضح.
  */
-function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, preferFlex?: boolean): { kind: AgentKind; mobile?: boolean } {
+/** phoneOnly: كود «جوال بس» بينصرف من الرصيد العادي، وإذا خلص من رصيد «+ جوال». */
+function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, preferFlex?: boolean, phoneOnly?: boolean): { kind: AgentKind; mobile?: boolean } {
   if (!AGENT_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
   const bal = agentBalance(agent);
   const flexOk = bal.flex.left > 0 && !mobile;
@@ -201,6 +202,7 @@ function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, pref
   const kinds: ('annual' | 'lifetime')[] = plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime'];
   for (const k of kinds) if (bal[bucketOf(k, mobile)].left > 0) return { kind: k, ...(mobile ? { mobile: true } : {}) };
   if (flexOk) return { kind: 'flex' };
+  if (phoneOnly && !mobile) for (const k of kinds) if (bal[bucketOf(k, true)].left > 0) return { kind: k, mobile: true };
   const names = kinds.map((k) => BUCKET_NAME[bucketOf(k, mobile)]).join(' ولا ');
   throw new Error(`رصيد الوكيل ${agent.name} خلص (${PLANS[plan].nameAr} بينصرف من ${names}${mobile ? '' : ' أو المرن'}). ضيفله باقة جديدة أولاً.`);
 }
@@ -867,14 +869,16 @@ export class RegistryCore {
   // ───────────── أكواد التفعيل القصيرة ─────────────
 
   /** كرت تفعيل بدون بصمة. للوكيل بينخصم من رصيده هلق، وبيرجع إذا انلغى قبل ما ينستعمل. */
-  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean; only?: 'mobile'; cloud?: Plan; order?: string }): Card {
+  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean; only?: 'mobile' | 'pc'; cloud?: Plan; order?: string }): Card {
+    const only = input.only === 'mobile' || input.only === 'pc' ? input.only : undefined;
+    if (only) input = { ...input, mobile: false };
     const agent = input.agentId ? this.agent(input.agentId) : null;
     let plan = input.plan;
     let charged: { kind: AgentKind; mobile?: boolean } | null = null;
     if (agent) {
       if (!agent.active) throw new Error('هذا الوكيل موقوف');
       plan = agentPlan(plan);
-      charged = agentCharge(agent, plan, input.mobile, input.flex);
+      charged = agentCharge(agent, plan, input.mobile, input.flex, only === 'mobile');
     }
     if (!(plan in PLANS)) throw new Error('نوع الاشتراك غير معروف');
     const card: Card = {
@@ -886,7 +890,7 @@ export class RegistryCore {
       ...(input.mobile ? { mobile: true } : {}),
       devices: agent ? AGENT_DEFAULT_DEVICES : Math.max(1, Math.min(50, input.devices ?? AGENT_DEFAULT_DEVICES)),
       ...(agent ? { agentId: agent.id } : {}),
-      ...(input.only === 'mobile' ? { only: 'mobile' as const } : {}),
+      ...(only ? { only } : {}),
       ...(input.cloud ? { cloud: input.cloud } : {}),
       ...(input.order ? { order: input.order } : {}),
       createdAt: new Date().toISOString(),
@@ -894,7 +898,7 @@ export class RegistryCore {
     };
     this.cards.push(card);
     if (agent && charged) agent.uses.push({ at: card.createdAt, customerId: card.id, action: 'issue', ...charged, plan });
-    this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : ''})`, agent ? { agentId: agent.id } : {});
+    this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : only === 'mobile' ? '، جوال بس' : only === 'pc' ? '، كمبيوتر بس' : ''})`, agent ? { agentId: agent.id } : {});
     this.save();
     return card;
   }
@@ -971,6 +975,7 @@ export class RegistryCore {
   redeem(codeText: string, machineIds: string[], platform?: string): Customer {
     const pending = this.cards.find((x) => x.code === normalizeShortCode(codeText) && !x.void && !x.used.length);
     if (pending?.only === 'mobile' && platform !== 'mobile') throw new Error('هالكود لنسخة الجوال بس: فعّله من تطبيق وزن عالجوال.');
+    if (pending?.only === 'pc' && platform === 'mobile') throw new Error('هالكود لنسخة الكمبيوتر بس: فعّله من برنامج وزن عالكمبيوتر.');
     const c = this.redeemInner(codeText, machineIds);
     // كرت معه «الاتصال عن بعد» (من المتجر): بينفتح أول ما يتفعّل
     if (pending?.cloud && pending.used.includes(c.id) && !pending.cloudDone) {

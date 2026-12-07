@@ -54,11 +54,13 @@ const BUCKETS = [['flex', 'مرن (أي مدة)'], ['annual', 'سنوي'], ['lif
 const AGENT_PLANS = [['monthly', 'شهر'], ['quarterly', '3 أشهر'], ['semiannual', '6 أشهر'], ['annual', 'سنة'], ['lifetime', 'دائم']];
 const BNAME = Object.fromEntries(BUCKETS);
 /** من أي رصيد بتنصرف (نفس ترتيب السيرفر): الأصغر اللي بيغطي، والمرن آخر شي أو إذا الوكيل اختاره. null = ما في رصيد */
-function creditFor(b, plan, mobile, preferFlex) {
+function creditFor(b, plan, mobile, preferFlex, phoneOnly) {
   const flexOk = !mobile && b.flex?.left > 0;
   if (preferFlex && flexOk) return 'flex';
   for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) { const bk = mobile ? k + 'Mobile' : k; if (b[bk]?.left > 0) return bk; }
-  return flexOk ? 'flex' : null;
+  if (flexOk) return 'flex';
+  if (phoneOnly && !mobile) for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) if (b[k + 'Mobile']?.left > 0) return k + 'Mobile';
+  return null;
 }
 /** نافذة الرصيد الأطول بيغطي الأقصر لـ «عن بعد» */
 const cloudFrom = (bal, plan) => CLOUD_PLANS.map(([k]) => k).slice(CLOUD_PLANS.findIndex(([k]) => k === plan)).find((k) => bal.plans?.[k]?.left > 0) ?? null;
@@ -75,7 +77,39 @@ const planText = (c) => (c.plan === 'lifetime' ? 'دائم' : (S?.plans?.[c.plan
 const HOW = 'افتح وزن، وبشاشة التفعيل اكتب الكود واضغط «تفعيل» (لازم يكون في نت لحظة التفعيل). إذا نسختك قديمة نزّل آخر نسخة من waznsy.com';
 const keyText = (c) => `ترخيص وزن: ${c.name}\nالاشتراك: ${planText(c)}\nعدد الأجهزة: ${c.devices}\n\nكود التفعيل:\n${c.code}\n\n${HOW}`;
 const longKeyText = (c) => `ترخيص وزن: ${c.name}\nالاشتراك: ${planText(c)}\nعدد الأجهزة: ${c.devices}\n\nمفتاح التفعيل (انسخه كامل والصقه بشاشة التفعيل بوزن):\n${c.key}`;
-const cardText = (k) => `كود تفعيل وزن${k.name && k.name !== 'زبون' ? ' لـ ' + k.name : ''}\nالاشتراك: ${k.plan === 'lifetime' ? 'دائم' : (S?.plans?.[k.plan]?.nameAr ?? 'سنوي')}${k.mobile ? ' (كمبيوتر + جوال: نفس الكود بيفعّل الجوال كمان)' : ''}\n\nالكود:\n${k.code}\n\n${HOW}`;
+/** نوع الكود: كمبيوتر بس، جوال بس، أو الاتنين (القديم بدون نوع = أي جهاز) */
+const CTYPES = [['pc', '💻 كمبيوتر بس'], ['mobile', '📱 جوال بس'], ['both', '💻 + 📱 كمبيوتر وجوال']];
+const ctypeOf = (k) => k.only ?? (k.mobile ? 'both' : 'any');
+const CTAG = { pc: '<span class="tag">💻 كمبيوتر</span>', mobile: '<span class="tag mob">📱 جوال بس</span>', both: '<span class="tag mob">💻 + 📱</span>', any: '' };
+const DL_PC = 'تحميل وزن للكمبيوتر: https://waznsy.com/dl/Wazn-Setup.exe';
+const DL_MOB = 'تحميل وزن للجوال (أندرويد): https://waznsy.com/dl/Wazn.apk\nآيفون: https://waznsy.com/app/';
+const cardText = (k) => {
+  const t = ctypeOf(k);
+  const kind = { pc: 'للكمبيوتر بس', mobile: 'للجوال بس', both: 'كمبيوتر + جوال: نفس الكود بيفعّل الجوال كمان' }[t];
+  const dl = t === 'pc' ? DL_PC : t === 'mobile' ? DL_MOB : DL_PC + '\n' + DL_MOB;
+  return `كود تفعيل وزن${k.name && k.name !== 'زبون' ? ' لـ ' + k.name : ''}\nالاشتراك: ${k.plan === 'lifetime' ? 'دائم' : (S?.plans?.[k.plan]?.nameAr ?? 'سنوي')}${kind ? ` (${kind})` : ''}\n\nالكود:\n${k.code}\n\n${HOW}\n\n${dl}`;
+};
+/** خانات نموذج الكود المشتركة: النوع + العدد */
+const ctypeField = (def = 'pc') => `<div class="ctype" style="grid-column:1/-1"><span class="muted">نوع الكود</span><div class="seg">${CTYPES.map(([v, n]) => `<label><input type="radio" name="ctype" value="${v}" ${v === def ? 'checked' : ''} /><span>${n}</span></label>`).join('')}</div></div>`;
+const countField = `<label>عدد الأكواد<input name="count" type="number" min="1" max="50" value="1" /></label>`;
+/** نموذج ← بيانات الطلب */
+const cardBody = (f) => ({ name: f.name, phone: f.phone, plan: f.plan, ...(f.ctype === 'both' ? { mobile: true } : { only: f.ctype }), ...(Number(f.count) > 1 ? { count: Number(f.count) } : {}) });
+function showCards(r) {
+  if (!r) return;
+  if (!r.cards) return showCard(r);
+  if (r.cards.length === 1 && !r.error) return showCard(r.cards[0]);
+  const k0 = r.cards[0];
+  const t = ctypeOf(k0);
+  const all = r.cards.map((k) => k.code).join('\n');
+  const text = `أكواد تفعيل وزن (${r.cards.length})\nالاشتراك: ${k0.plan === 'lifetime' ? 'دائم' : (S?.plans?.[k0.plan]?.nameAr ?? 'سنوي')} · ${CTYPES.find(([v]) => v === t)?.[1] ?? ''}\nكل كود بيفعّل زبون واحد مرة وحدة.\n\n${all}\n\n${HOW}\n\n${t === 'pc' ? DL_PC : t === 'mobile' ? DL_MOB : DL_PC + '\n' + DL_MOB}`;
+  const m = modal(`<h2>انعمل ${r.cards.length} كود</h2>${r.error ? `<p style="color:var(--bad)">${esc(r.error)}</p>` : ''}<p class="muted">${CTAG[t]} كل كود بيشتغل مرة وحدة، لزبون واحد.</p>
+    <div class="codes">${r.cards.map((k, i) => `<div class="row"><span class="muted">${i + 1}.</span><b class="mono">${esc(k.code)}</b><button class="small" data-c="${esc(k.code)}">نسخ</button></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="cp">نسخ الكل</button><button class="wa" id="wa">ابعت واتساب</button><button id="x">سكّر</button></div>`);
+  m.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => copy(b.dataset.c, 'نسخت الكود')));
+  $('#cp', m).onclick = () => copy(all, `نسخت ${r.cards.length} كود`);
+  $('#wa', m).onclick = () => window.open(waLink(k0.phone, text), '_blank', 'noopener');
+  $('#x', m).onclick = m.close;
+}
 
 function modal(html, onMount) {
   const bg = document.createElement('div');
@@ -119,27 +153,52 @@ function showKey(c, extra = '') {
   $('#x', m).onclick = m.close;
 }
 function showCard(k) {
-  const m = modal(`<h2>كود التفعيل جاهز</h2><p class="muted">بيشتغل مرة وحدة: أول جهاز بيكتبه بياخد الترخيص${k.mobile ? '، ونفس الكود بيفعّل جوال الزبون كمان' : ''}. ما بيحتاج بصمة.</p>
+  const m = modal(`<h2>كود التفعيل جاهز</h2><p class="muted">${CTAG[ctypeOf(k)]} بيشتغل مرة وحدة: أول جهاز بيكتبه بياخد الترخيص${k.mobile ? '، ونفس الكود بيفعّل جوال الزبون كمان' : k.only === 'mobile' ? ' (من تطبيق وزن عالجوال بس)' : k.only === 'pc' ? ' (من برنامج وزن عالكمبيوتر بس)' : ''}. ما بيحتاج بصمة.</p>
     <div class="code">${esc(k.code)}</div>
     <div class="row" style="margin-top:12px"><button class="primary" id="cp">نسخ الكود</button><button class="wa" id="wa">ابعت واتساب</button><button id="x">سكّر</button></div>`);
   $('#cp', m).onclick = () => copy(k.code, 'نسخت الكود');
   $('#wa', m).onclick = () => window.open(waLink(k.phone, cardText(k)), '_blank', 'noopener');
   $('#x', m).onclick = m.close;
 }
-function cardsList(cards, voidPath) {
-  const rows = cards.slice().reverse().slice(0, 100).map((k) => {
+let cardTab = 'new', cardQ = '';
+function cardsList(cards) {
+  const usedBy = (k) => k.used.map((id) => S.customers?.find((c) => c.id === id)).filter(Boolean);
+  const qq = cardQ.trim().toUpperCase().replace(/[^0-9A-Z؀-ۿ ]/g, '');
+  const pick = cards.filter((k) => (cardTab === 'all' || (cardTab === 'new' ? !k.void && !k.used.length : cardTab === 'used' ? k.used.length : k.void))
+    && (!qq || k.code.replace(/-/g, '').includes(qq.replace(/[- ]/g, '')) || String(k.name ?? '').toUpperCase().includes(qq) || usedBy(k).some((c) => c.name.toUpperCase().includes(qq))));
+  const rows = pick.slice().reverse().slice(0, 150).map((k) => {
+    const by = usedBy(k);
     const st = k.void ? '<span class="tag off">ملغى</span>' : k.used.length ? `<span class="tag">مستعمل${k.mobile ? ` (${k.used.length}/2)` : ''}</span>` : '<span class="tag suspended">ما انستعمل</span>';
-    return `<div class="item"><div class="top"><div><b class="mono">${esc(k.code)}</b> ${st} ${k.mobile ? '<span class="tag mob">+ جوال</span>' : ''}<div class="muted">${esc(k.name)} · ${esc(S.plans?.[k.plan]?.nameAr ?? (k.plan === 'lifetime' ? 'دائم' : 'سنوي'))} · ${esc(fmtTime(k.createdAt))}</div></div></div>
-      ${!k.void && !k.used.length ? `<div class="row" style="margin-top:6px"><button class="small" data-k="show" data-id="${k.id}">عرض وإرسال</button><button class="small danger" data-k="void" data-id="${k.id}">إلغاء</button></div>` : ''}</div>`;
+    return `<div class="item"><div class="top"><div><b class="mono">${esc(k.code)}</b> ${st} ${CTAG[ctypeOf(k)]}<div class="muted">${esc(k.name)} · ${esc(S.plans?.[k.plan]?.nameAr ?? (k.plan === 'lifetime' ? 'دائم' : 'سنوي'))} · ${esc(fmtTime(k.createdAt))}</div>
+      ${by.length ? `<div class="muted">تفعّل عند: ${by.map((c) => `<b>${esc(c.name)}</b> <span class="mono">${esc(c.machineId)}</span>${c.expiresAt ? ' · حتى ' + esc(fmtDate(c.expiresAt)) : ''}`).join('، ')}</div>` : ''}</div></div>
+      ${!k.void && !k.used.length ? `<div class="row" style="margin-top:6px"><button class="small" data-k="copy" data-id="${k.id}">نسخ</button><button class="small" data-k="show" data-id="${k.id}">عرض وإرسال</button><button class="small danger" data-k="void" data-id="${k.id}">إلغاء</button></div>` : ''}</div>`;
   });
-  return rows.join('') || '<p class="muted">لسا ما في أكواد</p>';
+  return rows.join('') || '<p class="muted">ما في أكواد هون</p>';
+}
+/** صندوق الأكواد: تبويبات (ما انستعمل/مستعمل/ملغى/الكل) + بحث بالكود أو الاسم */
+function cardsBox(cards) {
+  const n = { new: cards.filter((k) => !k.void && !k.used.length).length, used: cards.filter((k) => k.used.length).length, void: cards.filter((k) => k.void).length, all: cards.length };
+  return `<details class="cards-box" style="margin-top:10px" ${cardTab !== 'new' || cardQ ? 'open' : ''}><summary class="muted">الأكواد (${cards.length}) · ما انستعمل ${n.new}</summary>
+    <div class="row" style="margin:8px 0;gap:6px">${[['new', 'ما انستعمل'], ['used', 'مستعمل'], ['void', 'ملغى'], ['all', 'الكل']].map(([v, t]) => `<button class="small ${cardTab === v ? 'primary' : ''}" data-ct="${v}">${t} (${n[v]})</button>`).join('')}
+    ${n.new ? '<button class="small" data-k="copyall">نسخ كل اللي ما انستعملت</button>' : ''}</div>
+    <input class="cardq" placeholder="ابحث بالكود أو اسم الزبون..." value="${esc(cardQ)}" style="margin-bottom:8px" />
+    <div class="list cardl">${cardsList(cards)}</div></details>`;
 }
 function bindCards(el, voidPath) {
-  el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = async () => {
+  const box = $('.cards-box', el);
+  if (!box) return;
+  const redraw = () => { $('.cardl', box).innerHTML = cardsList(S.cards); bindItems(); };
+  const bindItems = () => box.querySelectorAll('.cardl [data-k]').forEach((b) => (b.onclick = async () => {
     const k = S.cards.find((x) => x.id === b.dataset.id);
+    if (b.dataset.k === 'copy') return copy(k.code, 'نسخت الكود');
     if (b.dataset.k === 'show') return showCard(k);
     if (confirm(`إلغاء الكود ${k.code}؟${voidPath.includes('agent') ? ' الرخصة بترجع لرصيدك.' : ''}`)) await run(() => api(voidPath.replace(':id', k.id), {}), 'انلغى الكود');
   }));
+  box.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { cardTab = b.dataset.ct; box.querySelectorAll('[data-ct]').forEach((x) => x.classList.toggle('primary', x === b)); redraw(); }));
+  const ca = box.querySelector('[data-k="copyall"]');
+  if (ca) ca.onclick = () => copy(S.cards.filter((k) => !k.void && !k.used.length).map((k) => k.code).join('\n'), 'نسخت الأكواد');
+  $('.cardq', box).oninput = (e) => { cardQ = e.target.value; redraw(); };
+  bindItems();
 }
 
 // ───────────── الدخول ─────────────
@@ -607,13 +666,14 @@ function ownerCustomers(el) {
       ${(S.agents ?? []).length ? `<label>تابع لوكيل (هو بيتحكم فيه من لوحته)<select name="agentId" id="nca"><option value="">لا، زبون مباشر</option>${S.agents.filter((a) => a.active).map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
       <label id="ncc" class="hidden" style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" name="charge" style="width:auto" /> خصم رخصة من رصيد الوكيل</label>` : ''}
       <button class="primary">إصدار المفتاح</button></form></div>
-    <div class="card"><h2>كود تفعيل بدون بصمة</h2><p class="muted">بتبعت الكود للزبون، وأول جهاز بيكتبه بياخد الترخيص.</p><form id="nk" class="grid">
+    <div class="card"><h2>أكواد تفعيل بدون بصمة</h2><p class="muted">بتبعت الكود للزبون، وأول جهاز بيكتبه بياخد الترخيص. اختار النوع: كود الكمبيوتر ما بيفعّل جوال، وكود الجوال ما بيفعّل كمبيوتر. وفيك تعمل لحد 50 كود دفعة وحدة.</p><form id="nk" class="grid">
       <label>اسم الزبون (اختياري)<input name="name" /></label><label>الموبايل<input name="phone" dir="ltr" /></label>
       <label>الاشتراك<select name="plan">${Object.entries(S.plans).map(([k, p]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${esc(p.nameAr)}</option>`).join('')}</select></label>
       <label>الأجهزة<input name="devices" type="number" min="1" max="50" value="2" /></label>
-      <label style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" name="mobile" style="width:auto" /> مع تطبيق الجوال</label>
+      ${countField}
+      ${ctypeField()}
       <button class="primary">إنشاء الكود</button></form>
-      <details style="margin-top:10px"><summary class="muted">الأكواد (${S.cards.length})</summary><div class="list" style="margin-top:8px">${cardsList(S.cards, '/api/cards/:id/void')}</div></details></div>
+      ${cardsBox(S.cards)}</div>
     ${trialCard()}
     <div class="row ckinds" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${CKINDS.map(([k, n]) => `<button class="small ${ckind === k ? 'primary' : ''}" data-kind="${k}">${n} (${kindOf(S.customers, k).length})</button>`).join('')}</div>
     <input id="cq" placeholder="بحث: اسم، موبايل، بصمة..." value="${esc(q)}" style="margin-bottom:10px" />
@@ -636,8 +696,7 @@ function ownerCustomers(el) {
   $('#nk').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const k = await run(() => api('/api/cards', { ...f, mobile: f.mobile === 'on' }));
-    if (k) showCard(k);
+    showCards(await run(() => api('/api/cards', { ...cardBody(f), devices: f.devices })));
   };
   bindCards(el, '/api/cards/:id/void');
   bindCustomers(el, true);
@@ -877,26 +936,28 @@ function renderAgent(m) {
         <label id="phl">بصمة الجوال (اختياري هلق)<input name="phoneMachineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
         <button class="primary" ${first && S.canSign ? '' : 'disabled'}>تفعيل وإطلاع المفتاح</button>
       </form>${first ? '' : '<p class="muted" style="color:var(--bad)">رصيدك خلص. تواصل مع وزن لتضيف باقة.</p>'}</div>
-    <div class="card"><h2>بيع كود (بدون بصمة)</h2><p class="muted">متل كرت الشحن: بتبعت الكود للزبون، وهو بيكتبه ببرنامجه وبيتفعّل لحالو. بتنخصم رخصة هلق، وبترجع إذا ألغيت الكود قبل ما ينستعمل.</p>
+    <div class="card"><h2>بيع أكواد (بدون بصمة)</h2><p class="muted">متل كرت الشحن: بتبعت الكود للزبون، وهو بيكتبه ببرنامجه وبيتفعّل لحالو. اختار <b>كمبيوتر بس</b> أو <b>جوال بس</b> أو الاتنين. كل كود بيخصم رخصة هلق، وبترجع إذا ألغيته قبل ما ينستعمل.</p>
       <form id="ak" class="grid">
         <label>اسم الزبون (اختياري)<input name="name" /></label>
         <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
         <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" ${onlyMob ? 'checked' : ''} /> كمبيوتر + جوال</label>
+        ${countField}
+        ${ctypeField(onlyMob ? 'both' : 'pc')}
         ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
         <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
         <button class="primary" ${first ? '' : 'disabled'}>إنشاء الكود</button>
       </form>
-      <details style="margin-top:10px"><summary class="muted">أكوادي (${S.cards.length})</summary><div class="list" style="margin-top:8px">${cardsList(S.cards, '/api/agent/cards/:id/void')}</div></details></div>
+      ${cardsBox(S.cards)}</div>
     ${S.canSign ? trialCard() : ''}
     ${soon.length ? `<div class="card"><h2>بينتهوا قريباً (${soon.length})</h2><div class="list">${soon.map((c) => customerRow(c, false)).join('')}</div></div>` : ''}
     <div class="card"><h2>زبايني (${mine.filter((c) => !c.phoneOf).length})</h2><input id="cq" placeholder="بحث..." value="${esc(q)}" style="margin-bottom:10px" /><div class="list" id="cl">${filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join('') || '<p class="muted">لسا ما فعّلت زباين</p>'}</div></div>`;
   // المدة + جوال: منبيّن من أي رصيد رح تنخصم، ومنطفّي الزر إذا ما في رصيد بيغطيها
   const sync = (form) => {
-    const mob = form.mobile.checked;
+    const mob = form.ctype ? form.ctype.value === 'both' : form.mobile.checked;
+    const cnt = Math.max(1, Number(form.count?.value) || 1);
     if (form.flex) { form.flex.closest('label').classList.toggle('hidden', mob); if (mob) form.flex.checked = false; }
-    const cr = creditFor(b, form.plan.value, mob, form.flex?.checked);
-    $('.afrom', form).innerHTML = cr ? `بتنخصم رخصة من رصيد «<b>${BNAME[cr]}</b>» (باقي ${b[cr].left}).` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
+    const cr = creditFor(b, form.plan.value, mob, form.flex?.checked, form.ctype?.value === 'mobile');
+    $('.afrom', form).innerHTML = cr ? `بتنخصم ${cnt > 1 ? cnt + ' رخص' : 'رخصة'} من رصيد «<b>${BNAME[cr]}</b>» (باقي ${b[cr].left}).${cnt > b[cr].left ? ' <span style="color:var(--bad)">الرصيد ما بيكفي لكل العدد.</span>' : ''}` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
     $('button.primary', form).disabled = !cr || (form.id === 'ac' && !S.canSign);
     const ph = $('#phl', form); if (ph) ph.classList.toggle('hidden', !mob);
   };
@@ -914,8 +975,7 @@ function renderAgent(m) {
   $('#ak').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const k = await run(() => api('/api/agent/cards', { name: f.name, phone: f.phone, ...planOf(f) }));
-    if (k) showCard(k);
+    showCards(await run(() => api('/api/agent/cards', { ...cardBody(f), flex: f.flex === 'on' })));
   };
   bindCards(m, '/api/agent/cards/:id/void');
   bindTrial(m, '/api/agent/trial');

@@ -683,6 +683,23 @@ export class RegistryDO extends DurableObject<Env> {
     // كل نص محدود الطول (ما حدا يعبّي السجل بنصوص ضخمة)
     const str = (k: string) => (typeof body[k] === 'string' ? (body[k] as string).trim().slice(0, k === 'pem' || k === 'token' ? 4000 : 500) : '');
     const num = (k: string) => (body[k] === undefined || body[k] === '' ? undefined : Number(body[k]));
+    /** نوع الكود: كمبيوتر بس أو جوال بس (بدونه = متل قبل) */
+    const cardOnly = (): 'mobile' | 'pc' | undefined => (body['only'] === 'mobile' || body['only'] === 'pc' ? body['only'] : undefined);
+    /** كذا كود دفعة وحدة (count 2–50): بيرجع { cards }، وإذا خلص الرصيد بالنص بيرجع اللي انعمل مع السبب */
+    const makeCards = (one: () => unknown) => {
+      const count = Math.max(1, Math.min(50, Math.floor(Number(body['count']) || 1)));
+      if (count === 1 && body['count'] === undefined) return one();
+      const cards: unknown[] = [];
+      for (let i = 0; i < count; i++) {
+        try {
+          cards.push(one());
+        } catch (e) {
+          if (!cards.length) throw e;
+          return { cards, error: `انعمل ${cards.length} من ${count}: ${(e as Error).message}` };
+        }
+      }
+      return { cards };
+    };
     const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
     const hasOwner = this.sql.exec(`SELECT 1 FROM users WHERE role = 'owner'`).toArray().length > 0;
 
@@ -828,7 +845,7 @@ export class RegistryDO extends DurableObject<Env> {
       // أي مدة (شهر، 3، 6، سنة، دائم): الدائم بيغطي كل شي والسنوي بيغطي سنة وأقل؛ flex = الوكيل اختار يصرف من المرن
       const agentPlan = (): Plan => agentPlanOf(str('plan'));
       if (path === '/api/agent/cards' && req.method === 'POST') {
-        return json(reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true }));
+        return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true, only: cardOnly() })));
       }
       const mv = /^\/api\/agent\/cards\/([^/]+)\/void$/.exec(path);
       if (mv && req.method === 'POST') {
@@ -999,7 +1016,7 @@ export class RegistryDO extends DurableObject<Env> {
       );
     }
     if (path === '/api/cards' && req.method === 'POST') {
-      return json(reg.createCard({ name: str('name'), phone: str('phone'), plan: str('plan') as Plan, mobile: body['mobile'] === true, ...(num('devices') ? { devices: num('devices')! } : {}) }));
+      return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: str('plan') as Plan, mobile: body['mobile'] === true, only: cardOnly(), ...(num('devices') ? { devices: num('devices')! } : {}) })));
     }
     const mcv = /^\/api\/cards\/([^/]+)\/void$/.exec(path);
     if (mcv && req.method === 'POST') return json(reg.voidCard(mcv[1]!));

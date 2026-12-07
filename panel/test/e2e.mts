@@ -95,6 +95,23 @@ await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
 check((await ag.locator('.bal').first().innerText()).includes('8'), 'selling a code takes from the balance');
 const got = await (await fetch(`${BASE}/api/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: cardCode, machineIds: ['5555-6666-7777-8888'] }) })).json() as { key?: string; name?: string };
 check(parseLicense(got.key ?? '', PUB)?.customer === 'محل الكرت', 'the code activates a new machine');
+// أكواد «جوال بس» دفعة وحدة (3)، والكمبيوتر بيرفضها
+await ag.locator('#ak input[name=count]').fill('3');
+await ag.locator('#ak .seg span', { hasText: 'جوال بس' }).click();
+await ag.getByRole('button', { name: 'إنشاء الكود' }).click();
+await ag.locator('.modal .codes').waitFor({ timeout: 8000 }).catch(() => undefined);
+const many = (await ag.locator('.modal .codes .mono').allInnerTexts()).map((x) => x.trim());
+check(many.length === 3, 'agent makes 3 phone-only codes at once');
+await ag.screenshot({ path: `${OUT}/panel-agent-codes.png` });
+await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
+const onPc = await (await fetch(`${BASE}/api/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: many[0], machineIds: ['ABAB-CDCD-EFEF-0101'] }) })).json() as { key?: string; error?: string };
+check(!onPc.key && /الجوال بس/.test(onPc.error ?? ''), 'phone-only code refused on a computer');
+const onPhone = await (await fetch(`${BASE}/api/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: many[0], machineIds: ['ABAB-CDCD-EFEF-0101'], platform: 'mobile' }) })).json() as { key?: string };
+check(!!parseLicense(onPhone.key ?? '', PUB), 'phone-only code works on a phone');
+await ag.locator('.cards-box summary').click();
+await ag.locator('.cards-box [data-ct=used]').click();
+check((await ag.locator('.cards-box .cardl').innerText()).includes('تفعّل عند'), 'used codes show who activated them');
+await ag.locator('.cards-box [data-ct=new]').click();
 await ag.screenshot({ path: `${OUT}/panel-agent.png`, fullPage: true });
 // الوكيل ما بيوصل لبيانات المدير ولا لزباين غيره
 const forbidden = await ag.evaluate(async () => (await fetch('/api/state')).status);
@@ -114,7 +131,7 @@ check(log.includes('LAPTOP HOME') && log.includes('محل النور') && log.in
 await p.waitForTimeout(6000);
 const feedText = await (await fetch(`${BASE}/feed.txt`)).text();
 const feed = parseFeed(feedText, PUB);
-check(feed && Object.keys(feed.entries).length === 4, `feed signed and has 4 licenses (${feed ? Object.keys(feed.entries).length : 'none'})`);
+check(feed && Object.keys(feed.entries).length === 5, `feed signed and has 5 licenses (${feed ? Object.keys(feed.entries).length : 'none'})`);
 await p.reload();
 await p.getByText('آخر النشاط').waitFor();
 await p.screenshot({ path: `${OUT}/panel-owner-home.png`, fullPage: true });
