@@ -12,7 +12,7 @@ import { convertMinor, currencyProblem, type Currency } from './money';
 import { invoiceMoves, roundQty } from './stock';
 import { costPlan } from './recost';
 import { isBuiltinList } from './price-tiers';
-import { invoiceProfit } from './reports';
+import { invoiceProfit, partyDebts } from './reports';
 import { POULTRY_CUTS } from './poultry';
 import { dealerStock, dealerUnitCost } from './dealers';
 import { HALL_PERIODS, bookingDeposits, bookingToInvoiceLines, bookingTotals } from './halls';
@@ -1248,8 +1248,35 @@ export class Ledger {
     return invoice;
   }
 
+  /**
+   * عمولة المسوّق عن فاتورة، مع قواعد المستخدم: فاتورة منشال عنها العمولة، زبون موقّف عنه العمولة من تاريخ،
+   * و«بس عالمقبوض» (العمولة × المقبوض من الفاتورة ÷ إجماليها).
+   */
+  private commissionAmount(invoice: Invoice, m: Party, debts?: Map<string, ReturnType<typeof partyDebts>>): number {
+    if (this.state.commissionOff?.[invoice.id]) return 0;
+    const stop = invoice.partyId ? m.commissionStops?.[invoice.partyId] : undefined;
+    if (stop && invoice.date >= stop) return 0;
+    const full = this.fullCommission(invoice, m);
+    if (!m.commissionOnPaid || !full) return full;
+    const ratio = this.paidRatio(invoice, debts);
+    return Math.max(0, Math.round(full * ratio));
+  }
+
+  /** قديش انقبض من الفاتورة (0..1): الزبون النقدي = كلها، وإلا الإجمالي ناقص الباقي عليها (توزيع الدفعات عالفواتير). */
+  private paidRatio(invoice: Invoice, cache?: Map<string, ReturnType<typeof partyDebts>>): number {
+    if (!invoice.partyId || invoice.total <= 0) return 1;
+    let d = cache?.get(invoice.partyId);
+    if (!d) {
+      d = partyDebts(this.state, invoice.partyId);
+      cache?.set(invoice.partyId, d);
+    }
+    let remaining = 0;
+    for (const c of d) for (const o of c.open) if (o.source?.type === 'invoice' && o.source.id === invoice.id && o.remaining > 0) remaining += o.remaining;
+    return Math.min(1, Math.max(0, (invoice.total - remaining) / invoice.total));
+  }
+
   /** عمولة المسوّق عن فاتورة = ربحها (سعر البيع ناقص تكلفة البضاعة، بعملة الفاتورة) × نسبته. إذا ما في ربح ما في عمولة. */
-  private commissionAmount(invoice: Invoice, m: Party): number {
+  private fullCommission(invoice: Invoice, m: Party): number {
     // المسوّق اشترى لحالو (هو الزبون): ما في عمولة، وإلا بتنخصم من دينه على نفس الفاتورة
     if (invoice.partyId && invoice.partyId === m.id) return 0;
     const baseCurrency = this.state.currencies[this.base.code]!;
@@ -1362,6 +1389,66 @@ export class Ledger {
     return list.length;
   }
 
+  /** إعادة تسجيل عمولة فاتورة وحدة إذا تغيّرت (القديم بينعكس بتاريخ الفاتورة، أو `date` إذا الفترة مقفلة). */
+  private resyncCommission(inv: Invoice, m: Party, date: string, debts?: Map<string, ReturnType<typeof partyDebts>>): boolean {
+    const locked = this.state.info?.lockedUntil;
+    const olds = this.state.entries.filter((e) => e.source?.type === 'commission' && e.source.id === inv.id && !this.state.voided[e.id] && !e.voidOf);
+    const old = olds.reduce((t, e) => t + e.lines.filter((l) => l.partyId === m.id).reduce((x, l) => x + l.credit - l.debit, 0), 0);
+    const next = this.commissionAmount(inv, m, debts);
+    if (old === next) return false;
+    const when = locked && inv.date <= locked ? date : inv.date;
+    for (const e of olds) this.emit({ type: 'entry.posted', entry: this.reversal(e, when) });
+    this.postCommission(when === inv.date ? inv : { ...inv, date: when });
+    return true;
+  }
+
+  /** «بدون عمولة» / «رجّع العمولة» لفاتورة مبيع وحدة من فواتير المسوّق. */
+  setInvoiceCommission(invoiceId: string, on: boolean, date: string): number {
+    const inv = this.state.invoices.find((i) => i.id === invoiceId) ?? fail('الفاتورة غير موجودة');
+    if (inv.voidEntryId) fail('الفاتورة ملغاة');
+    const m = inv.marketerId ? this.state.parties[inv.marketerId] : undefined;
+    if (!isMarketer(m)) fail('الفاتورة ما إلها مسوّق');
+    if (!on === !!this.state.commissionOff?.[inv.id]) return 0;
+    this.emit({ type: 'commission.toggled', invoiceId: inv.id, off: !on });
+    return this.resyncCommission(inv, m, date) ? 1 : 0;
+  }
+
+  /**
+   * بعد تغيير قواعد مسوّق (زباين موقّفين، بس عالمقبوض): فواتيره بتنحسب من جديد. `partyIds` = بس فواتير هالزباين.
+   * بيرجّع عدد الفواتير اللي تغيّرت عمولتها.
+   */
+  resyncMarketer(marketerId: string, date: string, partyIds?: string[]): number {
+    const m = this.state.parties[marketerId];
+    if (!isMarketer(m)) fail('المسوّق غير موجود أو ما إلو عمولة');
+    const only = partyIds ? new Set(partyIds) : null;
+    const debts = new Map<string, ReturnType<typeof partyDebts>>();
+    let n = 0;
+    for (const inv of [...this.state.invoices]) {
+      if (inv.marketerId !== m.id || inv.kind !== 'sale' || inv.voidEntryId) continue;
+      if (only && !(inv.partyId && only.has(inv.partyId))) continue;
+      if (this.resyncCommission(inv, m, date, debts)) n++;
+    }
+    return n;
+  }
+
+  /**
+   * بعد كل عملية: مسوّقين «بس عالمقبوض» عمولتهم بتلحق دفعات الزبون (سند قبض، إلغاء دفعة، تعديل فاتورة).
+   * سريع إذا ما في حدا هيك. الفترات المقفلة ما بتتغيّر.
+   */
+  syncPaidCommissions(): number {
+    const ms = new Set(Object.values(this.state.parties).filter((p) => p.commissionOnPaid && isMarketer(p)).map((p) => p.id));
+    if (!ms.size) return 0;
+    const locked = this.state.info?.lockedUntil;
+    const debts = new Map<string, ReturnType<typeof partyDebts>>();
+    let n = 0;
+    for (const inv of [...this.state.invoices]) {
+      if (!inv.marketerId || !ms.has(inv.marketerId) || inv.kind !== 'sale' || inv.voidEntryId) continue;
+      if (locked && inv.date <= locked) continue;
+      if (this.resyncCommission(inv, this.state.parties[inv.marketerId]!, inv.date, debts)) n++;
+    }
+    return n;
+  }
+
   /**
    * عمولات فواتير المسوّقين (نظام «من الربح») بتتبع تكلفة الفاتورة: إذا التكلفة تصحّحت بعد الحفظ (بيع قبل إدخال الشراء،
    * تعديل سعر الشراء، إلغاء أو تعديل فاتورة شراء) القيد القديم بينعكس بتاريخ الفاتورة وبتنسجّل العمولة الصح. الفترات المقفلة ما بتتغيّر.
@@ -1463,6 +1550,11 @@ export class Ledger {
       this.recostPaused--;
     }
     this.afterStockChange(new Set([...stockItemsOf(this.state, old.lines), ...stockItemsOf(this.state, result.lines)]));
+    // «بدون عمولة» على الفاتورة القديمة بيضل على المعدّلة
+    if (this.state.commissionOff?.[old.id] && result.marketerId && isMarketer(this.state.parties[result.marketerId])) {
+      this.emit({ type: 'commission.toggled', invoiceId: result.id, off: true });
+      this.resyncCommission(result, this.state.parties[result.marketerId]!, result.date);
+    }
     return result;
   }
 

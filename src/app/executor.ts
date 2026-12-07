@@ -196,7 +196,16 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
   const fn = (store.ledger as unknown as Record<string, (...a: unknown[]) => unknown>)[method];
   if (typeof fn !== 'function') fail(`عملية غير معروفة: ${method}`);
   // كتير أحداث بعملية وحدة: مزامنة وحدة مع القرص بالآخر (الجوال البعيد بيمرّر نسخة بدون batch)
-  const run = () => fn.apply(store.ledger, args);
+  const run = () => {
+    const v = fn.apply(store.ledger, args);
+    // عمولة المسوّقين «بس عالمقبوض» بتلحق الدفعات
+    try {
+      store.ledger.syncPaidCommissions();
+    } catch (e) {
+      console.warn('syncPaidCommissions', e);
+    }
+    return v;
+  };
   const value = typeof store.batch === 'function' ? store.batch(run) : run();
   // فواتير المورد: إلغاء القديمة بيلغي تحويلها، والجديدة بيتحوّل المقبوض عن أدوية الصيدلية لصندوقها
   if ((method === 'voidInvoice' || method === 'replaceInvoice' || method === 'deleteInvoice') && typeof args[0] === 'string') {

@@ -168,6 +168,11 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
     case 'draft.deleted':
       if (!state.drafts?.[event.id]) fail('المسودة غير موجودة');
       return;
+    case 'commission.toggled': {
+      const inv = state.invoices.find((i) => i.id === event.invoiceId);
+      if (!inv?.marketerId) fail('الفاتورة ما إلها مسوّق');
+      return;
+    }
     case 'quote.saved': {
       const q = event.quote;
       if (!DATE_RE.test(q.date) || (q.validUntil && !DATE_RE.test(q.validUntil))) fail('تاريخ غير صالح');
@@ -730,6 +735,10 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
       return;
     case 'draft.deleted':
       if (state.drafts) delete state.drafts[event.id];
+      return;
+    case 'commission.toggled':
+      if (event.off) (state.commissionOff ??= {})[event.invoiceId] = true;
+      else if (state.commissionOff) delete state.commissionOff[event.invoiceId];
       return;
     case 'tailor.saved':
       state.tailorOrders[event.order.id] = { ...event.order };

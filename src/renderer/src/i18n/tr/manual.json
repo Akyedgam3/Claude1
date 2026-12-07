@@ -80,5 +80,20 @@
  "(من": "(toplam",
  "). محدّد هلق المكان": "). Şu an seçili sıra",
  ". إذا القطع فعلاً إلها نفس الرقم خلّيه، بينحفظ «": ". Parçaların numarası gerçekten aynıysa bırakın, şöyle kaydedilir: «",
- "وديني عالمكرر": "Tekrara git"
+ "وديني عالمكرر": "Tekrara git",
+ "بدون عمولة": "Komisyonsuz",
+ "زبون بدون عمولة": "Komisyonsuz müşteri",
+ "(عالمقبوض)": "(tahsil edilenden)",
+ "رجعت العمولة عن فاتورة #{0}": "#{0} numaralı faturanın komisyonu geri geldi",
+ "انشالت العمولة عن فاتورة #{0}": "#{0} numaralı faturanın komisyonu kaldırıldı",
+ "رجّع العمولة": "Komisyonu geri getir",
+ "تم التعديل{0}": "Düzenlendi{0}",
+ "(تصحّحت عمولة {0} فاتورة)": "({0} faturanın komisyonu düzeltildi)",
+ "العمولة بس على المقبوض من الفاتورة (بتكبر كل ما الزبون يدفع، والفاتورة الآجلة ما إلها عمولة لحد ما تندفع)": "Komisyon yalnızca faturanın tahsil edilen kısmından (müşteri ödedikçe artar; vadeli fatura ödenene kadar komisyonsuzdur)",
+ "زباين بدون عمولة": "Komisyonsuz müşteriler",
+ "— فواتيرهم من التاريخ اللي بتحطه وبعد ما إلها عمولة حتى لو مدفوعة": "— belirlediğiniz tarihten itibaren faturaları ödenmiş olsa bile komisyonsuzdur",
+ "+ ضيف زبون بدون عمولة...": "+ Komisyonsuz müşteri ekle...",
+ "تغيير النسبة بيمشي على الفواتير الجاية بس (وزر «إعادة حساب العمولات» بيطبّقه عالقديمة). «عالمقبوض» والزباين بدون عمولة بينطبقوا فوراً. ولفاتورة وحدة: افتح «فواتيره» واكبس «بدون عمولة» جنبها.": "Oran değişikliği yalnızca yeni faturalara uygulanır («Komisyonları yeniden hesapla» düğmesi eskilere uygular). «Tahsil edilenden» ve komisyonsuz müşteriler hemen uygulanır. Tek bir fatura için: «Faturaları»nı açıp yanındaki «Komisyonsuz»a basın.",
+ "الفاتورة ما إلها مسوّق": "Faturanın pazarlamacısı yok",
+ "كيف بوقّف عمولة المسوّق عن فاتورة أو زبون، أو بخليها عالمدفوع بس؟": "Pazarlamacı komisyonunu bir fatura veya müşteri için nasıl durdururum, ya da yalnızca ödenenlerden mi alırım?"
 }

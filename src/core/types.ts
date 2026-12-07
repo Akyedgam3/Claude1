@@ -365,6 +365,10 @@ export interface Party {
   commissionMode?: 'profit' | 'total' | 'fixed';
   /** المبلغ الثابت على كل فاتورة (بالعملة الأساسية، أصغر وحدة) */
   commissionFixed?: number;
+  /** العمولة بس على المقبوض من الفاتورة (بتكبر كل ما الزبون يدفع)، مش على الفاتورة كلها */
+  commissionOnPaid?: boolean;
+  /** زباين ما بتنحسب عليهم عمولة: معرّف الزبون ← من أي تاريخ (فواتيره من هالتاريخ وبعد بدون عمولة) */
+  commissionStops?: Record<string, string>;
   archived?: boolean;
 }
 
@@ -1432,6 +1436,8 @@ export interface CompanyState {
   quotes: Record<string, Quote>;
   /** فواتير مسودة: محفوظة ومشتركة بين الأجهزة، بس ما إلها أي أثر عالمخزون والحسابات لحد ما تنعتمد */
   drafts?: Record<string, SavedDraft>;
+  /** فواتير مبيع منشال عنها عمولة المسوّق بإيد المستخدم */
+  commissionOff?: Record<string, true>;
   rolls: Record<string, FabricRoll>;
   workOrders: Record<string, WorkOrder>;
   installments: Record<string, InstallmentPlan>;
@@ -1505,6 +1511,7 @@ export type CompanyEvent =
   | { type: 'quote.saved'; quote: Quote }
   | { type: 'draft.saved'; draft: SavedDraft }
   | { type: 'draft.deleted'; id: string; invoiceId?: string }
+  | { type: 'commission.toggled'; invoiceId: string; off: boolean }
   | { type: 'rolls.saved'; rolls: FabricRoll[] }
   | { type: 'workorder.saved'; order: WorkOrder }
   | { type: 'installment.saved'; plan: InstallmentPlan };

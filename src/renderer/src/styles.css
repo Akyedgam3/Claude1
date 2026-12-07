@@ -5247,3 +5247,10 @@ body.ltr-ui .thermal-doc .t-time { text-align: right; }
 textarea.dup-flash { animation: dup-flash 1.2s ease-out; }
 @keyframes dup-flash { 0%, 40% { box-shadow: 0 0 0 3px #c62828; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { textarea.dup-flash { animation: none; outline: 2px solid #c62828; } }
+
+/* المسوّقين: زباين بدون عمولة */
+.commission-stops { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 10px; }
+.commission-stops .stop-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.commission-stops .stop-row > span:first-child { font-weight: 700; flex: 1; min-width: 0; }
+.commission-stops .stop-row input[type='date'] { width: auto; }
+label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height: 1.6; }
