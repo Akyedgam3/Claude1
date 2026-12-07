@@ -18,7 +18,14 @@ test('purchase serials: counter, duplicates shown and removable', async () => {
     await page.locator('textarea.line-extra').fill('AAA111 BBB222 AAA111');
     await expect(page.locator('.serials-hint')).toContainText('مكرر');
     await expect(page.locator('.serials-hint')).toContainText('AAA111');
+    // زر «وديني عالمكرر» بياخدو عالمكرر فوراً (التاني)، وكبسة عالرقم كمان مرة = المكان اللي بعده
+    await page.getByRole('button', { name: 'وديني عالمكرر' }).click();
+    await expect(page.locator('.dup-where')).toContainText('مرتين');
+    const sel = () => page.locator('textarea.line-extra').evaluate((t: HTMLTextAreaElement) => [t.selectionStart, t.selectionEnd]);
+    expect(await sel()).toEqual([14, 20]);
     await page.screenshot({ path: 'test-results/serial-dups.png' });
+    await page.locator('.dup-chip', { hasText: 'AAA111' }).click();
+    expect(await sel()).toEqual([0, 6]);
     await page.getByRole('button', { name: 'شيل المكرر' }).click();
     await expect(page.locator('textarea.line-extra')).toHaveValue('AAA111 BBB222');
     await page.screenshot({ path: 'test-results/serial-dups-fixed.png' });

@@ -5239,3 +5239,11 @@ body.ltr-ui .thermal-doc .t-time { text-align: right; }
 .ship-mode { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 6px 0 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #0f766e) 8%, transparent); }
 .pending-shipments .field { max-width: 220px; }
 .ship-mode label.check, .inline-form label.check { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.serials-hint .dup-chip { font: inherit; font-size: 12px; margin: 1px 2px; padding: 1px 7px; border-radius: 999px; border: 1px solid #e0a0a0; background: #fdecea; color: #c62828; cursor: pointer; }
+.serials-hint .dup-chip.on, .serials-hint .dup-chip:hover { background: #c62828; color: #fff; border-color: #c62828; }
+.serials-hint .dup-where { margin-top: 3px; color: var(--text, #222); }
+.serials-hint .dup-go { font: inherit; font-size: 12.5px; font-weight: 700; padding: 2px 10px; border-radius: 7px; border: 0; background: #c62828; color: #fff; cursor: pointer; }
+.serials-hint .dup-go:hover { background: #a91f1f; }
+textarea.dup-flash { animation: dup-flash 1.2s ease-out; }
+@keyframes dup-flash { 0%, 40% { box-shadow: 0 0 0 3px #c62828; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { textarea.dup-flash { animation: none; outline: 2px solid #c62828; } }

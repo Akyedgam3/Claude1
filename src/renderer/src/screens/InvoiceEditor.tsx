@@ -1216,10 +1216,11 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             rows={1}
                             placeholder={`الأرقام التسلسلية / IMEI (${Number(l.qty) * factor}) مفصولة بمسافة`}
                             value={l.serials}
+                            data-serials={l.key}
                             onChange={(e) => setLine(l.key, { serials: e.target.value })}
                           />
                         )}
-                        {item?.trackSerial && l.serials.trim() && <SerialsHint text={l.serials} need={Number(l.qty) * factor} onFix={(v) => setLine(l.key, { serials: v })} />}
+                        {item?.trackSerial && l.serials.trim() && <SerialsHint lineKey={l.key} text={l.serials} need={Number(l.qty) * factor} onFix={(v) => setLine(l.key, { serials: v })} />}
                         {/* ملاحظة على السطر: رقم اشتراك، لون، مقاس... بتنطبع تحت اسم المادة */}
                         {l.note !== undefined ? (
                           <input
@@ -1721,20 +1722,56 @@ function PaySwitch({ kind, mode, onChange, cashOnly }: { kind: InvoiceKind; mode
   );
 }
 
-/** عدد الأرقام التسلسلية المكتوبة والمكرر منها (مع زر يشيل المكرر) */
-function SerialsHint({ text, need, onFix }: { text: string; need: number; onFix: (v: string) => void }) {
-  const list = text.split(/[\s,،]+/).filter(Boolean);
+/** عدد الأرقام التسلسلية المكتوبة والمكرر منها: كل رقم مكرر زر بيحدّده بالخانة (كبسة تانية = المكان اللي بعده)، و«شيل المكرر» */
+function SerialsHint({ lineKey, text, need, onFix }: { lineKey: string; text: string; need: number; onFix: (v: string) => void }) {
+  const tokens = [...text.matchAll(/[^\s,،]+/g)].map((m) => ({ v: m[0], at: m.index ?? 0 }));
+  const list = tokens.map((t) => t.v);
   const dups = [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
   const bad = list.length !== need;
+  const [shown, setShown] = useState<{ v: string; n: number } | null>(null);
+  const places = (v: string) => tokens.map((t, i) => ({ ...t, pos: i + 1 })).filter((t) => t.v === v);
+  const show = (v: string) => {
+    const at = places(v);
+    const n = shown?.v === v ? (shown.n + 1) % at.length : 1;
+    setShown({ v, n });
+    const area = document.querySelector<HTMLTextAreaElement>(`textarea[data-serials="${CSS.escape(lineKey)}"]`);
+    const t = at[n];
+    if (!area || !t) return;
+    area.rows = Math.min(8, Math.max(area.rows, Math.ceil(list.length / 4)));
+    area.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(t.at, t.at + t.v.length);
+    area.classList.remove('dup-flash');
+    void area.offsetWidth;
+    area.classList.add('dup-flash');
+    // نزّل الخانة لعند السطر المحدّد
+    const line = text.slice(0, t.at).split('\n').length - 1;
+    area.scrollTop = Math.max(0, line * 18 - 18);
+  };
   return (
     <div className={`serials-hint${bad ? ' bad' : ''}`}>
       الأرقام: {list.length} من {need}
       {dups.length > 0 && (
         <>
-          {' · '}مكرر: <span className="mono">{dups.slice(0, 5).join('، ')}{dups.length > 5 ? ` (+${dups.length - 5})` : ''}</span> (بينحفظ برقم مميّز متل «{dups[0]}#2»){' '}
+          {' · '}
+          <button type="button" className="dup-go" onClick={() => show(shown && dups.includes(shown.v) ? shown.v : dups[0]!)}>
+            وديني عالمكرر
+          </button>{' '}
+          مكرر:{' '}
+          {dups.slice(0, 8).map((v) => (
+            <button key={v} type="button" className={`dup-chip mono${shown?.v === v ? ' on' : ''}`} onClick={() => show(v)} title="وين مكتوب؟">
+              {v}
+            </button>
+          ))}
+          {dups.length > 8 && ` (+${dups.length - 8})`}{' '}
           <button type="button" className="link" onClick={() => onFix([...new Set(list)].join(' '))}>
             شيل المكرر
           </button>
+          {shown && dups.includes(shown.v) && (
+            <div className="dup-where">
+              «<span className="mono">{shown.v}</span>» مكتوب {places(shown.v).length === 2 ? 'مرتين' : `${places(shown.v).length} مرات`}: بالمكان {places(shown.v).map((t) => t.pos).join(' و ')} (من {list.length}). محدّد هلق المكان {places(shown.v)[shown.n]?.pos}. إذا القطع فعلاً إلها نفس الرقم خلّيه، بينحفظ «{shown.v}#2».
+            </div>
+          )}
         </>
       )}
     </div>

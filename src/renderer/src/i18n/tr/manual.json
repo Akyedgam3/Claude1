@@ -71,5 +71,14 @@
  "روسيا": "Rusya",
  "إيران": "İran",
  "أمريكا": "Amerika",
- "وصلت": "Ulaştı"
+ "وصلت": "Ulaştı",
+ "وين مكتوب؟": "Nerede yazılı?",
+ "» مكتوب": "» yazılmış:",
+ "مرتين": "2 kez",
+ "{0} مرات": "{0} kez",
+ ": بالمكان": ": sıra",
+ "(من": "(toplam",
+ "). محدّد هلق المكان": "). Şu an seçili sıra",
+ ". إذا القطع فعلاً إلها نفس الرقم خلّيه، بينحفظ «": ". Parçaların numarası gerçekten aynıysa bırakın, şöyle kaydedilir: «",
+ "وديني عالمكرر": "Tekrara git"
 }
