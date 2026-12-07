@@ -39,6 +39,7 @@ await p.locator('#na input[name=name]').fill('LAPTOP HOME');
 await p.locator('#na input[name=username]').fill('laptop.home');
 await p.locator('#na input[name=phone]').fill('+963937205475');
 await p.locator('#na select[name=tier]').selectOption('a10m');
+check((await p.locator('#na select[name=tier] optgroup[label="جوال بس"] option').count()) === 8, 'phone-only agent packages are listed');
 await p.getByRole('button', { name: 'إنشاء الوكيل ولوحته' }).click();
 const creds = await p.locator('.modal .key').innerText();
 const password = /كلمة السر: (\S+)/.exec(creds)?.[1] ?? '';

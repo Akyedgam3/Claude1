@@ -1041,6 +1041,7 @@ export class RegistryDO extends DurableObject<Env> {
             ...(str('tier') ? { tier: str('tier') } : {}),
             ...(str('kind') ? { kind: str('kind') as AgentKind } : {}),
             ...(body['mobile'] === true ? { mobile: true } : {}),
+            ...(body['phone'] === true ? { phone: true } : {}),
             ...(num('count') !== undefined ? { count: num('count')! } : {}),
             ...(num('price') !== undefined ? { price: num('price')! } : {}),
             ...(str('note') ? { note: str('note') } : {}),
@@ -1053,6 +1054,7 @@ export class RegistryDO extends DurableObject<Env> {
           reg.deductPackage(a.id, {
             kind: str('kind') === 'lifetime' ? 'lifetime' : str('kind') === 'flex' ? 'flex' : 'annual',
             ...(body['mobile'] === true ? { mobile: true } : {}),
+            ...(body['phone'] === true ? { phone: true } : {}),
             count: num('count') ?? 0,
             ...(num('refund') !== undefined ? { refund: num('refund')! } : {}),
             ...(str('note') ? { note: str('note') } : {}),

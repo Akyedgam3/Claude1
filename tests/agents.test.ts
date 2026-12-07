@@ -157,6 +157,33 @@ describe('agents', () => {
     expect(() => r.addPhone(only.id, '1212-3434-5656-7878')).toThrow(/بس/);
   });
 
+  it('phone-only packages: their own balance for phone codes and phone activations, and never for a computer', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل جوالات' });
+    r.addPackage(a.id, { tier: 'a10p' });
+    expect(agentBalance(r.agent(a.id))).toMatchObject({ annual: { total: 0 }, annualPhone: { total: 10, left: 10 } });
+    // كمبيوتر ما بياخد من رصيد الجوال
+    expect(() => r.add({ name: 'ماركت', machineId: M1, plan: 'annual', agentId: a.id })).toThrow(/خلص/);
+    expect(() => r.createCard({ plan: 'annual', agentId: a.id, only: 'pc' })).toThrow(/خلص/);
+    // جوال بالبصمة وكود جوال بس
+    const ph = r.add({ name: 'جوال', machineId: M1, plan: 'quarterly', agentId: a.id, onPhone: true });
+    expect(ph.onPhone).toBe(true);
+    r.createCard({ plan: 'annual', agentId: a.id, only: 'mobile' });
+    expect(agentBalance(r.agent(a.id)).annualPhone.left).toBe(8);
+    // التجديد كمان من رصيد الجوال
+    r.extend(ph.id, 'annual');
+    expect(agentBalance(r.agent(a.id)).annualPhone.left).toBe(7);
+    // رصيد «جوال بس» أول، وبعدين العادي
+    r.addPackage(a.id, { tier: 'a10' });
+    r.createCard({ plan: 'annual', agentId: a.id, only: 'mobile' });
+    expect(agentBalance(r.agent(a.id))).toMatchObject({ annualPhone: { left: 6 }, annual: { left: 10 } });
+    // الدائم جوال بس + إنقاص
+    r.addPackage(a.id, { tier: 'l10p' });
+    expect(() => r.createCard({ plan: 'lifetime', agentId: a.id, only: 'pc' })).toThrow(/خلص/);
+    r.deductPackage(a.id, { kind: 'lifetime', phone: true, count: 2 });
+    expect(agentBalance(r.agent(a.id)).lifetimePhone.left).toBe(8);
+  });
+
   it('short activation codes: per customer, and prepaid cards without a fingerprint', () => {
     const r = new Registry(path.join(dir, 'registry.json'), PRIV);
     const a = r.addAgent({ name: 'وكيل الأكواد' });

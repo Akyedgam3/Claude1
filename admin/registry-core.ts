@@ -104,9 +104,9 @@ export interface Agent {
   active: boolean;
   createdAt: string;
   /** kind: نوع الرخص (القديمة بدونه = سنوي)، currency: عملة المبلغ (القديمة بدونها = دولار). */
-  packages: { at: string; count: number; price: number; kind?: AgentKind; mobile?: boolean; currency?: 'SYP' | 'USD'; tier?: string; note?: string }[];
+  packages: { at: string; count: number; price: number; kind?: AgentKind; mobile?: boolean; /** «جوال بس»: رخص لتطبيق الجوال لحاله. */ phone?: boolean; currency?: 'SYP' | 'USD'; tier?: string; note?: string }[];
   /** كل رخصة انصرفت من رصيده. */
-  uses: { at: string; customerId: string; action: 'issue' | 'renew' | 'upgrade'; kind?: AgentKind; mobile?: boolean; /** المدة اللي انفعّلت (من 2.0.20). */ plan?: Plan }[];
+  uses: { at: string; customerId: string; action: 'issue' | 'renew' | 'upgrade'; kind?: AgentKind; mobile?: boolean; phone?: boolean; /** المدة اللي انفعّلت (من 2.0.20). */ plan?: Plan }[];
   /** رصيد «الاتصال عن بعد» لكل مدة: المدير بيعطيه أي عدد (موجب) أو بينقص (سالب). القديم بدون plan = دائم. */
   cloud?: { at: string; count: number; note?: string; plan?: Plan }[];
   /** كل اشتراك «عن بعد» فتحه أو جدده الوكيل من رصيده. القديم بدون plan = دائم. */
@@ -132,7 +132,7 @@ export const PACKAGE_SIZE = 10;
  * خطط الوكلاء بالليرة السورية الجديدة (نفس الجدول بصفحة الوكلاء بالموقع).
  * mobile = «كمبيوتر + جوال»: كل رخصة إلها مفتاحين، واحد للكمبيوتر وواحد لتطبيق الجوال.
  */
-export const AGENT_TIERS: { id: string; name: string; kind: AgentKind; mobile: boolean; count: number; price: number; cloud?: number }[] = [
+export const AGENT_TIERS: { id: string; name: string; kind: AgentKind; mobile: boolean; phone?: boolean; count: number; price: number; cloud?: number }[] = [
   { id: 'a10', name: 'انطلاقة', kind: 'annual', mobile: false, count: 10, price: 12_250 },
   { id: 'a25', name: 'فضي', kind: 'annual', mobile: false, count: 25, price: 28_750 },
   { id: 'a50', name: 'ذهبي', kind: 'annual', mobile: false, count: 50, price: 53_500 },
@@ -149,24 +149,34 @@ export const AGENT_TIERS: { id: string; name: string; kind: AgentKind; mobile: b
   { id: 'l25m', name: 'فضي', kind: 'lifetime', mobile: true, count: 25, price: 50_250 },
   { id: 'l50m', name: 'ذهبي', kind: 'lifetime', mobile: true, count: 50, price: 93_750 },
   { id: 'l100m', name: 'ماسي', kind: 'lifetime', mobile: true, count: 100, price: 172_500 },
+  // «جوال بس» (طلب صاحب المشروع 7/12/2026): تطبيق الجوال لحاله، أرخص من الكمبيوتر (السنوي ×0.8، الدائم ×0.78)
+  { id: 'a10p', name: 'انطلاقة', kind: 'annual', mobile: false, phone: true, count: 10, price: 9_800 },
+  { id: 'a25p', name: 'فضي', kind: 'annual', mobile: false, phone: true, count: 25, price: 23_000 },
+  { id: 'a50p', name: 'ذهبي', kind: 'annual', mobile: false, phone: true, count: 50, price: 42_800 },
+  { id: 'a100p', name: 'ماسي', kind: 'annual', mobile: false, phone: true, count: 100, price: 78_400 },
+  { id: 'l10p', name: 'انطلاقة', kind: 'lifetime', mobile: false, phone: true, count: 10, price: 12_350 },
+  { id: 'l25p', name: 'فضي', kind: 'lifetime', mobile: false, phone: true, count: 25, price: 29_150 },
+  { id: 'l50p', name: 'ذهبي', kind: 'lifetime', mobile: false, phone: true, count: 50, price: 54_400 },
+  { id: 'l100p', name: 'ماسي', kind: 'lifetime', mobile: false, phone: true, count: 100, price: 100_200 },
   // الوكيل المميز: 25 رخصة مرنة (شهري/سنوي/دائم) + 25 تفعيل اتصال عن بعد. السعر 249.99$ بالليرة الجديدة
   { id: 'p25', name: 'الوكيل المميز', kind: 'flex', mobile: false, count: 25, price: 36_500, cloud: 25 },
 ];
 
 type Balance = { total: number; used: number; left: number };
-export type Bucket = 'annual' | 'lifetime' | 'annualMobile' | 'lifetimeMobile' | 'flex';
-export const bucketOf = (kind: AgentKind, mobile?: boolean): Bucket => (kind === 'flex' ? 'flex' : mobile ? `${kind}Mobile` : kind) as Bucket;
+export type Bucket = 'annual' | 'lifetime' | 'annualMobile' | 'lifetimeMobile' | 'annualPhone' | 'lifetimePhone' | 'flex';
+/** phone = «جوال بس» (بيغلب على mobile). */
+export const bucketOf = (kind: AgentKind, mobile?: boolean, phone?: boolean): Bucket => (kind === 'flex' ? 'flex' : phone ? `${kind}Phone` : mobile ? `${kind}Mobile` : kind) as Bucket;
 export function agentBalance(a: Agent): Balance & Record<Bucket, Balance> {
   const of = (b: Bucket): Balance => {
-    const total = a.packages.filter((p) => bucketOf(p.kind ?? 'annual', p.mobile) === b).reduce((s, p) => s + p.count, 0);
-    const used = a.uses.filter((u) => bucketOf(u.kind ?? 'annual', u.mobile) === b).length;
+    const total = a.packages.filter((p) => bucketOf(p.kind ?? 'annual', p.mobile, p.phone) === b).reduce((s, p) => s + p.count, 0);
+    const used = a.uses.filter((u) => bucketOf(u.kind ?? 'annual', u.mobile, u.phone) === b).length;
     return { total, used, left: total - used };
   };
-  const all = { annual: of('annual'), lifetime: of('lifetime'), annualMobile: of('annualMobile'), lifetimeMobile: of('lifetimeMobile'), flex: of('flex') };
+  const all = { annual: of('annual'), lifetime: of('lifetime'), annualMobile: of('annualMobile'), lifetimeMobile: of('lifetimeMobile'), annualPhone: of('annualPhone'), lifetimePhone: of('lifetimePhone'), flex: of('flex') };
   const sum = (k: keyof Balance) => Object.values(all).reduce((s, x) => s + x[k], 0);
   return { total: sum('total'), used: sum('used'), left: sum('left'), ...all };
 }
-const BUCKET_NAME: Record<Bucket, string> = { annual: 'السنوي', lifetime: 'الدائم', annualMobile: 'السنوي مع الجوال', lifetimeMobile: 'الدائم مع الجوال', flex: 'المرن' };
+const BUCKET_NAME: Record<Bucket, string> = { annual: 'السنوي', lifetime: 'الدائم', annualMobile: 'السنوي مع الجوال', lifetimeMobile: 'الدائم مع الجوال', annualPhone: 'السنوي جوال بس', lifetimePhone: 'الدائم جوال بس', flex: 'المرن' };
 /** مدد اشتراك «الاتصال عن بعد». */
 export const CLOUD_PLANS: Plan[] = ['monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'];
 /** رصيد «الاتصال عن بعد» عند الوكيل: المجموع، ولكل مدة لحالها. */
@@ -193,17 +203,18 @@ export function cloudActive(c: Customer, now = Date.now()): boolean {
  * الجوال (كمبيوتر + جوال) من رصيد «مع الجوال» بنفس الترتيب (المرن للكمبيوتر بس).
  * preferFlex: الوكيل اختار يصرف من المرن. بيرجّع اللي لازم ينكتب بـ uses، أو بيرمي غلط واضح.
  */
-/** phoneOnly: كود «جوال بس» بينصرف من الرصيد العادي، وإذا خلص من رصيد «+ جوال». */
-function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, preferFlex?: boolean, phoneOnly?: boolean): { kind: AgentKind; mobile?: boolean } {
+/** phoneOnly: «جوال بس» بينصرف من رصيد «جوال بس» أول، وإذا خلص من الرصيد العادي، وبعدين من رصيد «+ جوال». */
+function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, preferFlex?: boolean, phoneOnly?: boolean): { kind: AgentKind; mobile?: boolean; phone?: boolean } {
   if (!AGENT_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
   const bal = agentBalance(agent);
   const flexOk = bal.flex.left > 0 && !mobile;
   if (preferFlex && flexOk) return { kind: 'flex' };
   const kinds: ('annual' | 'lifetime')[] = plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime'];
+  if (phoneOnly && !mobile && !preferFlex) for (const k of kinds) if (bal[bucketOf(k, false, true)].left > 0) return { kind: k, phone: true };
   for (const k of kinds) if (bal[bucketOf(k, mobile)].left > 0) return { kind: k, ...(mobile ? { mobile: true } : {}) };
   if (flexOk) return { kind: 'flex' };
   if (phoneOnly && !mobile) for (const k of kinds) if (bal[bucketOf(k, true)].left > 0) return { kind: k, mobile: true };
-  const names = kinds.map((k) => BUCKET_NAME[bucketOf(k, mobile)]).join(' ولا ');
+  const names = kinds.map((k) => BUCKET_NAME[bucketOf(k, mobile, phoneOnly && !mobile)]).join(' ولا ');
   throw new Error(`رصيد الوكيل ${agent.name} خلص (${PLANS[plan].nameAr} بينصرف من ${names}${mobile ? '' : ' أو المرن'}). ضيفله باقة جديدة أولاً.`);
 }
 
@@ -374,7 +385,7 @@ export class RegistryCore {
     const same = this.data.customers.find((x) => x.machineId.toUpperCase() === input.machineId?.trim().toUpperCase() && x.status !== 'revoked');
     if (same && !input.force && !input.agentId) throw Object.assign(new Error(`هالبصمة مسجّلة أصلاً للزبون «${same.name}». إذا جهاز تاني فعلاً، خلّيه يحدّث وزن لآخر نسخة ويبعتلك البصمة الجديدة.`), { duplicate: same.name });
     const agent = input.agentId ? this.agent(input.agentId) : null;
-    let charged: { kind: AgentKind; mobile?: boolean } | null = null;
+    let charged: { kind: AgentKind; mobile?: boolean; phone?: boolean } | null = null;
     if (agent) {
       // كرت انباع قبل ما ينوقف الوكيل بيضل شغّال للزبون
       if (!agent.active && !opts.prepaid) throw new Error('هذا الوكيل موقوف');
@@ -510,13 +521,13 @@ export class RegistryCore {
     const agent = c.agentId && !opts.prepaid ? this.agents.find((a) => a.id === c.agentId) : undefined;
     if (opts.prepaid && c.phoneOf) throw new Error('مفتاح الجوال بيتجدد مع رخصة الكمبيوتر تبعه');
     const charge = agent && !opts.free ? agent : undefined;
-    let charged: { kind: AgentKind; mobile?: boolean } | null = null;
+    let charged: { kind: AgentKind; mobile?: boolean; phone?: boolean } | null = null;
     if (agent) {
       if (c.phoneOf) throw new Error('مفتاح الجوال بيتجدد مع رخصة الكمبيوتر تبعه');
       if (c.plan === 'lifetime') throw new Error('هالزبون اشتراكه دائم، ما بيحتاج تجديد');
       if (charge) {
         plan = agentPlan(plan);
-        charged = agentCharge(charge, plan, c.mobile, opts.flex);
+        charged = agentCharge(charge, plan, c.mobile, opts.flex, !!c.onPhone && !c.mobile);
       }
     }
     const days = PLANS[plan].days;
@@ -665,10 +676,10 @@ export class RegistryCore {
     if ((c.agentId ?? null) === (agent?.id ?? null)) throw new Error(agent ? `الزبون أصلاً تابع لـ ${agent.name}` : 'الزبون أصلاً مباشر');
     if (agent && !agent.active) throw new Error('هذا الوكيل موقوف');
     const from = c.agentId ? this.agents.find((a) => a.id === c.agentId) : undefined;
-    let charged: { kind: AgentKind; mobile?: boolean } | null = null;
+    let charged: { kind: AgentKind; mobile?: boolean; phone?: boolean } | null = null;
     if (agent && opts.charge) {
       if (c.trial) throw new Error('ما فيك تخصم على نسخة تجربة');
-      charged = agentCharge(agent, agentPlan(c.plan), c.mobile);
+      charged = agentCharge(agent, agentPlan(c.plan), c.mobile, false, !!c.onPhone && !c.mobile);
     }
     const now = new Date().toISOString();
     const action = agent ? `انتقل للوكيل ${agent.name}${opts.charge ? '' : ' (بدون خصم من رصيده)'}${from ? ` من الوكيل ${from.name}` : ''}` : `صار زبون مباشر${from ? ` (كان عند الوكيل ${from.name})` : ''}`;
@@ -875,7 +886,7 @@ export class RegistryCore {
     if (only) input = { ...input, mobile: false };
     const agent = input.agentId ? this.agent(input.agentId) : null;
     let plan = input.plan;
-    let charged: { kind: AgentKind; mobile?: boolean } | null = null;
+    let charged: { kind: AgentKind; mobile?: boolean; phone?: boolean } | null = null;
     if (agent) {
       if (!agent.active) throw new Error('هذا الوكيل موقوف');
       plan = agentPlan(plan);
@@ -1114,7 +1125,7 @@ export class RegistryCore {
   }
 
   /** باقة رخص جديدة للوكيل: خطة من AGENT_TIERS (افتراضياً «انطلاقة» السنوية)، أو عدد وسعر ونوع بإيدك. */
-  addPackage(id: string, input: { tier?: string; count?: number; price?: number; kind?: AgentKind; mobile?: boolean; currency?: 'SYP' | 'USD'; note?: string } = {}): Agent {
+  addPackage(id: string, input: { tier?: string; count?: number; price?: number; kind?: AgentKind; mobile?: boolean; phone?: boolean; currency?: 'SYP' | 'USD'; note?: string } = {}): Agent {
     const a = this.agent(id);
     const custom = input.count !== undefined || input.price !== undefined;
     const tier = AGENT_TIERS.find((t) => t.id === (input.tier ?? (custom ? '' : AGENT_TIERS[0]!.id)));
@@ -1122,15 +1133,16 @@ export class RegistryCore {
     const count = input.count ?? tier?.count ?? PACKAGE_SIZE;
     const price = input.price ?? tier?.price ?? 0;
     const kind: AgentKind = input.kind ?? tier?.kind ?? 'annual';
-    const mobile = input.mobile ?? tier?.mobile ?? false;
+    const phone = (input.phone ?? tier?.phone ?? false) && kind !== 'flex';
+    const mobile = !phone && (input.mobile ?? tier?.mobile ?? false);
     if (!Number.isInteger(count) || count <= 0 || count > 10_000) throw new Error('عدد الرخص غير صحيح');
     if (!Number.isFinite(price) || price < 0) throw new Error('السعر غير صحيح');
     if (kind !== 'annual' && kind !== 'lifetime' && kind !== 'flex') throw new Error('نوع الرخص غير معروف');
     const at = new Date().toISOString();
-    a.packages.push({ at, count, price, kind, ...(mobile && kind !== 'flex' ? { mobile: true } : {}), currency: input.currency ?? 'SYP', ...(tier && !custom ? { tier: tier.id } : {}), ...(input.note?.trim() ? { note: input.note.trim() } : {}) });
+    a.packages.push({ at, count, price, kind, ...(mobile && kind !== 'flex' ? { mobile: true } : {}), ...(phone ? { phone: true } : {}), currency: input.currency ?? 'SYP', ...(tier && !custom ? { tier: tier.id } : {}), ...(input.note?.trim() ? { note: input.note.trim() } : {}) });
     // خطة فيها تفعيلات «عن بعد» (الوكيل المميز)
     if (tier && !custom && tier.cloud) (a.cloud ??= []).push({ at, count: tier.cloud, note: tier.name });
-    this.note(`باقة لـ ${a.name}: ${count} رخصة ${kind === 'lifetime' ? 'دائمة' : kind === 'flex' ? 'مرنة (أي مدة)' : 'سنوية'}${mobile && kind !== 'flex' ? ' + جوال' : ''}${tier && !custom && tier.cloud ? ` + ${tier.cloud} تفعيل عن بعد` : ''}`, { agentId: a.id });
+    this.note(`باقة لـ ${a.name}: ${count} رخصة ${kind === 'lifetime' ? 'دائمة' : kind === 'flex' ? 'مرنة (أي مدة)' : 'سنوية'}${mobile && kind !== 'flex' ? ' + جوال' : ''}${phone ? ' (جوال بس)' : ''}${tier && !custom && tier.cloud ? ` + ${tier.cloud} تفعيل عن بعد` : ''}`, { agentId: a.id });
     this.save();
     return a;
   }
@@ -1139,7 +1151,7 @@ export class RegistryCore {
    * إنقاص رصيد الوكيل (غلطة بباقة، أو رجّعنالو مصاري): بتنسجّل كباقة بعدد سالب حتى يضل السجل كامل.
    * ما بينزل تحت اللي استعملو (الرخص المفعّلة بتضل شغالة).
    */
-  deductPackage(id: string, input: { kind?: AgentKind; mobile?: boolean; count: number; refund?: number; currency?: 'SYP' | 'USD'; note?: string }): Agent {
+  deductPackage(id: string, input: { kind?: AgentKind; mobile?: boolean; phone?: boolean; count: number; refund?: number; currency?: 'SYP' | 'USD'; note?: string }): Agent {
     const a = this.agent(id);
     const kind: AgentKind = input.kind ?? 'annual';
     if (kind !== 'annual' && kind !== 'lifetime' && kind !== 'flex') throw new Error('نوع الرخص غير معروف');
@@ -1147,10 +1159,10 @@ export class RegistryCore {
     if (!Number.isInteger(count) || count <= 0 || count > 10_000) throw new Error('العدد غير صحيح');
     const refund = input.refund ?? 0;
     if (!Number.isFinite(refund) || refund < 0) throw new Error('المبلغ غير صحيح');
-    const bucket = bucketOf(kind, input.mobile);
+    const bucket = bucketOf(kind, input.mobile, input.phone);
     const left = agentBalance(a)[bucket].left;
     if (count > left) throw new Error(`رصيد ${a.name} ${BUCKET_NAME[bucket]} ${left} بس، ما فيك تنقص ${count}`);
-    a.packages.push({ at: new Date().toISOString(), count: -count, price: -refund, kind, ...(input.mobile ? { mobile: true } : {}), currency: input.currency ?? 'SYP', note: input.note?.trim() || 'إنقاص رصيد' });
+    a.packages.push({ at: new Date().toISOString(), count: -count, price: -refund, kind, ...(input.phone ? { phone: true } : input.mobile ? { mobile: true } : {}), currency: input.currency ?? 'SYP', note: input.note?.trim() || 'إنقاص رصيد' });
     this.note(`إنقاص رصيد ${a.name}: ${count} رخصة ${BUCKET_NAME[bucket]}`, { agentId: a.id });
     this.save();
     return a;

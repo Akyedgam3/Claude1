@@ -49,7 +49,7 @@ function cloudModal(c, url, bal) {
 const fmtTime = (d) => String(d ?? '').slice(0, 16).replace('T', ' ');
 const money = (n, cur = 'USD') => (cur === 'SYP' ? Number(n).toLocaleString('en-US') + ' ل.س' : '$' + Number(n).toFixed(2));
 const kindName = (k) => (k === 'lifetime' ? 'دائم' : k === 'flex' ? 'مرن (أي مدة)' : 'سنوي');
-const BUCKETS = [['flex', 'مرن (أي مدة)'], ['annual', 'سنوي'], ['lifetime', 'دائم'], ['annualMobile', 'سنوي + جوال'], ['lifetimeMobile', 'دائم + جوال']];
+const BUCKETS = [['flex', 'مرن (أي مدة)'], ['annual', 'سنوي'], ['lifetime', 'دائم'], ['annualMobile', 'سنوي + جوال'], ['lifetimeMobile', 'دائم + جوال'], ['annualPhone', 'سنوي جوال بس'], ['lifetimePhone', 'دائم جوال بس']];
 /** مدد التفعيل عند الوكيل (من 2.0.20): الدائم بيغطي كل المدد، والسنوي بيغطي سنة وأقل */
 const AGENT_PLANS = [['monthly', 'شهر'], ['quarterly', '3 أشهر'], ['semiannual', '6 أشهر'], ['annual', 'سنة'], ['lifetime', 'دائم']];
 const BNAME = Object.fromEntries(BUCKETS);
@@ -57,6 +57,7 @@ const BNAME = Object.fromEntries(BUCKETS);
 function creditFor(b, plan, mobile, preferFlex, phoneOnly) {
   const flexOk = !mobile && b.flex?.left > 0;
   if (preferFlex && flexOk) return 'flex';
+  if (phoneOnly && !mobile) for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) if (b[k + 'Phone']?.left > 0) return k + 'Phone';
   for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) { const bk = mobile ? k + 'Mobile' : k; if (b[bk]?.left > 0) return bk; }
   if (flexOk) return 'flex';
   if (phoneOnly && !mobile) for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) if (b[k + 'Mobile']?.left > 0) return k + 'Mobile';
@@ -65,8 +66,11 @@ function creditFor(b, plan, mobile, preferFlex, phoneOnly) {
 /** نافذة الرصيد الأطول بيغطي الأقصر لـ «عن بعد» */
 const cloudFrom = (bal, plan) => CLOUD_PLANS.map(([k]) => k).slice(CLOUD_PLANS.findIndex(([k]) => k === plan)).find((k) => bal.plans?.[k]?.left > 0) ?? null;
 /** الرصيد ← نوع الرخص ببيانات الطلب */
-const bkKind = (b) => ({ kind: b === 'flex' ? 'flex' : b.startsWith('lifetime') ? 'lifetime' : 'annual', mobile: b.endsWith('Mobile') });
-const tierLabel = (t) => `${t.name} ${t.kind === 'flex' ? '' : kindName(t.kind)}${t.mobile ? ' + جوال' : ''} — ${t.count} رخصة${t.kind === 'flex' ? ' مرنة' : ''}${t.cloud ? ` + ${t.cloud} عن بعد` : ''} (${money(t.price, 'SYP')})`;
+const bkKind = (b) => ({ kind: b === 'flex' ? 'flex' : b.startsWith('lifetime') ? 'lifetime' : 'annual', mobile: b.endsWith('Mobile'), phone: b.endsWith('Phone') });
+const tierLabel = (t) => `${t.name} ${t.kind === 'flex' ? '' : kindName(t.kind)}${t.mobile ? ' + جوال' : ''}${t.phone ? ' (جوال بس)' : ''} — ${t.count} رخصة${t.kind === 'flex' ? ' مرنة' : ''}${t.cloud ? ` + ${t.cloud} عن بعد` : ''} (${money(t.price, 'SYP')})`;
+/** خطط الوكلاء مقسّمة حسب الجهاز */
+const tierOptions = (tiers) => [['كمبيوتر بس', (t) => t.kind !== 'flex' && !t.mobile && !t.phone], ['كمبيوتر + جوال', (t) => t.mobile], ['جوال بس', (t) => t.phone], ['الوكيل المميز', (t) => t.kind === 'flex']]
+  .map(([g, f]) => { const l = tiers.filter(f); return l.length ? `<optgroup label="${g}">${l.map((t) => `<option value="${t.id}">${esc(tierLabel(t))}</option>`).join('')}</optgroup>` : ''; }).join('');
 const daysLeft = (c) => (c.expiresAt ? Math.ceil((new Date(c.expiresAt) - Date.now()) / 86400000) : null);
 const statusTag = (c) => `<span class="tag ${esc(c.status)}">${esc({ active: 'فعّال', suspended: 'موقوف', revoked: 'ملغى' }[c.status] ?? c.status)}</span>`;
 const waLink = (phone, text) => {
@@ -556,7 +560,7 @@ function ownerHome(el) {
     const b = a.balance;
     const last = (a.uses ?? []).map((u) => u.at).sort().pop();
     const cell = (k) => (b[k]?.total ? `<td class="${b[k].left <= 0 ? 'bad' : ''}">${b[k].left}<small class="muted">/${b[k].total}</small></td>` : '<td class="muted">—</td>');
-    return `<tr><td><b>${esc(a.name)}</b>${a.city ? `<div class="muted">${esc(a.city)}</div>` : ''}${b.left <= 3 ? ' <span class="tag off">قرّب يخلص</span>' : ''}</td>${cell('annual')}${cell('lifetime')}${cell('annualMobile')}${cell('lifetimeMobile')}${cell('flex')}<td>${a.cloudBalance?.total ? a.cloudBalance.left : '<span class="muted">—</span>'}</td><td>${(a.uses ?? []).length}</td><td class="muted">${last ? fmtDate(last) : '—'}</td></tr>`;
+    return `<tr><td><b>${esc(a.name)}</b>${a.city ? `<div class="muted">${esc(a.city)}</div>` : ''}${b.left <= 3 ? ' <span class="tag off">قرّب يخلص</span>' : ''}</td>${cell('annual')}${cell('lifetime')}${cell('annualMobile')}${cell('lifetimeMobile')}${cell('annualPhone')}${cell('lifetimePhone')}${cell('flex')}<td>${a.cloudBalance?.total ? a.cloudBalance.left : '<span class="muted">—</span>'}</td><td>${(a.uses ?? []).length}</td><td class="muted">${last ? fmtDate(last) : '—'}</td></tr>`;
   }).join('');
   el.innerHTML = twoFa + publishBanner() + `<div class="stats">
     ${stat('الزباين الفعّالين', active.length, `${lifetime} دائم · ${active.length - lifetime} بمدة`)}
@@ -569,7 +573,7 @@ function ownerHome(el) {
     ${stat('رصيد عند الوكلاء', agents.reduce((s, a) => s + a.balance.left, 0), 'رخصة ما انصرفت')}
   </div>
   ${soon.length || expired.length ? `<div class="card"><h2>بدهن تجديد (${soon.length + expired.length})</h2><p class="muted">الأقرب أول. «تمديد» من هون، أو ذكّر الزبون عالواتساب.</p><div class="list" id="soonl">${[...expired, ...soon].slice(0, 25).map((c) => customerRow(c, true)).join('')}</div></div>` : ''}
-  ${agents.length ? `<div class="card"><h2>أرصدة الوكلاء</h2><div class="tbl"><table><thead><tr><th>الوكيل</th><th>سنوي</th><th>دائم</th><th>سنوي + جوال</th><th>دائم + جوال</th><th>مرن</th><th>عن بعد</th><th>فعّل</th><th>آخر تفعيل</th></tr></thead><tbody>${agentRows}</tbody></table></div><p class="muted">الدائم بيفعّل أي مدة، والسنوي سنة وأقل (6، 3، شهر). لزيادة رصيد: تبويب «الوكلاء».</p></div>` : ''}
+  ${agents.length ? `<div class="card"><h2>أرصدة الوكلاء</h2><div class="tbl"><table><thead><tr><th>الوكيل</th><th>سنوي</th><th>دائم</th><th>سنوي + جوال</th><th>دائم + جوال</th><th>سنوي جوال بس</th><th>دائم جوال بس</th><th>مرن</th><th>عن بعد</th><th>فعّل</th><th>آخر تفعيل</th></tr></thead><tbody>${agentRows}</tbody></table></div><p class="muted">الدائم بيفعّل أي مدة، والسنوي سنة وأقل (6، 3، شهر). لزيادة رصيد: تبويب «الوكلاء».</p></div>` : ''}
   <div class="card"><h2>آخر النشاط</h2>
     <div class="row" style="margin-bottom:8px"><input id="lq" placeholder="بحث بالنشاط (اسم زبون، وكيل، كود...)" style="flex:1" /><select id="lw" style="width:auto"><option value="">الكل</option><option value="owner">المدير</option><option value="agents">الوكلاء</option><option value="redeem">التفعيل بالكود</option></select></div>
     <ul class="log" id="logl"></ul></div>`;
@@ -590,7 +594,7 @@ function ownerAgents(el) {
       <label>اسم المستخدم (إنكليزي)<input name="username" required dir="ltr" autocapitalize="none" placeholder="laptop.home" /></label>
       <label>الموبايل (واتساب)<input name="phone" dir="ltr" placeholder="+963..." /></label>
       <label>المدينة<input name="city" /></label>
-      <label>أول خطة (اختياري)<select name="tier"><option value="">بدون</option>${S.tiers.map((t) => `<option value="${t.id}">${esc(tierLabel(t))}</option>`).join('')}</select></label>
+      <label>أول خطة (اختياري)<select name="tier"><option value="">بدون</option>${tierOptions(S.tiers)}</select></label>
       <button class="primary">إنشاء الوكيل ولوحته</button></form></div>
     <input id="aq" placeholder="بحث عن وكيل..." value="${esc(q)}" style="margin-bottom:10px" />
     <div class="list">${S.agents.filter((a) => !q || [a.name, a.city, a.phone, a.username].some((f) => String(f ?? '').toLowerCase().includes(q.toLowerCase()))).slice().reverse().map(agentCard).join('') || '<p class="muted">لا يوجد وكلاء</p>'}</div>`;
@@ -609,7 +613,7 @@ function agentCard(a) {
   return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
     <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${CLOUD_PLANS.filter(([k]) => a.cloudBalance?.plans?.[k]?.total).map(([k, n]) => `<div><span class="muted">عن بعد ${n}</span><b>${a.cloudBalance.plans[k].left} <small class="muted">/ ${a.cloudBalance.plans[k].total}</small></b></div>`).join('')}</div>
     <div class="row">
-      <select id="tier-${a.id}" style="flex:1;min-width:200px">${S.tiers.map((t) => `<option value="${t.id}">${esc(tierLabel(t))}</option>`).join('')}</select>
+      <select id="tier-${a.id}" style="flex:1;min-width:200px">${tierOptions(S.tiers)}</select>
       <button class="primary small" data-act="pkg" data-id="${a.id}">+ إضافة الخطة</button>
       <button class="small" data-act="custom" data-id="${a.id}">باقة مخصصة</button>
       <button class="small" data-act="cloud" data-id="${a.id}">± رصيد عن بعد</button>
@@ -996,7 +1000,7 @@ function renderAgent(m) {
   const mine = S.customers;
   const soon = mine.filter((c) => { const d = daysLeft(c); return !c.phoneOf && d !== null && d <= 30; });
   m.innerHTML = `${S.canSign ? '' : '<div class="banner bad">اللوحة لسا عم تتجهّز. جرّب بعد شوي.</div>'}
-    <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => k !== 'flex' || b.flex.total).map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.total).map(([k, n]) => `<div class="${S.cloud.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">عن بعد ${n}</span><b>${S.cloud.plans[k].left} <small class="muted">/ ${S.cloud.plans[k].total}</small></b></div>`).join('')}</div>
+    <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => b[k].total || k === 'annual' || k === 'lifetime').map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.total).map(([k, n]) => `<div class="${S.cloud.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">عن بعد ${n}</span><b>${S.cloud.plans[k].left} <small class="muted">/ ${S.cloud.plans[k].total}</small></b></div>`).join('')}</div>
       <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
       <p class="muted">لزيادة رصيدك تواصل مع وزن. سقف سعر البيع للزبون: 60$ للسنوي و120$ للدائم.</p></div>
     ${activationCard()}
