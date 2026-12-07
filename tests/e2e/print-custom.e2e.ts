@@ -23,13 +23,16 @@ test('customized invoice prints on one page in every design and paper', async ()
     await call('postInvoice', { kind: 'sale', date: '2026-11-22', partyId: 'p', notes: 'التسليم يوم الخميس', lines: names.map((_, i) => ({ itemId: 'i' + i, qty: 2, price: 250000 })) });
     await app.evaluate(({ BrowserWindow }, dir) => {
       let n = 0;
-      for (const w of BrowserWindow.getAllWindows()) {
-        const wc = w.webContents as any;
-        wc.print = async (o: any, cb?: (ok: boolean) => void) => {
+      const toPdf = async (wc: any, o: any, cb?: (ok: boolean) => void) => {
           const data = await wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: typeof o.pageSize === 'object' ? { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 } : o.pageSize, ...(typeof o.pageSize === 'object' ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}), ...(o.scaleFactor ? { scale: o.scaleFactor / 100 } : {}) });
           (process as any).getBuiltinModule('node:fs').writeFileSync(`${dir}/p-${++n}.pdf`, data);
           cb?.(true);
-        };
+      };
+      // الحراري بينطبع بنافذة لحالها (__waznPrint)، والباقي من نافذة البرنامج
+      (globalThis as any).__waznPrint = toPdf;
+      for (const w of BrowserWindow.getAllWindows()) {
+        const wc = w.webContents as any;
+        wc.print = (o: any, cb?: (ok: boolean) => void) => toPdf(wc, o, cb);
       }
     }, home);
     let n = 0;

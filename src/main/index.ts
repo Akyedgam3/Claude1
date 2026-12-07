@@ -360,7 +360,104 @@ async function fitForPrint(contents: WebContents, paper: string, fit: boolean): 
   return none;
 }
 
+/**
+ * الإيصال الحراري بنافذة مخفية لحالها فيها الإيصال بس (نفس الستايلات): الطابعة ما بتشوف باقي البرنامج أبداً،
+ * فحتى لو تعريف الطابعة تجاهل مقاس الورقة أو الشاشة كانت طويلة ما بيطلع ورق زيادة («نقطة البيع بتطبع 20 صفحة»).
+ * بيرجّع null إذا ما في إيصال ينطبع (منرجع للطريقة القديمة).
+ */
+async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number }): Promise<boolean | null> {
+  const width = opts.paper === '58mm' ? 58 : 80;
+  const dbg = contents.debugger;
+  let attached = false;
+  type Snap = { html: string; head: string; htmlAttrs: Record<string, string>; bodyClass: string; bodyData: Record<string, string> };
+  let snap = null as Snap | null;
+  try {
+    if (!dbg.isAttached()) {
+      dbg.attach('1.3');
+      attached = true;
+    }
+    await dbg.sendCommand('Emulation.setEmulatedMedia', { media: 'print' });
+    snap = (await contents.executeJavaScript(`(async () => {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const all = [...document.querySelectorAll('.print-area')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+      const el = all[all.length - 1];
+      if (!el) return null;
+      const attrs = (e) => Object.fromEntries([...e.attributes].map((a) => [a.name, a.value]));
+      return {
+        html: el.outerHTML,
+        head: [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((e) => e.outerHTML).join(' '),
+        htmlAttrs: attrs(document.documentElement),
+        bodyClass: document.body.className,
+        bodyData: { ...document.body.dataset },
+      };
+    })()`)) as Snap | null;
+  } catch (e) {
+    console.error('[print] snapshot failed:', e);
+    snap = null;
+  } finally {
+    try {
+      await dbg.sendCommand('Emulation.setEmulatedMedia', { media: '' });
+      if (attached) dbg.detach();
+    } catch {
+      /* ignore */
+    }
+  }
+  const got = snap as Snap | null;
+  if (!got?.html) return null;
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const attrs = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+  const data = Object.fromEntries(Object.entries({ ...got.bodyData, paper: opts.paper }).map(([k, v]) => [`data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`, String(v)])) as Record<string, string>;
+  const html = `<!doctype html><html${attrs(got.htmlAttrs)}><head><meta charset="utf-8"><base href="${esc(contents.getURL())}">${got.head}
+<style>@page { size: ${width}mm auto; margin: 2mm 0; } html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: auto !important; overflow: visible !important; }
+@media print { .print-area { position: static !important; inset: auto !important; } }</style></head>
+<body class="${esc(got.bodyClass)}"${attrs(data)}>${got.html}</body></html>`;
+  const file = path.join(os.tmpdir(), `wazn-receipt-${process.pid}.html`);
+  fs.writeFileSync(file, html, 'utf8');
+  const pw = new BrowserWindow({ show: false, width: Math.round(width * PX_PER_MM) + 16, height: 600, useContentSize: true, webPreferences: { javascript: true, sandbox: true, contextIsolation: true } });
+  try {
+    await pw.loadFile(file);
+    const wc = pw.webContents;
+    wc.debugger.attach('1.3');
+    await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { media: 'print' });
+    const px = (await wc.executeJavaScript(`(async () => {
+      await document.fonts.ready.catch(() => {});
+      await Promise.all([...document.images].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 1500); }))));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const el = document.querySelector('.print-area');
+      let bottom = el ? el.getBoundingClientRect().bottom : 0;
+      for (const t of document.querySelectorAll('.thermal-doc, .print-area *')) if (t.getClientRects().length) bottom = Math.max(bottom, t.getBoundingClientRect().bottom);
+      return Math.ceil(Math.max(bottom, el ? el.scrollHeight : 0));
+    })()`)) as number;
+    wc.debugger.detach();
+    const h = Math.min(2000, Math.max(40, Math.ceil(px / PX_PER_MM + 6)));
+    const pageSize = { width: width * 1000, height: h * 1000 };
+    // الاختبارات بتحط __waznPrint (بدل الطابعة بتكتب PDF بنفس الخيارات)
+    const doPrint: (o: Electron.WebContentsPrintOptions, cb: (ok: boolean) => void) => void = (globalThis as { __waznPrint?: (w: WebContents, o: Electron.WebContentsPrintOptions, cb: (ok: boolean) => void) => void }).__waznPrint?.bind(null, wc) ?? wc.print.bind(wc);
+    return await new Promise<boolean>((resolve) => {
+      doPrint(
+        { printBackground: true, silent: !!opts.printer, ...(opts.printer ? { deviceName: opts.printer } : {}), pageSize, margins: { marginType: 'none' as const }, copies: Math.max(1, Math.min(5, opts.copies ?? 1)) },
+        (success) => {
+          refocus();
+          resolve(success);
+        },
+      );
+    });
+  } finally {
+    if (!pw.isDestroyed()) pw.destroy();
+    fs.rm(file, { force: true }, () => {});
+  }
+}
+
 async function printOrPdf(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; pdf?: string; size?: { w: number; h: number }; fit?: boolean }): Promise<string | boolean> {
+  if ((opts.paper === '80mm' || opts.paper === '58mm') && !opts.pdf && !opts.size) {
+    try {
+      const r = await printThermalIsolated(contents, opts);
+      if (r !== null) return r;
+      console.error('[print] no receipt to isolate, using the page');
+    } catch (e) {
+      console.error('[print] isolated receipt failed, using the page:', e);
+    }
+  }
   const fitted = opts.size ? { restore: async () => {} } : await fitForPrint(contents, opts.paper, opts.fit !== false);
   try {
     // الحراري: إذا ما قدرنا نقيس الطول منطبع على ورقة 80mm بطول A4 (مش على صفحة A4 كاملة)
