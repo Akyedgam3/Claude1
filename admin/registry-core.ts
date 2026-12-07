@@ -361,7 +361,7 @@ export class RegistryCore {
     );
   }
 
-  add(input: { name: string; phone?: string; notes?: string; machineId: string; plan: Plan; devices?: number; offlineDays?: number; agentId?: string; force?: boolean; mobile?: boolean; flex?: boolean }, opts: { prepaid?: boolean; free?: boolean } = {}): Customer {
+  add(input: { name: string; phone?: string; notes?: string; machineId: string; plan: Plan; devices?: number; offlineDays?: number; agentId?: string; force?: boolean; mobile?: boolean; flex?: boolean; /** نسخة جوال لحالها: بتنصرف من الرصيد العادي وإلا «+ جوال»، وبتتعلّم onPhone */ onPhone?: boolean }, opts: { prepaid?: boolean; free?: boolean } = {}): Customer {
     if (!input.name?.trim()) throw new Error('اسم العميل مطلوب');
     input = { ...input, machineId: normMachineId(input.machineId) };
     // التجربة بتنتهي لما يشتري: منلغي رخصة التجربة على نفس الجهاز ومنكمّل التفعيل عادي
@@ -381,7 +381,7 @@ export class RegistryCore {
       // الوكيل بيفعّل أي مدة: الدائم من رصيد الدائم، وسنة أو أقل من السنوي (أو الدائم/المرن إذا خلص)
       const plan: Plan = agentPlan(input.plan);
       // كرت مدفوع سلف: الرصيد انخصم لما انعمل الكرت. free: المدير بيسجّل الزبون للوكيل بدون خصم من رصيده
-      if (!opts.prepaid && !opts.free) charged = agentCharge(agent, plan, input.mobile, input.flex);
+      if (!opts.prepaid && !opts.free) charged = agentCharge(agent, plan, input.mobile, input.flex, input.onPhone && !input.mobile);
       input = { ...input, plan, devices: input.devices ?? AGENT_DEFAULT_DEVICES };
     }
     if (!/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/i.test(input.machineId?.trim() ?? '')) throw new Error('بصمة الجهاز غير صحيحة (مثال: 1A2B-3C4D-5E6F-7A8B)');
@@ -409,6 +409,7 @@ export class RegistryCore {
       history: [{ at: payload.issuedAt, action: `إصدار ${PLANS[payload.plan].nameAr}` + (agent ? ` عن طريق الوكيل ${agent.name}${opts.free ? ' (بدون خصم من رصيده)' : ''}` : '') }],
       ...(agent ? { agentId: agent.id } : {}),
       ...(input.mobile ? { mobile: true } : {}),
+      ...(input.onPhone && !input.mobile ? { onPhone: true } : {}),
       code: this.newCode(),
     };
     if (!input.force && this.data.customers.some((x) => x.machineId === c.machineId && x.status !== 'revoked')) {

@@ -863,7 +863,7 @@ export class RegistryDO extends DurableObject<Env> {
         needKey();
         const plan = agentPlan();
         const mobile = body['mobile'] === true;
-        const c = reg.add({ name: str('name'), machineId: str('machineId'), plan, agentId: agent.id, mobile, flex: body['flex'] === true, ...(str('phone') ? { phone: str('phone') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
+        const c = reg.add({ name: str('name'), machineId: str('machineId'), plan, agentId: agent.id, mobile, flex: body['flex'] === true, ...(body['onPhone'] === true ? { onPhone: true } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
         let phone: Customer | null = null;
         if (mobile && str('phoneMachineId')) phone = reg.addPhone(c.id, str('phoneMachineId'));
         this.schedulePublish();
@@ -976,6 +976,7 @@ export class RegistryDO extends DurableObject<Env> {
           // زبون للوكيل (هو بيتحكم فيه من لوحته)، والمدير بيختار يخصم من رصيده أو لأ
           ...(str('agentId') ? { agentId: str('agentId') } : {}),
           ...(body['mobile'] === true || body['mobile'] === 'on' ? { mobile: true } : {}),
+          ...(body['onPhone'] === true ? { onPhone: true } : {}),
         }, str('agentId') && !(body['charge'] === true || body['charge'] === 'on') ? { free: true } : {}),
       );
     }

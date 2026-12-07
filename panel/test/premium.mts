@@ -50,18 +50,26 @@ await ag.getByRole('button', { name: 'دخول' }).click();
 await ag.getByText('لوحة الوكيل').waitFor();
 const bal = await ag.locator('.bal').first().innerText();
 check(bal.includes('مرن') && bal.includes('25') && bal.includes('35'), 'agent sees flex 25 and remote 35');
+const wizard = async (pg: import('playwright').Page, how: 'fp' | 'code', dev: 'pc' | 'mobile' | 'both') => {
+  await pg.locator('#newact').click();
+  await pg.locator(`.modal [data-how=${how}]`).click();
+  await pg.locator(`.modal [data-dev=${dev}]`).click();
+  await pg.locator('#wz').waitFor();
+};
 // تفعيل شهري من المرن
-await ag.locator('#ac input[name=name]').fill('محل شهري');
-await ag.locator('#ac input[name=machineId]').fill('2222-3333-4444-5555');
-await ag.locator('#ac select[name=plan]').selectOption('monthly');
-check((await ag.locator('#ac .afrom').innerText()).includes('مرن'), 'form says it comes from flex');
-await ag.getByRole('button', { name: 'تفعيل وإطلاع المفتاح' }).click();
+await wizard(ag, 'fp', 'pc');
+await ag.locator('#wz input[name=name]').fill('محل شهري');
+await ag.locator('#wz input[name=machineId]').fill('2222-3333-4444-5555');
+await ag.locator('#wz select[name=plan]').selectOption('monthly');
+check((await ag.locator('#wz .afrom').innerText()).includes('مرن'), 'form says it comes from flex');
+await ag.locator('#wzgo').click();
 const k1 = parseLicense((await ag.locator('.modal .key').first().textContent()) ?? '', PUB);
 check(k1?.plan === 'monthly' && k1.machineId === '2222-3333-4444-5555', 'monthly license from the flex balance');
 await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
 // كود دائم من المرن
-await ag.locator('#ak select[name=plan]').selectOption('lifetime');
-await ag.getByRole('button', { name: 'إنشاء الكود' }).click();
+await wizard(ag, 'code', 'pc');
+await ag.locator('#wz select[name=plan]').selectOption('lifetime');
+await ag.locator('#wzgo').click();
 const code = (await ag.locator('.modal .code').innerText()).trim();
 await ag.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
 const red = await (await fetch(`${BASE}/api/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: ['6666-7777-8888-9999'] }) })).json() as { key?: string };

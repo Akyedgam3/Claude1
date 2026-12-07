@@ -34,7 +34,7 @@ const CLOUD_PLANS = [['monthly', 'شهري'], ['quarterly', '3 أشهر'], ['sem
 const phoneFree = (c) => !!c.phoneOf || !!c.onPhone;
 const paidCloudOn = (c) => !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUntil) > new Date());
 const cloudOn = (c) => phoneFree(c) || paidCloudOn(c);
-const cloudTag = (c) => phoneFree(c) ? '<span class="tag mob">📱 جوال · عن بعد ببلاش</span>' : !c.cloud ? '' : paidCloudOn(c) ? `<span class="tag">عن بعد ${c.cloudUntil ? 'حتى ' + fmtDate(c.cloudUntil) : 'دائم'}</span>` : '<span class="tag off">عن بعد منتهي</span>';
+const cloudTag = (c) => phoneFree(c) ? `<span class="tag mob itag">${ic('mobile', 13)} جوال · عن بعد ببلاش</span>` : !c.cloud ? '' : paidCloudOn(c) ? `<span class="tag">عن بعد ${c.cloudUntil ? 'حتى ' + fmtDate(c.cloudUntil) : 'دائم'}</span>` : '<span class="tag off">عن بعد منتهي</span>';
 /** نافذة اشتراك «عن بعد»: المدة (أو إيقاف). bal = رصيد الوكيل لكل مدة (للوكيل بس) */
 function cloudModal(c, url, bal) {
   const opts = CLOUD_PLANS.filter(([k]) => !bal || cloudFrom(bal, k)).map(([k, n]) => { const f = bal && cloudFrom(bal, k); return `<option value="${k}">${n}${bal ? (f === k ? ` (رصيدك ${bal.plans[k].left})` : ` (من رصيد ${CLOUD_PLANS.find(([x]) => x === f)[1]})`) : ''}</option>`; }).join('');
@@ -77,10 +77,25 @@ const planText = (c) => (c.plan === 'lifetime' ? 'دائم' : (S?.plans?.[c.plan
 const HOW = 'افتح وزن، وبشاشة التفعيل اكتب الكود واضغط «تفعيل» (لازم يكون في نت لحظة التفعيل). إذا نسختك قديمة نزّل آخر نسخة من waznsy.com';
 const keyText = (c) => `ترخيص وزن: ${c.name}\nالاشتراك: ${planText(c)}\nعدد الأجهزة: ${c.devices}\n\nكود التفعيل:\n${c.code}\n\n${HOW}`;
 const longKeyText = (c) => `ترخيص وزن: ${c.name}\nالاشتراك: ${planText(c)}\nعدد الأجهزة: ${c.devices}\n\nمفتاح التفعيل (انسخه كامل والصقه بشاشة التفعيل بوزن):\n${c.key}`;
+/** أيقونات خطية (SVG) بدل الإيموجي */
+const ICONS = {
+  userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  finger: '<path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .13-5.35 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/>',
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+  pc: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  mobile: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  both: '<rect x="1.5" y="3" width="14" height="10.5" rx="1.6"/><path d="M5 18h7M8.5 13.5V18"/><rect x="15.5" y="8" width="7" height="13" rx="1.4"/><path d="M19 18h.01"/>',
+  back: '<path d="m9 18 6-6-6-6"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+};
+const ic = (n, size = 20) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] ?? ''}</svg>`;
 /** نوع الكود: كمبيوتر بس، جوال بس، أو الاتنين (القديم بدون نوع = أي جهاز) */
-const CTYPES = [['pc', '💻 كمبيوتر بس'], ['mobile', '📱 جوال بس'], ['both', '💻 + 📱 كمبيوتر وجوال']];
+const CTYPES = [['pc', 'كمبيوتر بس'], ['mobile', 'جوال بس'], ['both', 'كمبيوتر + جوال']];
 const ctypeOf = (k) => k.only ?? (k.mobile ? 'both' : 'any');
-const CTAG = { pc: '<span class="tag">💻 كمبيوتر</span>', mobile: '<span class="tag mob">📱 جوال بس</span>', both: '<span class="tag mob">💻 + 📱</span>', any: '' };
+const CTAG = { pc: `<span class="tag itag">${ic('pc', 13)} كمبيوتر</span>`, mobile: `<span class="tag mob itag">${ic('mobile', 13)} جوال بس</span>`, both: `<span class="tag mob itag">${ic('both', 13)} كمبيوتر + جوال</span>`, any: '' };
 const DL_PC = 'تحميل وزن للكمبيوتر: https://waznsy.com/dl/Wazn-Setup.exe';
 const DL_MOB = 'تحميل وزن للجوال (أندرويد): https://waznsy.com/dl/Wazn.apk\nآيفون: https://waznsy.com/app/';
 const cardText = (k) => {
@@ -89,11 +104,6 @@ const cardText = (k) => {
   const dl = t === 'pc' ? DL_PC : t === 'mobile' ? DL_MOB : DL_PC + '\n' + DL_MOB;
   return `كود تفعيل وزن${k.name && k.name !== 'زبون' ? ' لـ ' + k.name : ''}\nالاشتراك: ${k.plan === 'lifetime' ? 'دائم' : (S?.plans?.[k.plan]?.nameAr ?? 'سنوي')}${kind ? ` (${kind})` : ''}\n\nالكود:\n${k.code}\n\n${HOW}\n\n${dl}`;
 };
-/** خانات نموذج الكود المشتركة: النوع + العدد */
-const ctypeField = (def = 'pc') => `<div class="ctype" style="grid-column:1/-1"><span class="muted">نوع الكود</span><div class="seg">${CTYPES.map(([v, n]) => `<label><input type="radio" name="ctype" value="${v}" ${v === def ? 'checked' : ''} /><span>${n}</span></label>`).join('')}</div></div>`;
-const countField = `<label>عدد الأكواد<input name="count" type="number" min="1" max="50" value="1" /></label>`;
-/** نموذج ← بيانات الطلب */
-const cardBody = (f) => ({ name: f.name, phone: f.phone, plan: f.plan, ...(f.ctype === 'both' ? { mobile: true } : { only: f.ctype }), ...(Number(f.count) > 1 ? { count: Number(f.count) } : {}) });
 function showCards(r) {
   if (!r) return;
   if (!r.cards) return showCard(r);
@@ -125,7 +135,7 @@ function modal(html, onMount) {
 function reauth() {
   return new Promise((resolve) => {
     let done = false;
-    const m = modal(`<h2>🔒 تأكيد الهوية</h2><p class="muted">هالعملية حساسة. اكتب كلمة السر${me?.twoFactor ? ' ورمز التحقق' : ''} للمتابعة (صالح ربع ساعة).</p>
+    const m = modal(`<h2 class="ih">${ic('lock', 20)} تأكيد الهوية</h2><p class="muted">هالعملية حساسة. اكتب كلمة السر${me?.twoFactor ? ' ورمز التحقق' : ''} للمتابعة (صالح ربع ساعة).</p>
       <form id="f"><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required /></label>
       ${me?.twoFactor ? '<label>رمز التحقق<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>' : ''}
       <div class="row" style="margin-top:12px"><button class="primary">تأكيد</button><button type="button" id="x">إلغاء</button></div></form>`);
@@ -199,6 +209,106 @@ function bindCards(el, voidPath) {
   if (ca) ca.onclick = () => copy(S.cards.filter((k) => !k.void && !k.used.length).map((k) => k.code).join('\n'), 'نسخت الأكواد');
   $('.cardq', box).oninput = (e) => { cardQ = e.target.value; redraw(); };
   bindItems();
+}
+
+/** كرت «تفعيل مستخدم جديد» (المدير والوكيل): زر واحد بيفتح المعالج، وتحته الأكواد */
+const activationCard = () => `<div class="card act-card"><div class="act-head"><span class="act-ic">${ic('userPlus', 26)}</span><div><h2>تفعيل مستخدم جديد</h2><p class="muted">بالبصمة أو بكود بدون بصمة، لكمبيوتر أو جوال أو الاتنين.</p></div></div>
+  <button class="primary act-btn" id="newact">${ic('userPlus')} تفعيل مستخدم جديد</button>${cardsBox(S.cards)}</div>`;
+function bindActivation(root, owner) {
+  const b = $('#newact', root);
+  if (b) b.onclick = () => openActivation(owner);
+  bindCards(root, owner ? '/api/cards/:id/void' : '/api/agent/cards/:id/void');
+}
+function openActivation(owner) {
+  const w = { how: '', dev: '' };
+  const m = modal('<div class="wz"></div>');
+  const box = $('.wz', m);
+  const bal = owner ? null : S.balance;
+  const HOW = [['fp', 'finger', 'بالبصمة', 'الزبون بيبعتلك بصمة جهازه من شاشة التفعيل بوزن، وبتطلعله كود لجهازه بالذات.'], ['code', 'ticket', 'بدون بصمة (كود)', 'متل كرت الشحن: بتبعتله كود، وأول جهاز بيكتبه بيتفعّل لحالو.']];
+  const DEV = [['pc', 'pc', 'كمبيوتر', 'برنامج وزن عالكمبيوتر'], ['mobile', 'mobile', 'جوال', 'تطبيق وزن عالجوال (أندرويد أو آيفون)'], ['both', 'both', 'كمبيوتر + جوال', 'الرخصة عالكمبيوتر ومعها جوال']];
+  const steps = () => `<div class="wz-steps">${[['الطريقة', w.how ? HOW.find((x) => x[0] === w.how)[2] : ''], ['الجهاز', w.dev ? DEV.find((x) => x[0] === w.dev)[2] : ''], ['البيانات', '']].map(([t, v], i) => `<button type="button" class="wz-step ${i === stepNo() ? 'on' : ''} ${i < stepNo() ? 'done' : ''}" data-go="${i}" ${i < stepNo() ? '' : 'disabled'}><span class="n">${i < stepNo() ? ic('check', 14) : i + 1}</span><span>${t}${v ? `<small>${esc(v)}</small>` : ''}</span></button>`).join('')}</div>`;
+  const stepNo = () => (!w.how ? 0 : !w.dev ? 1 : 2);
+  // الوكيل: الجهاز اللي ما إلو رصيد بأي مدة بيطلع مطفي
+  const noBal = (key, v) => !owner && key === 'dev' && !AGENT_PLANS.some(([p]) => creditFor(bal, p, v === 'both', true, v === 'mobile') || creditFor(bal, p, v === 'both', false, v === 'mobile'));
+  const tiles = (list, key) => `<div class="tiles ${list.length === 3 ? 'three' : ''}">${list.map(([v, icon, t, d]) => { const off = noBal(key, v); return `<button type="button" class="tile" data-${key}="${v}" ${off ? 'disabled' : ''}><span class="tile-ic">${ic(icon, 30)}</span><b>${t}</b><span class="muted">${off ? 'ما في رصيد لهالنوع' : d}</span></button>`; }).join('')}</div>`;
+  const planOpts = owner ? Object.entries(S.plans).map(([k, p]) => [k, p.nameAr]) : AGENT_PLANS;
+  const form = () => {
+    const fp = w.how === 'fp';
+    const agents = owner ? (S.agents ?? []).filter((a) => a.active) : [];
+    return `<form id="wz" class="grid">
+      <label>اسم الزبون / المحل${fp ? '' : ' (اختياري)'}<input name="name" ${fp ? 'required' : ''} /></label>
+      <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
+      <label>${owner ? 'الاشتراك' : 'المدة'}<select name="plan">${planOpts.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      ${fp ? `<label>${w.dev === 'mobile' ? 'بصمة الجوال (من شاشة التفعيل بالتطبيق)' : 'بصمة الكمبيوتر (من شاشة التفعيل بوزن)'}<input name="machineId" required class="mono" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>` : `<label>عدد الأكواد<input name="count" type="number" min="1" max="50" value="1" /></label>`}
+      ${fp && w.dev === 'both' ? '<label>بصمة الجوال (اختياري، فيك تضيفها بعدين)<input name="phoneMachineId" class="mono" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>' : ''}
+      ${owner ? '<label>عدد الأجهزة<input name="devices" type="number" min="1" max="50" value="2" /></label>' : ''}
+      ${owner && fp && agents.length ? `<label>تابع لوكيل (هو بيتحكم فيه من لوحته)<select name="agentId" id="nca"><option value="">لا، زبون مباشر</option>${agents.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
+        <label id="ncc" class="hidden chk"><input type="checkbox" name="charge" /> خصم رخصة من رصيد الوكيل</label>` : ''}
+      ${!owner && bal.flex.left > 0 && w.dev !== 'both' ? '<label class="chk aflex"><input type="checkbox" name="flex" /> اصرف من المرن</label>' : ''}
+      ${owner ? '' : '<p class="muted afrom" style="grid-column:1/-1;margin:0"></p>'}
+      <div class="row wz-actions" style="grid-column:1/-1"><button type="button" class="ghost" id="wzback">${ic('back', 16)} رجوع</button><button class="primary" id="wzgo">${fp ? 'تفعيل' : 'إنشاء الكود'}</button></div>
+    </form>`;
+  };
+  const sync = () => {
+    const f = $('#wz', box);
+    if (!f || owner) return;
+    const cnt = Math.max(1, Number(f.count?.value) || 1);
+    const cr = creditFor(bal, f.plan.value, w.dev === 'both', f.flex?.checked, w.dev === 'mobile');
+    $('.afrom', f).innerHTML = cr ? `بتنخصم ${cnt > 1 ? cnt + ' رخص' : 'رخصة'} من رصيد «<b>${BNAME[cr]}</b>» (باقي ${bal[cr].left}).${cnt > bal[cr].left ? ' <span style="color:var(--bad)">الرصيد ما بيكفي لكل العدد.</span>' : ''}` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
+    $('#wzgo', f).disabled = !cr || (w.how === 'fp' && !S.canSign);
+  };
+  const draw = () => {
+    const n = stepNo();
+    box.innerHTML = `<h2 class="wz-title">${ic('userPlus', 22)} تفعيل مستخدم جديد<button type="button" class="ghost wz-x" id="wzx" aria-label="سكّر">${ic('x', 18)}</button></h2>${steps()}<div class="wz-body">${n === 0 ? tiles(HOW, 'how') : n === 1 ? tiles(DEV, 'dev') + `<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="wzback">${ic('back', 16)} رجوع</button></div>` : form()}</div>`;
+    box.querySelectorAll('[data-how]').forEach((t) => (t.onclick = () => { w.how = t.dataset.how; draw(); }));
+    box.querySelectorAll('[data-dev]').forEach((t) => (t.onclick = () => { w.dev = t.dataset.dev; draw(); }));
+    box.querySelectorAll('[data-go]').forEach((t) => (t.onclick = () => { if (+t.dataset.go === 0) { w.how = ''; w.dev = ''; } else w.dev = ''; draw(); }));
+    $('#wzx', box).onclick = m.close;
+    const back = $('#wzback', box);
+    if (back) back.onclick = () => { if (w.dev) w.dev = ''; else w.how = ''; draw(); };
+    const f = $('#wz', box);
+    if (!f) return;
+    f.querySelector('input')?.focus();
+    if ($('#nca', f)) $('#nca', f).onchange = (e) => $('#ncc', f).classList.toggle('hidden', !e.target.value);
+    f.oninput = f.onchange = sync;
+    sync();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f));
+      const go = $('#wzgo', f);
+      go.disabled = true;
+      try {
+        if (w.how === 'code') {
+          const body = { name: v.name, phone: v.phone, plan: v.plan, ...(w.dev === 'both' ? { mobile: true } : { only: w.dev }), ...(Number(v.count) > 1 ? { count: Number(v.count) } : {}), ...(owner ? { devices: v.devices } : { flex: v.flex === 'on' }) };
+          const r = await run(() => api(owner ? '/api/cards' : '/api/agent/cards', body));
+          if (r) { m.close(); showCards(r); }
+          return;
+        }
+        const extraPhone = (ph) => (ph ? `<p style="margin-top:12px"><b>وكود الجوال:</b></p><div class="code">${esc(ph.code)}</div><button class="small" id="cp2" style="margin-top:6px">نسخ كود الجوال</button>` : '');
+        let c, phone = null;
+        if (owner) {
+          const body = { name: v.name, phone: v.phone, machineId: v.machineId, plan: v.plan, devices: v.devices, mobile: w.dev === 'both', onPhone: w.dev === 'mobile', ...(v.agentId ? { agentId: v.agentId, charge: v.charge === 'on' } : {}) };
+          try { c = await api('/api/customers', body); } catch (err) {
+            if (/ترخيص من قبل|مسجّلة أصلاً/.test(err.message) && confirm(err.message + '\n\nمتأكد إنو جهاز تاني وبدك تكمّل؟')) c = await api('/api/customers', { ...body, force: true }).catch((x) => toast(x.message, true));
+            else toast(err.message, true);
+          }
+          if (c && w.dev === 'both' && v.phoneMachineId) phone = await api(`/api/customers/${c.id}/phone`, { machineId: v.phoneMachineId }).catch((x) => (toast('الكمبيوتر تفعّل، بس الجوال لأ: ' + x.message, true), null));
+          if (c) await load();
+        } else {
+          const r = await run(() => api('/api/agent/customers', { name: v.name, phone: v.phone, machineId: v.machineId, plan: v.plan, mobile: w.dev === 'both', onPhone: w.dev === 'mobile', flex: v.flex === 'on', phoneMachineId: w.dev === 'both' ? v.phoneMachineId : '' }), 'تم التفعيل');
+          if (r) ({ customer: c, phone } = r);
+        }
+        if (!c) return;
+        m.close();
+        showKey(c, extraPhone(phone));
+        const b2 = $('#cp2');
+        if (b2 && phone) b2.onclick = () => copy(phone.code, 'نسخت كود الجوال');
+      } finally {
+        if (go.isConnected) go.disabled = false;
+      }
+    };
+  };
+  draw();
 }
 
 // ───────────── الدخول ─────────────
@@ -425,12 +535,12 @@ function publishBanner() {
   if (!S.settings.hasGithub) return `<div class="banner">النشر التلقائي مش شغّال: ضيف رمز GitHub من <b>الإعدادات</b>.</div>`;
   if (S.pending) return `<div class="banner">في تغييرات عم تنتشر خلال ثواني…</div>`;
   if (p && !p.ok) return `<div class="banner bad">${esc(p.message)}</div>`;
-  return p ? `<div class="banner ok">آخر نشر تلقائي: ${esc(fmtTime(p.at))} ✓</div>` : '';
+  return p ? `<div class="banner ok">آخر نشر تلقائي: ${esc(fmtTime(p.at))} ${ic('check', 15)}</div>` : '';
 }
 function ownerHome(el) {
   const now = Date.now();
   const DAY = 86400000;
-  const twoFa = me.twoFactor ? '' : `<div class="banner bad">🔒 حسابك بكلمة سر بس. فعّل <b>التحقق بخطوتين</b> من الإعدادات: حتى لو حدا عرف كلمة السر، ما بيقدر يدخل بدون جوالك.</div>`;
+  const twoFa = me.twoFactor ? '' : `<div class="banner bad">${ic('lock', 16)} حسابك بكلمة سر بس. فعّل <b>التحقق بخطوتين</b> من الإعدادات: حتى لو حدا عرف كلمة السر، ما بيقدر يدخل بدون جوالك.</div>`;
   const live = S.customers.filter((c) => !c.phoneOf && !c.replacedBy && !c.removed);
   const active = live.filter((c) => c.status === 'active' && !c.trial && (daysLeft(c) === null || daysLeft(c) >= 0));
   const soon = active.filter((c) => { const d = daysLeft(c); return d !== null && d <= 30; }).sort((a, b) => daysLeft(a) - daysLeft(b));
@@ -606,7 +716,7 @@ function customerRow(c, owner) {
   return `<div class="item"><div class="top"><div><b class="name">${esc(c.name)}</b> ${statusTag(c)} ${c.mobile ? '<span class="tag mob">+ جوال</span>' : ''} ${c.phoneOf ? '<span class="tag mob">مفتاح جوال</span>' : ''} ${c.trial ? '<span class="tag suspended">تجربة</span>' : ''} ${cloudTag(c)}
       <div class="muted">${owner ? (agent ? 'الوكيل: ' + esc(agent.name) + ' · ' : 'مباشر · ') : ''}${esc(S.plans?.[c.plan]?.nameAr ?? (c.plan === 'lifetime' ? 'دائم' : 'سنوي'))} · ${c.devices} جهاز · <span class="mono">${esc(c.machineId)}</span>${c.phone ? ' · <span class="mono">' + esc(c.phone) + '</span>' : ''}</div>
       <div class="muted" style="${left !== null && left <= 30 ? 'color:var(--bad)' : ''}">ينتهي: ${fmtDate(c.expiresAt)}${left !== null ? (left > 0 ? ` (باقي ${left} يوم)` : ' (منتهي)') : ''}</div></div></div>
-    ${c.tried && c.status !== 'revoked' ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#8a1c1c;line-height:1.8">⚠️ حاول يتفعّل بالكود من جهاز بصمته <b class="mono">${esc(c.tried.machineId)}</b> (${fmtDate(c.tried.at)})، والمسجّلة <span class="mono">${esc(c.machineId)}</span>. إذا هاد جهاز الزبون (غالباً البصمة انكتبت غلط): <button class="small primary" data-c="rebind" data-id="${c.id}">انقل الرخصة لهالجهاز</button></div>` : ''}
+    ${c.tried && c.status !== 'revoked' ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#8a1c1c;line-height:1.8">${ic('alert', 15)} حاول يتفعّل بالكود من جهاز بصمته <b class="mono">${esc(c.tried.machineId)}</b> (${fmtDate(c.tried.at)})، والمسجّلة <span class="mono">${esc(c.machineId)}</span>. إذا هاد جهاز الزبون (غالباً البصمة انكتبت غلط): <button class="small primary" data-c="rebind" data-id="${c.id}">انقل الرخصة لهالجهاز</button></div>` : ''}
     <div class="row" style="margin-top:8px"><button class="small primary" data-c="key" data-id="${c.id}">المفتاح</button>
       ${c.mobile && !hasPhone ? `<button class="small" data-c="phone" data-id="${c.id}">+ مفتاح الجوال</button>` : ''}
       ${owner ? `<button class="small" data-c="extend" data-id="${c.id}">تمديد</button>
@@ -657,23 +767,7 @@ function bindTrial(root, url) {
   };
 }
 function ownerCustomers(el) {
-  el.innerHTML = publishBanner() + `<div class="card"><h2>زبون مباشر جديد</h2><form id="nc" class="grid">
-      <label>الاسم / المحل<input name="name" required /></label><label>الموبايل<input name="phone" dir="ltr" /></label>
-      <label>بصمة الجهاز<input name="machineId" required class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
-      <label>الاشتراك<select name="plan">${Object.entries(S.plans).map(([k, p]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${esc(p.nameAr)}</option>`).join('')}</select></label>
-      <label>الأجهزة<input name="devices" type="number" min="1" max="50" value="2" /></label>
-      <label style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" name="mobile" style="width:auto" /> مع تطبيق الجوال</label>
-      ${(S.agents ?? []).length ? `<label>تابع لوكيل (هو بيتحكم فيه من لوحته)<select name="agentId" id="nca"><option value="">لا، زبون مباشر</option>${S.agents.filter((a) => a.active).map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
-      <label id="ncc" class="hidden" style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" name="charge" style="width:auto" /> خصم رخصة من رصيد الوكيل</label>` : ''}
-      <button class="primary">إصدار المفتاح</button></form></div>
-    <div class="card"><h2>أكواد تفعيل بدون بصمة</h2><p class="muted">بتبعت الكود للزبون، وأول جهاز بيكتبه بياخد الترخيص. اختار النوع: كود الكمبيوتر ما بيفعّل جوال، وكود الجوال ما بيفعّل كمبيوتر. وفيك تعمل لحد 50 كود دفعة وحدة.</p><form id="nk" class="grid">
-      <label>اسم الزبون (اختياري)<input name="name" /></label><label>الموبايل<input name="phone" dir="ltr" /></label>
-      <label>الاشتراك<select name="plan">${Object.entries(S.plans).map(([k, p]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${esc(p.nameAr)}</option>`).join('')}</select></label>
-      <label>الأجهزة<input name="devices" type="number" min="1" max="50" value="2" /></label>
-      ${countField}
-      ${ctypeField()}
-      <button class="primary">إنشاء الكود</button></form>
-      ${cardsBox(S.cards)}</div>
+  el.innerHTML = publishBanner() + `${activationCard()}
     ${trialCard()}
     <div class="row ckinds" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${CKINDS.map(([k, n]) => `<button class="small ${ckind === k ? 'primary' : ''}" data-kind="${k}">${n} (${kindOf(S.customers, k).length})</button>`).join('')}</div>
     <input id="cq" placeholder="بحث: اسم، موبايل، بصمة..." value="${esc(q)}" style="margin-bottom:10px" />
@@ -682,23 +776,7 @@ function ownerCustomers(el) {
   $('#cq').oninput = (e) => { q = e.target.value; redraw(); };
   el.querySelectorAll('[data-kind]').forEach((bt) => (bt.onclick = () => { ckind = bt.dataset.kind; el.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('primary', x === bt)); redraw(); }));
   bindTrial(el, '/api/trial');
-  if ($('#nca')) $('#nca').onchange = (e) => $('#ncc').classList.toggle('hidden', !e.target.value);
-  $('#nc').onsubmit = async (e) => {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.target));
-    let c;
-    try { c = await api('/api/customers', body); } catch (err) {
-      if (/مسجّلة أصلاً/.test(err.message) && confirm(err.message + '\n\nمتأكد إنو جهاز تاني وبدك تكمّل؟')) c = await api('/api/customers', { ...body, force: true }).catch((x) => toast(x.message, true));
-      else toast(err.message, true);
-    }
-    if (c) { await load(); showKey(c); }
-  };
-  $('#nk').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    showCards(await run(() => api('/api/cards', { ...cardBody(f), devices: f.devices })));
-  };
-  bindCards(el, '/api/cards/:id/void');
+  bindActivation(el, true);
   bindCustomers(el, true);
 }
 function bindCustomers(el, owner) {
@@ -845,7 +923,7 @@ function ownerShop(el) {
     <td>${o.status === 'paid' ? '<span class="tag">مدفوع</span>' : o.status === 'failed' ? `<span class="tag off">مشكلة</span><div class="muted">${esc(o.error || '')}</div>` : '<span class="tag off">ما كمل الدفع</span>'}</td>
     <td>${(o.result?.codes || []).map((c) => `<div class="mono">${esc(c.code)}</div><div class="muted">${c.product === 'mobile' ? 'جوال' : 'كمبيوتر'} ${esc(P[c.plan] || c.plan)}${c.cloud ? ' + عن بعد ' + esc(P[c.cloud]) : ''}</div>`).join('')}
       ${(o.result?.cloud || []).map((c) => `<div>عن بعد ${esc(P[c.plan])} على <span class="mono">${esc(c.code)}</span> ${c.error ? `<span class="tag off">${esc(c.error)}</span>` : '✓'}</div>`).join('')}</td></tr>`;
-  el.innerHTML = `<div class="card"><h2>الدفع بـ PayPal ${pp ? `<span class="tag">✓ مربوط (${pp.mode === 'live' ? 'حقيقي' : 'تجربة Sandbox'})</span>` : '<span class="tag off">مش مربوط</span>'}</h2>
+  el.innerHTML = `<div class="card"><h2>الدفع بـ PayPal ${pp ? `<span class="tag itag">${ic('check', 13)} مربوط (${pp.mode === 'live' ? 'حقيقي' : 'تجربة Sandbox'})</span>` : '<span class="tag off">مش مربوط</span>'}</h2>
       <p class="muted">من <span class="mono">developer.paypal.com</span> ← Apps &amp; Credentials ← اعمل App (Merchant) وانسخ <b>Client ID</b> و<b>Secret</b>. جرّب أول بوضع «تجربة»، وبعدين حط بيانات «Live». السر بيتخزّن مشفّر وما بيطلع من اللوحة.</p>
       <form id="ppf" class="list">
         <label>الوضع<select name="mode"><option value="sandbox" ${pp?.mode !== 'live' ? 'selected' : ''}>تجربة (Sandbox)</option><option value="live" ${pp?.mode === 'live' ? 'selected' : ''}>حقيقي (Live)</option></select></label>
@@ -862,16 +940,16 @@ function ownerShop(el) {
 }
 function ownerSettings(el) {
   const st = S.settings;
-  el.innerHTML = `<div class="card"><h2>1. مفتاح التوقيع ${st.hasKey ? '<span class="tag">✓ موجود</span>' : '<span class="tag off">ناقص</span>'}</h2>
+  el.innerHTML = `<div class="card"><h2>1. مفتاح التوقيع ${st.hasKey ? `<span class="tag itag">${ic('check', 13)} موجود</span>` : '<span class="tag off">ناقص</span>'}</h2>
       <p class="muted">ارفع <span class="mono">keys/license-private.pem</span> من جهازك. بيتخزّن مشفّر، وما بيطلع من اللوحة أبداً. اللوحة بترفض أي مفتاح غير مفتاح وزن الحقيقي.</p>
       <input type="file" id="pem" accept=".pem,.txt" /></div>
-    <div class="card"><h2>2. رمز GitHub للنشر التلقائي ${st.hasGithub ? '<span class="tag">✓ موجود</span>' : '<span class="tag off">ناقص</span>'}</h2>
+    <div class="card"><h2>2. رمز GitHub للنشر التلقائي ${st.hasGithub ? `<span class="tag itag">${ic('check', 13)} موجود</span>` : '<span class="tag off">ناقص</span>'}</h2>
       <p class="muted">رمز (Fine-grained token) إلو صلاحية <b>Contents: Read and write</b> على <span class="mono">${esc(st.feedRepo)}</span> بس.</p>
       <div class="row"><input id="gh" type="password" placeholder="github_pat_..." style="flex:1" /><button class="primary" id="ghs">حفظ</button></div></div>
     <div class="card"><h2>3. نقل السجل القديم (مرة وحدة)</h2>
       <p class="muted">ارفع <span class="mono">keys/registry.json</span> من جهازك: بينتقلوا كل الزباين والوكلاء. بيصير بس إذا اللوحة فاضية. بعدين اعمل للوكلاء حسابات دخول من صفحة الوكلاء.</p>
       <input type="file" id="reg" accept=".json" /></div>
-    <div class="card"><h2>الأمان ${me.twoFactor ? '<span class="tag">✓ التحقق بخطوتين شغّال</span>' : '<span class="tag off">التحقق بخطوتين مطفي</span>'}</h2>
+    <div class="card"><h2>الأمان ${me.twoFactor ? `<span class="tag itag">${ic('check', 13)} التحقق بخطوتين شغّال</span>` : '<span class="tag off">التحقق بخطوتين مطفي</span>'}</h2>
       <p class="muted">التحقق بخطوتين: بعد كلمة السر بيطلب رمز من تطبيق على جوالك (Google Authenticator أو Microsoft Authenticator). حتى لو انسرقت كلمة السر ما حدا بيدخل.</p>
       <div class="row">${me.twoFactor ? '<button class="danger" id="tfoff">إيقاف التحقق بخطوتين</button>' : '<button class="primary" id="tfon">تفعيل التحقق بخطوتين</button>'}
         <button id="outall">خروج من كل الأجهزة</button>
@@ -915,69 +993,18 @@ function ownerSettings(el) {
 // ───────────── الوكيل ─────────────
 function renderAgent(m) {
   const b = S.balance;
-  const first = BUCKETS.find(([k]) => b[k].left > 0)?.[0];
-  // رصيده كله «مع الجوال»: منعلّم «كمبيوتر + جوال» من الأول
-  const onlyMob = !(b.annual.left > 0 || b.lifetime.left > 0 || b.flex.left > 0) && (b.annualMobile.left > 0 || b.lifetimeMobile.left > 0);
   const mine = S.customers;
   const soon = mine.filter((c) => { const d = daysLeft(c); return !c.phoneOf && d !== null && d <= 30; });
   m.innerHTML = `${S.canSign ? '' : '<div class="banner bad">اللوحة لسا عم تتجهّز. جرّب بعد شوي.</div>'}
     <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => k !== 'flex' || b.flex.total).map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.total).map(([k, n]) => `<div class="${S.cloud.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">عن بعد ${n}</span><b>${S.cloud.plans[k].left} <small class="muted">/ ${S.cloud.plans[k].total}</small></b></div>`).join('')}</div>
       <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
       <p class="muted">لزيادة رصيدك تواصل مع وزن. سقف سعر البيع للزبون: 60$ للسنوي و120$ للدائم.</p></div>
-    <div class="card"><h2>تفعيل زبون جديد</h2>
-      <form id="ac" class="grid">
-        <label>اسم الزبون / المحل<input name="name" required /></label>
-        <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
-        <label>بصمة الجهاز (من شاشة التفعيل بوزن)<input name="machineId" required class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
-        <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="row" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="mobile" class="amob" style="width:auto" ${onlyMob ? 'checked' : ''} /> كمبيوتر + جوال</label>
-        ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
-        <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
-        <label id="phl">بصمة الجوال (اختياري هلق)<input name="phoneMachineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>
-        <button class="primary" ${first && S.canSign ? '' : 'disabled'}>تفعيل وإطلاع المفتاح</button>
-      </form>${first ? '' : '<p class="muted" style="color:var(--bad)">رصيدك خلص. تواصل مع وزن لتضيف باقة.</p>'}</div>
-    <div class="card"><h2>بيع أكواد (بدون بصمة)</h2><p class="muted">متل كرت الشحن: بتبعت الكود للزبون، وهو بيكتبه ببرنامجه وبيتفعّل لحالو. اختار <b>كمبيوتر بس</b> أو <b>جوال بس</b> أو الاتنين. كل كود بيخصم رخصة هلق، وبترجع إذا ألغيته قبل ما ينستعمل.</p>
-      <form id="ak" class="grid">
-        <label>اسم الزبون (اختياري)<input name="name" /></label>
-        <label>موبايل الزبون<input name="phone" dir="ltr" placeholder="+963..." /></label>
-        <label>المدة<select name="plan" class="aplan">${AGENT_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        ${countField}
-        ${ctypeField(onlyMob ? 'both' : 'pc')}
-        ${b.flex.left > 0 ? '<label class="row aflex" style="gap:6px;color:var(--ink);align-self:end"><input type="checkbox" name="flex" style="width:auto" /> اصرف من المرن</label>' : ''}
-        <p class="muted afrom" style="grid-column:1/-1;margin:0"></p>
-        <button class="primary" ${first ? '' : 'disabled'}>إنشاء الكود</button>
-      </form>
-      ${cardsBox(S.cards)}</div>
+    ${activationCard()}
     ${S.canSign ? trialCard() : ''}
     ${soon.length ? `<div class="card"><h2>بينتهوا قريباً (${soon.length})</h2><div class="list">${soon.map((c) => customerRow(c, false)).join('')}</div></div>` : ''}
     <div class="card"><h2>زبايني (${mine.filter((c) => !c.phoneOf).length})</h2><input id="cq" placeholder="بحث..." value="${esc(q)}" style="margin-bottom:10px" /><div class="list" id="cl">${filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join('') || '<p class="muted">لسا ما فعّلت زباين</p>'}</div></div>`;
-  // المدة + جوال: منبيّن من أي رصيد رح تنخصم، ومنطفّي الزر إذا ما في رصيد بيغطيها
-  const sync = (form) => {
-    const mob = form.ctype ? form.ctype.value === 'both' : form.mobile.checked;
-    const cnt = Math.max(1, Number(form.count?.value) || 1);
-    if (form.flex) { form.flex.closest('label').classList.toggle('hidden', mob); if (mob) form.flex.checked = false; }
-    const cr = creditFor(b, form.plan.value, mob, form.flex?.checked, form.ctype?.value === 'mobile');
-    $('.afrom', form).innerHTML = cr ? `بتنخصم ${cnt > 1 ? cnt + ' رخص' : 'رخصة'} من رصيد «<b>${BNAME[cr]}</b>» (باقي ${b[cr].left}).${cnt > b[cr].left ? ' <span style="color:var(--bad)">الرصيد ما بيكفي لكل العدد.</span>' : ''}` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
-    $('button.primary', form).disabled = !cr || (form.id === 'ac' && !S.canSign);
-    const ph = $('#phl', form); if (ph) ph.classList.toggle('hidden', !mob);
-  };
-  for (const id of ['#ac', '#ak']) { const form = $(id); form.onchange = () => sync(form); sync(form); }
-  const planOf = (f) => ({ plan: f.plan, mobile: f.mobile === 'on', flex: f.flex === 'on' });
   $('#cq').oninput = (e) => { q = e.target.value; $('#cl').innerHTML = filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join(''); bindCustomers(m, false); };
-  $('#ac').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    const body = { name: f.name, phone: f.phone, machineId: f.machineId, ...planOf(f), phoneMachineId: f.mobile === 'on' ? f.phoneMachineId : '' };
-    const r = await run(() => api('/api/agent/customers', body), 'تم التفعيل');
-    if (r) showKey(r.customer, r.phone ? `<p style="margin-top:12px"><b>وكود الجوال:</b></p><div class="code">${esc(r.phone.code)}</div><button class="small" id="cp2" style="margin-top:6px">نسخ كود الجوال</button>` : '');
-    const b2 = $('#cp2'); if (b2 && r?.phone) b2.onclick = () => copy(r.phone.code, 'نسخت كود الجوال');
-  };
-  $('#ak').onsubmit = async (e) => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    showCards(await run(() => api('/api/agent/cards', { ...cardBody(f), flex: f.flex === 'on' })));
-  };
-  bindCards(m, '/api/agent/cards/:id/void');
+  bindActivation(m, false);
   bindTrial(m, '/api/agent/trial');
   bindCustomers(m, false);
 }
