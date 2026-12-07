@@ -40,6 +40,8 @@ export default defineConfig(({ command }) => {
     },
     renderer: {
       root: resolve(__dirname, 'src/renderer'),
+      // لغة القراءة كصورة (استيراد من PDF)
+      assetsInclude: ['**/*.traineddata.gz'],
       build: { minify: production, sourcemap: false, rollupOptions: { input: { index: resolve(__dirname, 'src/renderer/index.html') } } },
       define: { __MIZAN_TEST_BUILD__: JSON.stringify(testBuild) },
       plugins: [

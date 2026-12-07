@@ -105,5 +105,16 @@
  "، كل المواد بالقائمة مش بس الظاهرة": ", yalnızca görünenler değil listedeki tüm ürünler",
  "قيمة المستودع": "Depo değeri",
  "نزلت نسخة جديدة من وزن. سكّر الصفحة وافتحها من جديد (أو اسحبها لتحت لتتحدّث).": "Wazn'ın yeni sürümü yayınlandı. Sayfayı kapatıp yeniden açın (veya yenilemek için aşağı çekin).",
- "عليه": "üzerinde"
+ "عليه": "üzerinde",
+ "استيراد من PDF": "PDF'den içe aktar",
+ "استيراد مواد من PDF": "PDF'den ürün içe aktar",
+ "اختار نشرة أسعار PDF فيها جدول (اسم المادة والسعر). وزن بيقرا الجدول والتصنيفات، والحروف اللي ما بتنقرا من الملف بيقراها كصورة. بعدها بتراجع الأسماء والأسعار قبل ما تنضاف.": "Tablo içeren bir PDF fiyat listesi seçin (ürün adı ve fiyat). Wazn tabloyu ve kategorileri okur, dosyadan okunamayan harfleri görüntüden okur. Eklemeden önce adları ve fiyatları kontrol edersiniz.",
+ "اختيار ملف PDF": "PDF dosyası seç",
+ "عم إقرا الملف…": "Dosya okunuyor…",
+ "عم إقرا الحروف الناقصة كصورة… {0} من {1}": "Eksik harfler görüntüden okunuyor… {0} / {1}",
+ "ما لقيت جدول مواد بالملف. لازم يكون فيه عمود للاسم (الصنف/المادة) وعمود للسعر.": "Dosyada ürün tablosu bulunamadı. Ad (ürün) sütunu ve fiyat sütunu olmalı.",
+ "ما قدرت إقرا الملف:": "Dosya okunamadı:",
+ "السعر بالملف هو": "Dosyadaki fiyat",
+ "الوحدة لكل المواد": "Tüm ürünler için birim",
+ "سطر · راجع الأسماء (القراءة كصورة ممكن تغلط بحرف) وشيل الصح عن اللي ما بدك ياه. المواد الموجودة بنفس الاسم بتتحدّث أسعارها.": "satır · Adları kontrol edin (görüntüden okuma bir harfte yanılabilir) ve istemediklerinizin işaretini kaldırın. Aynı adlı mevcut ürünlerin fiyatları güncellenir."
 }

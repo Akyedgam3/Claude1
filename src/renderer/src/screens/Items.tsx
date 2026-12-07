@@ -46,6 +46,7 @@ import { askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelec
 import { Icon } from '../components/icons';
 import { PlaceInput } from '../components/PlaceInput';
 import { DealerForm } from './Dealers';
+import { PdfImport } from '../components/PdfImport';
 
 /** التكلفة (بالعملة الأساسية) هي نفسها آخر سعر شراء؟ وقتها منعرض آخر سعر شراء بعملته الأصلية. */
 function sameAsLast(lvl: StockLevel, baseMinor: number): boolean {
@@ -159,7 +160,16 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const importExcel = async () => {
     try {
       const rows = await api.importExcel();
-      if (!rows) return;
+      if (rows) await importRows(rows);
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
+  // «استيراد من PDF»: نفس الاستيراد بعد ما الزبون يراجع الأسطر
+  const [pdfImport, setPdfImport] = useState(false);
+
+  const importRows = async (rows: Record<string, string | number>[]): Promise<boolean> => {
+    try {
       const live = Object.values(state.items).filter((i) => !i.archived);
       const byCode = new Map(live.map((i) => [i.code, i]));
       const byBarcode = new Map(live.filter((i) => i.barcode).map((i) => [String(i.barcode).trim(), i]));
@@ -284,12 +294,16 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         seen.add(id);
       }
       if (!parsed.length && !stock.length && !updated.length) {
-        if (skippedStock) return notify(`ما انضاف شي: ${skippedStock} مادة إلها رصيد من قبل، فما انضافت كميتها مرة تانية`, 'error');
-        return notify('لا توجد مواد جديدة ولا كميات بالملف (الأعمدة: الاسم، الرمز، الوحدة، سعر المبيع أو سعر النشرة، العملة، الباركود، التصنيف، الماركة، التعبئة، الكمية، التكلفة)', 'error');
+        if (skippedStock) {
+          notify(`ما انضاف شي: ${skippedStock} مادة إلها رصيد من قبل، فما انضافت كميتها مرة تانية`, 'error');
+          return false;
+        }
+        notify('لا توجد مواد جديدة ولا كميات بالملف (الأعمدة: الاسم، الرمز، الوحدة، سعر المبيع أو سعر النشرة، العملة، الباركود، التصنيف، الماركة، التعبئة، الكمية، التكلفة)', 'error');
+        return false;
       }
-      if (parsed.length && !(await call<number>('saveItems', parsed))) return;
-      if (updated.length && !(await call<number>('saveItems', updated))) return;
-      if (stock.length && !(await call('postOpeningBalances', { date: today(), stock }))) return;
+      if (parsed.length && !(await call<number>('saveItems', parsed))) return false;
+      if (updated.length && !(await call<number>('saveItems', updated))) return false;
+      if (stock.length && !(await call('postOpeningBalances', { date: today(), stock }))) return false;
       notify(
         [
           parsed.length ? `تم استيراد ${parsed.length} مادة` : '',
@@ -300,8 +314,10 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           .filter(Boolean)
           .join(' '),
       );
+      return true;
     } catch (e) {
       notify((e as Error).message, 'error');
+      return false;
     }
   };
 
@@ -321,6 +337,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             </button>
             {feature('variants') && <button onClick={() => setVariants(true)}>+ موديل بمقاسات وألوان</button>}
             <button onClick={importExcel}>استيراد من Excel</button>
+            <button onClick={() => setPdfImport(true)}>استيراد من PDF</button>
             <button onClick={() => setPlacing(true)}>تحديد الأماكن</button>
           </>
         )}
@@ -552,6 +569,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       {editing && <ItemForm item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {variants && <VariantsForm onClose={() => setVariants(false)} />}
       {labels && <LabelSheet items={labels} onClose={() => setLabels(null)} />}
+      {pdfImport && <PdfImport onClose={() => setPdfImport(false)} onImport={importRows} />}
       {adding && <QuickAddStock item={adding} onClose={() => setAdding(null)} />}
       {placing && <PlacesBulk items={items.filter((i) => i.kind === 'stock')} onClose={() => setPlacing(false)} />}
     </div>

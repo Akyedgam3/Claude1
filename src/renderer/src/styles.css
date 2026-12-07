@@ -5262,3 +5262,13 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .serials-back mark.dup { color: transparent; border-radius: 3px; background: radial-gradient(circle at calc(100% - 1px) 2px, #d32f2f 3.2px, transparent 3.8px), rgba(211, 47, 47, 0.14); }
 .serials-hint .dup-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d32f2f; vertical-align: middle; }
 .table tfoot tr.total-row td { font-weight: 700; border-top: 2px solid var(--border); background: var(--bg); }
+
+/* استيراد من PDF */
+.pdf-import .pdf-progress { display: grid; gap: 6px; margin-top: 14px; }
+.pdf-import .pdf-progress progress { width: 100%; }
+.pdf-import .pdf-rows { max-height: 55vh; overflow: auto; margin: 8px 0 12px; }
+.pdf-import .pdf-rows input.pdf-name { width: 100%; min-width: 260px; }
+.pdf-import .pdf-rows input.pdf-cat { width: 130px; }
+.pdf-import .pdf-rows input.pdf-price { width: 80px; }
+.pdf-import .pdf-rows tr.muted input { opacity: 0.5; }
+.pdf-import .error-text { color: var(--danger, #c62828); }

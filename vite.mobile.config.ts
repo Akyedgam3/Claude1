@@ -54,6 +54,8 @@ export default defineConfig({
   root: resolve(__dirname, 'src/renderer'),
   base: './',
   plugins: [react(), webHtml(), renameEntry()],
+  // لغة القراءة كصورة (استيراد من PDF)
+  assetsInclude: ['**/*.traineddata.gz'],
   define: {
     __MIZAN_TEST_BUILD__: JSON.stringify(process.env['MIZAN_TEST_BUILD'] === '1'),
     __APP_VERSION__: JSON.stringify(pkg.version),
