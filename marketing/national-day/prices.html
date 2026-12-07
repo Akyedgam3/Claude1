@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>العيد الوطني السوري</title>
+<style>
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-arabic-900-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-latin-900-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+:root { --fg: #007a3d; --fr: #ce1126; --gold: #e7b75a; --gold2: #ffe29a; --gold3: #c9952f; --mint: #5fe0bf; --c1: #4aa8ff; --c2: #9fd2ff; --m1: #1d6fd8; --m2: #0b3c86; --glow: rgba(74,168,255,.45); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: #02140c; }
+body { font-family: Cairo, sans-serif; color: #fff; }
+#p { position: relative; width: 1080px; height: 1350px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 18%, rgba(0,122,61,.55), transparent 60%), radial-gradient(ellipse at 50% 75%, rgba(231,183,90,.16), transparent 55%), radial-gradient(ellipse at 5% 70%, var(--glow), transparent 50%), linear-gradient(175deg, #063322, #02140c 65%); }
+#p::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+.ab { position: absolute; }
+.c { left: 0; right: 0; text-align: center; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.ic svg { width: 100%; height: 100%; display: block; }
+.gold { background: linear-gradient(180deg, var(--gold2), var(--gold) 55%, var(--gold3)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 22px rgba(231,183,90,.4)); }
+.brand { top: 44px; right: 52px; display: flex; align-items: center; gap: 14px; font-size: 44px; font-weight: 900; z-index: 3; }
+.brand img { width: 66px; height: 66px; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.badge { top: 54px; left: 52px; padding: 10px 26px; border-radius: 999px; font-size: 27px; font-weight: 900; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); z-index: 3; display: flex; align-items: center; gap: 10px; }
+.badge i { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+
+/* الأجهزة */
+.laptop .lid { background: #0b1210; border-radius: 24px 24px 8px 8px; padding: 13px; box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.08); }
+.laptop .lid img { width: 100%; display: block; border-radius: 10px; aspect-ratio: 16/10; object-fit: cover; object-position: top right; }
+.laptop .base { height: 24px; margin: 0 -34px; background: linear-gradient(180deg, #d7dde2, #8c959c); border-radius: 0 0 28px 28px; }
+.phone { background: #0a1210; border-radius: 50px; padding: 11px; box-shadow: 0 40px 100px rgba(0,0,0,.65), 0 0 0 3px rgba(255,255,255,.1); }
+.phone img { width: 100%; display: block; border-radius: 40px; }
+.spark { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff6d5, var(--gold) 60%, transparent 70%); }
+.conf { width: 12px; height: 26px; border-radius: 4px; opacity: .85; }
+
+.t1 { top: 140px; font-size: 70px; font-weight: 900; line-height: 1.15; text-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.t2 { top: 226px; font-size: 36px; font-weight: 700; color: #d8efe8; }
+.off { top: 282px; display: flex; justify-content: center; align-items: center; gap: 30px; }
+.off .pc { font-size: 168px; font-weight: 900; line-height: 1; direction: ltr; letter-spacing: -6px; }
+.off .side { text-align: right; }
+.off .side b { display: block; font-size: 70px; font-weight: 900; line-height: 1; }
+.off .side span { display: inline-block; margin-top: 10px; padding: 6px 22px; border-radius: 14px; background: linear-gradient(135deg, #e5323f, #9c0c1c); font-size: 30px; font-weight: 900; box-shadow: 0 14px 30px rgba(206,17,38,.45); }
+.t3 { top: 468px; font-size: 36px; font-weight: 900; }
+.t3 em { font-style: normal; color: var(--mint); }
+.plans { top: 528px; display: flex; justify-content: center; gap: 14px; }
+.plans span { padding: 4px 20px; border-radius: 999px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); font-size: 26px; font-weight: 900; }
+
+/* شريط الوكيل */
+.foot { left: 40px; right: 40px; bottom: 36px; height: 220px; border-radius: 44px; display: flex; align-items: center; gap: 30px; padding: 0 36px; background: linear-gradient(150deg, #1c3d33, #0c241d); border: 2px solid rgba(255,255,255,.2); box-shadow: 0 30px 80px rgba(0,0,0,.45); z-index: 3; }
+.foot .mark { width: 150px; height: 150px; flex: none; border-radius: 40px; display: grid; place-items: center; background: linear-gradient(140deg, var(--m1), var(--m2)); box-shadow: 0 24px 60px rgba(0,0,0,.5), 0 0 0 3px rgba(255,255,255,.15), 0 0 80px var(--glow); }
+.foot .mark .ic { width: 58%; height: 58%; color: #fff; }
+.foot .mark img { width: 100%; height: 100%; border-radius: 40px; }
+.foot .info { flex: 1; min-width: 0; }
+.foot .lbl { font-size: 26px; font-weight: 700; color: var(--mint); }
+.foot .nm { font-size: 52px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot .row { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; color: #e6f3ef; line-height: 1.5; }
+.foot .row .ic { width: 34px; height: 34px; flex: none; color: var(--mint); }
+.foot .tel { font-size: 42px; font-weight: 900; color: #fff; }
+.foot .qr { width: 170px; height: 170px; flex: none; padding: 12px; border-radius: 24px; background: #fff; }
+.foot .qr img { width: 100%; height: 100%; display: block; }
+
+.t1 { top: 136px; font-size: 64px; }
+.sub { top: 222px; display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 34px; font-weight: 900; }
+.sub .pc { font-size: 64px; direction: ltr; }
+.sub span.r { padding: 4px 20px; border-radius: 14px; background: linear-gradient(135deg, #e5323f, #9c0c1c); font-size: 28px; box-shadow: 0 14px 30px rgba(206,17,38,.45); }
+.cards { top: 330px; left: 40px; right: 40px; display: flex; gap: 24px; }
+.card { flex: 1; border-radius: 36px; padding: 26px 26px 18px; background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); border: 2px solid rgba(255,255,255,.18); box-shadow: 0 30px 70px rgba(0,0,0,.35); }
+.card h3 { display: flex; align-items: center; gap: 12px; font-size: 38px; font-weight: 900; margin-bottom: 6px; }
+.card h3 .ic { width: 44px; height: 44px; color: var(--mint); }
+.card .note { font-size: 22px; font-weight: 700; color: #bfe3d8; margin-bottom: 12px; }
+.card table { width: 100%; border-collapse: collapse; }
+.card th { font-size: 22px; font-weight: 700; color: #9fc9bc; text-align: right; padding: 4px 6px 10px; }
+.card th:not(:first-child), .card td:not(:first-child) { text-align: center; }
+.card td { padding: 11px 6px; font-size: 32px; font-weight: 900; border-top: 1px solid rgba(255,255,255,.12); }
+.card td.old { font-size: 26px; font-weight: 700; color: #a9b8b3; }
+.card td.old span { position: relative; }
+.card td.old span::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 3px; border-radius: 2px; background: #e5323f; transform: rotate(-8deg); }
+.card td.new { font-size: 40px; }
+.card tr.hot td { background: rgba(231,183,90,.1); }
+.card tr.hot td:first-child { border-radius: 0 16px 16px 0; }
+.card tr.hot td:last-child { border-radius: 16px 0 0 16px; }
+.card .tag { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 10px; background: var(--gold); color: #3a2600; font-size: 18px; vertical-align: middle; }
+.cta { top: 1046px; font-size: 28px; font-weight: 700; color: #d8efe8; }
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+const ICONS = __ICONS__;
+const I = (n) => `<span class="ic">${ICONS[n] || ICONS.store}</span>`;
+const a = JSON.parse(new URLSearchParams(location.search).get('a'));
+const root = document.documentElement.style;
+for (const k of ['c1', 'c2', 'm1', 'm2', 'glow']) if (a[k]) root.setProperty('--' + k, a[k]);
+let conf = '';
+let s = 7;
+const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+for (let i = 0; i < 60; i++) {
+  const x = rnd() * 1060, y = 110 + rnd() * 960;
+  if (y > 130 && y < 1090 && x > 20 && x < 1060) continue;
+  conf += `<div class="ab spark" style="left:${x}px;top:${y}px;transform:scale(${0.5 + rnd() * 1.4});opacity:${0.4 + rnd() * 0.6}"></div>`;
+}
+const general = !!a.general;
+const PC = [['شهري', 14.99], ['3 أشهر', 34.99], ['6 أشهر', 54.99], ['سنوي', 75, 1], ['شراء دائم', 115]];
+const MOB = [['شهري', 8.99], ['3 أشهر', 22.99], ['6 أشهر', 39.99], ['سنوي', 59.99, 1], ['دائم', 89.99]];
+const f = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2)) + '$';
+const off = (n) => Math.round(n * 70) / 100;
+const table = (rows) => `<table><tr><th>المدة</th><th>كان</th><th>بعد الخصم</th></tr>${rows
+  .map(([d, p, hot]) => `<tr class="${hot ? 'hot' : ''}"><td>${d}${hot ? '<span class="tag">الأوفر</span>' : ''}</td><td class="old"><span class="ltr">${f(p)}</span></td><td class="new"><span class="gold ltr">${f(off(p))}</span></td></tr>`)
+  .join('')}</table>`;
+document.getElementById('p').innerHTML = `
+  ${conf}
+  <div class="ab brand"><img src="logo.png"><span>وزن</span></div>
+  <div class="ab badge"><i></i>بمناسبة العيد الوطني السوري</div>
+  <div class="ab c t1"><span class="gold">أسعار وزن بعد الخصم</span></div>
+  <div class="ab c sub"><span class="pc gold">30%</span><span>خصم على كل الاشتراكات</span><span class="r">لفترة محدودة</span></div>
+  <div class="ab cards">
+    <div class="card"><h3>${I('monitor')}نسخة الكمبيوتر</h3><div class="note">كل رخصة على جهازين</div>${table(PC)}</div>
+    <div class="card"><h3>${I('smartphone')}نسخة الجوال</h3><div class="note">الجوال لحاله · أندرويد وآيفون</div>${table(MOB)}</div>
+  </div>
+  <div class="ab c cta">برنامج محاسبة وإدارة محلات · بيشتغل بدون إنترنت</div>
+  <div class="ab foot">
+    <div class="mark">${general ? '<img src="logo.png">' : I(a.icon)}</div>
+    <div class="info">
+      <div class="lbl">${general ? 'اطلب العرض هلق' : 'الوكيل المعتمد'}</div>
+      <div class="nm">${a.name}</div>
+      <div class="row">${I('message-circle')}<span class="tel ltr">${a.phone}</span>${a.waOnly ? '<span style="font-size:24px">(واتساب)</span>' : ''}</div>
+      <div class="row">${I('store')}<span>${a.city}</span></div>
+    </div>
+    <div class="qr"><img src="qr.svg"></div>
+  </div>`;
+document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))).then(() => (window.READY = true));
+</script>
+</body>
+</html>
