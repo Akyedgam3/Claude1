@@ -39,7 +39,7 @@ function showMatches(show: ItemShow, i: Item, qty: number): boolean {
 }
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, warehouseLabel } from '../../../core';
 import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
@@ -611,7 +611,7 @@ function QuickAddStock({ item, onClose }: { item: Item; onClose: () => void }) {
             <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
               {whs.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {w.name}
+                  {warehouseLabel(w)}
                 </option>
               ))}
             </select>
@@ -1580,7 +1580,7 @@ function PlacesBulk({ items, onClose }: { items: Item[]; onClose: () => void }) 
           <select value={wid} onChange={(e) => { setWid(e.target.value); setEdits({}); }}>
             {warehouses.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.name}
+                {warehouseLabel(w)}
               </option>
             ))}
           </select>

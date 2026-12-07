@@ -145,6 +145,8 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   restoreItem: 'items.manage',
   revalueItem: 'items.manage',
   saveWarehouse: 'stock.transfer',
+  shipStock: 'stock.transfer',
+  receiveShipment: 'stock.transfer',
   postInvoice: (args) => {
     const kind = (args[0] as { kind?: string } | undefined)?.kind;
     if (kind === 'purchase' || kind === 'purchase_return') return 'purchases.create';

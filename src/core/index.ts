@@ -40,3 +40,4 @@ export * from './fx';
 export * from './stone-measure';
 export * from './alerts';
 export * from './ids';
+export * from './warehouses';

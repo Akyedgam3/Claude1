@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../components/cashGuard';
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
-import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, priceFromMargin, resolveScan, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
+import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
@@ -477,12 +477,19 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     const priceOverride = scanned !== null ? toInput(state, scanned, currency) : undefined;
     setLines((ls) => {
       if (r.serial) {
-        const has = (l: LineState) => l.serials.split(/[\s,،]+/).includes(r.serial!);
-        if (ls.some(has)) return ls;
+        // نفس الرقم انقرا مرة تانية: بالشراء بينضاف (بينحفظ «الرقم#2»)، وبالبيع بياخد القطعة التانية اللي إلها نفس الرقم إذا موجودة
+        const taken = new Set(ls.flatMap((l) => l.serials.split(/[\s,،]+/).filter(Boolean)));
+        if (taken.has(r.serial) && kind !== 'purchase') {
+          const lvl = state.stock[r.item.id]?.serials ?? {};
+          let n = 2;
+          while (n < 500 && !(lvl[`${r.serial}#${n}`] && !taken.has(`${r.serial}#${n}`))) n++;
+          if (n >= 500) return ls;
+          r = { ...r, serial: `${r.serial}#${n}` };
+        }
         const filled = ls.filter((l) => l.itemId || l.description);
         const same = filled.find((l) => l.itemId === r.item.id);
-        if (same) return [...filled.map((l) => (l === same ? { ...l, qty: String(Number(l.qty || 0) + 1), serials: `${l.serials} ${r.serial}`.trim() } : l)), emptyLine()];
-        return [...filled, { ...emptyLine(), itemId: r.item.id, description: itemTitle(r.item), unit, qty: '1', price: sold?.price ?? priceFor(r.item, unit), ...(sold ? { manualPrice: true, src: sold.src } : {}), serials: r.serial }, emptyLine()];
+        if (same) return [...filled.map((l) => (l === same ? { ...l, qty: String(Number(l.qty || 0) + 1), serials: `${l.serials} ${r.serial!}`.trim() } : l)), emptyLine()];
+        return [...filled, { ...emptyLine(), itemId: r.item.id, description: itemTitle(r.item), unit, qty: '1', price: sold?.price ?? priceFor(r.item, unit), ...(sold ? { manualPrice: true, src: sold.src } : {}), serials: r.serial! }, emptyLine()];
       }
       const same = !r.qty && !feature('poultry') && ls.find((l) => l.itemId === r.item.id && l.unit === unit && !r.item.trackSerial && !l.manualPrice && !l.weighing);
       if (same) return ls.map((l) => (l === same ? { ...l, qty: String(Number(l.qty || 0) + 1) } : l));
@@ -966,11 +973,11 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           </Field>
         )}
         {warehouses.length > 1 && (
-          <Field label="المستودع">
+          <Field label={kind === 'sale' ? 'المستودع (بينقص منه)' : 'المستودع'}>
             <select value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
               {warehouses.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {w.name}
+                  {warehouseLabel(w)}
                 </option>
               ))}
             </select>
@@ -1718,13 +1725,13 @@ function PaySwitch({ kind, mode, onChange, cashOnly }: { kind: InvoiceKind; mode
 function SerialsHint({ text, need, onFix }: { text: string; need: number; onFix: (v: string) => void }) {
   const list = text.split(/[\s,،]+/).filter(Boolean);
   const dups = [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
-  const bad = list.length !== need || dups.length > 0;
+  const bad = list.length !== need;
   return (
     <div className={`serials-hint${bad ? ' bad' : ''}`}>
       الأرقام: {list.length} من {need}
       {dups.length > 0 && (
         <>
-          {' · '}مكرر: <span className="mono">{dups.slice(0, 5).join('، ')}{dups.length > 5 ? ` (+${dups.length - 5})` : ''}</span>{' '}
+          {' · '}مكرر: <span className="mono">{dups.slice(0, 5).join('، ')}{dups.length > 5 ? ` (+${dups.length - 5})` : ''}</span> (بينحفظ برقم مميّز متل «{dups[0]}#2»){' '}
           <button type="button" className="link" onClick={() => onFix([...new Set(list)].join(' '))}>
             شيل المكرر
           </button>

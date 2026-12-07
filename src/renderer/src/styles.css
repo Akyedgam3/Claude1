@@ -5234,3 +5234,8 @@ body.ltr-ui .thermal-doc .t-time { text-align: right; }
 .serials-hint { font-size: 12px; color: var(--muted, #6b7280); margin-top: 2px; }
 .serials-hint.bad { color: #c62828; }
 .serials-hint .mono { direction: ltr; unicode-bidi: isolate; }
+
+/* شحنة من مستودع خارج القطر: لسا بالطريق / وصلت */
+.ship-mode { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 6px 0 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #0f766e) 8%, transparent); }
+.pending-shipments .field { max-width: 220px; }
+.ship-mode label.check, .inline-form label.check { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }

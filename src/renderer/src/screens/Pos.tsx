@@ -180,13 +180,21 @@ export function Pos() {
     setCart((c) => {
       if (opts.serial) {
         if (c.some((l) => l.serials.includes(opts.serial!))) {
-          notify(`الجهاز ${opts.serial} موجود بالسلة`, 'error');
-          return c;
+          // كذا قطعة بنفس الرقم (انحفظت «الرقم#2»): خود اللي بعدها إذا موجودة
+          const lvl = state.stock[item.id]?.serials ?? {};
+          const inCart = new Set(c.flatMap((l) => l.serials));
+          let n = 2;
+          while (n < 500 && !(lvl[`${opts.serial}#${n}`] && !inCart.has(`${opts.serial}#${n}`))) n++;
+          if (n >= 500) {
+            notify(`الجهاز ${opts.serial} موجود بالسلة`, 'error');
+            return c;
+          }
+          opts = { ...opts, serial: `${opts.serial}#${n}` };
         }
         // جهاز بنفس الصنف بدون رقم بعد: منعبّي رقمه بدل ما نفتح سطر جديد
         const empty = c.find((l) => l.itemId === item.id && l.serials.length < l.qty);
         if (empty) return c.map((l) => (l === empty ? { ...l, serials: [...l.serials, opts.serial!] } : l));
-        return [...c, { key: uid(), itemId: item.id, unit, qty: 1, price, serials: [opts.serial] }];
+        return [...c, { key: uid(), itemId: item.id, unit, qty: 1, price, serials: [opts.serial!] }];
       }
       const same = !opts.qty && !item.trackSerial && c.find((l) => l.itemId === item.id && l.unit === unit && !l.note && !l.custom);
       if (same) return c.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ADJUSTMENT_NAMES, expiringBatches, itemPlace, resolveScan, withPlace, type Item } from '../../../core';
+import { ABROAD_COUNTRIES, ADJUSTMENT_NAMES, TRANSIT_WAREHOUSE, expiringBatches, itemPlace, pendingShipments, resolveScan, warehouseLabel, withPlace, type Item } from '../../../core';
 import { dateText, major, money, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { askConfirm, ConfirmButton, CurrencySelect, Empty, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker, ScanInput, SearchBox, Tabs } from '../components/ui';
@@ -47,7 +47,7 @@ function WarehouseSelect({ value, onChange, label = 'المستودع' }: { valu
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {Object.values(state.warehouses).map((w) => (
           <option key={w.id} value={w.id}>
-            {w.name}
+            {warehouseLabel(w)}
           </option>
         ))}
       </select>
@@ -731,6 +731,10 @@ function Transfer() {
   const [date, setDate] = useState(today());
   const [rows, setRows] = useState<StockRow[]>([]);
   const [newName, setNewName] = useState('');
+  const [abroad, setAbroad] = useState(false);
+  const [country, setCountry] = useState('');
+  const [onRoad, setOnRoad] = useState(true);
+  const fromAbroad = !!state.warehouses[from]?.country && to !== TRANSIT_WAREHOUSE;
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   return (
     <section className="card">
@@ -759,13 +763,15 @@ function Transfer() {
               </li>
             ) : (
               <li key={w.id} data-wh={w.name}>
-                {w.name}
+                {w.country ? '🌍 ' : ''}
+                {warehouseLabel(w)}
                 {can('stock.transfer') && (
                   <>
                     {' '}
                     <button className="link" title="تعديل الاسم" onClick={() => setRenaming({ id: w.id, name: w.name })}>
                       تعديل
                     </button>
+                    {ids.length > 1 && ' '}
                     {ids.length > 1 && (
                       <button
                         className="link"
@@ -789,13 +795,29 @@ function Transfer() {
             className="inline-form"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (newName.trim() && (await call('saveWarehouse', { id: uid(), name: newName.trim() }))) {
+              if (abroad && !country.trim()) return notify('اختار البلد', 'error');
+              if (newName.trim() && (await call('saveWarehouse', { id: uid(), name: newName.trim(), ...(abroad ? { country: country.trim() } : {}) }))) {
                 notify('تمت إضافة المستودع');
                 setNewName('');
+                setAbroad(false);
+                setCountry('');
               }
             }}
           >
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="مستودع / فرع جديد" />
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={abroad ? 'اسم المستودع (مثلاً: مستودع إسطنبول)' : 'مستودع / فرع جديد'} />
+            <label className="check">
+              <input type="checkbox" checked={abroad} onChange={(e) => setAbroad(e.target.checked)} /> خارج القطر
+            </label>
+            {abroad && (
+              <>
+                <input list="abroad-countries" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="البلد" aria-label="البلد" />
+                <datalist id="abroad-countries">
+                  {ABROAD_COUNTRIES.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </>
+            )}
             <button>إضافة</button>
           </form>
         )}
@@ -811,27 +833,35 @@ function Transfer() {
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
           </div>
+          {fromAbroad && (
+            <div className="ship-mode">
+              <span>شحنة من {warehouseLabel(state.warehouses[from])}:</span>
+              <label className="check">
+                <input type="radio" name="ship-mode" checked={onRoad} onChange={() => setOnRoad(true)} /> لسا بالطريق (بتوصل بعدين)
+              </label>
+              <label className="check">
+                <input type="radio" name="ship-mode" checked={!onRoad} onChange={() => setOnRoad(false)} /> وصلت
+              </label>
+            </div>
+          )}
           <ItemRows rows={rows} setRows={setRows} withBatch="out" />
           <div className="form-actions">
             <button
               className="primary"
               disabled={!rows.length}
               onClick={async () => {
-                const res = await call('transferStock', {
-                  date,
-                  from,
-                  to,
-                  lines: rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty), ...(r.batch ? { batch: r.batch } : {}), ...(r.serials ? { serials: serialList(r.serials) } : {}) })),
-                });
+                const lines = rows.map((r) => ({ itemId: r.itemId, qty: Number(r.qty), ...(r.batch ? { batch: r.batch } : {}), ...(r.serials ? { serials: serialList(r.serials) } : {}) }));
+                const res = fromAbroad ? await call('shipStock', { date, from, to, lines, arrived: !onRoad }) : await call('transferStock', { date, from, to, lines });
                 if (res) {
-                  notify('تم التحويل');
+                  notify(fromAbroad && onRoad ? 'انسجّلت الشحنة، وهي هلق «بضاعة بالطريق»' : 'تم التحويل');
                   setRows([]);
                 }
               }}
             >
-              تحويل
+              {fromAbroad ? (onRoad ? 'تسجيل الشحنة' : 'تحويل') : 'تحويل'}
             </button>
           </div>
+          <PendingShipments />
           <RecentTransfers />
         </>
       )}
@@ -839,10 +869,53 @@ function Transfer() {
   );
 }
 
+/** شحنات طلعت من الخارج ولسا ما وصلت: «وصلت» بتنقلها للمستودع اللي رايحة عليه */
+function PendingShipments() {
+  const { state, call, notify, can } = useCompany();
+  const [date, setDate] = useState(today());
+  const list = pendingShipments(state);
+  if (!list.length) return null;
+  return (
+    <div className="pending-shipments">
+      <h4 style={{ marginTop: 18 }}>بضاعة بالطريق ({list.length})</h4>
+      <p className="muted">لما توصل الشحنة اكبس «وصلت»: البضاعة بتنتقل للمستودع اللي رايحة عليه.</p>
+      <Field label="تاريخ الوصول">
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </Field>
+      <table className="table compact">
+        <tbody>
+          {list.map((t) => (
+            <tr key={t.id}>
+              <td className="mono">#{t.number}</td>
+              <td>{dateText(t.date)}</td>
+              <td>
+                {warehouseLabel(state.warehouses[t.from])} ← {warehouseLabel(state.warehouses[t.dest!])}
+              </td>
+              <td>{t.lines.map((l) => `${state.items[l.itemId]?.name ?? ''} × ${qtyText(l.qty)}`).join('، ')}</td>
+              <td className="row-actions">
+                {can('stock.transfer') && (
+                  <button
+                    className="small primary"
+                    onClick={async () => {
+                      if (await call('receiveShipment', t.id, date)) notify('وصلت الشحنة وانضافت للمستودع');
+                    }}
+                  >
+                    وصلت
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** آخر التحويلات تحت شاشة التحويل: إذا غلطت، إلغاء التحويل بكبسة بيرجّع البضاعة لمكانها. */
 function RecentTransfers() {
   const { state, call, notify, can } = useCompany();
-  const wh = (id: string) => state.warehouses[id]?.name ?? '';
+  const wh = (id: string) => warehouseLabel(state.warehouses[id]);
   const list = [...state.transfers].sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0, 8);
   if (!list.length) return null;
   return (

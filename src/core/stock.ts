@@ -306,14 +306,14 @@ export class StockPlanner {
     if (item.trackSerial) {
       serials = (opts.serials ?? []).map((s) => s.trim()).filter(Boolean);
       if (serials.length !== qty) fail(`أدخل ${qty} رقم تسلسلي لـ"${item.name}"`);
-      if (new Set(serials).size !== serials.length) {
-        const dups = [...new Set(serials.filter((x, i) => serials!.indexOf(x) !== i))];
-        fail(`الرقم التسلسلي مكرر بـ"${item.name}": ${dups.slice(0, 5).join('، ')}${dups.length > 5 ? ` (+${dups.length - 5})` : ''}`);
-      }
-      for (const s of serials) {
-        if (w.serials[s]) fail(`الرقم التسلسلي ${s} موجود مسبقاً في المخزون`);
+      // رقم مكرر (بالفاتورة نفسها أو موجود بالمخزون): بينضاف برقم مميّز «الرقم#2» بدل ما ينرفض —
+      // في أجهزة رخيصة بتجي كذا قطعة بنفس الرقم التسلسلي.
+      serials = serials.map((s0) => {
+        let s = s0;
+        for (let n = 2; w.serials[s]; n++) s = `${s0}#${n}`;
         w.serials[s] = warehouseId;
-      }
+        return s;
+      });
     }
     w.qty[warehouseId] = roundQty((w.qty[warehouseId] ?? 0) + qty);
     w.totalQty = roundQty(w.totalQty + qty);

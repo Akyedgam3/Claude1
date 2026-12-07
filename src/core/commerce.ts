@@ -58,6 +58,7 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
       return;
     case 'warehouse.saved':
       if (!event.warehouse.name.trim()) fail('اسم المستودع مطلوب');
+      if (event.warehouse.country !== undefined && !event.warehouse.country.trim()) fail('اختار البلد');
       return;
     case 'item.saved': {
       const item = event.item;

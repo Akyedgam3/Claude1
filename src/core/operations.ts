@@ -248,6 +248,8 @@ export interface TransferDraft {
   to: string;
   lines: { itemId: string; qty: number; batch?: string; serials?: string[] }[];
   memo?: string;
+  dest?: string;
+  arrivalOf?: string;
 }
 
 export function buildTransfer(ctx: OpsContext, d: TransferDraft): StockTransfer {
@@ -273,6 +275,8 @@ export function buildTransfer(ctx: OpsContext, d: TransferDraft): StockTransfer 
     lines,
     memo: d.memo?.trim() || `تحويل رقم ${number}`,
     createdBy: ctx.actor,
+    ...(d.dest ? { dest: d.dest } : {}),
+    ...(d.arrivalOf ? { arrivalOf: d.arrivalOf } : {}),
   };
 }
 

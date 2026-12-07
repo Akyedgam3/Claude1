@@ -437,6 +437,10 @@ export interface Item {
 export interface Warehouse {
   id: string;
   name: string;
+  /** مستودع خارج القطر: اسم البلد (تركيا، لبنان...) */
+  country?: string;
+  /** «بضاعة بالطريق»: الشحنات اللي طلعت من الخارج وما وصلت */
+  transit?: boolean;
 }
 
 export interface Batch {
@@ -631,6 +635,10 @@ export interface StockTransfer {
   lines: { itemId: string; qty: number; batches?: BatchMove[]; serials?: string[] }[];
   memo: string;
   createdBy: string;
+  /** شحنة بالطريق: المستودع اللي رايحة عليه (لما توصل) */
+  dest?: string;
+  /** وصول شحنة: معرّف تحويل الشحن */
+  arrivalOf?: string;
   /** إلغاء التحويل: البضاعة رجعت للمستودع الأصلي بهالتاريخ، ومين لغاه. */
   voided?: { date: string; by: string };
 }

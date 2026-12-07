@@ -41,6 +41,7 @@ import {
   type ProductionDraft,
   type TransferDraft,
 } from './operations';
+import { TRANSIT_WAREHOUSE, pendingShipments } from './warehouses';
 import type {
   WoodExpense,
   WoodLot,
@@ -2053,6 +2054,25 @@ export class Ledger {
     const transfer = buildTransfer(this.ops(), d);
     this.emit({ type: 'stock.transferred', transfer });
     return transfer;
+  }
+
+  /** شحنة من مستودع (خارج القطر) لمستودع تاني: إذا لسا بالطريق بتروح على «بضاعة بالطريق» لحد ما توصل */
+  shipStock(d: TransferDraft & { arrived?: boolean }): StockTransfer {
+    if (d.arrived) return this.transferStock({ ...d, dest: undefined });
+    if (!this.state.warehouses[d.to]) fail('اختار المستودع اللي رايحة عليه');
+    if (!this.state.warehouses[TRANSIT_WAREHOUSE]) this.saveWarehouse({ id: TRANSIT_WAREHOUSE, name: 'بضاعة بالطريق', transit: true });
+    const from = this.state.warehouses[d.from];
+    return this.transferStock({ ...d, to: TRANSIT_WAREHOUSE, dest: d.to, memo: d.memo?.trim() || `شحنة من ${from?.name ?? ''} لـ ${this.state.warehouses[d.to]!.name}` });
+  }
+
+  /** الشحنة وصلت: البضاعة بتنتقل من «بضاعة بالطريق» للمستودع اللي رايحة عليه بنفس الكميات والأرقام */
+  receiveShipment(transferId: string, date: string): StockTransfer {
+    const t = pendingShipments(this.state).find((x) => x.id === transferId) ?? fail('الشحنة مش موجودة أو وصلت من قبل');
+    if (!this.state.warehouses[t.dest!]) fail('المستودع اللي رايحة عليه انحذف');
+    const lines = t.lines.flatMap((l): TransferDraft['lines'] =>
+      l.batches?.length ? l.batches.map((b) => ({ itemId: l.itemId, qty: b.qty, batch: b.batch })) : [{ itemId: l.itemId, qty: l.qty, ...(l.serials?.length ? { serials: l.serials } : {}) }],
+    );
+    return this.transferStock({ date, from: TRANSIT_WAREHOUSE, to: t.dest!, lines, arrivalOf: t.id, memo: `وصول شحنة رقم ${t.number}` });
   }
 
   /** إلغاء تحويل انعمل بالغلط: البضاعة بترجع للمستودع الأصلي بنفس كمياتها ودفعاتها وأرقامها. */
