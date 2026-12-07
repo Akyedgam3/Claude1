@@ -5,11 +5,10 @@ export type PdfProgress = { stage: 'read' | 'ocr'; done: number; total: number }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function loadPdfjs(): Promise<any> {
-  const pdfjs: any = await import('pdfjs-dist');
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    const { default: url } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    pdfjs.GlobalWorkerOptions.workerSrc = url;
-  }
+  // المحرك بنفس الخيط (globalThis.pdfjsWorker): بلا ملف .mjs منفصل، لأن ويندوز أحياناً بيعطي .mjs نوع غلط من file:// فما بيتحمّل
+  const [pdfjs, worker]: any[] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs')]);
+  (globalThis as any).pdfjsWorker ??= worker;
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = 'main-thread';
   return pdfjs;
 }
 

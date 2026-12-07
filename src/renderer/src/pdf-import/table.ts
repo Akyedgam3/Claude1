@@ -14,7 +14,7 @@ export type PdfBox = { x0: number; y0: number; x1: number; y1: number }; // إح
 export type OcrFn = (pageIndex: number, box: PdfBox, opts: { multiline: boolean; scales: number[] }) => Promise<string[]>;
 
 export type PdfRow = Record<string, string | number>;
-export type PdfTable = { rows: PdfRow[]; columns: string[]; headers: string[]; title: string; holes: number; ocrUsed: boolean };
+export type PdfTable = { rows: PdfRow[]; columns: string[]; headers: string[]; title: string; holes: number; ocrUsed: boolean; /** للدعم لما ما ينقرا شي: صفحات/نصوص/سطر عناوين */ diag?: string };
 
 type Item = { s: string; x0: number; x1: number; y: number; h: number };
 type Rect = { x0: number; y0: number; x1: number; y1: number; color: string };
@@ -584,7 +584,8 @@ export async function readPdfTable(pdfjs: any, doc: any, opts: ReadOptions = {})
   }
   voteWords(rows, ['الاسم', 'التصنيف']);
   const columns = ['الاسم', 'التصنيف', 'سعر المبيع', ...headCols];
-  return { rows, columns, headers, title, holes, ocrUsed };
+  const diag = `p${pages.length} t${pages.reduce((n, pg) => n + pg.items.length, 0)} r${pages.reduce((n, pg) => n + pg.rects.length, 0)} h${pages.filter((pg) => findHeader(pg)).length} c${cols ? cols.map((c) => c.role[0]).join('') : '-'} «${normText(pages[0]?.items.slice(0, 12).map((i) => i.s).join(' ') ?? '').slice(0, 60)}»`;
+  return { rows, columns, headers, title, holes, ocrUsed, diag };
 }
 
 /** العملة والوحدة من العناوين والعنوان: «$» ← دولار، «سعر الطرد» ← طرد */

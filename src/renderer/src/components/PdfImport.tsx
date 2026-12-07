@@ -19,6 +19,7 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
   const [unit, setUnit] = useState('');
   const [priceField, setPriceField] = useState<PriceField>('سعر المبيع');
   const [busy, setBusy] = useState(false);
+  const [diag, setDiag] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const choose = () => {
     if (fileRef.current) fileRef.current.value = '';
@@ -28,6 +29,7 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setError('');
+    setDiag('');
     setRows(null);
     setProgress({ stage: 'read', done: 0, total: 1 });
     try {
@@ -36,6 +38,7 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
       const t = await readPdfFile(new Uint8Array(await file.arrayBuffer()), setProgress);
       if (!t.rows.length) {
         setError('ما لقيت جدول مواد بالملف. لازم يكون فيه عمود للاسم (الصنف/المادة) وعمود للسعر.');
+        setDiag(t.diag ?? '');
         return;
       }
       const d = guessDefaults(t);
@@ -98,6 +101,7 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
             </div>
           )}
           {error && <p className="error-text">{error}</p>}
+          {error && diag && <p className="muted small" dir="ltr" data-no-tr style={{ userSelect: 'text' }}>{diag}</p>}
         </div>
       )}
       {rows && (
