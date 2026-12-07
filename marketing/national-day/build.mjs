@@ -1,5 +1,5 @@
 // بوستر العيد الوطني السوري + خصم 30%، واحد لكل وكيل (من agent-posters/agents.json) وواحد عام لوزن.
-// node marketing/national-day/build.mjs [outdir]   (KIND=prices ← جدول الأسعار بعد الخصم)
+// node marketing/national-day/build.mjs [outdir]   (KIND=prices ← جدول الأسعار بعد الخصم، SCALE=3 ← 4K، ONLY=زاجل ← وكيل واحد)
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,9 +23,9 @@ const agents = JSON.parse(fs.readFileSync(path.join(M, 'agent-posters/agents.jso
 const list = [{ file: 'وزن', general: true, name: 'وزن للمحاسبة', phone: '+963 968 037 609', city: 'إدلب · waznsy.com' }, ...agents.map((a) => ({ ...a, file: a.name }))];
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined) });
-const p = await b.newPage({ viewport: { width: 1080, height: 1350 } });
+const p = await b.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
 p.on('pageerror', (e) => console.log('ERR', e.message));
-for (const a of list) {
+for (const a of list.filter((x) => !process.env.ONLY || x.file.includes(process.env.ONLY))) {
   await p.goto(`file://${tmp}/nd.html?a=${encodeURIComponent(JSON.stringify(a))}`);
   await p.waitForFunction(() => window.READY === true);
   await p.screenshot({ path: path.join(out, `${KIND === 'prices' ? 'أسعار-العيد-الوطني' : 'العيد-الوطني'}-${a.file}.png`) });
