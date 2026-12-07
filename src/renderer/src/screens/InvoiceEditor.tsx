@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../components/cashGuard';
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
-import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
+import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
@@ -478,7 +478,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     setLines((ls) => {
       if (r.serial) {
         // نفس الرقم انقرا مرة تانية: بالشراء بينضاف (بينحفظ «الرقم#2»)، وبالبيع بياخد القطعة التانية اللي إلها نفس الرقم إذا موجودة
-        const taken = new Set(ls.flatMap((l) => l.serials.split(/[\s,،]+/).filter(Boolean)));
+        const taken = new Set(ls.flatMap((l) => serialTokens(l.serials)));
         if (taken.has(r.serial) && kind !== 'purchase') {
           const lvl = state.stock[r.item.id]?.serials ?? {};
           let n = 2;
@@ -722,7 +722,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           })(),
           ...(l.batch.trim() ? { batch: l.batch.trim() } : {}),
           ...(l.expiry ? { expiry: l.expiry } : {}),
-          ...(l.serials.trim() ? { serials: l.serials.split(/[\s,،]+/).map((s) => s.trim()).filter(Boolean) } : {}),
+          ...(serialTokens(l.serials).length ? { serials: serialTokens(l.serials) } : {}),
           ...(l.note?.trim() ? { note: l.note.trim() } : {}),
           ...(l.attrs ? { attributes: l.attrs } : {}),
           ...(l.weighing ? { weighing: l.weighing } : {}),
@@ -1211,16 +1211,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             )
                           ))}
                         {item?.trackSerial && (
-                          <textarea
-                            className="line-extra mono"
-                            rows={1}
-                            placeholder={`الأرقام التسلسلية / IMEI (${Number(l.qty) * factor}) مفصولة بمسافة`}
+                          <SerialsBox
+                            lineKey={l.key}
                             value={l.serials}
-                            data-serials={l.key}
-                            onChange={(e) => setLine(l.key, { serials: e.target.value })}
+                            need={Number(l.qty) * factor}
+                            placeholder={`الأرقام التسلسلية / IMEI (${Number(l.qty) * factor}) مفصولة بمسافة`}
+                            onChange={(v) => setLine(l.key, { serials: v })}
                           />
                         )}
-                        {item?.trackSerial && l.serials.trim() && <SerialsHint lineKey={l.key} text={l.serials} need={Number(l.qty) * factor} onFix={(v) => setLine(l.key, { serials: v })} />}
                         {/* ملاحظة على السطر: رقم اشتراك، لون، مقاس... بتنطبع تحت اسم المادة */}
                         {l.note !== undefined ? (
                           <input
@@ -1722,58 +1720,74 @@ function PaySwitch({ kind, mode, onChange, cashOnly }: { kind: InvoiceKind; mode
   );
 }
 
-/** عدد الأرقام التسلسلية المكتوبة والمكرر منها: كل رقم مكرر زر بيحدّده بالخانة (كبسة تانية = المكان اللي بعده)، و«شيل المكرر» */
-function SerialsHint({ lineKey, text, need, onFix }: { lineKey: string; text: string; need: number; onFix: (v: string) => void }) {
-  const tokens = [...text.matchAll(/[^\s,،]+/g)].map((m) => ({ v: m[0], at: m.index ?? 0 }));
-  const list = tokens.map((t) => t.v);
-  const dups = [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
+/**
+ * خانة الأرقام التسلسلية: المكرر عليه نقطة حمرا مكانه بالخانة نفسها (طبقة ورا الخانة بنفس الخط والقياس)،
+ * وتحت: العدد وعدد المكرر و«شيل المكرر». ما في شي بيتحرّك لحالو.
+ */
+function SerialsBox({ lineKey, value, need, placeholder, onChange }: { lineKey: string; value: string; need: number; placeholder: string; onChange: (v: string) => void }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+  const tokens = [...value.matchAll(/[^\s,،؛;·]+/g)].map((m) => ({ raw: m[0], at: m.index ?? 0, v: cleanSerial(m[0]) }));
+  const list = tokens.map((t) => t.v).filter(Boolean);
+  const count = new Map<string, number>();
+  for (const v of list) count.set(v, (count.get(v) ?? 0) + 1);
+  const dups = [...count.entries()].filter(([, n]) => n > 1);
   const bad = list.length !== need;
-  const [shown, setShown] = useState<{ v: string; n: number } | null>(null);
-  const places = (v: string) => tokens.map((t, i) => ({ ...t, pos: i + 1 })).filter((t) => t.v === v);
-  const show = (v: string) => {
-    const at = places(v);
-    const n = shown?.v === v ? (shown.n + 1) % at.length : 1;
-    setShown({ v, n });
-    const area = document.querySelector<HTMLTextAreaElement>(`textarea[data-serials="${CSS.escape(lineKey)}"]`);
-    const t = at[n];
-    if (!area || !t) return;
-    area.rows = Math.min(8, Math.max(area.rows, Math.ceil(list.length / 4)));
-    area.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    area.focus({ preventScroll: true });
-    area.setSelectionRange(t.at, t.at + t.v.length);
-    area.classList.remove('dup-flash');
-    void area.offsetWidth;
-    area.classList.add('dup-flash');
-    // نزّل الخانة لعند السطر المحدّد
-    const line = text.slice(0, t.at).split('\n').length - 1;
-    area.scrollTop = Math.max(0, line * 18 - 18);
+  // الطبقة اللي ورا: نفس النص، والمكرر بـ <mark> عليه النقطة الحمرا
+  const parts: React.ReactNode[] = [];
+  let pos = 0;
+  tokens.forEach((t, i) => {
+    if (!t.v || (count.get(t.v) ?? 0) < 2) return;
+    parts.push(value.slice(pos, t.at), <mark key={i} className="dup">{t.raw}</mark>);
+    pos = t.at + t.raw.length;
+  });
+  parts.push(value.slice(pos) + '\n');
+  const sync = () => {
+    const a = area.current;
+    const b = back.current;
+    if (!a || !b) return;
+    const cs = getComputedStyle(a);
+    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'direction', 'textAlign', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'borderTopWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderRightWidth', 'borderRadius', 'tabSize'] as const) b.style[k] = cs[k];
+    const sb = a.offsetWidth - a.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    if (sb > 0) b.style[cs.direction === 'rtl' ? 'paddingLeft' : 'paddingRight'] = `${parseFloat(cs[cs.direction === 'rtl' ? 'paddingLeft' : 'paddingRight']) + sb}px`;
+    b.style.width = `${a.offsetWidth}px`;
+    b.style.height = `${a.offsetHeight}px`;
+    b.style.top = `${a.offsetTop}px`;
+    b.style.left = `${a.offsetLeft}px`;
+    b.scrollTop = a.scrollTop;
   };
+  useEffect(sync);
+  useEffect(() => {
+    const a = area.current;
+    if (!a || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(a);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className={`serials-hint${bad ? ' bad' : ''}`}>
-      الأرقام: {list.length} من {need}
-      {dups.length > 0 && (
-        <>
-          {' · '}
-          <button type="button" className="dup-go" onClick={() => show(shown && dups.includes(shown.v) ? shown.v : dups[0]!)}>
-            وديني عالمكرر
-          </button>{' '}
-          مكرر:{' '}
-          {dups.slice(0, 8).map((v) => (
-            <button key={v} type="button" className={`dup-chip mono${shown?.v === v ? ' on' : ''}`} onClick={() => show(v)} title="وين مكتوب؟">
-              {v}
-            </button>
-          ))}
-          {dups.length > 8 && ` (+${dups.length - 8})`}{' '}
-          <button type="button" className="link" onClick={() => onFix([...new Set(list)].join(' '))}>
-            شيل المكرر
-          </button>
-          {shown && dups.includes(shown.v) && (
-            <div className="dup-where">
-              «<span className="mono">{shown.v}</span>» مكتوب {places(shown.v).length === 2 ? 'مرتين' : `${places(shown.v).length} مرات`}: بالمكان {places(shown.v).map((t) => t.pos).join(' و ')} (من {list.length}). محدّد هلق المكان {places(shown.v)[shown.n]?.pos}. إذا القطع فعلاً إلها نفس الرقم خلّيه، بينحفظ «{shown.v}#2».
-            </div>
+    <>
+      <div className={`serials-box${dups.length ? ' has-dups' : ''}`}>
+        {dups.length > 0 && (
+          <div ref={back} className="serials-back mono" aria-hidden="true">
+            {parts}
+          </div>
+        )}
+        <textarea ref={area} className="line-extra mono" rows={1} placeholder={placeholder} value={value} data-serials={lineKey} onChange={(e) => onChange(e.target.value)} onScroll={sync} />
+      </div>
+      {value.trim() && (
+        <div className={`serials-hint${bad ? ' bad' : ''}`}>
+          الأرقام: {list.length} من {need}
+          {dups.length > 0 && (
+            <>
+              {' · '}
+              <span className="dup-dot" /> مكرر: {dups.length === 1 ? 'رقم واحد' : `${dups.length} أرقام`} ({dups.length === 1 ? 'عليه' : 'عليهن'} نقطة حمرا){' '}
+              <button type="button" className="link" onClick={() => onChange([...new Set(list)].join(' '))}>
+                شيل المكرر
+              </button>
+            </>
           )}
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }

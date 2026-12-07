@@ -118,3 +118,20 @@ export function generateVariants(base: Omit<Item, 'id' | 'code' | 'attributes'>,
   }
   return out;
 }
+
+/**
+ * رقم تسلسلي/IMEI نضيف: الأرقام الهندية ← إنكليزية، وأي حرف مش من الرقم (علامات لزقت من قارئ على كيبورد عربي:
+ * «؛ ʼ و»…) بينشال. بيضل: حروف إنكليزية وأرقام و - _ / . : #
+ */
+export function cleanSerial(s: string): string {
+  const t = s
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[^A-Za-z0-9#\-_/.:]/g, '');
+  return t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+}
+
+/** خانة الأرقام التسلسلية ← قائمة أرقام نضيفة (فواصل: مسافة، سطر، فاصلة، ؛ · ). */
+export function serialTokens(text: string): string[] {
+  return text.split(/[\s,،؛;·]+/).map(cleanSerial).filter(Boolean);
+}

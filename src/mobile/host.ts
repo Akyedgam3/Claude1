@@ -1,6 +1,7 @@
 // «العملية الرئيسية» لنسخة الموبايل: نفس قنوات window.mizan تبع الكمبيوتر، بس كلها جوا التطبيق.
 // تخزين الشركات والتشفير والترخيص والصلاحيات هو نفس كود الكمبيوتر حرفياً (src/storage، src/license، src/app/executor).
 // الموبايل نسخة مستقلة: ما في شبكة محلية ولا شاشة زبون، والطباعة والتصدير عبر أندرويد.
+import { loadChunk } from './chunk-reload';
 import { Buffer } from 'buffer';
 import path from 'path-browserify';
 import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappUrl, type Activity, type CompanyEvent, type Permission, type User } from '../core';
@@ -754,7 +755,7 @@ function registerHandlers(): void {
     const last = readSettings().lastCloud;
     const code = normalizeCloudCode(String((o?.saved ? last?.code : o?.code) ?? ''));
     if (!code) throw new Error('رمز الاتصال غير صحيح');
-    const [{ CloudClient }, { FirestoreTransport }, { cloudRoom }, { recoverFromCloud }] = await Promise.all([import('../cloud/client'), import('../cloud/firestore'), import('../cloud/code'), import('../app/cloud-recover')]);
+    const [{ CloudClient }, { FirestoreTransport }, { cloudRoom }, { recoverFromCloud }] = await loadChunk(() => Promise.all([import('../cloud/client'), import('../cloud/firestore'), import('../cloud/code'), import('../app/cloud-recover')]));
     const client = new CloudClient(new FirestoreTransport(), await cloudRoom(code), { username: String(o.username ?? ''), password: '', deviceId: readSettings().deviceId, deviceName: 'جوال' });
     const { name, bytes } = await recoverFromCloud(client, { username: String(o.username ?? ''), password: String(o.password ?? ''), tmpDir: `${ROOT}/tmp/recover-${Date.now()}` });
     const stamp = new Date().toISOString().slice(0, 10);
@@ -769,12 +770,12 @@ function registerHandlers(): void {
     const code = normalizeCloudCode(String(o?.code ?? ''));
     if (!code) throw new Error('رمز الاتصال غير صحيح. انسخه أو امسحه من الجهاز الرئيسي (الإعدادات ← الاتصال عن بعد).');
     closeStore();
-    const [{ CloudClient }, { FirestoreTransport }, { cloudRoom }] = await Promise.all([import('../cloud/client'), import('../cloud/firestore'), import('../cloud/code')]);
+    const [{ CloudClient }, { FirestoreTransport }, { cloudRoom }] = await loadChunk(() => Promise.all([import('../cloud/client'), import('../cloud/firestore'), import('../cloud/code')]));
     const s = readSettings();
     const room = await cloudRoom(code);
     const client = new CloudClient(new FirestoreTransport(), room, { username: String(o.username ?? ''), password: String(o.password ?? ''), deviceId: s.deviceId, deviceName: 'جوال' });
     // النسخة المحفوظة من آخر مرة: الدخول بيجيب الفرق بس
-    const { loadCloudCache, cacheSaver, cacheFileName } = await import('../cloud/cache-file');
+    const { loadCloudCache, cacheSaver, cacheFileName } = await loadChunk(() => import('../cloud/cache-file'));
     const cacheFile = `${USER_DATA}/${cacheFileName(room)}`;
     client.useCache(await loadCloudCache(fs as never, cacheFile, room));
     const key = `${room.room}|${String(o.username ?? '').trim().toLowerCase()}`;

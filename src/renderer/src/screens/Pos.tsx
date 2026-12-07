@@ -3,7 +3,7 @@ import { compareItems, getItemSort } from '../components/itemSort';
 import { autoSendInvoice } from '../components/whatsapp';
 import { checkBelowCost } from '../components/cashGuard';
 import { invoiceText } from './InvoiceView';
-import { findRate, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
+import { findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
 import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
 import { usePrinter } from '../components/print';
 import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
@@ -290,7 +290,7 @@ export function Pos() {
         qty: l.qty,
         price: l.price,
         ...(l.unit ? { unit: l.unit } : {}),
-        ...(l.serials.length ? { serials: l.serials } : {}),
+        ...(serialTokens(l.serials.join(' ')).length ? { serials: serialTokens(l.serials.join(' ')) } : {}),
         ...(l.note?.trim() ? { note: l.note.trim() } : {}),
       })),
       ...(disc ? { discount: disc } : {}),

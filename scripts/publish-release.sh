@@ -52,7 +52,16 @@ python3 tools/build_site.py >/dev/null
 # نسخة الويب للآيفون (الاتصال عن بعد) بنفس واجهة هالنسخة ← app/
 (cd "$REPO" && npm run build:web >/dev/null)
 if grep -rq MCowBQYDK2VwAyEAWu46 "$REPO/web-dist"; then echo "خطأ: مفتاح التطوير موجود بنسخة الويب!"; exit 1; fi
-rm -rf app && cp -r "$REPO/web-dist" app
+# ملفات النسخة اللي قبل بتضل (صفحة مفتوحة عالآيفون من قبل بتضل تلاقي أجزاءها)، والأقدم منها بتنحذف
+mkdir -p app/assets
+prev=$( [ -f app/.assets ] && cat app/.assets || ls app/assets )
+find app -mindepth 1 -maxdepth 1 ! -name assets -exec rm -rf {} +
+for f in app/assets/*; do
+  n=$(basename "$f")
+  [ -e "$REPO/web-dist/assets/$n" ] || grep -qxF "$n" <<<"$prev" || rm -f "$f"
+done
+cp -r "$REPO/web-dist/." app/
+ls "$REPO/web-dist/assets" > app/.assets
 git add -A app
 git add tools/version.txt ./*.html
 git -c user.name="$(git -C "$OLDPWD" log -1 --format=%an)" -c user.email="$(git -C "$OLDPWD" log -1 --format=%ae)" commit -q -m "الموقع: النسخة $VERSION" || true

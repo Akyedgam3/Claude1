@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ABROAD_COUNTRIES, ADJUSTMENT_NAMES, TRANSIT_WAREHOUSE, expiringBatches, itemPlace, pendingShipments, resolveScan, warehouseLabel, withPlace, type Item } from '../../../core';
+import { ABROAD_COUNTRIES, serialTokens, ADJUSTMENT_NAMES, TRANSIT_WAREHOUSE, expiringBatches, itemPlace, pendingShipments, resolveScan, warehouseLabel, withPlace, type Item } from '../../../core';
 import { dateText, major, money, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { askConfirm, ConfirmButton, CurrencySelect, Empty, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker, ScanInput, SearchBox, Tabs } from '../components/ui';
@@ -186,7 +186,7 @@ function BulkAdd({ rows, setRows }: { rows: StockRow[]; setRows: (r: StockRow[])
   );
 }
 
-const serialList = (s: string) => s.split(/[\s,،]+/).map((x) => x.trim()).filter(Boolean);
+const serialList = serialTokens;
 
 function Opening() {
   const { state, call, notify, can } = useCompany();

@@ -95,5 +95,15 @@
  "+ ضيف زبون بدون عمولة...": "+ Komisyonsuz müşteri ekle...",
  "تغيير النسبة بيمشي على الفواتير الجاية بس (وزر «إعادة حساب العمولات» بيطبّقه عالقديمة). «عالمقبوض» والزباين بدون عمولة بينطبقوا فوراً. ولفاتورة وحدة: افتح «فواتيره» واكبس «بدون عمولة» جنبها.": "Oran değişikliği yalnızca yeni faturalara uygulanır («Komisyonları yeniden hesapla» düğmesi eskilere uygular). «Tahsil edilenden» ve komisyonsuz müşteriler hemen uygulanır. Tek bir fatura için: «Faturaları»nı açıp yanındaki «Komisyonsuz»a basın.",
  "الفاتورة ما إلها مسوّق": "Faturanın pazarlamacısı yok",
- "كيف بوقّف عمولة المسوّق عن فاتورة أو زبون، أو بخليها عالمدفوع بس؟": "Pazarlamacı komisyonunu bir fatura veya müşteri için nasıl durdururum, ya da yalnızca ödenenlerden mi alırım?"
+ "كيف بوقّف عمولة المسوّق عن فاتورة أو زبون، أو بخليها عالمدفوع بس؟": "Pazarlamacı komisyonunu bir fatura veya müşteri için nasıl durdururum, ya da yalnızca ödenenlerden mi alırım?",
+ "رقم واحد": "bir numara",
+ "{0} أرقام": "{0} numara",
+ "عليهن": "üzerlerinde",
+ "نقطة حمرا)": "kırmızı nokta var)",
+ "إجمالي التكلفة": "Toplam maliyet",
+ "المجموع (": "Toplam (",
+ "، كل المواد بالقائمة مش بس الظاهرة": ", yalnızca görünenler değil listedeki tüm ürünler",
+ "قيمة المستودع": "Depo değeri",
+ "نزلت نسخة جديدة من وزن. سكّر الصفحة وافتحها من جديد (أو اسحبها لتحت لتتحدّث).": "Wazn'ın yeni sürümü yayınlandı. Sayfayı kapatıp yeniden açın (veya yenilemek için aşağı çekin).",
+ "عليه": "üzerinde"
 }

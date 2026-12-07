@@ -5254,3 +5254,11 @@ textarea.dup-flash { animation: dup-flash 1.2s ease-out; }
 .commission-stops .stop-row > span:first-child { font-weight: 700; flex: 1; min-width: 0; }
 .commission-stops .stop-row input[type='date'] { width: auto; }
 label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height: 1.6; }
+
+/* خانة الأرقام التسلسلية: المكرر عليه نقطة حمرا بمكانه (طبقة ورا الخانة) */
+.serials-box { position: relative; width: 100%; }
+.serials-box.has-dups textarea { position: relative; z-index: 1; background: transparent; }
+.serials-back { position: absolute; z-index: 0; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; border-style: solid; border-color: transparent; background: var(--surface, #fff); pointer-events: none; margin: 0; }
+.serials-back mark.dup { color: transparent; border-radius: 3px; background: radial-gradient(circle at calc(100% - 1px) 2px, #d32f2f 3.2px, transparent 3.8px), rgba(211, 47, 47, 0.14); }
+.serials-hint .dup-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d32f2f; vertical-align: middle; }
+.table tfoot tr.total-row td { font-weight: 700; border-top: 2px solid var(--border); background: var(--bg); }

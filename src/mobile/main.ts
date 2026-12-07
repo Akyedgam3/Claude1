@@ -2,6 +2,9 @@
 import { finishIntro } from './intro';
 import './shims/globals';
 import { mountVfs } from './shims/fs';
+import { reloadForChunk, watchChunkErrors } from './chunk-reload';
+
+watchChunkErrors();
 
 async function boot() {
   try {
@@ -16,6 +19,7 @@ async function boot() {
     startMobileSuggestions();
     finishIntro();
   } catch (e) {
+    if (reloadForChunk(e)) return;
     finishIntro(true);
     console.error(e);
     document.body.innerHTML = `<div style="padding:24px;font-family:sans-serif;direction:rtl"><h2>ما قدر وزن يشتغل</h2><pre style="white-space:pre-wrap">${String((e as Error)?.message ?? e)}</pre></div>`;

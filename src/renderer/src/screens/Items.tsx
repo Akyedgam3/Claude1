@@ -305,6 +305,12 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
     }
   };
 
+  // المجموع تحت الجدول: قيمة البضاعة (بالتكلفة) لكل المواد بالقائمة (بعد البحث والتصنيف)
+  const totals = items.reduce((t, i) => {
+    const st = state.stock[i.id];
+    if (i.kind !== 'stock' || !st) return t;
+    return { count: t.count + 1, value: t.value + st.value };
+  }, { count: 0, value: 0 });
   return (
     <div className="page">
       <PageHeader title={profile.itemsLabel}>
@@ -355,7 +361,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                   : []),
                 ...(state.info?.print?.showConsumerPrice || items.some((i) => i.consumerPrice !== undefined) ? [{ header: 'سعر المستهلك', key: 'consumer', type: 'money' as const }] : []),
                 { header: 'العملة', key: 'currency' },
-                ...(showCost ? [{ header: 'متوسط التكلفة', key: 'cost', type: 'money' as const }] : []),
+                ...(showCost ? [{ header: 'متوسط التكلفة', key: 'cost', type: 'money' as const }, { header: 'إجمالي التكلفة', key: 'costTotal', type: 'money' as const }] : []),
               ],
               rows: items.map((i) => {
                 const s = state.stock[i.id];
@@ -375,6 +381,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                   consumer: i.consumerPrice !== undefined ? major(state, i.consumerPrice, i.priceCurrency) : null,
                   currency: i.priceCurrency,
                   cost: s && s.totalQty > 0 ? major(state, niceUnitCost(s.value / s.totalQty, state.currencies[state.info!.baseCurrency]!.decimals)) : null,
+                  costTotal: i.kind === 'stock' && s?.value ? major(state, s.value) : null,
                 };
               }),
             },
@@ -450,6 +457,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                   </button>
                 </th>
               )}
+              {showCost && <th className="num">إجمالي التكلفة</th>}
               <th className="num">سعر المبيع</th>
             </tr>
           </thead>
@@ -512,11 +520,25 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                       {lastCostView ? (s?.lastCost ? costText(s.lastCost, i.priceCurrency, s) : '—') : s && qty > 0 ? costText(s.value / qty, i.priceCurrency, s) : '—'}
                     </td>
                   )}
+                  {showCost && <td className="num">{i.kind === 'stock' && s?.value ? money(state, s.value) : '—'}</td>}
                   <td className="num">{money(state, i.price, i.priceCurrency)}</td>
                 </tr>
               );
             })}
           </tbody>
+          {showCost && (
+            <tfoot>
+              <tr className="total-row">
+                <td colSpan={(feature('partNumbers') ? 7 : 5) + 1}>
+                  المجموع ({totals.count} مادة{items.length > shown ? '، كل المواد بالقائمة مش بس الظاهرة' : ''})
+                </td>
+                <td className="num">
+                  <b>{money(state, totals.value)}</b>
+                </td>
+                <td className="muted">قيمة المستودع</td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       )}
       {items.length > shown && (
