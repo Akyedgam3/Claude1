@@ -9,6 +9,7 @@ import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../s
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
+import { fulfillOrder, money, priceCart, shopCatalog, type Buyer, type OrderResult, type PricedLine } from '../../admin/shop-core';
 
 export interface Env {
   REGISTRY: DurableObjectNamespace<RegistryDO>;
@@ -24,6 +25,29 @@ export interface Env {
   FEED_BRANCH: string;
   /** للتجربة بس: مدة صلاحية تأكيد كلمة السر بالثواني (الافتراضي ربع ساعة) */
   REAUTH_SECONDS?: string;
+  /** للتجربة بس: عنوان PayPal وهمي */
+  PAYPAL_API?: string;
+}
+
+/** طلب من متجر الموقع */
+interface ShopOrder {
+  id: string;
+  status: 'created' | 'paid' | 'failed';
+  lines: PricedLine[];
+  total: number;
+  buyer: Buyer;
+  token: string;
+  createdAt: string;
+  paidAt?: string;
+  payer?: string;
+  captureId?: string;
+  result?: OrderResult;
+  error?: string;
+}
+interface PaypalSettings {
+  clientId: string;
+  secret: string;
+  mode: 'sandbox' | 'live';
 }
 
 export default {
@@ -186,7 +210,7 @@ const MAX_USER_FAILS = 20;
 const RATE_PER_MIN = 240;
 const LOCK_MINUTES = 15;
 /** عمليات المدير اللي بدها تأكيد كلمة السر من جديد (إذا مر أكتر من ربع ساعة عالدخول أو آخر تأكيد) */
-const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github)|agents|agents\/[^/]+\/(reset|login|delete))$/;
+const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github|paypal)|agents|agents\/[^/]+\/(reset|login|delete))$/;
 const REAUTH_MS = 15 * 60_000;
 const PUBLISH_DELAY_MS = 4000;
 const DAILY_MS = 24 * 60 * 60_000;
@@ -211,6 +235,7 @@ export class RegistryDO extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS invoices (n INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, v TEXT NOT NULL)`);
     try {
       this.sql.exec(`ALTER TABLE users ADD COLUMN totp TEXT`);
     } catch {
@@ -448,6 +473,7 @@ export class RegistryDO extends DurableObject<Env> {
       if (url.pathname === '/api/redeem') return await this.redeem(req);
       if (url.pathname === '/api/trial') return await this.selfTrial(req);
       if (url.pathname === '/api/contacts') return await this.contacts(req);
+      if (url.pathname.startsWith('/api/shop/')) return await this.shop(req, url.pathname);
       if (req.method === 'POST') {
         // الطلبات من صفحتنا بس (الكوكي SameSite=Strict، وهاد حماية زيادة)
         if (req.headers.get('X-Wazn') !== '1') throw new HttpError(403, 'غير مصرح');
@@ -489,6 +515,134 @@ export class RegistryDO extends DurableObject<Env> {
         this.schedulePublish();
       }
       return json({ key: c.key, expiresAt: c.expiresAt }, 200, cors);
+    } catch (e) {
+      return json({ error: (e as Error).message }, 400, cors);
+    }
+  }
+
+  // ── متجر الموقع (PayPal) ──
+
+  private async paypalSettings(): Promise<PaypalSettings | null> {
+    const s = this.kvGet('secret:paypal');
+    return s ? (JSON.parse(await unseal(this.env.SECRET_KEY, s)) as PaypalSettings) : null;
+  }
+
+  private paypalBase(mode: PaypalSettings['mode']): string {
+    return this.env.PAYPAL_API || (mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com');
+  }
+
+  private async paypalToken(p: PaypalSettings): Promise<string> {
+    const r = await fetch(`${this.paypalBase(p.mode)}/v1/oauth2/token`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${btoa(`${p.clientId}:${p.secret}`)}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=client_credentials',
+    });
+    if (!r.ok) throw new Error(`PayPal رفض بيانات الحساب (${r.status})`);
+    return ((await r.json()) as { access_token: string }).access_token;
+  }
+
+  private async paypal(p: PaypalSettings, method: string, path: string, body?: unknown): Promise<{ status: number; data: Record<string, any> }> {
+    const r = await fetch(`${this.paypalBase(p.mode)}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${await this.paypalToken(p)}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: r.status, data: (await r.json().catch(() => ({}))) as Record<string, any> };
+  }
+
+  private getOrder(id: string): ShopOrder | null {
+    const row = this.sql.exec<{ v: string }>(`SELECT v FROM orders WHERE id = ?`, id).toArray()[0];
+    return row ? (JSON.parse(row.v) as ShopOrder) : null;
+  }
+
+  private putOrder(o: ShopOrder): void {
+    this.sql.exec(`INSERT OR REPLACE INTO orders (id, created, v) VALUES (?, ?, ?)`, o.id, new Date(o.createdAt).getTime(), JSON.stringify(o));
+  }
+
+  private orders(): ShopOrder[] {
+    return this.sql.exec<{ v: string }>(`SELECT v FROM orders ORDER BY created DESC LIMIT 200`).toArray().map((r) => JSON.parse(r.v) as ShopOrder);
+  }
+
+  /** للزبون: الأكواد بس (بدون بيانات PayPal) */
+  private orderView(o: ShopOrder) {
+    return { id: o.id, status: o.status, total: money(o.total), lines: o.lines.map((l) => ({ product: l.product, plan: l.plan, qty: l.qty, name: l.name, total: money(l.total) })), result: o.result ?? null, token: o.token, paidAt: o.paidAt ?? null };
+  }
+
+  /** الموقع: الأسعار، إنشاء طلب PayPal، قبض المبلغ وإصدار الأكواد، ورجوع للطلب. */
+  private async shop(req: Request, path: string): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    try {
+      const p = await this.paypalSettings();
+      if (path === '/api/shop/config' && req.method === 'GET') {
+        return json({ ready: !!p && !!(await this.privateKey()), clientId: p?.clientId ?? null, mode: p?.mode ?? null, catalog: shopCatalog() }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      }
+      if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      if (path === '/api/shop/lookup') {
+        if (this.tooMany(`shop|${ip}`)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
+        const o = this.getOrder(String(body.id ?? ''));
+        if (!o || o.token !== String(body.token ?? '')) {
+          this.fail(`shop|${ip}`);
+          throw new Error('الطلب مش موجود');
+        }
+        return json(this.orderView(o), 200, cors);
+      }
+      if (!p) throw new Error('الدفع الإلكتروني مش جاهز حالياً. تواصل معنا عالواتساب.');
+      if (!(await this.privateKey())) throw new Error('البيع مش جاهز حالياً. تواصل معنا عالواتساب.');
+      if (path === '/api/shop/order') {
+        const { lines, total } = priceCart(body.items);
+        const b = (body.buyer ?? {}) as Record<string, unknown>;
+        const buyer: Buyer = { name: String(b.name ?? '').trim().slice(0, 80), phone: String(b.phone ?? '').trim().slice(0, 30), email: String(b.email ?? '').trim().slice(0, 120) };
+        if (buyer.name.length < 2) throw new Error('اكتب اسمك أو اسم المحل');
+        if (!/^[+0-9 ()-]{7,30}$/.test(buyer.phone ?? '')) throw new Error('اكتب رقم واتساب صحيح');
+        const r = await this.paypal(p, 'POST', '/v2/checkout/orders', {
+          intent: 'CAPTURE',
+          purchase_units: [
+            {
+              description: 'Wazn licenses',
+              amount: { currency_code: 'USD', value: money(total), breakdown: { item_total: { currency_code: 'USD', value: money(total) } } },
+              items: lines.map((l) => ({ name: l.nameEn.slice(0, 127), quantity: String(l.qty), unit_amount: { currency_code: 'USD', value: money(l.unit) }, category: 'DIGITAL_GOODS' })),
+            },
+          ],
+          application_context: { brand_name: 'Wazn', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW' },
+        });
+        if (r.status >= 300 || !r.data.id) throw new Error(`PayPal ما قبل الطلب (${r.status})`);
+        const token = crypto.randomUUID().replace(/-/g, '');
+        this.putOrder({ id: String(r.data.id), status: 'created', lines, total, buyer, token, createdAt: new Date().toISOString() });
+        return json({ id: r.data.id, token }, 200, cors);
+      }
+      if (path === '/api/shop/capture') {
+        const o = this.getOrder(String(body.id ?? ''));
+        if (!o) throw new Error('الطلب مش موجود');
+        if (o.status === 'paid') return json(this.orderView(o), 200, cors);
+        let r = await this.paypal(p, 'POST', `/v2/checkout/orders/${encodeURIComponent(o.id)}/capture`, {});
+        // انقبض من قبل (الرد ضاع): منقرا الطلب من PayPal
+        if (r.status === 422) r = await this.paypal(p, 'GET', `/v2/checkout/orders/${encodeURIComponent(o.id)}`);
+        const cap = r.data.purchase_units?.[0]?.payments?.captures?.[0];
+        if (r.data.status !== 'COMPLETED' || !cap || cap.status !== 'COMPLETED') {
+          throw new Error(cap?.status === 'PENDING' ? 'الدفعة معلّقة عند PayPal. بس توصل منبعتلك الأكواد عالواتساب.' : 'الدفع ما كمل. جرّب مرة تانية أو تواصل معنا.');
+        }
+        if (cap.amount?.currency_code !== 'USD' || cap.amount?.value !== money(o.total)) {
+          o.status = 'failed';
+          o.error = `المبلغ المقبوض ${cap.amount?.value} ${cap.amount?.currency_code} غير ${money(o.total)} USD`;
+          this.putOrder(o);
+          throw new Error('في خطأ بالمبلغ. تواصل معنا وبنصلّحها.');
+        }
+        const reg = await this.registry();
+        reg.actor = 'المتجر (PayPal)';
+        o.result = fulfillOrder(reg, o.lines, o.buyer, o.id);
+        o.status = 'paid';
+        o.paidAt = new Date().toISOString();
+        o.captureId = String(cap.id ?? '');
+        o.payer = String(r.data.payer?.email_address ?? '');
+        this.putOrder(o);
+        reg.record(`بيع من الموقع ${money(o.total)}$: ${o.lines.map((l) => `${l.name} × ${l.qty}`).join('، ')} — ${o.buyer.name}`);
+        if (o.result.cloud.some((c) => !c.pending && !c.error)) this.schedulePublish();
+        return json(this.orderView(o), 200, cors);
+      }
+      return json({ error: 'غير موجود' }, 404, cors);
     } catch (e) {
       return json({ error: (e as Error).message }, 400, cors);
     }
@@ -735,7 +889,8 @@ export class RegistryDO extends DurableObject<Env> {
         lastPublished: reg.lastPublished ?? null,
         publish: JSON.parse(this.kvGet('publishStatus') ?? 'null'),
         pending: this.kvGet('dirty') === '1',
-        settings: { hasKey: canSign, hasGithub: !!this.kvGet('secret:github'), feedRepo: this.env.FEED_REPO },
+        settings: { hasKey: canSign, hasGithub: !!this.kvGet('secret:github'), feedRepo: this.env.FEED_REPO, paypal: await this.paypalSettings().then((p) => (p ? { clientId: p.clientId, mode: p.mode } : null)) },
+        orders: this.orders().map((o) => ({ ...o, token: undefined })),
         invoices: this.invoices(),
       });
     }
@@ -969,6 +1124,25 @@ export class RegistryDO extends DurableObject<Env> {
       this.kvSet('secret:github', await seal(this.env.SECRET_KEY, token));
       // منجرّب ننشر فوراً حتى ما تضل رسالة «ما في رمز» القديمة
       return json({ ok: true, publish: await this.publish() });
+    }
+    if (path === '/api/settings/paypal' && req.method === 'POST') {
+      const clientId = str('clientId');
+      const secret = str('secret');
+      const mode = body['mode'] === 'live' ? 'live' : 'sandbox';
+      if (!clientId && !secret) {
+        this.kvSet('secret:paypal', null);
+        reg.record('إيقاف الدفع بـ PayPal');
+        return json({ ok: true });
+      }
+      const settings: PaypalSettings = { clientId, secret, mode };
+      try {
+        await this.paypalToken(settings);
+      } catch {
+        throw new HttpError(400, `PayPal ما قبل الـ Client ID والـ Secret (${mode === 'live' ? 'Live' : 'Sandbox'}). تأكد إنك نسختهن من نفس التطبيق ونفس الوضع.`);
+      }
+      this.kvSet('secret:paypal', await seal(this.env.SECRET_KEY, JSON.stringify(settings)));
+      reg.record(`ربط PayPal (${mode === 'live' ? 'حقيقي' : 'تجربة'})`);
+      return json({ ok: true });
     }
     if (path === '/api/import' && req.method === 'POST') {
       // نقل السجل من لوحة الإدارة القديمة (keys/registry.json) مرة وحدة

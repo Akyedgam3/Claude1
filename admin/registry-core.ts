@@ -85,6 +85,13 @@ export interface Card {
   /** الزباين يلي انعملوا من هالكرت (الكمبيوتر، وبعدين الجوال). */
   used: string[];
   void?: boolean;
+  /** نسخة الجوال لحالها: الكود ما بيفعّل غير على جوال */
+  only?: 'mobile';
+  /** اشتراك «الاتصال عن بعد» بينفتح مع التفعيل */
+  cloud?: Plan;
+  /** طلب المتجر (PayPal) اللي انعمل منه */
+  order?: string;
+  cloudDone?: boolean;
 }
 
 /** وكيل: بيشتري باقات رخص بسعر الوكلاء، وكل تفعيل أو تجديد لزبون بينخصم من رصيده. */
@@ -860,7 +867,7 @@ export class RegistryCore {
   // ───────────── أكواد التفعيل القصيرة ─────────────
 
   /** كرت تفعيل بدون بصمة. للوكيل بينخصم من رصيده هلق، وبيرجع إذا انلغى قبل ما ينستعمل. */
-  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean }): Card {
+  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean; only?: 'mobile'; cloud?: Plan; order?: string }): Card {
     const agent = input.agentId ? this.agent(input.agentId) : null;
     let plan = input.plan;
     let charged: { kind: AgentKind; mobile?: boolean } | null = null;
@@ -879,6 +886,9 @@ export class RegistryCore {
       ...(input.mobile ? { mobile: true } : {}),
       devices: agent ? AGENT_DEFAULT_DEVICES : Math.max(1, Math.min(50, input.devices ?? AGENT_DEFAULT_DEVICES)),
       ...(agent ? { agentId: agent.id } : {}),
+      ...(input.only === 'mobile' ? { only: 'mobile' as const } : {}),
+      ...(input.cloud ? { cloud: input.cloud } : {}),
+      ...(input.order ? { order: input.order } : {}),
       createdAt: new Date().toISOString(),
       used: [],
     };
@@ -887,6 +897,31 @@ export class RegistryCore {
     this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : ''})`, agent ? { agentId: agent.id } : {});
     this.save();
     return card;
+  }
+
+  /**
+   * «الاتصال عن بعد» على رخصة موجودة بكود التفعيل (من المتجر). إذا الكود كرت لسا ما انستعمل
+   * بينحفظ عليه وبينفتح أول ما يتفعّل.
+   */
+  cloudByCode(codeText: string, plan: Plan): { code: string; name: string; until?: string | null; pending?: boolean } {
+    const code = normalizeShortCode(codeText);
+    if (!code) throw new Error(`كود التفعيل ${codeText} غلط`);
+    let c = this.data.customers.find((x) => x.code === code && x.status !== 'revoked');
+    const card = c ? undefined : this.cards.find((x) => x.code === code && !x.void);
+    if (!c && card) {
+      if (!card.used.length) {
+        if (card.cloud) throw new Error(`الكود ${code} عليه اتصال عن بعد من قبل`);
+        card.cloud = plan;
+        this.note(`الاتصال عن بعد (${PLANS[plan].nameAr}) على الكود ${code}: بينفتح مع التفعيل`);
+        this.save();
+        return { code, name: card.name, pending: true };
+      }
+      c = this.data.customers.find((x) => x.id === card.used[0]);
+    }
+    if (!c) throw new Error(`كود التفعيل ${code} مش موجود`);
+    if (c.phoneOf) c = this.find(c.phoneOf);
+    const done = this.setCloudPlan(c.id, plan);
+    return { code, name: done.name, until: done.cloudUntil ?? null };
   }
 
   /** إلغاء كرت ما انستعمل (والرصيد بيرجع للوكيل). */
@@ -934,7 +969,20 @@ export class RegistryCore {
   }
 
   redeem(codeText: string, machineIds: string[], platform?: string): Customer {
+    const pending = this.cards.find((x) => x.code === normalizeShortCode(codeText) && !x.void && !x.used.length);
+    if (pending?.only === 'mobile' && platform !== 'mobile') throw new Error('هالكود لنسخة الجوال بس: فعّله من تطبيق وزن عالجوال.');
     const c = this.redeemInner(codeText, machineIds);
+    // كرت معه «الاتصال عن بعد» (من المتجر): بينفتح أول ما يتفعّل
+    if (pending?.cloud && pending.used.includes(c.id) && !pending.cloudDone) {
+      pending.cloudDone = true;
+      const pc = c.phoneOf ? this.find(c.phoneOf) : c;
+      try {
+        this.setCloudPlan(pc.id, pending.cloud);
+      } catch (e) {
+        this.note(`ما انفتح الاتصال عن بعد لـ ${pc.name} من الكود ${pending.code}: ${(e as Error).message}`, { customerId: pc.id });
+        this.save();
+      }
+    }
     // التطبيق قال إنه جوال: «عن بعد» بينفتح ببلاش مع نسخة الجوال
     if (platform === 'mobile' && !c.onPhone && !c.phoneOf) {
       c.onPhone = true;

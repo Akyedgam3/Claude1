@@ -183,10 +183,10 @@ function render() {
   $('#pw').onclick = changePassword;
   const m = $('#m');
   if (!owner) return renderAgent(m);
-  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['settings', 'الإعدادات']];
+  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['settings', 'الإعدادات']];
   m.innerHTML = `<nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</nav><div id="body"></div>`;
   m.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); }));
-  ({ home: ownerHome, agents: ownerAgents, customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, settings: ownerSettings })[tab]($('#body'));
+  ({ home: ownerHome, agents: ownerAgents, customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, settings: ownerSettings })[tab]($('#body'));
 }
 function changePassword() {
   const m = modal(`<h2>تغيير كلمة السر</h2><form class="list" id="f"><label>كلمة السر الحالية<input name="old" type="password" required /></label><label>كلمة السر الجديدة<input name="new" type="password" required minlength="8" /></label><div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
@@ -772,6 +772,34 @@ function ownerRates(el) {
     run(() => api('/api/rates', { values }), 'انحفظ السعر، وبيوصل للبرامج لحالو');
   };
   if (r) $('#rclr').onclick = () => confirm('إيقاف نشر سعر الصرف؟ البرامج بتضل عآخر سعر وصلها.') && run(() => api('/api/rates', { clear: true }), 'وقف نشر السعر');
+}
+function ownerShop(el) {
+  const pp = S.settings.paypal;
+  const orders = S.orders || [];
+  const paid = orders.filter((o) => o.status === 'paid');
+  const sum = paid.reduce((s, o) => s + o.total, 0) / 100;
+  const P = { monthly: 'شهر', quarterly: '3 أشهر', semiannual: '6 أشهر', annual: 'سنة', lifetime: 'دائم' };
+  const row = (o) => `<tr><td>${esc((o.paidAt || o.createdAt).slice(0, 16).replace('T', ' '))}</td>
+    <td>${esc(o.buyer?.name)}<div class="muted mono" dir="ltr">${esc(o.buyer?.phone || '')} ${esc(o.buyer?.email || '')}</div>${o.payer ? `<div class="muted mono" dir="ltr">PayPal: ${esc(o.payer)}</div>` : ''}</td>
+    <td>${o.lines.map((l) => `${esc(l.name)} × ${l.qty}`).join('<br />')}</td>
+    <td class="mono">${(o.total / 100).toFixed(2)}$</td>
+    <td>${o.status === 'paid' ? '<span class="tag">مدفوع</span>' : o.status === 'failed' ? `<span class="tag off">مشكلة</span><div class="muted">${esc(o.error || '')}</div>` : '<span class="tag off">ما كمل الدفع</span>'}</td>
+    <td>${(o.result?.codes || []).map((c) => `<div class="mono">${esc(c.code)}</div><div class="muted">${c.product === 'mobile' ? 'جوال' : 'كمبيوتر'} ${esc(P[c.plan] || c.plan)}${c.cloud ? ' + عن بعد ' + esc(P[c.cloud]) : ''}</div>`).join('')}
+      ${(o.result?.cloud || []).map((c) => `<div>عن بعد ${esc(P[c.plan])} على <span class="mono">${esc(c.code)}</span> ${c.error ? `<span class="tag off">${esc(c.error)}</span>` : '✓'}</div>`).join('')}</td></tr>`;
+  el.innerHTML = `<div class="card"><h2>الدفع بـ PayPal ${pp ? `<span class="tag">✓ مربوط (${pp.mode === 'live' ? 'حقيقي' : 'تجربة Sandbox'})</span>` : '<span class="tag off">مش مربوط</span>'}</h2>
+      <p class="muted">من <span class="mono">developer.paypal.com</span> ← Apps &amp; Credentials ← اعمل App (Merchant) وانسخ <b>Client ID</b> و<b>Secret</b>. جرّب أول بوضع «تجربة»، وبعدين حط بيانات «Live». السر بيتخزّن مشفّر وما بيطلع من اللوحة.</p>
+      <form id="ppf" class="list">
+        <label>الوضع<select name="mode"><option value="sandbox" ${pp?.mode !== 'live' ? 'selected' : ''}>تجربة (Sandbox)</option><option value="live" ${pp?.mode === 'live' ? 'selected' : ''}>حقيقي (Live)</option></select></label>
+        <label>Client ID<input name="clientId" dir="ltr" value="${esc(pp?.clientId || '')}" required /></label>
+        <label>Secret<input name="secret" type="password" dir="ltr" required /></label>
+        <div class="row"><button class="primary">حفظ وتجربة الاتصال</button>${pp ? '<button type="button" class="danger" id="ppoff">إيقاف الدفع</button>' : ''}</div>
+      </form></div>
+    <div class="card"><h2>طلبات الموقع</h2>
+      <p class="muted">${paid.length} طلب مدفوع بـ ${sum.toFixed(2)}$. كل طلب مدفوع بيعمل أكواد تفعيل لحالو، والزبون بيشوفها بالموقع فوراً.</p>
+      ${orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>الزبون</th><th>الطلب</th><th>المبلغ</th><th>الحالة</th><th>الأكواد</th></tr></thead><tbody>${orders.map(row).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}</div>`;
+  $('#ppf').onsubmit = async (e) => { e.preventDefault(); const ok = await run(() => api('/api/settings/paypal', Object.fromEntries(new FormData(e.target))), 'انربط PayPal ✓'); if (ok) await load(); };
+  const off = $('#ppoff');
+  if (off) off.onclick = async () => { if (confirm('إيقاف الدفع بالموقع؟ الزباين بيشوفوا «تواصل معنا» بداله.')) { await run(() => api("/api/settings/paypal", { clientId: "", secret: "" }), "انطفى الدفع"); await load(); } };
 }
 function ownerSettings(el) {
   const st = S.settings;
