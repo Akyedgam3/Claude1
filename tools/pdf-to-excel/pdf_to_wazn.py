@@ -354,6 +354,7 @@ def convert(paths: list[str], currency: str, unit: str):
                 row[key] = v
             items.append(row)
         pdf.close()
+    vote_words(items)
     head = headers or []
     extra = [head[i] for i, r in sorted(roles.items()) if r in ('pack', 'extra')]
     has = {k for it in items for k, v in it.items() if v not in ('', None)}
@@ -363,6 +364,38 @@ def convert(paths: list[str], currency: str, unit: str):
         it['الوحدة'] = unit
         it['العملة'] = currency
     return cols, items
+
+
+DOT_LETTERS = set('بتثنيىئ')
+
+
+def _dot_slip(w: str, best: str) -> bool:
+    """فرق حرف واحد من الحروف المنقّطة (اللي القراءة بتضيّعها): الذهي/الذهى ← الذهبي."""
+    ops = [o for o in difflib.SequenceMatcher(None, w, best, autojunk=False).get_opcodes() if o[0] != 'equal']
+    if len(ops) != 1:
+        return False
+    op, a1, a2, b1, b2 = ops[0]
+    changed = set(w[a1:a2]) | set(best[b1:b2])
+    return bool(changed) and changed <= DOT_LETTERS and (a2 - a1) <= 1 and (b2 - b1) <= 2
+
+
+def vote_words(items):
+    """تصحيح بالأغلبية: كلمة نادرة بينها وبين كلمة متكررة بالملف حرف منقّط بس (الذهي ← الذهبي) بتصير متلها."""
+    from collections import Counter
+    keys = ('الاسم', 'التصنيف')
+    cnt = Counter(w for it in items for k in keys for w in str(it.get(k) or '').split() if not re.search(r'\d', w))
+    common = [w for w, n in cnt.items() if n >= 3]
+    fix = {}
+    for w, n in cnt.items():
+        if len(w) < 3:
+            continue
+        cands = [c for c in common if c != w and cnt[c] >= 2 * n and _dot_slip(w, c)]
+        if cands:
+            fix[w] = max(cands, key=lambda c: cnt[c])
+    for it in items:
+        for k in keys:
+            if it.get(k):
+                it[k] = ' '.join(fix.get(w, w) for w in str(it[k]).split())
 
 
 def guess_currency(paths: list[str]) -> str:
