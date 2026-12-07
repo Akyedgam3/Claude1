@@ -138,6 +138,8 @@ export interface PrintSettings {
   header?: string; // سطر إضافي تحت اسم الشركة
   footer?: string; // نص أسفل الفاتورة
   showUsdEquivalent?: boolean; // إظهار المقابل بالدولار
+  /** الإيصال الحراري على ورق الطابعة نفسه (بدون طول محسوب): لطابعات تعريفها بيقطّع الإيصال قطع صغيرة فاضية */
+  thermalRoll?: boolean;
   showAmountInWords?: boolean; // التفقيط
   invoicePaper?: Paper;
   receiptPaper?: Paper;

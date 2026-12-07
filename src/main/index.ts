@@ -365,7 +365,7 @@ async function fitForPrint(contents: WebContents, paper: string, fit: boolean): 
  * فحتى لو تعريف الطابعة تجاهل مقاس الورقة أو الشاشة كانت طويلة ما بيطلع ورق زيادة («نقطة البيع بتطبع 20 صفحة»).
  * بيرجّع null إذا ما في إيصال ينطبع (منرجع للطريقة القديمة).
  */
-async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number }): Promise<boolean | null> {
+async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean }): Promise<boolean | null> {
   const width = opts.paper === '58mm' ? 58 : 80;
   const dbg = contents.debugger;
   let attached = false;
@@ -435,7 +435,8 @@ async function printThermalIsolated(contents: WebContents, opts: { paper: string
     const doPrint: (o: Electron.WebContentsPrintOptions, cb: (ok: boolean) => void) => void = (globalThis as { __waznPrint?: (w: WebContents, o: Electron.WebContentsPrintOptions, cb: (ok: boolean) => void) => void }).__waznPrint?.bind(null, wc) ?? wc.print.bind(wc);
     return await new Promise<boolean>((resolve) => {
       doPrint(
-        { printBackground: true, silent: !!opts.printer, ...(opts.printer ? { deviceName: opts.printer } : {}), pageSize, margins: { marginType: 'none' as const }, copies: Math.max(1, Math.min(5, opts.copies ?? 1)) },
+        // «ورق الطابعة»: بعض التعاريف بترفض الطول المحسوب وبتقطّع الإيصال قطع صغيرة فاضية، فمنخلّي مقاس الرول تبع التعريف
+        { printBackground: true, silent: !!opts.printer, ...(opts.printer ? { deviceName: opts.printer } : {}), ...(opts.roll ? {} : { pageSize }), margins: { marginType: 'none' as const }, copies: Math.max(1, Math.min(5, opts.copies ?? 1)) },
         (success) => {
           refocus();
           resolve(success);
@@ -448,7 +449,7 @@ async function printThermalIsolated(contents: WebContents, opts: { paper: string
   }
 }
 
-async function printOrPdf(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; pdf?: string; size?: { w: number; h: number }; fit?: boolean }): Promise<string | boolean> {
+async function printOrPdf(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean; pdf?: string; size?: { w: number; h: number }; fit?: boolean }): Promise<string | boolean> {
   if ((opts.paper === '80mm' || opts.paper === '58mm') && !opts.pdf && !opts.size) {
     try {
       const r = await printThermalIsolated(contents, opts);
@@ -1032,7 +1033,7 @@ function registerIpc(): void {
 
   // ── الطباعة والتصدير ──
   handle('print:printers', async () => (await win!.webContents.getPrintersAsync()).map((p) => ({ name: p.name, label: p.displayName || p.name })));
-  handle('print:run', (opts: { paper: string; printer?: string; copies?: number; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
+  handle('print:run', (opts: { paper: string; printer?: string; copies?: number; roll?: boolean; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
   handle('export:pdf', (opts: { paper: string; name: string; fit?: boolean }) => printOrPdf(win!.webContents, { paper: opts.paper, pdf: opts.name, ...(opts.fit === false ? { fit: false } : {}) }));
 
   handle('export:excel', async (name: string, sheets: ExportSheet[], format: 'xlsx' | 'csv' = 'xlsx') => {

@@ -116,5 +116,7 @@
  "ما قدرت إقرا الملف:": "Dosya okunamadı:",
  "السعر بالملف هو": "Dosyadaki fiyat",
  "الوحدة لكل المواد": "Tüm ürünler için birim",
- "سطر · راجع الأسماء (القراءة كصورة ممكن تغلط بحرف) وشيل الصح عن اللي ما بدك ياه. المواد الموجودة بنفس الاسم بتتحدّث أسعارها.": "satır · Adları kontrol edin (görüntüden okuma bir harfte yanılabilir) ve istemediklerinizin işaretini kaldırın. Aynı adlı mevcut ürünlerin fiyatları güncellenir."
+ "سطر · راجع الأسماء (القراءة كصورة ممكن تغلط بحرف) وشيل الصح عن اللي ما بدك ياه. المواد الموجودة بنفس الاسم بتتحدّث أسعارها.": "satır · Adları kontrol edin (görüntüden okuma bir harfte yanılabilir) ve istemediklerinizin işaretini kaldırın. Aynı adlı mevcut ürünlerin fiyatları güncellenir.",
+ "الطابعة الحرارية بتقطّع الورق قطع فاضية؟ اطبع على مقاس ورق الطابعة": "Termal yazıcı kağıdı boş parçalar halinde mi kesiyor? Yazıcının kağıt boyutuna yazdır",
+ "إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها": "Termal yazıcı birkaç küçük boş kağıt parçası çıkarıyorsa: fiş, yazıcı sürücüsündeki kağıt boyutuna yazdırılır"
 }

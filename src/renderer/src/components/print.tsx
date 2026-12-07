@@ -48,7 +48,7 @@ export function usePrinter() {
       try {
         const printer = settings.printers?.[kind === 'report' ? 'invoice' : kind];
         const fit = kind !== 'report' && settings.fitOnePage !== false;
-        await withPaper(paper, () => api.print({ paper, ...(printer ? { printer } : {}), copies: kind === 'invoice' ? (settings.copies ?? 1) : 1, fit }));
+        await withPaper(paper, () => api.print({ paper, ...(printer ? { printer } : {}), ...(settings.thermalRoll && (paper === '80mm' || paper === '58mm') ? { roll: true } : {}), copies: kind === 'invoice' ? (settings.copies ?? 1) : 1, fit }));
       } catch (e) {
         notify((e as Error).message, 'error');
       }

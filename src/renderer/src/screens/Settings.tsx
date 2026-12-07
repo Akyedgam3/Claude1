@@ -682,6 +682,12 @@ function PrintTab() {
         </Field>
         {!IS_MOBILE && printerSelect('invoice', 'طابعة الفواتير')}
         {!IS_MOBILE && printerSelect('receipt', 'طابعة الإيصالات (حرارية)')}
+        {!IS_MOBILE && (
+          <label className="check" title="إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها">
+            <input type="checkbox" checked={!!p.thermalRoll} onChange={(e) => setP({ ...p, thermalRoll: e.target.checked })} />
+            الطابعة الحرارية بتقطّع الورق قطع فاضية؟ اطبع على مقاس ورق الطابعة
+          </label>
+        )}
         {!IS_MOBILE && printerSelect('kitchen', 'طابعة المطبخ')}
         {!IS_MOBILE && printerSelect('label', 'طابعة الملصقات')}
         <label className="check">
