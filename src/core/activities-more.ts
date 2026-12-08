@@ -1548,7 +1548,7 @@ export const MORE_ALIASES: Record<MoreActivity, string> = {
   barber: "حلاق صالون رجالي حلاقه",
   ladysalon: "كوافير صالون نسائي تجميل",
   spa: "مساج سبا حمام سونا",
-  medsupplies: "مستلزمات طبيه اجهزه طبيه",
+  medsupplies: "مستلزمات طبيه اجهزه طبيه ادوات طبيه معدات طبيه",
   herbs: "اعشاب عطار طب عربي",
   physio: "فيزيائي علاج طبيعي",
   laundry: "مصبغه كوي غسيل تنظيف جاف",
