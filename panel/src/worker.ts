@@ -1096,6 +1096,7 @@ export class RegistryDO extends DurableObject<Env> {
         ...(body['city'] !== undefined ? { city: str('city') } : {}),
         ...(body['notes'] !== undefined ? { notes: str('notes') } : {}),
         ...(typeof body['active'] === 'boolean' ? { active: body['active'] as boolean } : {}),
+        ...(typeof body['point'] === 'boolean' ? { point: body['point'] as boolean } : {}),
       });
       if (body['active'] === false) {
         // إيقاف الوكيل بيطلعه من اللوحة فوراً

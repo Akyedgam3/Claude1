@@ -1253,7 +1253,7 @@ export class RegistryCore {
     return out;
   }
 
-  updateAgent(id: string, patch: { name?: string; phone?: string; city?: string; notes?: string; active?: boolean }): Agent {
+  updateAgent(id: string, patch: { name?: string; phone?: string; city?: string; notes?: string; active?: boolean; point?: boolean }): Agent {
     const a = this.agent(id);
     if (patch.name !== undefined) {
       const name = patch.name.trim();
@@ -1268,6 +1268,13 @@ export class RegistryCore {
       else delete a[k];
     }
     if (patch.active !== undefined) a.active = patch.active;
+    if (patch.point !== undefined) {
+      if (patch.point) a.point = true;
+      else delete a.point;
+      this.note(patch.point ? `تحويل ${a.name} لنقطة بيع` : `تحويل ${a.name} لوكيل`, { agentId: a.id });
+      this.save();
+      return a;
+    }
     this.note(patch.active === false ? `إيقاف الوكيل ${a.name}` : patch.active === true ? `تفعيل الوكيل ${a.name}` : `تعديل بيانات الوكيل ${a.name}`, { agentId: a.id });
     this.save();
     return a;

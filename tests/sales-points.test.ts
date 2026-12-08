@@ -42,3 +42,17 @@ describe('sales points (نقاط البيع المعتمدة)', () => {
     expect(POINT_TIERS.length).toBe(1 + 3 * 4 * 2);
   });
 });
+
+describe('convert agent <-> sales point', () => {
+  it('keeps balance and flips the flag', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل' });
+    expect(() => r.addPointPackage(a.id, 'pt-offer1500')).toThrow();
+    r.updateAgent(a.id, { point: true });
+    expect(r.agent(a.id).point).toBe(true);
+    r.addPointPackage(a.id, 'pt-offer1500');
+    r.updateAgent(a.id, { point: false });
+    expect(r.agent(a.id).point).toBeUndefined();
+    expect(agentBalance(r.agent(a.id)).lifetime.total).toBe(16);
+  });
+});
