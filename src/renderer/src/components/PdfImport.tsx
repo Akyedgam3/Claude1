@@ -4,9 +4,17 @@ import { useCompany } from '../api';
 import { CurrencySelect, Field, Modal } from './ui';
 import type { PdfProgress } from '../pdf-import/read';
 
-type Row = { on: boolean; name: string; category: string; price: string; extra: Record<string, string> };
+type Row = { on: boolean; name: string; category: string; price: string; extra: Record<string, string>; /** قيم أعمدة الأرقام (لتغيير عمود السعر) */ nums: Record<string, string> };
+const AUTO = '__auto';
 const PRICE_FIELDS = { 'سعر المبيع': 'سعر المبيع', 'سعر الجملة': 'سعر الجملة', 'سعر جملة الجملة': 'سعر جملة الجملة', 'سعر الوكيل': 'سعر الوكيل' } as const;
 type PriceField = keyof typeof PRICE_FIELDS;
+
+/** «32,000 ل.س» ← «32000» */
+function numText(s: string): string {
+  const t = s.replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[^\d.,-]/g, '');
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return t.replace(/,/g, '');
+  return t.replace(',', '.');
+}
 
 export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport: (rows: Record<string, string | number>[]) => Promise<boolean> }) {
   const { state } = useCompany();
@@ -20,24 +28,41 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
   const [priceField, setPriceField] = useState<PriceField>('سعر المبيع');
   const [busy, setBusy] = useState(false);
   const [diag, setDiag] = useState('');
+  const [priceCols, setPriceCols] = useState<string[]>([]);
+  const [priceCol, setPriceCol] = useState(AUTO);
+  const [autoName, setAutoName] = useState('');
+  const [locked, setLocked] = useState<{ file: File; wrong: boolean } | null>(null);
+  const [password, setPassword] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const choose = () => {
     if (fileRef.current) fileRef.current.value = '';
     fileRef.current?.click();
   };
 
-  const pick = async (file: File | undefined) => {
+  const pick = async (file: File | undefined, pass?: string) => {
     if (!file) return;
     setError('');
     setDiag('');
     setRows(null);
+    setLocked(null);
     setProgress({ stage: 'read', done: 0, total: 1 });
     try {
-      const { readPdfFile } = await import('../pdf-import/read');
+      const { readPdfFile, PdfPasswordError } = await import('../pdf-import/read');
       const { guessDefaults } = await import('../pdf-import/table');
-      const t = await readPdfFile(new Uint8Array(await file.arrayBuffer()), setProgress);
+      let t;
+      try {
+        t = await readPdfFile(new Uint8Array(await file.arrayBuffer()), setProgress, pass);
+      } catch (e) {
+        if (e instanceof PdfPasswordError) {
+          setLocked({ file, wrong: e.wrong });
+          return;
+        }
+        throw e;
+      }
       if (!t.rows.length) {
-        setError('ما لقيت جدول مواد بالملف. لازم يكون فيه عمود للاسم (الصنف/المادة) وعمود للسعر.');
+        setError(t.ocrUsed || !t.diag || / t0 /.test(t.diag)
+          ? 'ما قدرت إقرا مواد من الملف. إذا هو صورة ممسوحة، جرّب نسخة أوضح، أو صدّر النشرة لـ Excel واستوردها من «استيراد من Excel».'
+          : 'ما لقيت مواد بالملف: لازم كل مادة يكون إلها اسم وسعر (رقم) بنفس السطر.');
         setDiag(t.diag ?? '');
         return;
       }
@@ -47,6 +72,10 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
       setTitle(t.title.replace(/#UNKNOWN!?/g, '').trim());
       const extras = t.columns.filter((c) => !['الاسم', 'التصنيف', 'سعر المبيع'].includes(c) && t.rows.some((r) => String(r[c] ?? '').trim()));
       setExtraCols(extras);
+      const pcs = (t.priceCols ?? []).filter((c) => extras.includes(c));
+      setPriceCols(pcs);
+      setPriceCol(AUTO);
+      setAutoName(t.loose ? (t.headers[t.headers.length - 1] ?? '') : '');
       setRows(
         t.rows.map((r) => ({
           on: true,
@@ -54,6 +83,7 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
           category: String(r['التصنيف'] ?? ''),
           price: r['سعر المبيع'] === undefined ? '' : String(r['سعر المبيع']),
           extra: Object.fromEntries(extras.map((c) => [c, String(r[c] ?? '')])),
+          nums: Object.fromEntries([[AUTO, r['سعر المبيع'] === undefined ? '' : String(r['سعر المبيع'])], ...pcs.map((c) => [c, numText(String(r[c] ?? ''))])]),
         })),
       );
     } catch (e) {
@@ -63,6 +93,10 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
     }
   };
 
+  const choosePriceCol = (col: string) => {
+    setPriceCol(col);
+    setRows((rs) => rs && rs.map((r) => ({ ...r, price: r.nums[col] ?? '' })));
+  };
   const set = (i: number, patch: Partial<Row>) => setRows((rs) => rs && rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const chosen = rows?.filter((r) => r.on && r.name.trim()) ?? [];
 
@@ -88,17 +122,37 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
       {!rows && (
         <div className="pdf-import">
           <p className="muted">
-            اختار نشرة أسعار PDF فيها جدول (اسم المادة والسعر). وزن بيقرا الجدول والتصنيفات، والحروف اللي ما بتنقرا من الملف بيقراها كصورة. بعدها بتراجع
-            الأسماء والأسعار قبل ما تنضاف.
+            اختار أي نشرة أسعار PDF: جدول، أو قائمة (اسم وسعر بكل سطر)، أو نشرة ممسوحة كصورة. وزن بيقرا المواد والأسعار والتصنيفات، وبعدها بتراجعها
+            قبل ما تنضاف.
           </p>
           <button className="primary pdf-pick" disabled={!!progress} onClick={choose}>
             اختيار ملف PDF
           </button>
           {progress && (
             <div className="pdf-progress">
-              {progress.stage === 'read' ? 'عم إقرا الملف…' : `عم إقرا الحروف الناقصة كصورة… ${progress.done} من ${progress.total}`}
-              <progress value={progress.stage === 'ocr' ? progress.done : undefined} max={progress.total || 1} />
+              {progress.stage === 'read'
+                ? 'عم إقرا الملف…'
+                : progress.stage === 'scan'
+                  ? `الملف صورة ممسوحة، عم إقرا الصفحات… ${progress.done} من ${progress.total}`
+                  : `عم إقرا الحروف الناقصة كصورة… ${progress.done} من ${progress.total}`}
+              <progress value={progress.stage === 'read' ? undefined : progress.done} max={progress.total || 1} />
             </div>
+          )}
+          {locked && !progress && (
+            <form
+              className="pdf-pass button-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void pick(locked.file, password);
+              }}
+            >
+              <Field label={locked.wrong ? 'كلمة السر غلط، جرّب مرة تانية' : 'الملف محمي بكلمة سر، اكتبها'}>
+                <input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+              <button className="primary" disabled={!password}>
+                فتح الملف
+              </button>
+            </form>
           )}
           {error && <p className="error-text">{error}</p>}
           {error && diag && <p className="muted small" dir="ltr" data-no-tr style={{ userSelect: 'text' }}>{diag}</p>}
@@ -118,6 +172,18 @@ export function PdfImport({ onClose, onImport }: { onClose: () => void; onImport
             <Field label="العملة">
               <CurrencySelect value={currency} onChange={setCurrency} />
             </Field>
+            {priceCols.length > 0 && (
+              <Field label="السعر من عمود">
+                <select className="pdf-price-col" value={priceCol} onChange={(e) => choosePriceCol(e.target.value)}>
+                  <option value={AUTO}>{autoName || 'السعر (تلقائي)'}</option>
+                  {priceCols.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field label="الوحدة لكل المواد">
               <input value={unit} placeholder="قطعة" onChange={(e) => setUnit(e.target.value)} />
             </Field>

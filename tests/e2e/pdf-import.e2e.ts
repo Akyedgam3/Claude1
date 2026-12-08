@@ -48,3 +48,38 @@ test('items: import a price list from PDF', async () => {
     await close();
   }
 });
+
+// «خلّي التطبيق يقبل كل ملفات PDF»: ممسوحة كصورة، بكلمة سر، وعمود السعر بيتغيّر
+test('items: import any PDF (scanned, password, choose the price column)', async () => {
+  test.setTimeout(240_000);
+  const { page, close } = await launch();
+  try {
+    await activate(page);
+    await createCompany(page, { name: 'محل الملفات', activity: 'تجارة عامة' });
+    await nav(page, 'المواد');
+    await page.getByRole('button', { name: 'استيراد من PDF' }).click();
+    const modal = page.locator('.modal', { hasText: 'استيراد مواد من PDF' });
+    const prices = () => modal.locator('input.pdf-price').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+    // ممسوحة: بتنقرا كصورة كاملة
+    await modal.locator('input[type=file]').setInputFiles(resolve('tests/fixtures/pdf/scanned.pdf'));
+    await expect(modal.locator('.pdf-rows tbody tr').first()).toBeVisible({ timeout: 180_000 });
+    expect(await prices()).toEqual(['24.5', '11', '13.5', '65', '18.25']);
+    // بكلمة سر
+    await modal.locator('input[type=file]').setInputFiles(resolve('tests/fixtures/pdf/locked.pdf'));
+    await modal.locator('.pdf-pass input').fill('0000');
+    await modal.getByRole('button', { name: 'فتح الملف' }).click();
+    await expect(modal.getByText('كلمة السر غلط')).toBeVisible();
+    await modal.locator('.pdf-pass input').fill('1234');
+    await modal.getByRole('button', { name: 'فتح الملف' }).click();
+    await expect(modal.locator('.pdf-rows tbody tr')).toHaveCount(5);
+    // أعمدة أرقام كتيرة: السعر = الإفرادي، وفيك تختار الإجمالي
+    await modal.locator('input[type=file]').setInputFiles(resolve('tests/fixtures/pdf/multi-cols.pdf'));
+    await expect(modal.locator('.pdf-rows tbody tr')).toHaveCount(4);
+    expect(await prices()).toEqual(['3.5', '12', '7.25', '2']);
+    await modal.locator('select.pdf-price-col').selectOption('الإجمالي');
+    expect(await prices()).toEqual(['35', '48', '43.5', '40']);
+    await page.screenshot({ path: 'test-results/pdf-import-any.png' });
+  } finally {
+    await close();
+  }
+});

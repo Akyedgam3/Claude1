@@ -14,7 +14,7 @@ export type PdfBox = { x0: number; y0: number; x1: number; y1: number }; // إح
 export type OcrFn = (pageIndex: number, box: PdfBox, opts: { multiline: boolean; scales: number[] }) => Promise<string[]>;
 
 export type PdfRow = Record<string, string | number>;
-export type PdfTable = { rows: PdfRow[]; columns: string[]; headers: string[]; title: string; holes: number; ocrUsed: boolean; /** للدعم لما ما ينقرا شي: صفحات/نصوص/سطر عناوين */ diag?: string };
+export type PdfTable = { rows: PdfRow[]; columns: string[]; headers: string[]; title: string; holes: number; ocrUsed: boolean; /** أعمدة أرقام تانية بيقدر الزبون يختارها كسعر */ priceCols?: string[]; /** انقرا بطريقة «أي قائمة» */ loose?: boolean; /** للدعم لما ما ينقرا شي: صفحات/نصوص/سطر عناوين */ diag?: string };
 
 type Item = { s: string; x0: number; x1: number; y: number; h: number };
 type Rect = { x0: number; y0: number; x1: number; y1: number; color: string };
@@ -459,17 +459,236 @@ export function voteWords(rows: PdfRow[], keys: string[]): void {
 
 // ───────────── الكل ─────────────
 
-export type ReadOptions = { ocr?: OcrFn; onProgress?: (done: number, total: number) => void };
+// ───────────── أي PDF تاني: قائمة بلا خطوط ولا عناوين معروفة ─────────────
+// الأسطر من مواقع النص، الخانات من الفراغات، الأعمدة من تطابق الخانات بين الأسطر.
+// سطر مادة = فيه نص + رقم. سطر نص لحاله بين المواد = تصنيف. عمود السعر بينختار تلقائياً والزبون بيقدر يغيّره.
+
+type Cell = { text: string; x0: number; x1: number; num: number | null };
+const CUR = String.raw`(?:[$€£₺]|usd|tl|syp|ل\.?\s?س\.?|ليرة|دولار)`;
+const NUM_RE = new RegExp(String.raw`^(?:${CUR}\s*)?-?\d[\d,٬. ]*\s*(?:${CUR})?$`, 'i');
+/** «1,250.50» ← 1250.5 · «12,5» ← 12.5 · «$8.90» ← 8.9 · «1.250,50» ← 1250.5 · «ل.س 9,500» ← 9500 */
+export function parseNum(text: string): number | null {
+  const t = normText(text).trim();
+  if (!t || !NUM_RE.test(t)) return null;
+  let d = t.replace(/[^\d.,-]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+  if (!/\d/.test(d)) return null;
+  const lastDot = d.lastIndexOf('.');
+  const lastComma = d.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) d = lastComma > lastDot ? d.replace(/\./g, '').replace(',', '.') : d.replace(/,/g, '');
+  else if (lastComma >= 0) d = /^-?\d{1,3}(,\d{3})+$/.test(d) ? d.replace(/,/g, '') : /^-?\d+,\d+$/.test(d) ? d.replace(',', '.') : '';
+  else if ((d.match(/\./g)?.length ?? 0) > 1) d = /^-?\d{1,3}(\.\d{3})+$/.test(d) ? d.replace(/\./g, '') : '';
+  const n = d ? Number(d) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+const LETTERS = /[A-Za-z؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g;
+
+/** «........ ل» ← نقاط لحال وحرف لحال (العرض بالتقريب حسب عدد الحروف) */
+function splitLeaders(items: Item[]): Item[] {
+  const out: Item[] = [];
+  for (const it of items) {
+    const parts = it.s.split(/([.…·_]{3,})/).filter((x) => x);
+    if (parts.length < 2) {
+      out.push(it);
+      continue;
+    }
+    const w = (it.x1 - it.x0) / [...it.s].length;
+    // بالـPDF العربي الحروف مرتّبة بالعرض (من الشمال)
+    let x = it.x0;
+    for (const s of parts) {
+      const len = [...s].length;
+      out.push({ ...it, s, x0: x, x1: x + w * len });
+      x += w * len;
+    }
+  }
+  return out;
+}
+
+function lineCells(items: Item[]): Cell[] {
+  const its = splitLeaders(items.filter((i) => i.s.trim())).filter((i) => i.s.trim()).sort((a, b) => a.x0 - b.x0);
+  const groups: Item[][] = [];
+  let cut = false;
+  for (const it of its) {
+    // نقاط/خطوط بين الاسم والسعر = فاصل
+    if (/^[\s.…·_\-–—]+$/.test(it.s) && it.s.replace(/\s/g, '').length >= 2) {
+      cut = true;
+      continue;
+    }
+    if (cut) (groups.push([it]), (cut = false));
+    else {
+    const g = groups[groups.length - 1];
+    const last = g?.[g.length - 1];
+    // فراغ أعرض من حرفين تقريباً = خانة جديدة
+    if (g && last && it.x0 - Math.max(...g.map((x) => x.x1)) < Math.max(4, Math.min(it.h, last.h) * 1.1)) g.push(it);
+    else groups.push([it]);
+    }
+  }
+  return groups.map((g) => {
+    const text = cellText(g).text.replace(new RegExp(HOLE, 'g'), '');
+    return { text, x0: Math.min(...g.map((i) => i.x0)), x1: Math.max(...g.map((i) => i.x1)), num: parseNum(text) };
+  }).filter((c) => c.text);
+}
+
+function pageLines(page: Page): { y: number; cells: Cell[] }[] {
+  const its = page.items.filter((i) => i.s.trim());
+  const lines: { y: number; h: number; items: Item[] }[] = [];
+  for (const it of [...its].sort((a, b) => b.y - a.y)) {
+    const l = lines.find((x) => Math.abs(x.y - it.y) < Math.max(2, Math.min(x.h, it.h) * 0.5));
+    if (l) l.items.push(it);
+    else lines.push({ y: it.y, h: it.h, items: [it] });
+  }
+  return lines.sort((a, b) => b.y - a.y).map((l) => ({ y: l.y, cells: lineCells(l.items) })).filter((l) => l.cells.length);
+}
+
+type LCol = { x0: number; x1: number; cells: Map<number, Cell> };
+const rtlOf = (cells: Cell[]) => cells.some((c) => isRtl(c.text));
+const overlap = (a: { x0: number; x1: number }, b: { x0: number; x1: number }) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+
+export function readLoose(pages: Page[]): Omit<PdfTable, 'holes' | 'ocrUsed'> {
+  type L = { y: number; cells: Cell[]; page: number; id: number };
+  const all: L[] = [];
+  for (const pg of pages) for (const l of pageLines(pg)) all.push({ ...l, page: pg.index, id: all.length });
+  // «اسم ..... 24.5$» بخانة وحدة: السعر بآخر السطر لحاله
+  for (const l of all) {
+    if (l.cells.some((c) => c.num !== null)) continue;
+    const last = l.cells[l.cells.length - (rtlOf(l.cells) ? 1 : 1)]!;
+    const cell = rtlOf(l.cells) ? l.cells.reduce((a, b) => (b.x0 < a.x0 ? b : a)) : last;
+    const m = /^(.*?[^\s.…:=\-–])[\s.…:=\-–]*?\s[\s.…:=\-–]*((?:[$€£₺]\s?)?\d[\d,٬]*(?:\.\d+)?\s*(?:[$€£₺]|ل\.?\s?س\.?|ليرة|دولار|usd|tl)?)$/i.exec(cell.text);
+    if (!m || (m[1]!.match(LETTERS)?.length ?? 0) < 2) continue;
+    const n = parseNum(m[2]!);
+    if (n === null) continue;
+    const name = m[1]!.replace(/[\s.…:=\-–]+$/, '').trim();
+    const w = cell.x1 - cell.x0;
+    const numCell: Cell = { text: m[2]!.trim(), num: n, x0: rtlOf(l.cells) ? cell.x0 : cell.x1 - w * 0.15, x1: rtlOf(l.cells) ? cell.x0 + w * 0.15 : cell.x1 };
+    const nameCell: Cell = { text: name, num: null, x0: rtlOf(l.cells) ? cell.x0 + w * 0.2 : cell.x0, x1: rtlOf(l.cells) ? cell.x1 : cell.x1 - w * 0.2 };
+    l.cells = l.cells.flatMap((c) => (c === cell ? [nameCell, numCell] : [c]));
+  }
+  const isText = (c: Cell) => c.num === null && (c.text.match(LETTERS)?.length ?? 0) >= 2;
+  const isRow = (l: L) => l.cells.some(isText) && l.cells.some((c) => c.num !== null);
+  const rowLines = all.filter(isRow);
+  if (!rowLines.length) return { rows: [], columns: [], headers: [], title: '' };
+  const rtl = all.some((l) => l.cells.some((c) => isRtl(c.text)));
+  // الأعمدة: كل خانة على العمود اللي بيتقاطع معها أكتر (وما فيه خانة من نفس السطر)
+  const cols: LCol[] = [];
+  for (const l of rowLines) {
+    for (const c of l.cells) {
+      let best: LCol | null = null;
+      let bo = 0;
+      for (const col of cols) {
+        const o = overlap(col, c);
+        if (o > bo && !col.cells.has(l.id)) (best = col), (bo = o);
+      }
+      if (best) {
+        best.cells.set(l.id, c);
+        best.x0 = Math.min(best.x0, c.x0);
+        best.x1 = Math.max(best.x1, c.x1);
+      } else cols.push({ x0: c.x0, x1: c.x1, cells: new Map([[l.id, c]]) });
+    }
+  }
+  // أعمدة بتتقاطع وما بتجتمع بنفس السطر = نفس العمود
+  for (let merged = true; merged; ) {
+    merged = false;
+    for (let i = 0; i < cols.length && !merged; i++)
+      for (let j = i + 1; j < cols.length && !merged; j++) {
+        const a = cols[i]!, b = cols[j]!;
+        if (overlap(a, b) > 0 && ![...b.cells.keys()].some((k) => a.cells.has(k))) {
+          for (const [k, v] of b.cells) a.cells.set(k, v);
+          a.x0 = Math.min(a.x0, b.x0);
+          a.x1 = Math.max(a.x1, b.x1);
+          cols.splice(j, 1);
+          merged = true;
+        }
+      }
+  }
+  // ترتيب القراءة
+  cols.sort((a, b) => (rtl ? b.x1 - a.x1 : a.x0 - b.x0));
+  const numShare = (c: LCol) => [...c.cells.values()].filter((x) => x.num !== null).length / c.cells.size;
+  const textCols = cols.filter((c) => numShare(c) < 0.5);
+  const numCols = cols.filter((c) => numShare(c) >= 0.5);
+  const weight = (c: LCol) => [...c.cells.values()].reduce((s, x) => s + (x.text.match(LETTERS)?.length ?? 0), 0);
+  const nameCol = textCols.reduce<LCol | null>((a, b) => (!a || weight(b) > weight(a) ? b : a), null);
+  if (!nameCol) return { rows: [], columns: [], headers: [], title: '' };
+  // العناوين: آخر سطر قبل أول مادة كل خاناته نص وبيتقاطع مع الأعمدة
+  const firstRow = rowLines[0]!;
+  const head = all.filter((l) => l.id < firstRow.id && l.cells.length >= 2 && l.cells.every((c) => c.num === null)).pop();
+  const headOf = (col: LCol) => head?.cells.filter((c) => overlap(c, col) > -6).map((c) => c.text).join(' ') ?? '';
+  const headers = head ? head.cells.map((c) => c.text) : [];
+  // نوع كل عمود أرقام
+  const vals = (c: LCol) => [...c.cells.values()].map((x) => x.num).filter((n): n is number => n !== null);
+  const isSerial = (c: LCol) => { const v = vals(c); return v.length >= 2 && v.every((n, i) => Number.isInteger(n) && (i === 0 || n === v[i - 1]! + 1)); };
+  const isBarcode = (c: LCol) => vals(c).every((n) => Number.isInteger(n) && String(n).length >= 8);
+  const TOTAL = ['إجمالي', 'الإجمالي', 'المجموع', 'total', 'amount', 'القيمة الكلية'];
+  const QTY = ['الكمية', 'كمية', 'العدد', 'qty', 'quantity', 'عدد'];
+  const named = numCols.map((c, k) => {
+    const h = headOf(c);
+    const kind = isSerial(c) ? 'serial' : isBarcode(c) ? 'barcode' : has(h, PRICE_KEYS) || /إفرادي|الافرادي|unit/i.test(h) ? 'price' : has(h, TOTAL) ? 'total' : has(h, QTY) ? 'qty' : has(h, CODE_KEYS) ? 'code' : 'num';
+    return { c, kind, key: h || `رقم ${k + 1}` };
+  });
+  const cand = named.filter((n) => n.kind === 'price').concat(named.filter((n) => n.kind === 'num'));
+  // سعر من بين الأرقام: عنوانه سعر، وإلا أكتر عمود معبّى (وبالتساوي آخر عمود بالقراءة قبل الإجمالي)
+  const price = cand.length ? cand.reduce((a, b) => (b.kind === 'price' && a.kind !== 'price') || (b.kind === a.kind && b.c.cells.size > a.c.cells.size) ? b : a) : named.find((n) => n.kind === 'total') ?? null;
+  // التصنيف: سطر نص لحاله قبل مادة (إذا في تصنيفين عالأقل)
+  const cats = new Map<number, string>();
+  let cur = '';
+  // أول سطر بالملف (قبل المواد) = عنوان مش تصنيف
+  const top = all[0] && all[0].id < firstRow.id ? all[0] : null;
+  const catLines = all.filter((l) => l !== top && !isRow(l) && l.cells.length === 1 && isText(l.cells[0]!) && l.cells[0]!.text.length <= 40 && l.id > (head?.id ?? -1));
+  const useCats = new Set(catLines.map((l) => l.cells[0]!.text)).size >= 2;
+  const rows: PdfRow[] = [];
+  const extraKeys: string[] = [];
+  for (const l of all) {
+    if (useCats && catLines.includes(l)) cur = l.cells[0]!.text;
+    if (!isRow(l)) continue;
+    const name = nameCol.cells.get(l.id)?.text ?? l.cells.filter(isText).map((c) => c.text).join(' ');
+    if (!name || has(name, NAME_KEYS) && has(l.cells.map((c) => c.text).join(' '), PRICE_KEYS)) continue;
+    const row: PdfRow = { الاسم: name };
+    if (cur) row['التصنيف'] = cur;
+    if (price) { const v = price.c.cells.get(l.id)?.num; if (v != null) row['سعر المبيع'] = v; }
+    for (const n of named) {
+      if (n === price || n.kind === 'serial') continue;
+      const cell = n.c.cells.get(l.id);
+      if (!cell) continue;
+      const key = n.kind === 'barcode' ? 'الباركود' : n.key;
+      row[key] = n.kind === 'barcode' ? cell.text.replace(/\D/g, '') : cell.text;
+      if (!extraKeys.includes(key)) extraKeys.push(key);
+    }
+    for (const t of textCols) {
+      if (t === nameCol) continue;
+      const cell = t.cells.get(l.id);
+      const key = headOf(t) || 'ملاحظات';
+      if (cell) { row[key] = cell.text; if (!extraKeys.includes(key)) extraKeys.push(key); }
+    }
+    rows.push(row);
+  }
+  const titleLine = top && top !== head ? top : null;
+  const priceCols = named.filter((n) => n !== price && n.kind !== 'serial' && n.kind !== 'barcode').map((n) => n.key);
+  return { rows, columns: ['الاسم', 'التصنيف', 'سعر المبيع', ...extraKeys], headers: [...headers, ...(price ? [headOf(price.c)] : [])], title: titleLine?.cells.map((c) => c.text).join(' ') ?? '', priceCols, loose: true };
+}
+
+/** صفحة ممسوحة (صورة بلا نص): كلماتها بمواقعها (إحداثيات PDF) */
+export type OcrPageFn = (pageIndex: number) => Promise<{ s: string; x0: number; x1: number; y: number; h: number }[]>;
+export type ReadOptions = { ocr?: OcrFn; ocrPage?: OcrPageFn; onProgress?: (done: number, total: number) => void; onPageOcr?: (done: number, total: number) => void };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function readPdfTable(pdfjs: any, doc: any, opts: ReadOptions = {}): Promise<PdfTable> {
   const pages: Page[] = [];
   for (let p = 1; p <= doc.numPages; p++) pages.push(await readPage(pdfjs, await doc.getPage(p), p - 1));
+  // صفحات ممسوحة: منقراها كصورة كاملة
+  const scanned = pages.filter((pg) => pg.items.filter((i) => i.s.replace(new RegExp(HOLE, 'g'), '').trim()).length < 3);
+  let pageOcr = false;
+  if (opts.ocrPage && scanned.length) {
+    let done = 0;
+    for (const pg of scanned) {
+      opts.onPageOcr?.(done, scanned.length);
+      const words = await opts.ocrPage(pg.index);
+      if (words.length) (pg.items = words.map((w) => ({ ...w, s: normText(w.s) })).filter((w) => w.s)), (pageOcr = true);
+      opts.onPageOcr?.(++done, scanned.length);
+    }
+  }
   /* eslint-enable @typescript-eslint/no-explicit-any */
   let cols: Col[] | null = null;
   let title = '';
   let holes = 0;
-  let ocrUsed = false;
+  let ocrUsed = pageOcr;
   const work: { page: Page; box: PdfBox; layer: string; multiline: boolean; set: (t: string) => void }[] = [];
   const rows: PdfRow[] = [];
   const headCols: string[] = [];
@@ -583,6 +802,11 @@ export async function readPdfTable(pdfjs: any, doc: any, opts: ReadOptions = {})
     for (const k of Object.keys(r)) if (typeof r[k] === 'string') r[k] = normText(String(r[k]).replace(H, ''));
   }
   voteWords(rows, ['الاسم', 'التصنيف']);
+  const diag0 = `p${pages.length} t${pages.reduce((n, pg) => n + pg.items.length, 0)} r${pages.reduce((n, pg) => n + pg.rects.length, 0)} h${pages.filter((pg) => findHeader(pg)).length} c${cols ? cols.map((c) => c.role[0]).join('') : '-'}`;
+  if (!rows.length) {
+    const l = readLoose(pages);
+    return { ...l, holes, ocrUsed, diag: `${diag0} L${l.rows.length} «${normText(pages[0]?.items.slice(0, 12).map((i) => i.s).join(' ') ?? '').slice(0, 60)}»` };
+  }
   const columns = ['الاسم', 'التصنيف', 'سعر المبيع', ...headCols];
   const diag = `p${pages.length} t${pages.reduce((n, pg) => n + pg.items.length, 0)} r${pages.reduce((n, pg) => n + pg.rects.length, 0)} h${pages.filter((pg) => findHeader(pg)).length} c${cols ? cols.map((c) => c.role[0]).join('') : '-'} «${normText(pages[0]?.items.slice(0, 12).map((i) => i.s).join(' ') ?? '').slice(0, 60)}»`;
   return { rows, columns, headers, title, holes, ocrUsed, diag };

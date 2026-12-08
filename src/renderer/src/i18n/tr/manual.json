@@ -118,5 +118,14 @@
  "الوحدة لكل المواد": "Tüm ürünler için birim",
  "سطر · راجع الأسماء (القراءة كصورة ممكن تغلط بحرف) وشيل الصح عن اللي ما بدك ياه. المواد الموجودة بنفس الاسم بتتحدّث أسعارها.": "satır · Adları kontrol edin (görüntüden okuma bir harfte yanılabilir) ve istemediklerinizin işaretini kaldırın. Aynı adlı mevcut ürünlerin fiyatları güncellenir.",
  "الطابعة الحرارية بتقطّع الورق قطع فاضية؟ اطبع على مقاس ورق الطابعة": "Termal yazıcı kağıdı boş parçalar halinde mi kesiyor? Yazıcının kağıt boyutuna yazdır",
- "إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها": "Termal yazıcı birkaç küçük boş kağıt parçası çıkarıyorsa: fiş, yazıcı sürücüsündeki kağıt boyutuna yazdırılır"
+ "إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها": "Termal yazıcı birkaç küçük boş kağıt parçası çıkarıyorsa: fiş, yazıcı sürücüsündeki kağıt boyutuna yazdırılır",
+ "ما قدرت إقرا مواد من الملف. إذا هو صورة ممسوحة، جرّب نسخة أوضح، أو صدّر النشرة لـ Excel واستوردها من «استيراد من Excel».": "Dosyadan ürün okunamadı. Taranmış bir görüntüyse daha net bir kopya deneyin veya listeyi Excel'e aktarıp «Excel'den içe aktar» ile yükleyin.",
+ "ما لقيت مواد بالملف: لازم كل مادة يكون إلها اسم وسعر (رقم) بنفس السطر.": "Dosyada ürün bulunamadı: her ürünün aynı satırda bir adı ve fiyatı (sayı) olmalı.",
+ "اختار أي نشرة أسعار PDF: جدول، أو قائمة (اسم وسعر بكل سطر)، أو نشرة ممسوحة كصورة. وزن بيقرا المواد والأسعار والتصنيفات، وبعدها بتراجعها قبل ما تنضاف.": "Herhangi bir PDF fiyat listesi seçin: tablo, liste (her satırda ad ve fiyat) veya taranmış görüntü. Wazn ürünleri, fiyatları ve kategorileri okur; eklenmeden önce kontrol edersiniz.",
+ "الملف صورة ممسوحة، عم إقرا الصفحات… {0} من {1}": "Dosya taranmış bir görüntü, sayfalar okunuyor… {0} / {1}",
+ "كلمة السر غلط، جرّب مرة تانية": "Şifre yanlış, tekrar deneyin",
+ "الملف محمي بكلمة سر، اكتبها": "Dosya şifreli, şifreyi yazın",
+ "فتح الملف": "Dosyayı aç",
+ "السعر من عمود": "Fiyat sütunu",
+ "السعر (تلقائي)": "Fiyat (otomatik)"
 }

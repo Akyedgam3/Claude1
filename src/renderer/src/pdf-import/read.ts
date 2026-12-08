@@ -1,7 +1,13 @@
 // قراءة ملف PDF بالواجهة: pdf.js للنص والرسم، والقراءة كصورة للحروف الناقصة.
-import type { OcrFn, PdfBox, PdfTable } from './table';
+import type { OcrFn, OcrPageFn, PdfBox, PdfTable } from './table';
 
-export type PdfProgress = { stage: 'read' | 'ocr'; done: number; total: number };
+export type PdfProgress = { stage: 'read' | 'ocr' | 'scan'; done: number; total: number };
+/** الملف محمي بكلمة سر (wrong = الكلمة غلط) */
+export class PdfPasswordError extends Error {
+  constructor(public wrong: boolean) {
+    super(wrong ? 'كلمة السر غلط' : 'الملف محمي بكلمة سر');
+  }
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function loadPdfjs(): Promise<any> {
@@ -12,9 +18,16 @@ async function loadPdfjs(): Promise<any> {
   return pdfjs;
 }
 
-export async function readPdfFile(data: Uint8Array, onProgress?: (p: PdfProgress) => void): Promise<PdfTable> {
-  const [pdfjs, { readPdfTable }, { ocrPng, loadOcr }] = await Promise.all([loadPdfjs(), import('./table'), import('./ocr')]);
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false, verbosity: 0 }).promise;
+export async function readPdfFile(data: Uint8Array, onProgress?: (p: PdfProgress) => void, password?: string): Promise<PdfTable> {
+  const [pdfjs, { readPdfTable }, { ocrPng, ocrWords, loadOcr }] = await Promise.all([loadPdfjs(), import('./table'), import('./ocr')]);
+  let doc: any;
+  try {
+    // نسخة من البيانات: pdf.js بياخد الـbuffer لحاله
+    doc = await pdfjs.getDocument({ data: data.slice(), isEvalSupported: false, verbosity: 0, ...(password ? { password } : {}) }).promise;
+  } catch (e) {
+    if ((e as Error)?.name === 'PasswordException') throw new PdfPasswordError(!!password);
+    throw e;
+  }
   onProgress?.({ stage: 'read', done: 0, total: doc.numPages });
   // صورة الصفحة بكل دقة بتنرسم مرة وحدة
   const canvases = new Map<string, { canvas: HTMLCanvasElement; viewport: any }>();
@@ -64,6 +77,31 @@ export async function readPdfFile(data: Uint8Array, onProgress?: (p: PdfProgress
     const blob = await new Promise<Blob | null>((r) => out.toBlob(r, 'image/png'));
     return new Uint8Array(blob ? await blob.arrayBuffer() : new ArrayBuffer(0));
   };
+  // صفحة ممسوحة: صورة كاملة بدقة 300 ← كلمات بمواقعها
+  const ocrPage: OcrPageFn = async (index) => {
+    if (!(await loadOcr())) return [];
+    const scale = 300 / 72;
+    const { canvas, viewport } = await pageCanvas(index, scale);
+    const ctx = canvas.getContext('2d')!;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 0.299 * img.data[i]! + 0.587 * img.data[i + 1]! + 0.114 * img.data[i + 2]!;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    }
+    const gray = document.createElement('canvas');
+    gray.width = canvas.width;
+    gray.height = canvas.height;
+    gray.getContext('2d')!.putImageData(img, 0, 0);
+    const blob = await new Promise<Blob | null>((r) => gray.toBlob(r, 'image/png'));
+    if (!blob) return [];
+    const words = await ocrWords(new Uint8Array(await blob.arrayBuffer()));
+    await new Promise((r) => setTimeout(r, 0));
+    return words.map((w) => {
+      const [ax, ay] = viewport.convertToPdfPoint(w.left, w.top + w.height);
+      const [bx, by] = viewport.convertToPdfPoint(w.left + w.width, w.top);
+      return { s: w.text, x0: Math.min(ax, bx), x1: Math.max(ax, bx), y: Math.min(ay, by), h: Math.abs(by - ay) };
+    });
+  };
   let ocrOk: boolean | null = null;
   const ocr: OcrFn = async (index, box, { multiline, scales }) => {
     if (ocrOk === null) ocrOk = !!(await loadOcr());
@@ -77,7 +115,7 @@ export async function readPdfFile(data: Uint8Array, onProgress?: (p: PdfProgress
     return out;
   };
   try {
-    return await readPdfTable(pdfjs, doc, { ocr, onProgress: (done, total) => onProgress?.({ stage: 'ocr', done, total }) });
+    return await readPdfTable(pdfjs, doc, { ocr, ocrPage, onProgress: (done, total) => onProgress?.({ stage: 'ocr', done, total }), onPageOcr: (done, total) => onProgress?.({ stage: 'scan', done, total }) });
   } finally {
     canvases.clear();
     void doc.destroy();

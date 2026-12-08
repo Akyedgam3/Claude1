@@ -52,4 +52,24 @@ export async function ocrPng(png: Uint8Array, multiline: boolean): Promise<strin
     .join(' ')
     .trim();
 }
+/** كلمات صفحة كاملة بمواقعها (بكسل): left/top/width/height من جدول tesseract */
+export async function ocrWords(png: Uint8Array): Promise<{ text: string; left: number; top: number; width: number; height: number; conf: number }[]> {
+  const e = await loadOcr();
+  if (!e) return [];
+  e.api.SetVariable('tessedit_pageseg_mode', '4');
+  e.M.FS.writeFile('/input', png);
+  if (e.api.SetImageFile(1, 0) === 1) return [];
+  e.api.Recognize(null);
+  const tsv = String(e.api.GetTSVText(0) ?? '');
+  const out: { text: string; left: number; top: number; width: number; height: number; conf: number }[] = [];
+  for (const line of tsv.split('\n')) {
+    const f = line.split('\t');
+    if (f[0] !== '5' || f.length < 12) continue;
+    const text = f.slice(11).join(' ').replace(/[\u200e\u200f]/g, '').trim();
+    const conf = Number(f[10]);
+    if (!text || conf < 20) continue;
+    out.push({ text, left: Number(f[6]), top: Number(f[7]), width: Number(f[8]), height: Number(f[9]), conf });
+  }
+  return out;
+}
 /* eslint-enable @typescript-eslint/no-explicit-any */
