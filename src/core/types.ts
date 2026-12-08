@@ -651,7 +651,7 @@ export interface StockTransfer {
 
 /** تصنيع: تحويل مواد أولية إلى منتج جاهز (مخبز، حلويات). */
 /** سجلات بتنحذف نهائياً إذا ما انستعملت بأي حركة */
-export type DeletableKind = 'employee' | 'partner' | 'warehouse' | 'vehicle' | 'user';
+export type DeletableKind = 'employee' | 'partner' | 'warehouse' | 'vehicle' | 'user' | 'item';
 
 export interface Production {
   id: string;

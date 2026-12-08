@@ -572,7 +572,7 @@ export interface CloseOrderOptions {
 /** يستقبل الحدث ليحفظه (على الملف مثلاً) قبل اعتماده في الذاكرة. */
 export type EventSink = (event: CompanyEvent) => void;
 
-const RECORD_MAPS: Record<DeletableKind, keyof CompanyState> = { employee: 'employees', partner: 'partners', warehouse: 'warehouses', vehicle: 'vehicles', user: 'users' };
+const RECORD_MAPS: Record<DeletableKind, keyof CompanyState> = { employee: 'employees', partner: 'partners', warehouse: 'warehouses', vehicle: 'vehicles', user: 'users', item: 'items' };
 function recordMap(state: CompanyState, kind: DeletableKind): Record<string, unknown> | undefined {
   return state[RECORD_MAPS[kind]] as Record<string, unknown> | undefined;
 }
@@ -1176,6 +1176,28 @@ export class Ledger {
     const inRecipe = Object.values(this.state.items).find((i) => !i.archived && i.recipe?.some((r) => r.itemId === itemId));
     if (inRecipe) fail(`«${item.name}» داخلة بوصفة «${inRecipe.name}»؛ شيلها من الوصفة أول`);
     this.saveItem({ ...item, archived: true });
+  }
+
+  /**
+   * حذف نهائي للمواد اللي ما إلها أي أثر بالبرنامج (ولا فاتورة ولا حركة مخزون ولا وصفة ولا رصيد ولا أي ذكر): بتنمسح كلياً
+   * من غير ما يتأثر شي، ورمزها وباركودها بيتحرروا. اللي إلها أثر بتضل متل ما هي (فيك تحذفها عادي وبتنخفي).
+   * ids فاضي = كل المواد (الظاهرة والمحذوفة). بيرجّع كم انحذف وكم ضل.
+   */
+  purgeUnusedItems(ids?: string[]): { deleted: number; kept: number } {
+    const all = this.state.items;
+    const wanted = (ids ?? Object.keys(all)).filter((id) => all[id]);
+    // كل القيم والمفاتيح بالحالة (غير المواد نفسها) + وصفات وأسعار المواد التانية
+    const { items: _i, ...rest } = this.state;
+    void _i;
+    const refs = new Set<string>(JSON.stringify(rest).match(/[^"|:,{}[\]\s]+/g) ?? []);
+    for (const it of Object.values(all)) for (const r of it.recipe ?? []) refs.add(r.itemId);
+    let deleted = 0;
+    for (const id of wanted) {
+      if (refs.has(id)) continue;
+      this.emit({ type: 'record.deleted', kind: 'item', id });
+      deleted++;
+    }
+    return { deleted, kept: wanted.length - deleted };
   }
 
   /** ترجيع مادة محذوفة (بكل رصيدها وفواتيرها). */

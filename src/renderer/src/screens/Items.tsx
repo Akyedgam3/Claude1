@@ -453,7 +453,25 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           </button>
         )}
       </div>
-      {showDeleted && <p className="muted">المواد المحذوفة ما بتطلع بالبيع ولا بالقوائم. رصيدها (إذا إلها) وفواتيرها القديمة محفوظين، وبترجع متل ما كانت بكبسة «ترجيع».</p>}
+      {showDeleted && (
+        <div className="button-row purge-row">
+          <p className="muted">المواد المحذوفة ما بتطلع بالبيع ولا بالقوائم. رصيدها (إذا إلها) وفواتيرها القديمة محفوظين، وبترجع متل ما كانت بكبسة «ترجيع».</p>
+          {canEdit && deletedCount > 0 && (
+            <button
+              type="button"
+              className="danger"
+              onClick={async () => {
+                const ids = Object.values(state.items).filter((i) => i.archived && !i.hidden).map((i) => i.id);
+                if (!(await askConfirm('حذف نهائي للمواد المحذوفة اللي ما إلها ولا فاتورة ولا حركة مخزون؟ بتنمسح كلياً وما بترجع، والحسابات ما بتتأثر. اللي إلها حركات بتضل هون.'))) return;
+                const r = (await call<{ deleted: number; kept: number }>('purgeUnusedItems', ids))?.value;
+                if (r) notify(r.kept ? `انحذف نهائياً ${r.deleted}، وضل ${r.kept} لأن إلها فواتير أو حركات` : `انحذف نهائياً ${r.deleted}`);
+              }}
+            >
+              حذف نهائي للي ما إلها حركات
+            </button>
+          )}
+        </div>
+      )}
       {items.length === 0 ? (
         <Empty>{query ? 'لا توجد نتائج' : showDeleted ? 'ما في مواد محذوفة' : 'لم تُضف أي مادة بعد'}</Empty>
       ) : (
@@ -508,6 +526,20 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                             }}
                           >
                             ترجيع
+                          </button>
+                        )}
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className="ghost small"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!(await askConfirm(`حذف «${i.name}» نهائياً؟ بتنمسح كلياً وما بترجع.`))) return;
+                              const r = (await call<{ deleted: number }>('purgeUnusedItems', [i.id]))?.value;
+                              if (r) notify(r.deleted ? `انحذفت «${i.name}» نهائياً` : `«${i.name}» إلها فواتير أو حركات، فما بتنحذف نهائياً (بتضل محذوفة ومخفية)`, r.deleted ? undefined : 'error');
+                            }}
+                          >
+                            حذف نهائي
                           </button>
                         )}
                       </>

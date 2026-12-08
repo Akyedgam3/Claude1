@@ -127,5 +127,13 @@
  "الملف محمي بكلمة سر، اكتبها": "Dosya şifreli, şifreyi yazın",
  "فتح الملف": "Dosyayı aç",
  "السعر من عمود": "Fiyat sütunu",
- "السعر (تلقائي)": "Fiyat (otomatik)"
+ "السعر (تلقائي)": "Fiyat (otomatik)",
+ "حذف نهائي للمواد المحذوفة اللي ما إلها ولا فاتورة ولا حركة مخزون؟ بتنمسح كلياً وما بترجع، والحسابات ما بتتأثر. اللي إلها حركات بتضل هون.": "Faturası ve stok hareketi olmayan silinmiş ürünler kalıcı olarak silinsin mi? Tamamen silinir, geri gelmez ve hesaplar etkilenmez. Hareketi olanlar burada kalır.",
+ "انحذف نهائياً {0}، وضل {1} لأن إلها فواتير أو حركات": "{0} kalıcı olarak silindi, {1} faturası veya hareketi olduğu için kaldı",
+ "انحذف نهائياً {0}": "{0} kalıcı olarak silindi",
+ "حذف نهائي للي ما إلها حركات": "Hareketi olmayanları kalıcı sil",
+ "حذف «{0}» نهائياً؟ بتنمسح كلياً وما بترجع.": "«{0}» kalıcı olarak silinsin mi? Tamamen silinir ve geri gelmez.",
+ "انحذفت «{0}» نهائياً": "«{0}» kalıcı olarak silindi",
+ "«{0}» إلها فواتير أو حركات، فما بتنحذف نهائياً (بتضل محذوفة ومخفية)": "«{0}» faturası veya hareketi olduğu için kalıcı silinemez (silinmiş ve gizli kalır)",
+ "حذف نهائي": "Kalıcı sil"
 }
