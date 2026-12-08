@@ -670,7 +670,7 @@ export class RegistryDO extends DurableObject<Env> {
       const before = reg.customers.length;
       const phonesBefore = reg.customers.filter((x) => x.onPhone).length;
       const c = reg.redeem(String(body.code ?? ''), machineIds, body.platform === 'mobile' ? 'mobile' : undefined);
-      // رخصة جديدة، أو صارت «نسخة جوال» (عن بعد ببلاش): منعيد نشر القائمة
+      // رخصة جديدة، أو صارت «نسخة جوال»: منعيد نشر القائمة
       if (reg.customers.length !== before || reg.customers.filter((x) => x.onPhone).length !== phonesBefore) this.schedulePublish();
       return json({ key: c.key, name: c.name, plan: c.plan, expiresAt: c.expiresAt }, 200, cors);
     } catch (e) {

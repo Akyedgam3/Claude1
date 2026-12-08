@@ -30,11 +30,10 @@ const copy = (t, m = 'تم النسخ') => navigator.clipboard?.writeText(t).the
 const fmtDate = (d) => (d ? String(d).slice(0, 10) : 'دائم');
 /** مدد اشتراك «الاتصال عن بعد» */
 const CLOUD_PLANS = [['monthly', 'شهري'], ['quarterly', '3 أشهر'], ['semiannual', '6 أشهر'], ['annual', 'سنوي'], ['lifetime', 'دائم']];
-/** نسخة الجوال: «عن بعد» ببلاش معها (مفتاح جوال، أو رخصة متفعّلة على جوال) */
-const phoneFree = (c) => !!c.phoneOf || !!c.onPhone;
+/** «عن بعد» مدفوع لكل الرخص، حتى نسخة الجوال (من 8/12/2026 ما في عن بعد ببلاش). */
 const paidCloudOn = (c) => !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUntil) > new Date());
-const cloudOn = (c) => phoneFree(c) || paidCloudOn(c);
-const cloudTag = (c) => phoneFree(c) ? `<span class="tag mob itag">${ic('mobile', 13)} جوال · عن بعد ببلاش</span>` : !c.cloud ? '' : paidCloudOn(c) ? `<span class="tag">عن بعد ${c.cloudUntil ? 'حتى ' + fmtDate(c.cloudUntil) : 'دائم'}</span>` : '<span class="tag off">عن بعد منتهي</span>';
+const cloudOn = (c) => paidCloudOn(c);
+const cloudTag = (c) => (c.onPhone ? `<span class="tag mob itag">${ic('mobile', 13)} نسخة جوال</span> ` : '') + (!c.cloud ? '' : paidCloudOn(c) ? `<span class="tag">عن بعد ${c.cloudUntil ? 'حتى ' + fmtDate(c.cloudUntil) : 'دائم'}</span>` : '<span class="tag off">عن بعد منتهي</span>');
 /** نافذة اشتراك «عن بعد»: المدة (أو إيقاف). bal = رصيد الوكيل لكل مدة (للوكيل بس) */
 function cloudModal(c, url, bal) {
   const opts = CLOUD_PLANS.filter(([k]) => !bal || cloudFrom(bal, k)).map(([k, n]) => { const f = bal && cloudFrom(bal, k); return `<option value="${k}">${n}${bal ? (f === k ? ` (رصيدك ${bal.plans[k].left})` : ` (من رصيد ${CLOUD_PLANS.find(([x]) => x === f)[1]})`) : ''}</option>`; }).join('');
@@ -725,15 +724,15 @@ function customerRow(c, owner) {
       ${c.mobile && !hasPhone ? `<button class="small" data-c="phone" data-id="${c.id}">+ مفتاح الجوال</button>` : ''}
       ${owner ? `<button class="small" data-c="extend" data-id="${c.id}">تمديد</button>
         ${c.status === 'active' ? `<button class="small" data-c="suspend" data-id="${c.id}">إيقاف</button>` : `<button class="small" data-c="activate" data-id="${c.id}">تفعيل</button>`}
-        ${!c.phoneOf && !c.onPhone ? `<button class="small" data-c="cloud" data-id="${c.id}">عن بعد</button>` : ''}
-        ${!c.phoneOf ? `<button class="small" data-c="onphone" data-id="${c.id}" title="الرخصة على جوال: الاتصال عن بعد ببلاش">${c.onPhone ? 'مش جوال' : 'نسخة جوال'}</button>` : ''}
+        ${!c.phoneOf ? `<button class="small" data-c="cloud" data-id="${c.id}">عن بعد</button>` : ''}
+        ${!c.phoneOf ? `<button class="small" data-c="onphone" data-id="${c.id}" title="الرخصة على جوال (للمعلومة بس)">${c.onPhone ? 'مش جوال' : 'نسخة جوال'}</button>` : ''}
         <button class="small" data-c="edit" data-id="${c.id}">تعديل</button>
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد</button>` : ''}
         ${!c.phoneOf ? `<button class="small" data-c="reissue" data-id="${c.id}">امسح وفعّل بكود جديد</button>` : ''}
         ${!c.phoneOf && (S.agents ?? []).length ? `<button class="small" data-c="transfer" data-id="${c.id}">نقل لوكيل</button>` : ''}
         ${c.status !== 'revoked' ? `<button class="small danger" data-c="revoke" data-id="${c.id}">إلغاء</button>` : `<button class="small danger" data-c="remove" data-id="${c.id}">حذف نهائي</button>`}`
       : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small primary" data-c="renew" data-id="${c.id}">تجديد / تحويل</button>` : ''}
-        ${!phoneFree(c) && !c.phoneOf ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
+        ${!c.phoneOf ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
 }
@@ -817,8 +816,8 @@ async function customerAction(act, id, owner) {
     f.onsubmit = async (e) => { e.preventDefault(); const r = await run(() => api(`/api/agent/customers/${id}/renew`, { plan: f.plan.value, flex: !!f.flex?.checked }), f.plan.value === 'lifetime' ? 'صار اشتراكه دائم' : 'تم التجديد'); if (r) { m.close(); showKey(r, '<p class="muted">إذا البرنامج عند الزبون متصل بالنت ما بيحتاج المفتاح الجديد، بيتجدد لحالو.</p>'); } };
   } else if (act === 'onphone') {
     const on = !c.onPhone;
-    if (!confirm(on ? `${c.name}: الرخصة على جوال؟ الاتصال عن بعد بينفتح ببلاش مع نسخة الجوال.` : `شيل علامة «نسخة جوال» عن ${c.name}؟ (الاتصال عن بعد المجاني بيوقف)`)) return;
-    await run(() => api(`/api/customers/${id}/onphone`, { on }), on ? 'صارت نسخة جوال: عن بعد ببلاش، وبيوصل خلال دقايق' : 'انشالت العلامة');
+    if (!confirm(on ? `${c.name}: الرخصة على جوال؟` : `شيل علامة «نسخة جوال» عن ${c.name}؟`)) return;
+    await run(() => api(`/api/customers/${id}/onphone`, { on }), on ? 'صارت نسخة جوال' : 'انشالت العلامة');
   } else if (act === 'acloud') {
     cloudModal(c, `/api/agent/customers/${id}/cloud`, S.cloud);
   } else if (act === 'lifetime') {

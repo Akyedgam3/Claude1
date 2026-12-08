@@ -48,7 +48,7 @@ export interface Customer {
   mobile?: boolean;
   /** هالسجل هو مفتاح الجوال لزبون الكمبيوتر هاد (ما بينخصم من رصيد الوكيل). */
   phoneOf?: string;
-  /** الرخصة متفعّلة على جوال (التطبيق بيقول هيك وقت التفعيل بالكود، أو المدير بيعلّمها): «عن بعد» ببلاش. */
+  /** الرخصة متفعّلة على جوال (التطبيق بيقول هيك وقت التفعيل بالكود، أو المدير بيعلّمها). للمعلومة بس: «عن بعد» مدفوع متل الكل (من 8/12/2026). */
   onPhone?: boolean;
   /** كود التفعيل القصير (16 حرف): البرنامج بيجيب فيه المفتاح الطويل من لوحة الإدارة على النت. */
   code?: string;
@@ -190,8 +190,6 @@ export function agentCloud(a: Agent): Balance & { plans: Record<Plan, Balance> }
   const sum = (k: keyof Balance) => CLOUD_PLANS.reduce((s, p) => s + plans[p][k], 0);
   return { total: sum('total'), used: sum('used'), left: sum('left'), plans };
 }
-/** نسخة الجوال: «الاتصال عن بعد» ببلاش معها (من 2.0.22) — مفتاح جوال لرخصة «كمبيوتر + جوال» أو رخصة متفعّلة على جوال. */
-export const phoneFreeCloud = (c: Customer): boolean => !!c.phoneOf || !!c.onPhone;
 /** «عن بعد» شغّال هلق لهالزبون؟ (مفعّل وما خلصت مدته) */
 export function cloudActive(c: Customer, now = Date.now()): boolean {
   return !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUntil).getTime() > now);
@@ -828,14 +826,14 @@ export class RegistryCore {
     return c;
   }
 
-  /** المدير بيعلّم رخصة إنها على جوال (للي تفعّلوا قبل 2.0.22 أو بالمفتاح الطويل): «عن بعد» ببلاش. */
+  /** المدير بيعلّم رخصة إنها على جوال (للي تفعّلوا قبل 2.0.22 أو بالمفتاح الطويل). */
   setOnPhone(id: string, on: boolean): Customer {
     const c = this.find(id);
-    if (c.phoneOf) throw new Error('مفتاح الجوال إلو «عن بعد» ببلاش أصلاً');
+    if (c.phoneOf) throw new Error('هاد مفتاح جوال أصلاً');
     if (on) c.onPhone = true;
     else delete c.onPhone;
-    c.history.push({ at: new Date().toISOString(), action: on ? 'نسخة جوال: الاتصال عن بعد ببلاش' : 'شيل علامة نسخة الجوال' });
-    this.note(`${c.name}: ${on ? 'نسخة جوال (عن بعد ببلاش)' : 'مش نسخة جوال'}`, { customerId: c.id });
+    c.history.push({ at: new Date().toISOString(), action: on ? 'نسخة جوال' : 'شيل علامة نسخة الجوال' });
+    this.note(`${c.name}: ${on ? 'نسخة جوال' : 'مش نسخة جوال'}`, { customerId: c.id });
     this.save();
     return c;
   }
@@ -1000,11 +998,11 @@ export class RegistryCore {
         this.save();
       }
     }
-    // التطبيق قال إنه جوال: «عن بعد» بينفتح ببلاش مع نسخة الجوال
+    // التطبيق قال إنه جوال: منعلّمها (للمعلومة)
     if (platform === 'mobile' && !c.onPhone && !c.phoneOf) {
       c.onPhone = true;
-      c.history.push({ at: new Date().toISOString(), action: 'تفعيل على جوال: الاتصال عن بعد ببلاش' });
-      this.note(`${c.name}: تفعيل على جوال، والاتصال عن بعد انفتح ببلاش`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
+      c.history.push({ at: new Date().toISOString(), action: 'تفعيل على جوال' });
+      this.note(`${c.name}: تفعيل على جوال`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
       this.save();
     }
     return c;
@@ -1252,7 +1250,7 @@ export class RegistryCore {
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) || phoneFreeCloud(c) ? { cloud: true } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),
