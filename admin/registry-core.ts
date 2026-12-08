@@ -102,6 +102,8 @@ export interface Agent {
   city?: string;
   notes?: string;
   active: boolean;
+  /** نقطة بيع معتمدة (بتاخد من وزن مباشرة، بدون وكيل): لوحتها نفس لوحة الوكيل، وباقاتها بالدولار. */
+  point?: boolean;
   createdAt: string;
   /** kind: نوع الرخص (القديمة بدونه = سنوي)، currency: عملة المبلغ (القديمة بدونها = دولار). */
   packages: { at: string; count: number; price: number; kind?: AgentKind; mobile?: boolean; /** «جوال بس»: رخص لتطبيق الجوال لحاله. */ phone?: boolean; currency?: 'SYP' | 'USD'; tier?: string; note?: string }[];
@@ -160,6 +162,42 @@ export const AGENT_TIERS: { id: string; name: string; kind: AgentKind; mobile: b
   { id: 'l100p', name: 'ماسي', kind: 'lifetime', mobile: false, phone: true, count: 100, price: 100_200 },
   // الوكيل المميز: 25 رخصة مرنة (شهري/سنوي/دائم) + 25 تفعيل اتصال عن بعد. السعر 249.99$ بالليرة الجديدة
   { id: 'p25', name: 'الوكيل المميز', kind: 'flex', mobile: false, count: 25, price: 36_500, cloud: 25 },
+];
+
+/**
+ * باقات نقاط البيع المعتمدة (بالدولار): نفس فكرة باقات الوكلاء بس بأسعار النقطة (كمبيوتر/جوال/عن بعد × سنوي/دائم)،
+ * وباقة «عرض 1500$» المختلطة (16 كمبيوتر دائم + 10 جوال دائم + 5 عن بعد دائم).
+ * كل خطة = قائمة بنود: رخص (kind + phone؟) أو اشتراكات عن بعد (cloud) مع المبلغ المدفوع.
+ */
+export interface PointTierItem { cloud?: boolean; kind: 'annual' | 'lifetime'; phone?: boolean; count: number; price: number }
+export interface PointTier { id: string; name: string; label: string; price: number; items: PointTierItem[] }
+const POINT_UNIT = { pc: { annual: 41.5, lifetime: 63.5 }, mobile: { annual: 33, lifetime: 49.5 }, remote: { annual: 22, lifetime: 43.5 } } as const;
+const POINT_SIZES: [string, string, number, number][] = [['p10', 'انطلاقة', 10, 0], ['p25', 'فضّي', 25, 2], ['p50', 'ذهبي', 50, 5], ['p100', 'ماسي', 100, 12]];
+const POINT_TYPES: [keyof typeof POINT_UNIT, string][] = [['pc', 'كمبيوتر'], ['mobile', 'جوال'], ['remote', 'عن بعد']];
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+export const POINT_TIERS: PointTier[] = [
+  {
+    id: 'pt-offer1500',
+    name: 'عرض 1500$',
+    label: 'عرض 1500$ المختلط: 16 كمبيوتر دائم + 10 جوال دائم + 5 عن بعد دائم',
+    price: 1500,
+    items: ((): PointTierItem[] => {
+      const a: PointTierItem = { kind: 'lifetime', count: 16, price: round2((1016 / 1728.5) * 1500) };
+      const b: PointTierItem = { kind: 'lifetime', phone: true, count: 10, price: round2((495 / 1728.5) * 1500) };
+      const c: PointTierItem = { cloud: true, kind: 'lifetime', count: 5, price: round2(1500 - a.price - b.price) };
+      return [a, b, c];
+    })(),
+  },
+  ...POINT_TYPES.flatMap(([ty, tn]) =>
+    POINT_SIZES.flatMap(([sid, nm, n, bonus]) =>
+      (['annual', 'lifetime'] as const).map((kind): PointTier => {
+        const unit = POINT_UNIT[ty][kind];
+        const price = round2(n * unit);
+        const item: PointTierItem = { kind, count: n + bonus, price, ...(ty === 'mobile' ? { phone: true } : {}), ...(ty === 'remote' ? { cloud: true } : {}) };
+        return { id: `pt-${ty}-${sid}-${kind === 'annual' ? 'a' : 'l'}`, name: nm, label: `${nm} ${tn} ${kind === 'annual' ? 'سنوي' : 'دائم'}: ${n}${bonus ? ` + ${bonus} ببلاش` : ''} (${price}$)`, price, items: [item] };
+      }),
+    ),
+  ),
 ];
 
 type Balance = { total: number; used: number; left: number };
@@ -1098,7 +1136,7 @@ export class RegistryCore {
     return a;
   }
 
-  addAgent(input: { name: string; phone?: string; city?: string; notes?: string; packages?: number }): Agent {
+  addAgent(input: { name: string; phone?: string; city?: string; notes?: string; packages?: number; point?: boolean }): Agent {
     const name = input.name?.trim();
     if (!name) throw new Error('اسم الوكيل مطلوب');
     if (this.agents.some((a) => a.name === name)) throw new Error('في وكيل بنفس الاسم');
@@ -1109,6 +1147,7 @@ export class RegistryCore {
       ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
       ...(input.city?.trim() ? { city: input.city.trim() } : {}),
       ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+      ...(input.point ? { point: true } : {}),
       active: true,
       createdAt: now,
       packages: [],
@@ -1117,7 +1156,7 @@ export class RegistryCore {
     const first = AGENT_TIERS[0]!;
     for (let i = 0; i < (input.packages ?? 0); i++) a.packages.push({ at: now, count: first.count, price: first.price, kind: first.kind, currency: 'SYP', tier: first.id });
     this.agents.push(a);
-    this.note(`وكيل جديد: ${a.name}`, { agentId: a.id });
+    this.note(`${a.point ? 'نقطة بيع جديدة' : 'وكيل جديد'}: ${a.name}`, { agentId: a.id });
     this.save();
     return a;
   }
@@ -1141,6 +1180,22 @@ export class RegistryCore {
     // خطة فيها تفعيلات «عن بعد» (الوكيل المميز)
     if (tier && !custom && tier.cloud) (a.cloud ??= []).push({ at, count: tier.cloud, note: tier.name });
     this.note(`باقة لـ ${a.name}: ${count} رخصة ${kind === 'lifetime' ? 'دائمة' : kind === 'flex' ? 'مرنة (أي مدة)' : 'سنوية'}${mobile && kind !== 'flex' ? ' + جوال' : ''}${phone ? ' (جوال بس)' : ''}${tier && !custom && tier.cloud ? ` + ${tier.cloud} تفعيل عن بعد` : ''}`, { agentId: a.id });
+    this.save();
+    return a;
+  }
+
+  /** باقة نقطة بيع جاهزة (من POINT_TIERS): بنود الرخص بتنضاف كباقات بالدولار، وبنود «عن بعد» لرصيد عن بعد. */
+  addPointPackage(id: string, tierId: string): Agent {
+    const a = this.agent(id);
+    if (!a.point) throw new Error('هاد وكيل مش نقطة بيع');
+    const t = POINT_TIERS.find((x) => x.id === tierId);
+    if (!t) throw new Error('باقة غير معروفة');
+    const at = new Date().toISOString();
+    for (const it of t.items) {
+      if (it.cloud) (a.cloud ??= []).push({ at, count: it.count, plan: it.kind, note: t.name });
+      else a.packages.push({ at, count: it.count, price: it.price, kind: it.kind, ...(it.phone ? { phone: true } : {}), currency: 'USD', tier: t.id, note: t.name });
+    }
+    this.note(`باقة نقطة بيع لـ ${a.name}: ${t.label}`, { agentId: a.id });
     this.save();
     return a;
   }

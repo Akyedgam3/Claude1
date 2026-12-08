@@ -68,6 +68,8 @@ const cloudFrom = (bal, plan) => CLOUD_PLANS.map(([k]) => k).slice(CLOUD_PLANS.f
 const bkKind = (b) => ({ kind: b === 'flex' ? 'flex' : b.startsWith('lifetime') ? 'lifetime' : 'annual', mobile: b.endsWith('Mobile'), phone: b.endsWith('Phone') });
 const tierLabel = (t) => `${t.name} ${t.kind === 'flex' ? '' : kindName(t.kind)}${t.mobile ? ' + جوال' : ''}${t.phone ? ' (جوال بس)' : ''} — ${t.count} رخصة${t.kind === 'flex' ? ' مرنة' : ''}${t.cloud ? ` + ${t.cloud} عن بعد` : ''} (${money(t.price, 'SYP')})`;
 /** خطط الوكلاء مقسّمة حسب الجهاز */
+const pointTierOptions = (tiers) => [['العرض', (t) => t.id === 'pt-offer1500'], ['كمبيوتر', (t) => t.id.startsWith('pt-pc-')], ['جوال', (t) => t.id.startsWith('pt-mobile-')], ['عن بعد', (t) => t.id.startsWith('pt-remote-')]]
+  .map(([g, f]) => { const l = (tiers ?? []).filter(f); return l.length ? `<optgroup label="${g}">${l.map((t) => `<option value="${t.id}">${esc(t.label)}</option>`).join('')}</optgroup>` : ''; }).join('');
 const tierOptions = (tiers) => [['كمبيوتر بس', (t) => t.kind !== 'flex' && !t.mobile && !t.phone], ['كمبيوتر + جوال', (t) => t.mobile], ['جوال بس', (t) => t.phone], ['الوكيل المميز', (t) => t.kind === 'flex']]
   .map(([g, f]) => { const l = tiers.filter(f); return l.length ? `<optgroup label="${g}">${l.map((t) => `<option value="${t.id}">${esc(tierLabel(t))}</option>`).join('')}</optgroup>` : ''; }).join('');
 const daysLeft = (c) => (c.expiresAt ? Math.ceil((new Date(c.expiresAt) - Date.now()) / 86400000) : null);
@@ -350,15 +352,15 @@ async function load() {
 function render() {
   if (!me) return boot();
   const owner = me.role === 'owner';
-  app.innerHTML = `<header><b>وزن</b><span>${owner ? 'لوحة المدير' : 'لوحة الوكيل'}</span><span class="who">${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header><main id="m"></main>`;
+  app.innerHTML = `<header><b>وزن</b><span>${owner ? 'لوحة المدير' : S.agent?.point ? 'لوحة نقطة البيع' : 'لوحة الوكيل'}</span><span class="who">${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header><main id="m"></main>`;
   $('#out').onclick = () => run(() => api('/api/logout', {})).then(() => { me = null; renderLogin(false); });
   $('#pw').onclick = changePassword;
   const m = $('#m');
   if (!owner) return renderAgent(m);
-  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['settings', 'الإعدادات']];
+  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['settings', 'الإعدادات']];
   m.innerHTML = `<nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</nav><div id="body"></div>`;
   m.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); }));
-  ({ home: ownerHome, agents: ownerAgents, customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, settings: ownerSettings })[tab]($('#body'));
+  ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, settings: ownerSettings })[tab]($('#body'));
 }
 function changePassword() {
   const m = modal(`<h2>تغيير كلمة السر</h2><form class="list" id="f"><label>كلمة السر الحالية<input name="old" type="password" required /></label><label>كلمة السر الجديدة<input name="new" type="password" required minlength="8" /></label><div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
@@ -552,7 +554,7 @@ function ownerHome(el) {
   const trials = live.filter((c) => c.trial && c.status === 'active' && (daysLeft(c) ?? 0) >= 0).length;
   const lifetime = active.filter((c) => c.plan === 'lifetime').length;
   const cloud = active.filter((c) => cloudOn(c)).length;
-  const agents = S.agents.filter((a) => a.active);
+  const agents = S.agents.filter((a) => a.active && !a.point);
   const lowAgents = agents.filter((a) => a.balance.left <= 3);
   const stat = (label, value, hint = '', cls = '') => `<div class="stat ${cls}"><span>${label}</span><b>${value}</b>${hint ? `<small class="muted">${hint}</small>` : ''}</div>`;
   const agentRows = agents.map((a) => {
@@ -568,6 +570,7 @@ function ownerHome(el) {
     ${stat('تفعيلات جديدة', since(30), `اليوم ${since(1)} · أسبوع ${since(7)} · شهر ${since(30)}`)}
     ${stat('الاتصال عن بعد', cloud, 'زبون مفعّل عنده')}
     ${stat('تجارب شغالة', trials)}
+    ${stat('نقاط البيع', S.agents.filter((x) => x.active && x.point).length, 'نقطة معتمدة')}
     ${stat('الوكلاء', agents.length, lowAgents.length ? `${lowAgents.length} رصيدهن قرّب يخلص` : 'رصيدهن منيح', lowAgents.length ? 'warn' : '')}
     ${stat('رصيد عند الوكلاء', agents.reduce((s, a) => s + a.balance.left, 0), 'رخصة ما انصرفت')}
   </div>
@@ -587,17 +590,18 @@ function ownerHome(el) {
   showLog();
   if ($('#soonl')) bindCustomers(el, true);
 }
-function ownerAgents(el) {
-  el.innerHTML = `<div class="card"><h2>وكيل جديد</h2><form id="na" class="grid">
-      <label>اسم الوكيل / المركز<input name="name" required /></label>
+function ownerAgents(el, point = false) {
+  const W = point ? 'نقطة البيع' : 'الوكيل';
+  el.innerHTML = `<div class="card"><h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2><form id="na" class="grid">${point ? '<input type="hidden" name="point" value="true" />' : ''}
+      <label>${point ? 'اسم نقطة البيع / المحل' : 'اسم الوكيل / المركز'}<input name="name" required /></label>
       <label>اسم المستخدم (إنكليزي)<input name="username" required dir="ltr" autocapitalize="none" placeholder="laptop.home" /></label>
       <label>الموبايل (واتساب)<input name="phone" dir="ltr" placeholder="+963..." /></label>
       <label>المدينة<input name="city" /></label>
-      <label>أول خطة (اختياري)<select name="tier"><option value="">بدون</option>${tierOptions(S.tiers)}</select></label>
-      <button class="primary">إنشاء الوكيل ولوحته</button></form></div>
-    <input id="aq" placeholder="بحث عن وكيل..." value="${esc(q)}" style="margin-bottom:10px" />
-    <div class="list">${S.agents.filter((a) => !q || [a.name, a.city, a.phone, a.username].some((f) => String(f ?? '').toLowerCase().includes(q.toLowerCase()))).slice().reverse().map(agentCard).join('') || '<p class="muted">لا يوجد وكلاء</p>'}</div>`;
-  $('#aq').oninput = (e) => { q = e.target.value; ownerAgents(el); $('#aq').focus(); };
+      <label>أول ${point ? 'باقة' : 'خطة'} (اختياري)<select name="tier"><option value="">بدون</option>${point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select></label>
+      <button class="primary">${point ? 'إنشاء نقطة البيع ولوحتها' : 'إنشاء الوكيل ولوحته'}</button></form></div>
+    <input id="aq" placeholder="${point ? 'بحث عن نقطة بيع...' : 'بحث عن وكيل...'}" value="${esc(q)}" style="margin-bottom:10px" />
+    <div class="list">${S.agents.filter((a) => !!a.point === point).filter((a) => !q || [a.name, a.city, a.phone, a.username].some((f) => String(f ?? '').toLowerCase().includes(q.toLowerCase()))).slice().reverse().map(agentCard).join('') || `<p class="muted">${point ? 'لا يوجد نقاط بيع' : 'لا يوجد وكلاء'}</p>`}</div>`;
+  $('#aq').oninput = (e) => { q = e.target.value; ownerAgents(el, point); $('#aq').focus(); };
   $('#na').onsubmit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
@@ -609,10 +613,10 @@ function ownerAgents(el) {
 function agentCard(a) {
   const b = a.balance;
   const n = S.customers.filter((c) => c.agentId === a.id && !c.phoneOf && !c.removed).length;
-  return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
+  return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.point ? '<span class="tag mob">نقطة بيع</span>' : ''} ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
     <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${CLOUD_PLANS.filter(([k]) => a.cloudBalance?.plans?.[k]?.total).map(([k, n]) => `<div><span class="muted">عن بعد ${n}</span><b>${a.cloudBalance.plans[k].left} <small class="muted">/ ${a.cloudBalance.plans[k].total}</small></b></div>`).join('')}</div>
     <div class="row">
-      <select id="tier-${a.id}" style="flex:1;min-width:200px">${tierOptions(S.tiers)}</select>
+      <select id="tier-${a.id}" style="flex:1;min-width:200px">${a.point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select>
       <button class="primary small" data-act="pkg" data-id="${a.id}">+ إضافة الخطة</button>
       <button class="small" data-act="custom" data-id="${a.id}">باقة مخصصة</button>
       <button class="small" data-act="cloud" data-id="${a.id}">± رصيد عن بعد</button>
@@ -624,7 +628,7 @@ function agentCard(a) {
     </div></div>`;
 }
 function sendCreds(a, username, password, isNew) {
-  const text = `أهلاً ${a.name}،\n${isNew ? 'صار عندك لوحة وكيل وزن' : 'كلمة سر جديدة للوحة وكيل وزن'}:\n\nالرابط: ${LINK}\nاسم المستخدم: ${username}\nكلمة السر: ${password}\n\nمن اللوحة بتفعّل زباينك من رصيدك وبتطلعلك المفاتيح فوراً. غيّر كلمة السر من زر «كلمة السر» فوق.`;
+  const text = `أهلاً ${a.name}،\n${isNew ? (a.point ? 'صار عندك لوحة نقطة بيع وزن' : 'صار عندك لوحة وكيل وزن') : (a.point ? 'كلمة سر جديدة للوحة نقطة بيع وزن' : 'كلمة سر جديدة للوحة وكيل وزن')}:\n\nالرابط: ${LINK}\nاسم المستخدم: ${username}\nكلمة السر: ${password}\n\nمن اللوحة بتفعّل زباينك من رصيدك وبتطلعلك المفاتيح فوراً. غيّر كلمة السر من زر «كلمة السر» فوق.`;
   const m = modal(`<h2>${isNew ? 'انعمل الوكيل' : 'كلمة سر جديدة'}</h2><p>ابعت هالبيانات للوكيل. كلمة السر <b>ما رح تبين مرة تانية</b>.</p>
     <div class="key" style="font-size:14px;direction:rtl;white-space:pre-line">${esc(text)}</div>
     <div class="row" style="margin-top:12px"><button class="wa" id="wa">ابعت واتساب</button><button id="cp">نسخ</button><button id="x">سكّر</button></div>`);
@@ -635,8 +639,9 @@ function sendCreds(a, username, password, isNew) {
 async function agentAction(act, id) {
   const a = S.agents.find((x) => x.id === id);
   if (act === 'pkg') {
-    const t = S.tiers.find((x) => x.id === $(`#tier-${id}`).value);
-    if (confirm(`إضافة «${tierLabel(t)}» لرصيد ${a.name}؟`)) await run(() => api(`/api/agents/${id}/package`, { tier: t.id }), 'انضافت الخطة');
+    const tid = $(`#tier-${id}`).value;
+    const t = S.tiers.find((x) => x.id === tid) ?? (S.pointTiers ?? []).find((x) => x.id === tid);
+    if (confirm(`إضافة «${t.label ?? tierLabel(t)}» لرصيد ${a.name}؟`)) await run(() => api(`/api/agents/${id}/package`, { tier: t.id }), 'انضافت الخطة');
   } else if (act === 'custom') {
     const m = modal(`<h2>باقة مخصصة لـ ${esc(a.name)}</h2><form class="list" id="f"><label>النوع<select name="b">${BUCKETS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
       <label>عدد الرخص<input name="count" type="number" min="1" value="10" required /></label><label>المبلغ المدفوع (ل.س جديدة)<input name="price" type="number" min="0" value="0" /></label><label>ملاحظة<input name="note" /></label>

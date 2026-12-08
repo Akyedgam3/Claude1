@@ -4,7 +4,7 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -840,7 +840,7 @@ export class RegistryDO extends DurableObject<Env> {
         return c;
       };
       if (path === '/api/agent/state' && req.method === 'GET') {
-        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '' }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
+        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '', ...(agent.point ? { point: true } : {}) }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
       }
       // أي مدة (شهر، 3، 6، سنة، دائم): الدائم بيغطي كل شي والسنوي بيغطي سنة وأقل؛ flex = الوكيل اختار يصرف من المرن
       const agentPlan = (): Plan => agentPlanOf(str('plan'));
@@ -900,6 +900,7 @@ export class RegistryDO extends DurableObject<Env> {
         rates: reg.rates ?? null,
         cards: reg.cards,
         tiers: AGENT_TIERS,
+        pointTiers: POINT_TIERS,
         plans: PLANS,
         devices: AGENT_DEFAULT_DEVICES,
         log: reg.log.slice(-400).reverse(),
@@ -1025,10 +1026,13 @@ export class RegistryDO extends DurableObject<Env> {
       const username = str('username').toLowerCase();
       if (!USERNAME_RE.test(username)) throw new HttpError(400, 'اسم المستخدم: 3–32 حرف إنكليزي صغير أو رقم (مسموح . _ -)');
       if (this.sql.exec(`SELECT 1 FROM users WHERE username = ?`, username).toArray().length) throw new HttpError(400, 'اسم المستخدم مستعمل');
-      const a = reg.addAgent({ name: str('name'), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('city') ? { city: str('city') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
+      const a = reg.addAgent({ name: str('name'), ...(body['point'] === true || str('point') === 'true' ? { point: true } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('city') ? { city: str('city') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
       const password = newPassword();
       await this.createUser(username, password, 'agent', a.id);
-      if (str('tier')) reg.addPackage(a.id, { tier: str('tier') });
+      if (str('tier')) {
+        if (str('tier').startsWith('pt-')) reg.addPointPackage(a.id, str('tier'));
+        else reg.addPackage(a.id, { tier: str('tier') });
+      }
       return json({ agent: a, username, password });
     }
     const ma = /^\/api\/agents\/([^/]+)\/(package|deduct|update|reset|login|cloud|delete)$/.exec(path);
@@ -1036,6 +1040,7 @@ export class RegistryDO extends DurableObject<Env> {
       const [, id, action] = ma;
       const a = reg.agent(id!);
       if (action === 'package') {
+        if (str('tier').startsWith('pt-')) return json(reg.addPointPackage(a.id, str('tier')));
         return json(
           reg.addPackage(a.id, {
             ...(str('tier') ? { tier: str('tier') } : {}),
