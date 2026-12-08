@@ -135,5 +135,7 @@
  "حذف «{0}» نهائياً؟ بتنمسح كلياً وما بترجع.": "«{0}» kalıcı olarak silinsin mi? Tamamen silinir ve geri gelmez.",
  "انحذفت «{0}» نهائياً": "«{0}» kalıcı olarak silindi",
  "«{0}» إلها فواتير أو حركات، فما بتنحذف نهائياً (بتضل محذوفة ومخفية)": "«{0}» faturası veya hareketi olduğu için kalıcı silinemez (silinmiş ve gizli kalır)",
- "حذف نهائي": "Kalıcı sil"
+ "حذف نهائي": "Kalıcı sil",
+ "الأسعار والتكلفة بالملف بأي عملة؟": "Dosyadaki fiyatlar ve maliyet hangi para biriminde?",
+ "ما في سعر صرف مسجّل لـ{0}. سجّله من «العملات وسعر الصرف» وعيد الاستيراد": "{0} için kayıtlı döviz kuru yok. «Para birimleri ve döviz kuru» bölümünden kaydedip içe aktarmayı tekrarlayın"
 }

@@ -42,11 +42,12 @@ import { commitTyping } from '../components/commitTyping';
 import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, warehouseLabel } from '../../../core';
 import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
-import { askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
+import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
 import { PlaceInput } from '../components/PlaceInput';
 import { DealerForm } from './Dealers';
 import { PdfImport } from '../components/PdfImport';
+import { canonRow } from '../components/importColumns';
 
 /** التكلفة (بالعملة الأساسية) هي نفسها آخر سعر شراء؟ وقتها منعرض آخر سعر شراء بعملته الأصلية. */
 function sameAsLast(lvl: StockLevel, baseMinor: number): boolean {
@@ -168,8 +169,10 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   // «استيراد من PDF»: نفس الاستيراد بعد ما الزبون يراجع الأسطر
   const [pdfImport, setPdfImport] = useState(false);
 
-  const importRows = async (rows: Record<string, string | number>[]): Promise<boolean> => {
+  const importRows = async (rawRows: Record<string, string | number>[]): Promise<boolean> => {
     try {
+      // أعمدة برامج تانية («اسم المادة»، «رقم المادة»، «الرصيد الكلي»، «آخر سعر شراء»، «الواحدة»...) ← أعمدة وزن
+      const rows = rawRows.map(canonRow);
       const live = Object.values(state.items).filter((i) => !i.archived);
       const byCode = new Map(live.map((i) => [i.code, i]));
       const byBarcode = new Map(live.filter((i) => i.barcode).map((i) => [String(i.barcode).trim(), i]));
@@ -194,6 +197,24 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         const custom = Object.values(state.currencies).find((c) => [c.code, c.nameAr, c.symbol].some((x) => x.toLowerCase() === curText.toLowerCase()));
         return custom?.code ?? (/^(usd|\$|دولار)/i.test(curText) ? 'USD' : /^(syp|ل\.?س|ليرة)/i.test(curText) ? 'SYP' : fallback);
       };
+      // ملف بلا عمود «العملة» (متل جرد برنامج تاني): منسأل الأسعار والتكلفة بأي عملة
+      // (بس لما الأسعار جاية من أعمدة برنامج تاني: ملفات وزن والملفات اللي بأسماء أعمدتنا بتضل متل قبل)
+      const moneyCols = ['التكلفة', 'متوسط التكلفة', 'سعر الشراء', 'سعر المبيع', 'سعر المفرق', 'سعر النشرة'];
+      const foreignMoney = rows.some((r) => moneyCols.some((k) => has(r, k))) && !rawRows.some((r) => moneyCols.some((k) => has(r, k)));
+      let fileCur = base;
+      if (foreignMoney && !rows.some((r) => has(r, 'العملة')) && base !== 'USD' && state.currencies.USD) {
+        const picked = await askChoice('الأسعار والتكلفة بالملف بأي عملة؟', [
+          { value: base, label: state.currencies[base]?.nameAr ?? base },
+          { value: 'USD', label: state.currencies.USD.nameAr },
+        ]);
+        if (!picked) return false;
+        fileCur = picked;
+      }
+      const rateNow = fxRates(state, today());
+      if (fileCur !== base && !rateNow[fileCur]) {
+        notify(`ما في سعر صرف مسجّل لـ${state.currencies[fileCur]?.nameAr ?? fileCur}. سجّله من «العملات وسعر الصرف» وعيد الاستيراد`, 'error');
+        return false;
+      }
       const price = (r: Record<string, unknown>, k: string, cur: string) => parsePrice(state, String(r[k]).replace(/[,،\s]/g, ''), cur);
       for (const r of rows) {
         const name = String(r['الاسم'] ?? '').trim();
@@ -201,7 +222,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         // «الرصيد» و«متوسط التكلفة» = أعمدة ملف «Excel» اللي بيطلع من المواد: النقل من شركة لشركة بيمشي بدون تعديل
         const qty = num(r['الكمية'] ?? r['الرصيد']);
         const costText = String(r['التكلفة'] ?? r['متوسط التكلفة'] ?? r['سعر الشراء'] ?? '').trim();
-        const cost = costText ? parsePrice(state, costText.replace(/[,،\s]/g, ''), base) : 0;
+        const cost = costText ? (convertPrice(state, parsePrice(state, costText.replace(/[,،\s]/g, ''), fileCur), fileCur, base, rateNow) ?? 0) : 0;
         const codeText = String(r['الرمز'] ?? '').trim();
         const barcodeText = String(r['الباركود'] ?? '').trim();
         // المادة موجودة؟ بالرمز، وإلا بالباركود، وإلا بنفس الاسم
@@ -213,7 +234,8 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           if (seen.has(old.id)) continue;
           seen.add(old.id);
           // الأسعار والبيانات الجديدة من الملف (اللي مكتوبة بس) بتحلّ محل القديمة
-          const cur = currencyOf(r, old.priceCurrency);
+          const priced = ['سعر المبيع', 'سعر المفرق', 'سعر النشرة'].some((k) => has(r, k));
+          const cur = currencyOf(r, priced ? fileCur === base ? old.priceCurrency : fileCur : old.priceCurrency);
           const next: Item = { ...old, priceCurrency: cur };
           const sameCur = cur === old.priceCurrency;
           if (has(r, 'سعر النشرة')) Object.assign(next, applyListPricing(state.info ?? undefined, { ...next, listPrice: price(r, 'سعر النشرة', cur) }));
@@ -243,7 +265,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           while (existingCodes.has(code));
         }
         existingCodes.add(code); // يمنع تكرار الرمز داخل نفس الملف
-        const currency = currencyOf(r, base);
+        const currency = currencyOf(r, fileCur);
         const id = uid();
         if (qty > 0) stock.push({ itemId: id, qty, unitCost: cost });
         // سعر النشرة (كهربائيات): أسعار البيع والجملة بتنحسب منه بنسب الشركة، والتعبئة بتصير وحدة كرتونة
