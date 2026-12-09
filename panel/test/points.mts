@@ -34,14 +34,14 @@ try {
 
   // رصيد بالنموذج الموحّد: كمبيوتر سنوي 10 + عن بعد سنوي 3
   await p.locator('[data-act=custom]').first().click();
-  await p.locator('.modal select[name=type]').selectOption('pc');
-  await p.locator('.modal select[name=dur]').selectOption('annual');
+  await p.locator('.modal [data-for=type] [data-v=pc]').click();
+  await p.locator('.modal #durc [data-v=annual]').click();
   await p.locator('.modal input[name=count]').fill('10');
   await p.locator('.modal').getByRole('button', { name: 'إضافة' }).click();
   check(await toast('انضاف الرصيد'), 'unified form: PC annual balance added');
   await p.locator('[data-act=custom]').first().click();
-  await p.locator('.modal select[name=type]').selectOption('cloud');
-  await p.locator('.modal select[name=dur]').selectOption('annual');
+  await p.locator('.modal [data-for=type] [data-v=cloud]').click();
+  await p.locator('.modal #durc [data-v=annual]').click();
   await p.locator('.modal input[name=count]').fill('3');
   await p.locator('.modal').getByRole('button', { name: 'إضافة' }).click();
   check(await toast('انضاف رصيد عن بعد'), 'unified form: remote balance added');

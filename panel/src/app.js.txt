@@ -617,16 +617,15 @@ function agentCard(a) {
   return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.point ? `<span class="tag mob">نقطة بيع${a.parentId ? ' · تابعة لـ ' + esc(S.agents.find((x) => x.id === a.parentId)?.name || '') : ''}</span>` : ''} ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
     <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${CLOUD_PLANS.filter(([k]) => a.cloudBalance?.plans?.[k]?.total).map(([k, n]) => `<div><span class="muted">عن بعد ${n}</span><b>${a.cloudBalance.plans[k].left} <small class="muted">/ ${a.cloudBalance.plans[k].total}</small></b></div>`).join('')}</div>
     <div class="row">
-      <select id="tier-${a.id}" style="flex:1;min-width:200px">${a.point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select>
-      <button class="primary small" data-act="pkg" data-id="${a.id}">+ إضافة الخطة</button>
-      <button class="small" data-act="custom" data-id="${a.id}">+ إضافة رصيد (نوع ومدة وعدد)</button>
-      <button class="small" data-act="cloud" data-id="${a.id}">± رصيد عن بعد</button>
+      <button class="primary" data-act="custom" data-id="${a.id}" style="flex:1;min-width:150px;font-size:16px;padding:10px">+ إضافة رصيد</button>
+      <button data-act="cloud" data-id="${a.id}">عن بعد</button>
+      <details class="more"><summary class="btn">⋯ المزيد</summary><div class="row" style="margin-top:8px">
       ${b.left > 0 ? `<button class="small danger" data-act="deduct" data-id="${a.id}">− إنقاص رصيد</button>` : ''}
       ${a.username ? `<button class="small" data-act="reset" data-id="${a.id}">كلمة سر جديدة</button>` : `<button class="small" data-act="login" data-id="${a.id}">إنشاء حساب دخول</button>`}
       <button class="small" data-act="edit" data-id="${a.id}">تعديل</button>
       <button class="small" data-act="topoint" data-id="${a.id}">${a.point ? 'تحويل لوكيل' : 'تحويل لنقطة بيع'}</button>
       <button class="small ${a.active ? 'danger' : ''}" data-act="${a.active ? 'stop' : 'start'}" data-id="${a.id}">${a.active ? 'سحب الوكالة' : 'إعادة تفعيل'}</button>
-      <button class="small danger" data-act="delete" data-id="${a.id}">حذف نهائي</button>
+      <button class="small danger" data-act="delete" data-id="${a.id}">حذف نهائي</button></div></details>
     </div></div>`;
 }
 function sendCreds(a, username, password, isNew) {
@@ -647,29 +646,42 @@ async function agentAction(act, id) {
   } else if (act === 'custom') {
     const unit = S.pointUnit || {};
     const DUR = { annual: 'سنوي (يغطي سنة وأقل)', lifetime: 'دائم' };
-    const m = modal(`<h2>إضافة رصيد لـ ${esc(a.name)}</h2><form class="list" id="f">
-      <label>النوع<select name="type"><option value="pc">كمبيوتر</option><option value="pcMobile">كمبيوتر + جوال</option><option value="phone">جوال بس</option><option value="cloud">اتصال عن بعد</option></select></label>
-      <label>المدة<select name="dur"></select></label>
-      <label>العدد<input name="count" type="number" min="1" value="10" required /></label>
-      <label id="pl">${a.point ? 'السعر (دولار، إجمالي)' : 'المبلغ المدفوع (ل.س جديدة)'}<input name="price" type="number" min="0" step="any" value="0" /></label>
-      <label>ملاحظة<input name="note" /></label>
-      <div class="row"><button class="primary">إضافة</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const chip = (name, items) => `<div class="chips" data-for="${name}">${items.map(([v, n]) => `<button type="button" class="chip" data-v="${v}">${n}</button>`).join('')}</div>`;
+    const m = modal(`<h2>إضافة رصيد لـ ${esc(a.name)}</h2><style>.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:10px 16px;border-radius:12px;font-size:15px}.chip.on{background:var(--accent,#0a7d4b);color:#fff;border-color:transparent}.sel{display:none}</style><form class="list" id="f">
+      <div><b>النوع</b>${chip('type', [['pc', 'كمبيوتر'], ['pcMobile', 'كمبيوتر + جوال'], ['phone', 'جوال'], ['cloud', 'عن بعد']])}</div>
+      <div><b>المدة</b><div id="durc"></div></div>
+      <div><b>العدد</b>${chip('count', [[1, '1'], [5, '5'], [10, '10'], [25, '25'], [50, '50']])}<input name="count" type="number" min="1" value="10" required style="margin-top:8px" /></div>
+      <select name="type" class="sel"><option value="pc"></option><option value="pcMobile"></option><option value="phone"></option><option value="cloud"></option></select><select name="dur" class="sel"></select>
+      <div id="pl" class="muted"></div><input name="price" type="hidden" value="0" />
+      ${a.point ? '' : '<label>المبلغ المدفوع (ل.س جديدة، اختياري)<input name="price2" type="number" min="0" step="any" value="" /></label>'}
+      <label>ملاحظة (اختياري)<input name="note" /></label>
+      <div class="row"><button class="primary" style="flex:1;font-size:16px;padding:10px">إضافة</button><button type="button" id="x">إلغاء</button></div></form>`);
     const f = $('#f', m);
     const fill = () => {
       const t = f.type.value;
+      const keep = f.dur.value;
       f.dur.innerHTML = t === 'cloud' ? AGENT_PLANS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') : Object.entries(DUR).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + (t === 'pc' && !a.point ? '<option value="flex">مرن (أي مدة)</option>' : '');
+      if ([...f.dur.options].some((o) => o.value === keep)) f.dur.value = keep;
       price();
+      sync();
     };
     const price = () => {
-      if (!a.point || f.type.value === 'cloud' || f.dur.value === 'flex') return;
+      if (!a.point || f.type.value === 'cloud' || f.dur.value === 'flex') { $('#pl', m).textContent = ''; return; }
       const k = f.dur.value;
       const t = f.type.value;
       const u = t === 'phone' ? unit.mobile?.[k] : t === 'pcMobile' ? (unit.pc?.[k] ?? 0) + (unit.mobile?.[k] ?? 0) : unit.pc?.[k];
-      if (u) f.price.value = String(Math.round(u * Number(f.count.value || 0) * 100) / 100);
+      if (u) { f.price.value = String(Math.round(u * Number(f.count.value || 0) * 100) / 100); $('#pl', m).textContent = 'السعر: ' + f.price.value + ' $'; }
     };
+    const sync = () => {
+      $('#durc', m).innerHTML = [...f.dur.options].map((o) => `<button type="button" class="chip ${o.value === f.dur.value ? 'on' : ''}" data-v="${o.value}">${esc(o.textContent.replace(/ \(.*\)/, ''))}</button>`).join('');
+      $('#durc', m).querySelectorAll('.chip').forEach((c) => (c.onclick = () => { f.dur.value = c.dataset.v; price(); sync(); }));
+      m.querySelectorAll('[data-for=type] .chip').forEach((c) => c.classList.toggle('on', c.dataset.v === f.type.value));
+      m.querySelectorAll('[data-for=count] .chip').forEach((c) => c.classList.toggle('on', c.dataset.v === String(f.count.value)));
+    };
+    m.querySelectorAll('[data-for=type] .chip').forEach((c) => (c.onclick = () => { f.type.value = c.dataset.v; fill(); }));
+    m.querySelectorAll('[data-for=count] .chip').forEach((c) => (c.onclick = () => { f.count.value = c.dataset.v; price(); sync(); }));
     f.type.onchange = fill;
-    f.dur.onchange = price;
-    f.count.oninput = price;
+    f.count.oninput = () => { price(); sync(); };
     fill();
     $('#x', m).onclick = m.close;
     f.onsubmit = async (e) => {
@@ -679,7 +691,7 @@ async function agentAction(act, id) {
       if (v.type === 'cloud') r = await run(() => api(`/api/agents/${id}/cloud`, { count: v.count, note: v.note, plan: v.dur }), 'انضاف رصيد عن بعد');
       else {
         const bk = v.dur === 'flex' ? 'flex' : v.dur + (v.type === 'pcMobile' ? 'Mobile' : v.type === 'phone' ? 'Phone' : '');
-        r = await run(() => api(`/api/agents/${id}/package`, { count: v.count, price: v.price, note: v.note, ...bkKind(bk), ...(a.point ? { currency: 'USD' } : {}) }), 'انضاف الرصيد');
+        r = await run(() => api(`/api/agents/${id}/package`, { count: v.count, price: a.point ? v.price : (v.price2 || 0), note: v.note, ...bkKind(bk), ...(a.point ? { currency: 'USD' } : {}) }), 'انضاف الرصيد');
       }
       if (r) m.close();
     };
