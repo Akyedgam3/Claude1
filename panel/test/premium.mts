@@ -25,15 +25,17 @@ await p.getByRole('button', { name: 'الوكلاء' }).click();
 await p.locator('#newag').click();
 await p.locator('#na input[name=name]').fill('وكيل مميز');
 await p.locator('#na input[name=username]').fill('premium.agent');
-await p.locator('#na select[name=tier]').selectOption('p25');
-check((await p.locator('#na select[name=tier] option[value=p25]').innerText()).includes('25 عن بعد'), 'premium plan listed with its remote activations');
+await p.locator('#pickt').click();
+check((await p.locator('.tp-r[data-id=p25] span').innerText()).includes('25 عن بعد'), 'premium plan listed with its remote activations');
+await p.locator('.tp-r[data-id=p25] [data-d="1"]').click();
+await p.locator('#ok').click();
 await p.getByRole('button', { name: 'إنشاء الوكيل ولوحته' }).click();
 const password = /كلمة السر: (\S+)/.exec(await p.locator('.modal .key').innerText())?.[1] ?? '';
 await p.locator('.modal').getByRole('button', { name: 'سكّر' }).click();
 const card = p.locator('.item', { hasText: 'وكيل مميز' });
 check((await card.locator('.bal').innerText()).includes('25'), 'owner sees 25 flex + 25 remote');
 // المدير بيزيد 10 تفعيلات عن بعد
-await card.getByRole('button', { name: '± رصيد عن بعد' }).click();
+await card.getByRole('button', { name: 'عن بعد', exact: true }).click();
 await p.locator('.modal select[name=plan]').selectOption('lifetime'); // رصيد الخطة المميزة = دائم
 await p.locator('.modal [data-n="10"]').click();
 await p.locator('.modal').getByRole('button', { name: 'حفظ' }).click();

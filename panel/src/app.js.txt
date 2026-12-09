@@ -605,6 +605,24 @@ function ownerHome(el) {
   showLog();
   if ($('#soonl')) bindCustomers(el, true);
 }
+/** اختيار أكتر من باقة بلوحة وحدة: بترجع { id: عدد } */
+function pickTiers(tiers, point, picked, done) {
+  const groups = point ? [['العرض', (t) => t.id === 'pt-offer1500'], ['كمبيوتر', (t) => t.id.startsWith('pt-pc-')], ['جوال', (t) => t.id.startsWith('pt-mobile-')], ['عن بعد', (t) => t.id.startsWith('pt-remote-')]]
+    : [['كمبيوتر بس', (t) => t.kind !== 'flex' && !t.mobile && !t.phone], ['كمبيوتر + جوال', (t) => t.mobile], ['جوال بس', (t) => t.phone], ['الوكيل المميز', (t) => t.kind === 'flex']];
+  const lab = (t) => (point ? t.label : tierLabel(t));
+  const m = modal(`<h2>اختيار الباقات</h2><style>.tp-g{font-weight:900;margin:14px 0 6px;color:var(--g)}.tp-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:6px}.tp-r.on{border-color:var(--g);background:var(--soft)}.tp-r span{flex:1;font-weight:700;font-size:14px}.tp-q{display:flex;align-items:center;gap:6px}.tp-q button{width:36px;height:36px;padding:0;font-size:20px}.tp-q b{min-width:22px;text-align:center}.tp-bar{position:sticky;bottom:-18px;background:#fff;padding:10px 0 2px;margin-top:10px}</style>
+    <div id="tp">${groups.map(([g, f]) => { const l = (tiers ?? []).filter(f); return l.length ? `<div class="tp-g">${g}</div>${l.map((t) => `<div class="tp-r" data-id="${t.id}"><span>${esc(lab(t))}</span><div class="tp-q"><button type="button" data-d="-1">−</button><b>0</b><button type="button" data-d="1">+</button></div></div>`).join('')}` : ''; }).join('')}</div>
+    <div class="tp-bar row"><button class="primary" id="ok" style="flex:1">تم (<span id="cnt">0</span>)</button><button type="button" id="x">إلغاء</button></div>`);
+  const cnt = () => { $('#cnt', m).textContent = Object.values(picked).reduce((a, b) => a + b, 0); };
+  m.querySelectorAll('.tp-r').forEach((r) => {
+    const id = r.dataset.id;
+    const show = () => { r.querySelector('b').textContent = picked[id] || 0; r.classList.toggle('on', !!picked[id]); cnt(); };
+    r.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { const n = Math.max(0, (picked[id] || 0) + Number(b.dataset.d)); if (n) picked[id] = n; else delete picked[id]; show(); }));
+    show();
+  });
+  $('#x', m).onclick = m.close;
+  $('#ok', m).onclick = () => { m.close(); done(); };
+}
 function ownerAgents(el, point = false) {
   const W = point ? 'نقطة البيع' : 'الوكيل';
   const formHtml = `<form id="na" class="list">${point ? '<input type="hidden" name="point" value="true" />' : ''}
@@ -613,7 +631,7 @@ function ownerAgents(el, point = false) {
       <label>الموبايل (واتساب)<input name="phone" dir="ltr" placeholder="+963..." /></label>
       <label>المدينة<input name="city" /></label>
       ${point ? `<label>تابعة لوكيل (اختياري)<select name="parentId"><option value="">مباشرة من وزن</option>${S.agents.filter((x) => !x.point).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      <label>أول ${point ? 'باقة' : 'خطة'} (اختياري)<select name="tier"><option value="">بدون</option>${point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select></label>
+      <div><button type="button" id="pickt" class="act-pick" style="width:100%">اختيار الباقات (اختياري)</button><div id="picked" class="muted" style="margin-top:6px"></div></div>
       <div class="row"><button class="primary" style="flex:1">${point ? 'إنشاء نقطة البيع ولوحتها' : 'إنشاء الوكيل ولوحته'}</button><button type="button" id="x">إلغاء</button></div></form>`;
   el.innerHTML = `<div class="card act-card"><div class="act-head"><span class="act-ic">${ic('userPlus', 26)}</span><div><h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2><p class="muted">${point ? 'بتنعمل لها لوحة ودخول، وبعدها بتضيف رصيدها.' : 'بتنعمل له لوحة ودخول، وبعدها بتضيف رصيده.'}</p></div></div>
     <button class="primary act-btn" id="newag">${ic('userPlus')} ${point ? 'إضافة نقطة بيع' : 'إضافة وكيل'}</button></div>
@@ -622,12 +640,23 @@ function ownerAgents(el, point = false) {
   $('#aq').oninput = (e) => { q = e.target.value; ownerAgents(el, point); $('#aq').focus(); };
   $('#newag').onclick = () => {
     const m = modal(`<h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2>${formHtml}`);
+    const tiers = point ? S.pointTiers : S.tiers;
+    const picked = {};
+    const showPicked = () => {
+      const ids = Object.keys(picked);
+      $('#picked', m).innerHTML = ids.map((id) => { const t = tiers.find((x) => x.id === id); return `<div>• ${esc(point ? t.label : tierLabel(t))} × <b>${picked[id]}</b></div>`; }).join('');
+      $('#pickt', m).textContent = ids.length ? 'تعديل الباقات' : 'اختيار الباقات (اختياري)';
+    };
+    $('#pickt', m).onclick = () => pickTiers(tiers, point, picked, showPicked);
     $('#x', m).onclick = m.close;
     $('#na', m).onsubmit = async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target));
       const r = await run(() => api('/api/agents', body));
-      if (r) { m.close(); sendCreds(r.agent, r.username, r.password, true); }
+      if (!r) return;
+      for (const [tier, n] of Object.entries(picked)) for (let i = 0; i < n; i++) await run(() => api(`/api/agents/${r.agent.id}/package`, { tier }));
+      m.close();
+      sendCreds(r.agent, r.username, r.password, true);
     };
   };
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => agentAction(b.dataset.act, b.dataset.id)));

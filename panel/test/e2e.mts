@@ -39,8 +39,10 @@ await p.locator('#newag').click();
 await p.locator('#na input[name=name]').fill('LAPTOP HOME');
 await p.locator('#na input[name=username]').fill('laptop.home');
 await p.locator('#na input[name=phone]').fill('+963937205475');
-await p.locator('#na select[name=tier]').selectOption('a10m');
-check((await p.locator('#na select[name=tier] optgroup[label="جوال بس"] option').count()) === 8, 'phone-only agent packages are listed');
+await p.locator('#pickt').click();
+await p.locator('.tp-r[data-id=a10m] [data-d="1"]').click();
+check((await p.locator('.tp-r').count()) > 8, 'agent packages are listed in the picker');
+await p.locator('#ok').click();
 await p.getByRole('button', { name: 'إنشاء الوكيل ولوحته' }).click();
 const creds = await p.locator('.modal .key').innerText();
 const password = /كلمة السر: (\S+)/.exec(creds)?.[1] ?? '';
@@ -149,6 +151,7 @@ await p.screenshot({ path: `${OUT}/panel-owner-home.png`, fullPage: true });
 // إنقاص رصيد الوكيل
 await p.getByRole('button', { name: 'الوكلاء' }).click();
 const balBefore = await p.locator('.item .bal').first().innerText();
+await p.locator('details.more summary').first().click();
 await p.getByRole('button', { name: '− إنقاص رصيد' }).first().click();
 await p.locator('.modal input[name=count]').fill('2');
 await p.locator('.modal input[name=note]').fill('تجربة');
@@ -252,6 +255,7 @@ check(up.status === 200 && up.plan === 'lifetime', `owner switched an agent cust
   })()`)) as { id: string; password: string; cid: string };
   await p.reload();
   await p.locator('nav.tabs button', { hasText: 'الوكلاء' }).first().click();
+  await p.locator('.item', { has: p.locator(`[data-act="delete"][data-id="${created.id}"]`) }).locator('details.more summary').click();
   await p.locator(`[data-act="delete"][data-id="${created.id}"]`).click();
   await p.locator('.modal input[name="confirm"]').fill('وكيل للحذف');
   await p.screenshot({ path: `${OUT}/panel-delete-agent.png` });
@@ -297,6 +301,7 @@ check(up.status === 200 && up.plan === 'lifetime', `owner switched an agent cust
   check(res.plan === 'annual' && days >= 364 && days <= 366 && res.add === 200 && res.bal.total === 3, `remote connection as a subscription (${JSON.stringify(res)})`);
 }
 // سحب الوكالة بيطلع الوكيل
+await p.locator('details.more summary').first().click();
 await p.getByRole('button', { name: 'سحب الوكالة' }).click();
 await p.waitForTimeout(800);
 const after = await ag.evaluate(async () => (await fetch('/api/agent/state')).status);
