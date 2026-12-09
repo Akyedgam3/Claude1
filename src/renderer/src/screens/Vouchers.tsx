@@ -329,7 +329,16 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
   const amount = counter.debit || counter.credit;
   const receipt = entry.source?.type === 'receipt';
   const name = counter.partyId ? state.parties[counter.partyId]?.name : state.accounts[counter.accountId]?.name;
-  const decimals = state.currencies[counter.currency]?.decimals ?? 2;
+  // رصيد الطرف بعد هالسند (بعملة السند): «الباقي عليه» متل الفاتورة
+  const after = useMemo(() => {
+    if (!counter.partyId) return null;
+    let sum = 0;
+    for (const e of state.entries) {
+      for (const l of e.lines) if (l.partyId === counter.partyId && l.currency === counter.currency) sum += l.debit - l.credit;
+      if (e.id === entry.id) break;
+    }
+    return sum;
+  }, [state.entries, entry.id, counter.partyId, counter.currency]);
   return (
     <Modal title="طباعة السند" onClose={onClose} width={760}>
       <div className="button-row">
@@ -352,6 +361,12 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
             </p>
             <p className="doc-words">{amountInWords(amount, counter.currency, displayDecimals(state, counter.currency))}</p>
             <p>وذلك عن: {entry.memo.split(':').slice(1).join(':').trim() || '—'}</p>
+            {after !== null && (
+              <p>
+                {after === 0 ? 'الحساب بعد هالسند: ' : after > 0 ? 'الباقي عليه (إلنا): ' : 'الباقي له (علينا): '}
+                <strong>{after === 0 ? 'صفر' : money(state, Math.abs(after), counter.currency)}</strong>
+              </p>
+            )}
           </div>
           <footer className="doc-footer signatures">
             <span>المستلم</span>
