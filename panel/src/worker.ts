@@ -4,7 +4,7 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -983,12 +983,34 @@ export class RegistryDO extends DurableObject<Env> {
         return c;
       };
       if (path === '/api/agent/state' && req.method === 'GET') {
-        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '', ...(agent.point ? { point: true } : {}) }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
+        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '', ...(agent.point ? { point: true } : {}) }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), points: reg.agents.filter((x) => x.parentId === agent.id).map((x) => ({ id: x.id, name: x.name, phone: x.phone ?? '', city: x.city ?? '', active: x.active, balance: agentBalance(x), cloud: agentCloud(x), customers: reg.customers.filter((c) => c.agentId === x.id && !c.phoneOf && !c.removed).length })), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
       }
       // أي مدة (شهر، 3، 6، سنة، دائم): الدائم بيغطي كل شي والسنوي بيغطي سنة وأقل؛ flex = الوكيل اختار يصرف من المرن
       const agentPlan = (): Plan => agentPlanOf(str('plan'));
       if (path === '/api/agent/cards' && req.method === 'POST') {
         return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true, only: cardOnly() })));
+      }
+      // نقاط البيع التابعة للوكيل: بيعملها وبيعطيها أكواد من رصيده
+      if (path === '/api/agent/points' && req.method === 'POST') {
+        if (agent.point) throw new HttpError(403, 'غير مسموح');
+        const username = str('username').toLowerCase();
+        if (!USERNAME_RE.test(username)) throw new HttpError(400, 'اسم المستخدم: 3–32 حرف إنكليزي صغير أو رقم (مسموح . _ -)');
+        if (this.sql.exec(`SELECT 1 FROM users WHERE username = ?`, username).toArray().length) throw new HttpError(400, 'اسم المستخدم مستعمل');
+        const pt = reg.addAgent({ name: str('name'), point: true, parentId: agent.id, ...(str('phone') ? { phone: str('phone') } : {}), ...(str('city') ? { city: str('city') } : {}) });
+        const password = newPassword();
+        await this.createUser(username, password, 'agent', pt.id);
+        return json({ agent: pt, username, password });
+      }
+      const gp = /^\/api\/agent\/points\/([^/]+)\/grant$/.exec(path);
+      if (gp && req.method === 'POST') {
+        const out = reg.grantToPoint(agent.id, gp[1]!, {
+          count: num('count') ?? 0,
+          ...(body['cloud'] === true ? { cloud: true, plan: (str('plan') || 'lifetime') as Plan } : {}),
+          ...(str('kind') ? { kind: str('kind') as AgentKind } : {}),
+          ...(body['mobile'] === true ? { mobile: true } : {}),
+          ...(body['phone'] === true ? { phone: true } : {}),
+        });
+        return json({ id: out.id, balance: agentBalance(out) });
       }
       const mv = /^\/api\/agent\/cards\/([^/]+)\/void$/.exec(path);
       if (mv && req.method === 'POST') {
@@ -1044,6 +1066,7 @@ export class RegistryDO extends DurableObject<Env> {
         cards: reg.cards,
         tiers: AGENT_TIERS,
         pointTiers: POINT_TIERS,
+        pointUnit: POINT_UNIT,
         plans: PLANS,
         devices: AGENT_DEFAULT_DEVICES,
         log: reg.log.slice(-400).reverse(),
@@ -1169,7 +1192,7 @@ export class RegistryDO extends DurableObject<Env> {
       const username = str('username').toLowerCase();
       if (!USERNAME_RE.test(username)) throw new HttpError(400, 'اسم المستخدم: 3–32 حرف إنكليزي صغير أو رقم (مسموح . _ -)');
       if (this.sql.exec(`SELECT 1 FROM users WHERE username = ?`, username).toArray().length) throw new HttpError(400, 'اسم المستخدم مستعمل');
-      const a = reg.addAgent({ name: str('name'), ...(body['point'] === true || str('point') === 'true' ? { point: true } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('city') ? { city: str('city') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
+      const a = reg.addAgent({ name: str('name'), ...(body['point'] === true || str('point') === 'true' ? { point: true } : {}), ...(str('parentId') ? { parentId: str('parentId') } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('city') ? { city: str('city') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
       const password = newPassword();
       await this.createUser(username, password, 'agent', a.id);
       if (str('tier')) {
@@ -1192,6 +1215,7 @@ export class RegistryDO extends DurableObject<Env> {
             ...(body['phone'] === true ? { phone: true } : {}),
             ...(num('count') !== undefined ? { count: num('count')! } : {}),
             ...(num('price') !== undefined ? { price: num('price')! } : {}),
+            ...(str('currency') === 'USD' ? { currency: 'USD' as const } : {}),
             ...(str('note') ? { note: str('note') } : {}),
           }),
         );
@@ -1240,6 +1264,7 @@ export class RegistryDO extends DurableObject<Env> {
         ...(body['notes'] !== undefined ? { notes: str('notes') } : {}),
         ...(typeof body['active'] === 'boolean' ? { active: body['active'] as boolean } : {}),
         ...(typeof body['point'] === 'boolean' ? { point: body['point'] as boolean } : {}),
+        ...(body['parentId'] !== undefined ? { parentId: str('parentId') || null } : {}),
       });
       if (body['active'] === false) {
         // إيقاف الوكيل بيطلعه من اللوحة فوراً

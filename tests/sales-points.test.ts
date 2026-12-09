@@ -56,3 +56,30 @@ describe('convert agent <-> sales point', () => {
     expect(agentBalance(r.agent(a.id)).lifetime.total).toBe(16);
   });
 });
+
+describe('agent gives codes to its own sales point', () => {
+  it('moves balance from the agent, never more than available', () => {
+    const r = new Registry(path.join(dir, 'registry.json'), PRIV);
+    const a = r.addAgent({ name: 'وكيل' });
+    r.addPackage(a.id, { count: 10, price: 0, kind: 'annual' });
+    r.addCloud(a.id, 3, undefined, 'annual');
+    const pt = r.addAgent({ name: 'نقطتي', point: true, parentId: a.id });
+    expect(r.agent(pt.id).parentId).toBe(a.id);
+    r.grantToPoint(a.id, pt.id, { count: 4, kind: 'annual' });
+    expect(agentBalance(r.agent(a.id)).annual.left).toBe(6);
+    expect(agentBalance(r.agent(pt.id)).annual.left).toBe(4);
+    expect(() => r.grantToPoint(a.id, pt.id, { count: 7, kind: 'annual' })).toThrow();
+    expect(() => r.grantToPoint(a.id, pt.id, { count: 1, kind: 'lifetime' })).toThrow();
+    r.grantToPoint(a.id, pt.id, { count: 2, cloud: true, plan: 'annual' });
+    expect(agentCloud(r.agent(a.id)).plans.annual.left).toBe(1);
+    expect(agentCloud(r.agent(pt.id)).plans.annual.left).toBe(2);
+    expect(() => r.grantToPoint(a.id, pt.id, { count: 2, cloud: true, plan: 'annual' })).toThrow();
+    // نقطة مش تابعة، ونقطة ما بتعطي نقاط، وفك الربط
+    const other = r.addAgent({ name: 'نقطة تانية', point: true });
+    expect(() => r.grantToPoint(a.id, other.id, { count: 1, kind: 'annual' })).toThrow();
+    expect(() => r.grantToPoint(pt.id, other.id, { count: 1, kind: 'annual' })).toThrow();
+    expect(() => r.addAgent({ name: 'وكيل تابع', parentId: a.id })).toThrow();
+    r.updateAgent(pt.id, { parentId: null });
+    expect(() => r.grantToPoint(a.id, pt.id, { count: 1, kind: 'annual' })).toThrow();
+  });
+});

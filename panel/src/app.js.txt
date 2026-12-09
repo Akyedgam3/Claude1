@@ -597,6 +597,7 @@ function ownerAgents(el, point = false) {
       <label>اسم المستخدم (إنكليزي)<input name="username" required dir="ltr" autocapitalize="none" placeholder="laptop.home" /></label>
       <label>الموبايل (واتساب)<input name="phone" dir="ltr" placeholder="+963..." /></label>
       <label>المدينة<input name="city" /></label>
+      ${point ? `<label>تابعة لوكيل (اختياري)<select name="parentId"><option value="">مباشرة من وزن</option>${S.agents.filter((x) => !x.point).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       <label>أول ${point ? 'باقة' : 'خطة'} (اختياري)<select name="tier"><option value="">بدون</option>${point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select></label>
       <button class="primary">${point ? 'إنشاء نقطة البيع ولوحتها' : 'إنشاء الوكيل ولوحته'}</button></form></div>
     <input id="aq" placeholder="${point ? 'بحث عن نقطة بيع...' : 'بحث عن وكيل...'}" value="${esc(q)}" style="margin-bottom:10px" />
@@ -613,12 +614,12 @@ function ownerAgents(el, point = false) {
 function agentCard(a) {
   const b = a.balance;
   const n = S.customers.filter((c) => c.agentId === a.id && !c.phoneOf && !c.removed).length;
-  return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.point ? '<span class="tag mob">نقطة بيع</span>' : ''} ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
+  return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.point ? `<span class="tag mob">نقطة بيع${a.parentId ? ' · تابعة لـ ' + esc(S.agents.find((x) => x.id === a.parentId)?.name || '') : ''}</span>` : ''} ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
     <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${CLOUD_PLANS.filter(([k]) => a.cloudBalance?.plans?.[k]?.total).map(([k, n]) => `<div><span class="muted">عن بعد ${n}</span><b>${a.cloudBalance.plans[k].left} <small class="muted">/ ${a.cloudBalance.plans[k].total}</small></b></div>`).join('')}</div>
     <div class="row">
       <select id="tier-${a.id}" style="flex:1;min-width:200px">${a.point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select>
       <button class="primary small" data-act="pkg" data-id="${a.id}">+ إضافة الخطة</button>
-      <button class="small" data-act="custom" data-id="${a.id}">باقة مخصصة</button>
+      <button class="small" data-act="custom" data-id="${a.id}">+ إضافة رصيد (نوع ومدة وعدد)</button>
       <button class="small" data-act="cloud" data-id="${a.id}">± رصيد عن بعد</button>
       ${b.left > 0 ? `<button class="small danger" data-act="deduct" data-id="${a.id}">− إنقاص رصيد</button>` : ''}
       ${a.username ? `<button class="small" data-act="reset" data-id="${a.id}">كلمة سر جديدة</button>` : `<button class="small" data-act="login" data-id="${a.id}">إنشاء حساب دخول</button>`}
@@ -644,14 +645,42 @@ async function agentAction(act, id) {
     const t = S.tiers.find((x) => x.id === tid) ?? (S.pointTiers ?? []).find((x) => x.id === tid);
     if (confirm(`إضافة «${t.label ?? tierLabel(t)}» لرصيد ${a.name}؟`)) await run(() => api(`/api/agents/${id}/package`, { tier: t.id }), 'انضافت الخطة');
   } else if (act === 'custom') {
-    const m = modal(`<h2>باقة مخصصة لـ ${esc(a.name)}</h2><form class="list" id="f"><label>النوع<select name="b">${BUCKETS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-      <label>عدد الرخص<input name="count" type="number" min="1" value="10" required /></label><label>المبلغ المدفوع (ل.س جديدة)<input name="price" type="number" min="0" value="0" /></label><label>ملاحظة<input name="note" /></label>
+    const unit = S.pointUnit || {};
+    const DUR = { annual: 'سنوي (يغطي سنة وأقل)', lifetime: 'دائم' };
+    const m = modal(`<h2>إضافة رصيد لـ ${esc(a.name)}</h2><form class="list" id="f">
+      <label>النوع<select name="type"><option value="pc">كمبيوتر</option><option value="pcMobile">كمبيوتر + جوال</option><option value="phone">جوال بس</option><option value="cloud">اتصال عن بعد</option></select></label>
+      <label>المدة<select name="dur"></select></label>
+      <label>العدد<input name="count" type="number" min="1" value="10" required /></label>
+      <label id="pl">${a.point ? 'السعر (دولار، إجمالي)' : 'المبلغ المدفوع (ل.س جديدة)'}<input name="price" type="number" min="0" step="any" value="0" /></label>
+      <label>ملاحظة<input name="note" /></label>
       <div class="row"><button class="primary">إضافة</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const f = $('#f', m);
+    const fill = () => {
+      const t = f.type.value;
+      f.dur.innerHTML = t === 'cloud' ? AGENT_PLANS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') : Object.entries(DUR).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + (t === 'pc' && !a.point ? '<option value="flex">مرن (أي مدة)</option>' : '');
+      price();
+    };
+    const price = () => {
+      if (!a.point || f.type.value === 'cloud' || f.dur.value === 'flex') return;
+      const k = f.dur.value;
+      const t = f.type.value;
+      const u = t === 'phone' ? unit.mobile?.[k] : t === 'pcMobile' ? (unit.pc?.[k] ?? 0) + (unit.mobile?.[k] ?? 0) : unit.pc?.[k];
+      if (u) f.price.value = String(Math.round(u * Number(f.count.value || 0) * 100) / 100);
+    };
+    f.type.onchange = fill;
+    f.dur.onchange = price;
+    f.count.oninput = price;
+    fill();
     $('#x', m).onclick = m.close;
-    $('#f', m).onsubmit = async (e) => {
+    f.onsubmit = async (e) => {
       e.preventDefault();
-      const f = Object.fromEntries(new FormData(e.target));
-      const r = await run(() => api(`/api/agents/${id}/package`, { count: f.count, price: f.price, note: f.note, ...bkKind(f.b) }), 'انضافت الباقة');
+      const v = Object.fromEntries(new FormData(f));
+      let r;
+      if (v.type === 'cloud') r = await run(() => api(`/api/agents/${id}/cloud`, { count: v.count, note: v.note, plan: v.dur }), 'انضاف رصيد عن بعد');
+      else {
+        const bk = v.dur === 'flex' ? 'flex' : v.dur + (v.type === 'pcMobile' ? 'Mobile' : v.type === 'phone' ? 'Phone' : '');
+        r = await run(() => api(`/api/agents/${id}/package`, { count: v.count, price: v.price, note: v.note, ...bkKind(bk), ...(a.point ? { currency: 'USD' } : {}) }), 'انضاف الرصيد');
+      }
       if (r) m.close();
     };
   } else if (act === 'deduct') {
@@ -690,7 +719,7 @@ async function agentAction(act, id) {
     const r = await run(() => api(`/api/agents/${id}/login`, { username }));
     if (r) sendCreds(a, r.username, r.password, true);
   } else if (act === 'edit') {
-    const m = modal(`<h2>تعديل ${esc(a.name)}</h2><form class="list" id="f"><label>الاسم<input name="name" value="${esc(a.name)}" /></label><label>الموبايل<input name="phone" dir="ltr" value="${esc(a.phone)}" /></label><label>المدينة<input name="city" value="${esc(a.city)}" /></label><label>ملاحظات<input name="notes" value="${esc(a.notes)}" /></label><div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const m = modal(`<h2>تعديل ${esc(a.name)}</h2><form class="list" id="f"><label>الاسم<input name="name" value="${esc(a.name)}" /></label><label>الموبايل<input name="phone" dir="ltr" value="${esc(a.phone)}" /></label><label>المدينة<input name="city" value="${esc(a.city)}" /></label><label>ملاحظات<input name="notes" value="${esc(a.notes)}" /></label>${a.point ? `<label>تابعة لوكيل<select name="parentId"><option value="">مباشرة من وزن</option>${S.agents.filter((x) => !x.point).map((x) => `<option value="${x.id}" ${a.parentId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}<div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
     $('#x', m).onclick = m.close;
     $('#f', m).onsubmit = async (e) => { e.preventDefault(); const r = await run(() => api(`/api/agents/${id}/update`, Object.fromEntries(new FormData(e.target))), 'تم الحفظ'); if (r) m.close(); };
   } else if (act === 'topoint') {
@@ -1016,6 +1045,38 @@ function ownerSettings(el) {
 }
 
 // ───────────── الوكيل ─────────────
+function pointsCard() {
+  const pts = S.points || [];
+  const bal = (b, c) => BUCKETS.filter(([k]) => b[k].total).map(([k, n]) => `${n}: ${b[k].left}`).concat(CLOUD_PLANS.filter(([k]) => c?.plans?.[k]?.total).map(([k, n]) => `عن بعد ${n}: ${c.plans[k].left}`)).join(' · ') || 'بدون رصيد';
+  return `<div class="card"><h2>نقاط البيع التابعة لي (${pts.length})</h2>
+    <p class="muted">بتعمل نقطة بيع وبتعطيها أكواد من رصيدك أنت، وما بتقدر تعطي أكتر من المتوفر عندك. النقطة بتفعّل زباينها من لوحتها.</p>
+    <form id="pf" class="grid"><label>اسم نقطة البيع<input name="name" required /></label><label>اسم المستخدم (إنكليزي)<input name="username" required dir="ltr" autocapitalize="none" /></label><label>الموبايل<input name="phone" dir="ltr" /></label><label>المدينة<input name="city" /></label><button class="primary">إنشاء نقطة البيع</button></form>
+    <div class="list" style="margin-top:12px">${pts.map((x) => `<div class="item"><div class="top"><div><b class="name">${esc(x.name)}</b> ${x.active ? '' : '<span class="tag off">موقوفة</span>'}<div class="muted">${esc(x.city)} ${esc(x.phone)} · ${x.customers} زبون</div></div></div><div class="muted">${esc(bal(x.balance, x.cloud))}</div><div class="row"><button class="small primary" data-grant="${x.id}">إعطاء أكواد من رصيدي</button></div></div>`).join('') || '<p class="muted">لسا ما عملت نقاط بيع</p>'}</div></div>`;
+}
+function bindPoints(m) {
+  const f = $('#pf', m);
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await run(() => api('/api/agent/points', Object.fromEntries(new FormData(f))), 'انعملت نقطة البيع');
+    if (r) { sendCreds({ ...r.agent, point: true }, r.username, r.password, true); await load(); }
+  };
+  m.querySelectorAll('[data-grant]').forEach((b) => (b.onclick = () => grantModal(b.dataset.grant)));
+}
+function grantModal(pid) {
+  const pt = (S.points || []).find((x) => x.id === pid);
+  const b = S.balance;
+  const opts = BUCKETS.filter(([k]) => b[k].left > 0).map(([k, n]) => `<option value="b:${k}">${n} (متوفر ${b[k].left})</option>`).concat(CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.left > 0).map(([k, n]) => `<option value="c:${k}">عن بعد ${n} (متوفر ${S.cloud.plans[k].left})</option>`)).join('');
+  if (!opts) return toast('ما عندك رصيد تعطيه', true);
+  const m = modal(`<h2>إعطاء ${esc(pt.name)} رصيد من رصيدك</h2><p class="muted">بينخصم من رصيدك وبينضاف عندها.</p><form class="list" id="f"><label>من أي رصيد<select name="src">${opts}</select></label><label>العدد<input name="count" type="number" min="1" value="1" required /></label><div class="row"><button class="primary">إعطاء</button><button type="button" id="x">إلغاء</button></div></form>`);
+  $('#x', m).onclick = m.close;
+  $('#f', m).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(e.target));
+    const body = v.src.startsWith('c:') ? { cloud: true, plan: v.src.slice(2), count: v.count } : { count: v.count, ...bkKind(v.src.slice(2)) };
+    const r = await run(() => api(`/api/agent/points/${pid}/grant`, body), 'انعطت الأكواد');
+    if (r) { m.close(); await load(); }
+  };
+}
 function renderAgent(m) {
   const b = S.balance;
   const mine = S.customers;
@@ -1025,11 +1086,13 @@ function renderAgent(m) {
       <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
       <p class="muted">لزيادة رصيدك تواصل مع وزن. سقف سعر البيع للزبون: 60$ للسنوي و120$ للدائم.</p></div>
     ${activationCard()}
+    ${S.agent.point ? '' : pointsCard()}
     ${S.canSign ? trialCard() : ''}
     ${soon.length ? `<div class="card"><h2>بينتهوا قريباً (${soon.length})</h2><div class="list">${soon.map((c) => customerRow(c, false)).join('')}</div></div>` : ''}
     <div class="card"><h2>زبايني (${mine.filter((c) => !c.phoneOf).length})</h2><input id="cq" placeholder="بحث..." value="${esc(q)}" style="margin-bottom:10px" /><div class="list" id="cl">${filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join('') || '<p class="muted">لسا ما فعّلت زباين</p>'}</div></div>`;
   $('#cq').oninput = (e) => { q = e.target.value; $('#cl').innerHTML = filterCustomers(mine).slice().reverse().map((c) => customerRow(c, false)).join(''); bindCustomers(m, false); };
   bindActivation(m, false);
+  if (!S.agent.point) bindPoints(m);
   bindTrial(m, '/api/agent/trial');
   bindCustomers(m, false);
 }

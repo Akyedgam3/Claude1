@@ -104,6 +104,8 @@ export interface Agent {
   active: boolean;
   /** نقطة بيع معتمدة (بتاخد من وزن مباشرة، بدون وكيل): لوحتها نفس لوحة الوكيل، وباقاتها بالدولار. */
   point?: boolean;
+  /** نقطة بيع تابعة لوكيل: الوكيل بيعطيها أكواد من رصيده (grantToPoint). */
+  parentId?: string;
   createdAt: string;
   /** kind: نوع الرخص (القديمة بدونه = سنوي)، currency: عملة المبلغ (القديمة بدونها = دولار). */
   packages: { at: string; count: number; price: number; kind?: AgentKind; mobile?: boolean; /** «جوال بس»: رخص لتطبيق الجوال لحاله. */ phone?: boolean; currency?: 'SYP' | 'USD'; tier?: string; note?: string }[];
@@ -171,7 +173,7 @@ export const AGENT_TIERS: { id: string; name: string; kind: AgentKind; mobile: b
  */
 export interface PointTierItem { cloud?: boolean; kind: 'annual' | 'lifetime'; phone?: boolean; count: number; price: number }
 export interface PointTier { id: string; name: string; label: string; price: number; items: PointTierItem[] }
-const POINT_UNIT = { pc: { annual: 41.5, lifetime: 63.5 }, mobile: { annual: 33, lifetime: 49.5 }, remote: { annual: 22, lifetime: 43.5 } } as const;
+export const POINT_UNIT = { pc: { annual: 41.5, lifetime: 63.5 }, mobile: { annual: 33, lifetime: 49.5 }, remote: { annual: 22, lifetime: 43.5 } } as const;
 const POINT_SIZES: [string, string, number, number][] = [['p10', 'انطلاقة', 10, 0], ['p25', 'فضّي', 25, 2], ['p50', 'ذهبي', 50, 5], ['p100', 'ماسي', 100, 12]];
 const POINT_TYPES: [keyof typeof POINT_UNIT, string][] = [['pc', 'كمبيوتر'], ['mobile', 'جوال'], ['remote', 'عن بعد']];
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -671,6 +673,7 @@ export class RegistryCore {
    */
   deleteAgent(id: string, opts: { revokeCustomers?: boolean } = {}): { cards: number; customers: number; revoked: number } {
     const a = this.agent(id);
+    for (const x of this.agents) if (x.parentId === a.id) delete x.parentId;
     const now = new Date().toISOString();
     let cards = 0;
     for (const card of this.cards.filter((c) => c.agentId === a.id)) {
@@ -1136,14 +1139,20 @@ export class RegistryCore {
     return a;
   }
 
-  addAgent(input: { name: string; phone?: string; city?: string; notes?: string; packages?: number; point?: boolean }): Agent {
+  addAgent(input: { name: string; phone?: string; city?: string; notes?: string; packages?: number; point?: boolean; parentId?: string }): Agent {
     const name = input.name?.trim();
     if (!name) throw new Error('اسم الوكيل مطلوب');
     if (this.agents.some((a) => a.name === name)) throw new Error('في وكيل بنفس الاسم');
+    if (input.parentId) {
+      const par = this.agent(input.parentId);
+      if (par.point) throw new Error('نقطة البيع ما بتتبع نقطة بيع');
+      if (!input.point) throw new Error('بس نقاط البيع بتتبع وكيل');
+    }
     const now = new Date().toISOString();
     const a: Agent = {
       id: crypto.randomUUID(),
       name,
+      ...(input.parentId ? { parentId: input.parentId } : {}),
       ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
       ...(input.city?.trim() ? { city: input.city.trim() } : {}),
       ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
@@ -1201,6 +1210,44 @@ export class RegistryCore {
   }
 
   /**
+   * الوكيل بيعطي نقطة بيع تابعة إلو أكواد من رصيده هو: بينقص من رصيدو وبيزيد عند النقطة، وما بيزيد عن المتوفر عندو.
+   * بيرفع غلط إذا النقطة مش تابعة إلو أو الرصيد ما بيكفي.
+   */
+  grantToPoint(fromId: string, toId: string, input: { count: number; cloud?: boolean; plan?: Plan; kind?: AgentKind; mobile?: boolean; phone?: boolean; note?: string }): Agent {
+    const from = this.agent(fromId);
+    const to = this.agent(toId);
+    if (from.point) throw new Error('نقطة البيع ما بتعطي نقاط تانية');
+    if (!to.point || to.parentId !== from.id) throw new Error('هي النقطة مش تابعة إلك');
+    if (!to.active) throw new Error('النقطة موقوفة');
+    const count = input.count;
+    if (!Number.isInteger(count) || count <= 0 || count > 10_000) throw new Error('العدد غير صحيح');
+    const at = new Date().toISOString();
+    if (input.cloud) {
+      const plan = input.plan ?? 'lifetime';
+      if (!CLOUD_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
+      const left = agentCloud(from).plans[plan].left;
+      if (count > left) throw new Error(`رصيدك عن بعد (${PLANS[plan].nameAr}) ${left} بس`);
+      (from.cloud ??= []).push({ at, count: -count, plan, note: `أُعطيت لـ ${to.name}` });
+      (to.cloud ??= []).push({ at, count, plan, note: `من ${from.name}` });
+      this.note(`${from.name} أعطى ${to.name} ${count} اشتراك عن بعد (${PLANS[plan].nameAr})`, { agentId: from.id });
+    } else {
+      const kind: AgentKind = input.kind ?? 'annual';
+      if (kind !== 'annual' && kind !== 'lifetime' && kind !== 'flex') throw new Error('نوع الرخص غير معروف');
+      const phone = !!input.phone && kind !== 'flex';
+      const mobile = !phone && !!input.mobile && kind !== 'flex';
+      const bucket = bucketOf(kind, mobile, phone);
+      const left = agentBalance(from)[bucket].left;
+      if (count > left) throw new Error(`رصيدك ${BUCKET_NAME[bucket]} ${left} بس`);
+      const flags = { ...(phone ? { phone: true } : {}), ...(mobile ? { mobile: true } : {}) };
+      from.packages.push({ at, count: -count, price: 0, kind, ...flags, currency: 'USD', note: `أُعطيت لـ ${to.name}` });
+      to.packages.push({ at, count, price: 0, kind, ...flags, currency: 'USD', note: `من ${from.name}` });
+      this.note(`${from.name} أعطى ${to.name} ${count} رخصة ${BUCKET_NAME[bucket]}`, { agentId: from.id });
+    }
+    this.save();
+    return to;
+  }
+
+  /**
    * إنقاص رصيد الوكيل (غلطة بباقة، أو رجّعنالو مصاري): بتنسجّل كباقة بعدد سالب حتى يضل السجل كامل.
    * ما بينزل تحت اللي استعملو (الرخص المفعّلة بتضل شغالة).
    */
@@ -1253,7 +1300,7 @@ export class RegistryCore {
     return out;
   }
 
-  updateAgent(id: string, patch: { name?: string; phone?: string; city?: string; notes?: string; active?: boolean; point?: boolean }): Agent {
+  updateAgent(id: string, patch: { name?: string; phone?: string; city?: string; notes?: string; active?: boolean; point?: boolean; parentId?: string | null }): Agent {
     const a = this.agent(id);
     if (patch.name !== undefined) {
       const name = patch.name.trim();
@@ -1268,7 +1315,22 @@ export class RegistryCore {
       else delete a[k];
     }
     if (patch.active !== undefined) a.active = patch.active;
+    if (patch.parentId !== undefined) {
+      if (patch.parentId) {
+        const par = this.agent(patch.parentId);
+        if (par.point || par.id === a.id) throw new Error('الوكيل غير صالح');
+        if (!a.point) throw new Error('بس نقاط البيع بتتبع وكيل');
+        a.parentId = par.id;
+        this.note(`ربط نقطة البيع ${a.name} بالوكيل ${par.name}`, { agentId: a.id });
+      } else {
+        delete a.parentId;
+        this.note(`فك ربط ${a.name} عن وكيلها`, { agentId: a.id });
+      }
+      this.save();
+      return a;
+    }
     if (patch.point !== undefined) {
+      if (!patch.point) delete a.parentId;
       if (patch.point) a.point = true;
       else delete a.point;
       this.note(patch.point ? `تحويل ${a.name} لنقطة بيع` : `تحويل ${a.name} لوكيل`, { agentId: a.id });
