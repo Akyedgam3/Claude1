@@ -1,6 +1,6 @@
 import { LangSwitch } from '../components/LangSwitch';
 import { useEffect, useState } from 'react';
-import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, healthCheck, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
+import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
 import { Icon } from '../components/icons';
 import { ActivityPicker } from '../components/ActivityPicker';
 import { startTour } from '../components/Tour';
@@ -810,6 +810,16 @@ function ExtraQrsEditor({ value, onChange }: { value: NonNullable<PrintSettings[
   );
 }
 
+/** أرصدة حسابات الخصوم وحقوق الملكية (بالعملة الأساسية) لتقرير الدعم: بتبيّن شو اللي عم يزيد الخصوم. */
+function groupLines(state: CompanyState): string[] {
+  const sums: Record<string, number> = {};
+  for (const e of state.entries) for (const l of e.lines) sums[l.accountId] = (sums[l.accountId] ?? 0) + l.baseCredit - l.baseDebit;
+  const rows = Object.entries(sums)
+    .filter(([id, v]) => v !== 0 && ['liability', 'equity'].includes(state.accounts[id]?.type ?? ''))
+    .map(([id, v]) => `${state.accounts[id]!.type === 'liability' ? 'خصوم' : 'حقوق'} · ${id} ${state.accounts[id]!.name}: ${v}`);
+  return rows.length ? ['الخصوم وحقوق الملكية:', ...rows] : [];
+}
+
 /** فحص البيانات: نفس قواعد الاختبارات على بيانات المحل، وتقرير قصير للدعم بدل «عنا خلل». */
 function HealthTab() {
   const { state, info, notify } = useCompany();
@@ -823,6 +833,7 @@ function HealthTab() {
       `فواتير ${report.stats.invoices} · قيود ${report.stats.entries} · مواد ${report.stats.items} · زباين/موردين ${report.stats.parties} · مستخدمين ${report.stats.users} · مسودات ${report.stats.drafts}`,
       report.ok && !report.issues.length ? 'النتيجة: كل شي سليم ✓' : 'النتيجة:',
       ...report.issues.map((i) => `${i.level === 'error' ? '✗' : i.level === 'warn' ? '!' : '·'} ${i.text}`),
+      ...groupLines(state),
     ].join('\n');
   };
   return (
