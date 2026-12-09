@@ -1,0 +1,51 @@
+// لقطات وزن السحابي للبوسترات. المتطلبات: web-dist على 8791 + cloud-svc محلي 8799 (CREATE_KEY=dev). npx tsx marketing/prices-2027/svc-shots.mts
+import { chromium } from '@playwright/test';
+const WEB = 'http://127.0.0.1:8791', SRV = 'http://127.0.0.1:8799', REAL = 'https://wazn-cloud.wazn.workers.dev';
+const OUT = 'marketing/prices-2027/cloud-shots/';
+const co = 'jelly-house';
+const post = async (op: string, body: object, h: Record<string, string> = {}) => (await (await fetch(`${SRV}/api/c/${co}/${op}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(body) })).json()) as any;
+await post('create', { name: 'محل جيلي هاوس', activity: 'supermarket', baseCurrency: 'USD', owner: { username: 'owner', displayName: 'المالك', password: 'secret1' } }, { 'X-Create-Key': 'dev' });
+const tok = (await post('login', { username: 'owner', password: 'secret1' })).token;
+const call = (m: string, a: unknown[]) => post('call', { token: tok, method: m, args: a });
+const items = [['شوكولا حليب', 3], ['علكة فواكه', 1], ['حلوى جيلي', 2], ['بسكويت', 1.5], ['عصير', 2.5], ['مياه', 0.5]];
+for (const [i, [n, pr]] of items.entries()) {
+  await call('saveItem', [{ id: 'i' + i, code: 'C' + (i + 1), name: n, kind: 'stock', unit: 'قطعة', price: pr, priceCurrency: 'USD' }]);
+  await call('adjustStock', [{ kind: 'opening', date: '2026-12-01', lines: [{ itemId: 'i' + i, qty: 200, unitCost: Number(pr) * 0.6 }] }]);
+}
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+const phone = async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.route(`${REAL}/**`, async (route) => { const u = route.request().url().replace(REAL, SRV); const r = await route.fetch({ url: u }); await route.fulfill({ response: r, headers: { ...r.headers(), 'access-control-allow-origin': '*' } }); });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => localStorage.setItem('mizan.tour.off', '1'));
+  await p.goto(WEB + '/index.html');
+  return p;
+};
+const A = await phone();
+await A.getByRole('heading', { name: 'دخول وزن السحابي' }).waitFor({ timeout: 20000 });
+await A.locator('input[name=company]').fill(co);
+await A.locator('input[name=username]').fill('owner');
+await A.locator('input[name=password]').fill('secret1');
+await A.screenshot({ path: OUT + 'svc-login.png' });
+await A.locator('.server-login button[type=submit]').click();
+await A.locator('.bottom-nav').waitFor({ timeout: 20000 });
+await A.waitForTimeout(1500);
+await A.screenshot({ path: OUT + 'svc-home.png' });
+await A.locator('.bottom-nav button', { hasText: 'البيع' }).click();
+await A.waitForTimeout(800);
+for (let i = 0; i < 3; i++) await A.locator('.pos-item').nth(i).click();
+if (await A.locator('.m-cart-bar').isVisible()) await A.locator('.m-cart-bar').click();
+await A.waitForTimeout(500);
+await A.screenshot({ path: OUT + 'svc-pos.png' });
+await A.getByRole('button', { name: 'دفع نقداً' }).click();
+await A.waitForTimeout(1200);
+const B = await phone();
+await B.getByRole('heading', { name: 'دخول وزن السحابي' }).waitFor();
+await B.locator('input[name=company]').fill(co);
+await B.locator('input[name=username]').fill('owner');
+await B.locator('input[name=password]').fill('secret1');
+await B.locator('.server-login button[type=submit]').click();
+await B.locator('.bottom-nav').waitFor({ timeout: 20000 });
+await B.waitForTimeout(1500);
+await B.screenshot({ path: OUT + 'svc-home2.png' });
+await b.close();
