@@ -1,0 +1,72 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { color: #fff; background: radial-gradient(900px 700px at 100% -10%, rgba(95,224,191,.28), transparent 60%), radial-gradient(700px 600px at -10% 110%, rgba(233,168,76,.25), transparent 60%), linear-gradient(160deg, #0f6e5c 0%, #0b4f43 45%, #082f29 100%); }
+.wrap { padding: 56px 64px 0; height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.brand img { width: 84px; height: 84px; box-shadow: 0 16px 32px -14px rgba(0,0,0,.5); }
+.brand b { font-size: 46px; color: #fff; }
+.brand small { font-size: 21px; color: #9fe8d4; }
+.badge { font-size: 24px; font-weight: 800; color: #0b2a24; background: linear-gradient(135deg, #ffd486, #e9a84c); border-radius: 999px; padding: 8px 26px; box-shadow: 0 14px 28px -12px rgba(233,168,76,.7); }
+h1 { font-size: 68px; font-weight: 900; line-height: 1.12; margin-top: 22px; }
+h1 span { color: #ffd486; }
+.lead { font-size: 26px; font-weight: 600; color: #cff3e7; margin-top: 10px; line-height: 1.5; }
+.steps { margin-top: 22px; background: #fff; color: var(--ink); border-radius: 32px; overflow: hidden; box-shadow: 0 40px 80px -40px rgba(0,0,0,.7); }
+.tr { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; align-items: center; padding: 12px 28px; border-bottom: 2px solid var(--line); }
+.tr:last-child { border-bottom: 0; }
+.th { background: var(--soft); font-size: 22px; font-weight: 800; color: var(--g); padding: 14px 28px; }
+.tr .n { font-size: 32px; font-weight: 900; }
+.tr .v { font-size: 33px; font-weight: 900; direction: ltr; text-align: center; }
+.th span { text-align: center; }
+.th span:first-child { text-align: start; }
+.v.buy { color: var(--g); }
+.v.sell { color: var(--ink); }
+.v.win { color: #b26a12; }
+.tr.hot { background: #fffaf0; }
+.rule { margin-top: 20px; border: 3px solid #ffd486; border-radius: 28px; padding: 22px 28px; background: rgba(255,212,134,.08); }
+.rule b { display: block; font-size: 34px; font-weight: 900; color: #ffd486; }
+.rule p { font-size: 24px; font-weight: 600; color: #e6fbf4; margin-top: 6px; line-height: 1.5; }
+.pts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-top: 18px; }
+.pts div { font-size: 23px; font-weight: 700; color: #e6fbf4; display: flex; gap: 10px; align-items: center; }
+.pts i { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; font-style: normal; font-weight: 900; color: #9fe8d4; }
+.wrap > * { flex-shrink: 0; }
+.foot { margin-top: auto; padding: 18px 0 30px; display: flex; justify-content: space-between; align-items: center; border-top: 2px dashed rgba(255,255,255,.25); }
+.foot .site { font-size: 30px; font-weight: 900; color: #9fe8d4; direction: ltr; }
+.foot .wa { text-align: left; font-size: 22px; font-weight: 700; color: #cff3e7; }
+.foot .wa b { display: block; font-size: 27px; color: #fff; direction: ltr; }
+.step { display:flex; gap:24px; align-items:center; background:#fff; color:var(--ink); border-radius:28px; padding:20px 28px; margin-top:16px; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
+.step .no { width:76px; height:76px; border-radius:50%; background:linear-gradient(135deg,#0f6e5c,#0b4f43); color:#ffd486; font-size:42px; font-weight:900; display:grid; place-items:center; flex:none; }
+.step b { display:block; font-size:34px; font-weight:900; }
+.step p { font-size:24px; font-weight:600; color:#4a5a55; margin-top:2px; line-height:1.4; }
+.feat { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:22px; }
+.f { background:#fff; color:var(--ink); border-radius:26px; padding:22px 22px 20px; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
+.f .ic { width:62px; height:62px; border-radius:18px; background:linear-gradient(135deg,#0f6e5c,#0b4f43); display:grid; place-items:center; margin-bottom:10px; }
+.f .ic svg { width:34px; height:34px; stroke:#ffd486; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.f b { display:block; font-size:30px; font-weight:900; line-height:1.2; }
+.f p { font-size:21px; font-weight:600; color:#4a5a55; margin-top:4px; line-height:1.4; }
+.pill { display:inline-block; font-size:24px; font-weight:800; color:#0b2a24; background:linear-gradient(135deg,#ffd486,#e9a84c); border-radius:999px; padding:6px 24px; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="badge">خدمة جديدة</div>
+  </div>
+  <h1>محلك بجيبك <span>وين ما كنت</span></h1>
+  <p class="lead">الاتصال عن بعد (السحابي): تابع محلك من جوالك أو كمبيوترك بالبيت، عبر الإنترنت.</p>
+  <div class="feat">
+<div class="f"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><b>من أي جهاز</b><p>جوال أو كمبيوتر، أندرويد وآيفون، بنفس بيانات المحل.</p></div><div class="f"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div><b>مشفّر بالكامل</b><p>بياناتك مشفّرة ومضغوطة، وحتى السحابة ما بتشوف شي منها.</p></div><div class="f"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14c2.5.6 4 2.5 4 5"/></svg></div><b>نفس الصلاحيات</b><p>كل موظف بيدخل بكلمة سرو وبياخد بس اللي إلو صلاحية فيه.</p></div><div class="f"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></div><b>حتى لو الكمبيوتر مطفي</b><p>بتفتح آخر نسخة وبتشتغل، وكل عملياتك بتنزل لما يرجع الرئيسي.</p></div><div class="f"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><b>سريع وخفيف</b><p>بياخد الفرق بس بعد أول مرة، فبيفتح بثواني حتى مع نت ضعيف.</p></div><div class="f"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 01-15.5 6.2L3 16"/><path d="M3 12A9 9 0 0118.5 5.8L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/></svg></div><b>تزامن فوري</b><p>بيع من الجوال بيطلع عالكمبيوتر بنفس اللحظة.</p></div>
+  </div>
+  <div style="text-align:center"><span class="pill">خدمة إضافية اختيارية، بتنفتح لأي زبون بوزن</span></div>
+  <div class="foot">
+    <div class="site">waznsy.com</div>
+    <div class="wa">للتفعيل (واتساب)<b>+963 968 037 609</b><b>+963 980 072 891</b></div>
+  </div>
+</div>
+</body>
+</html>
