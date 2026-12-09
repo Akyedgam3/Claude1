@@ -399,7 +399,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
         </div>
         <div>
           <span>{moneyIn ? 'المقبوض' : 'المدفوع'}</span>
-          <b className="ltr">{m(inv.paid + (invoicePartyBalance(state, inv)?.extraPaid ?? 0))}</b>
+          <b className="ltr">{m(Math.max(invoicePaidNow(state, inv), inv.paid + (invoicePartyBalance(state, inv)?.extraPaid ?? 0)))}</b>
         </div>
         {remaining > 0 && (
           <div className="rest">
