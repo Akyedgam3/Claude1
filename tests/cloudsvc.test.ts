@@ -45,4 +45,22 @@ describe('Wazn Cloud host (server is the main device)', () => {
     h.call(o.token, 'updateUser', [{ id: 'u1', username: 'cashier', displayName: 'كاشير', role: 'cashier', active: false }]);
     expect(() => h.login('cashier', 'pass123')).toThrow();
   });
+
+  it('suspended subscription is read-only; backup restores into a fresh company', () => {
+    const { h } = make();
+    const o = h.login('owner', 'secret1');
+    h.call(o.token, 'saveItem', [{ id: 'x', code: 'X', name: 'مادة', kind: 'stock', unit: 'قطعة', price: 500, priceCurrency: 'USD' }]);
+    h.setSuspended(true);
+    expect(h.snapshot(o.token).state.items['x']).toBeTruthy(); // القراءة شغّالة
+    expect(() => h.call(o.token, 'saveItem', [{ id: 'y', code: 'Y', name: 'ثانية', kind: 'stock', unit: 'قطعة', price: 1, priceCurrency: 'USD' }])).toThrow(/منتهي/);
+    h.setSuspended(false);
+    h.call(o.token, 'saveItem', [{ id: 'y', code: 'Y', name: 'ثانية', kind: 'stock', unit: 'قطعة', price: 1, priceCurrency: 'USD' }]);
+    const bk = h.exportBackup();
+    const h2 = new CloudHost(new MemoryDb());
+    h2.importBackup(bk);
+    expect(h2.seq).toBe(h.seq);
+    expect(Object.keys(h2.ledger.state.items).sort()).toEqual(['x', 'y']);
+    expect(h2.login('owner', 'secret1').user.role).toBe('owner'); // كلمات السر رجعت
+    expect(() => h2.importBackup(bk)).toThrow(); // مو على شركة مليانة
+  });
 });

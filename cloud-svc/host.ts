@@ -17,6 +17,9 @@ export interface Db {
   getSession(token: string): string | null;
   setSession(token: string, userId: string): void;
   delSession(token: string): void;
+  getFlag(key: string): string | null;
+  setFlag(key: string, value: string): void;
+  creds(): { id: string; salt: string; hash: string }[];
 }
 
 /** ذاكرة (للاختبارات). */
@@ -31,6 +34,10 @@ export class MemoryDb implements Db {
   getSession(t: string) { return this.sess.get(t) ?? null; }
   setSession(t: string, id: string) { this.sess.set(t, id); }
   delSession(t: string) { this.sess.delete(t); }
+  private flags = new Map<string, string>();
+  getFlag(k: string) { return this.flags.get(k) ?? null; }
+  setFlag(k: string, v: string) { this.flags.set(k, v); }
+  creds() { return [...this.cred].map(([id, c]) => ({ id, ...c })); }
 }
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -116,8 +123,28 @@ export class CloudHost {
     this.userOf(token);
     return { items: this.db.events(seq).map((e) => ({ event: JSON.parse(e.json) as CompanyEvent, seq: e.seq })), seq: this.seq };
   }
+  /** الاشتراك منتهي: الدخول والقراءة شغّالين، والكتابة موقوفة (بياناته ما بتنحذف). */
+  get suspended(): boolean { return this.db.getFlag('suspended') === '1'; }
+  setSuspended(on: boolean): void { this.db.setFlag('suspended', on ? '1' : '0'); }
+
+  /** نسخة كاملة: سجل العمليات (هو الشركة كلها) + بصمات كلمات السر. بتنرجّع بـ importBackup على شركة فاضية. */
+  exportBackup(): { v: 1; at: string; seq: number; events: string[]; creds: { id: string; salt: string; hash: string }[] } {
+    return { v: 1, at: new Date().toISOString(), seq: this.seq, events: this.db.events().map((e) => e.json), creds: this.db.creds() };
+  }
+  importBackup(b: { v: number; events: string[]; creds: { id: string; salt: string; hash: string }[] }): void {
+    if (this.created || this.seq) fail('الشركة مو فاضية: الاستيراد بس على شركة جديدة');
+    if (b?.v !== 1 || !Array.isArray(b.events)) fail('ملف النسخة غير صالح');
+    b.events.forEach((json, i) => {
+      applyEvent(this.ledger.state, JSON.parse(json) as CompanyEvent);
+      this.db.saveEvent(i + 1, json);
+      this.seq = i + 1;
+    });
+    for (const c of b.creds) this.db.setCred(c.id, c.salt, c.hash);
+  }
+
   call(token: string, method: string, args: unknown[]): { value: unknown; seq: number } {
     const user = this.userOf(token);
+    if (this.suspended) fail('اشتراك وزن السحابي منتهي: بياناتك محفوظة وبتقدر تشوفها، جدّد الاشتراك لتكمل التعديل');
     return execute(this.asStore(user), user, method, args);
   }
 
