@@ -1,5 +1,6 @@
 import logo from '../assets/logo.png';
 import { CloudConnectForm } from './CloudConnect';
+import { ServerLoginForm } from './ServerLogin';
 
 /** نسخة الويب (آيفون): ما فيها بيانات محلية، بس اتصال عن بعد بجهاز المحل. */
 export function WebConnect({ notify, onConnected, onStandalone }: { notify: (m: string, k?: 'ok' | 'error') => void; onConnected: () => Promise<void>; onStandalone: () => void }) {
@@ -13,6 +14,10 @@ export function WebConnect({ notify, onConnected, onStandalone }: { notify: (m: 
         <div className="logo big">وزن</div>
         <p>اشتغل على بيانات محلك من جوالك من أي مكان. البيانات بتضل على جهاز المحل وبتمرق مشفّرة.</p>
       </div>
+      <section className="card server-login-card">
+        <h3>دخول وزن السحابي</h3>
+        <ServerLoginForm notify={notify} onConnected={onConnected} />
+      </section>
       <section className="card">
         <h3>اتصال عن بعد</h3>
         <CloudConnectForm notify={notify} onConnected={onConnected} />

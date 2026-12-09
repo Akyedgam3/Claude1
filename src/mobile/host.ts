@@ -27,6 +27,7 @@ import { createHash } from './shims/crypto';
 const IS_WEB_BUILD = typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
 import { DEFAULT_LAN_PORT, LanClient } from '../app/lan-proto';
 import { LanRemote, nativeLanFetch } from './lan-remote';
+import { ServerRemote } from './server-remote';
 
 
 const ROOT = '/data';
@@ -49,6 +50,7 @@ interface Settings {
   gdrive?: DriveLink;
   /** آخر كمبيوتر رئيسي بالشبكة المحلية (بعد أول مرة بتكفي كلمة السر). */
   lastRemote?: { host: string; port: number; pairingCode?: string; username?: string; name?: string; id?: string };
+  lastServer?: { company: string; username: string; name?: string };
 }
 
 type Listener = (payload: unknown) => void;
@@ -69,7 +71,7 @@ let remote: CloudClient | null = null;
 /** حفظ نسخة بيانات المحل عالجوال البعيد (بتفتح أسرع المرة الجاية). */
 let remoteCache: { stop(): Promise<void>; schedule(): void } | null = null;
 /** متصل بكمبيوتر رئيسي على نفس الشبكة (Wi-Fi). */
-let lan: LanRemote | null = null;
+let lan: LanRemote | ServerRemote | null = null;
 const cloudSessions = new CloudSessions(() => activeStore(), () => Math.max(CLOUD_MIN_DEVICES, (lastLicense ?? licenseStatus()).devices - 1));
 
 // ───────── الإعدادات ─────────
@@ -666,6 +668,27 @@ function registerHandlers(): void {
     writeSettings(cur);
     return sessionInfo();
   }, { allowLocked: true });
+  // وزن سحابي: الشركة على السيرفر (بدون جهاز رئيسي)
+  handle('server:connect', async (o: { company: string; username: string; password: string }) => {
+    const company = String(o?.company ?? '').trim().toLowerCase();
+    if (!/^[a-z0-9_-]{3,64}$/.test(company)) throw new Error('اسم الشركة غير صحيح (حروف إنجليزية وأرقام، 3 أحرف على الأقل)');
+    closeStore();
+    const conn = await ServerRemote.login(company, String(o?.username ?? '').trim(), String(o?.password ?? ''));
+    lan = conn;
+    conn.listen(
+      (items) => send('company:events', structuredClone(items)),
+      () => send('company:reset'),
+      (message) => {
+        send('lan:error', message);
+      },
+    );
+    const cur = readSettings();
+    cur.lastServer = { company, username: String(o.username).trim(), name: conn.companyName };
+    writeSettings(cur);
+    return sessionInfo();
+  }, { allowLocked: true });
+  handle('server:last', () => readSettings().lastServer ?? null, { allowLocked: true });
+
   handle('lan:forget', () => {
     const s = readSettings();
     if (s.lastRemote) s.lastRemote = { host: s.lastRemote.host, port: s.lastRemote.port };

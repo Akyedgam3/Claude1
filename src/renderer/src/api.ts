@@ -167,6 +167,8 @@ export const api = {
   cloudHostSince: (token: string, seq: number, hash: string) => inv<{ items: EventItem[]; seq: number; hash: string } | null>('cloud:hostSince', token, seq, hash),
   cloudHostQueued: (username: string, password: string, method: string, args: unknown[], ids?: string[]) => inv<{ value: unknown; seq: number }>('cloud:hostQueued', username, password, method, args, ids),
   /** الاتصال بجهاز رئيسي عن بعد (saved = آخر اتصال محفوظ، بيكفي كلمة السر). */
+  serverConnect: (o: { company: string; username: string; password: string }) => inv<SessionInfo>('server:connect', o),
+  serverLast: () => inv<{ company: string; username: string; name?: string } | null>('server:last'),
   cloudConnect: (o: { code?: string; username?: string; password: string; saved?: boolean }) => inv<SessionInfo>('cloud:connect', o),
   /** ضاع الجهاز الرئيسي: آخر نسخة من السحابة ← ملف .wazn بكلمة سر جديدة للمالك. بيرجّع مكان الملف (أو null). */
   cloudRecover: (o: { code?: string; saved?: boolean; username: string; password: string }) => inv<string | null>('cloud:recover', o),
