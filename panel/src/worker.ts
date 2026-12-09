@@ -268,6 +268,12 @@ export class RegistryDO extends DurableObject<Env> {
 
   // ── تخزين ──
 
+  /** حجم قاعدة البيانات (SQLite بالـDurable Object، الحد 5GB بالخطة المجانية) */
+  private storageInfo() {
+    const count = (t: string) => this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${t}`).toArray()[0]?.n ?? 0;
+    return { bytes: this.sql.databaseSize, limit: 5 * 1024 * 1024 * 1024, rows: { ent: count('ent'), log: count('log'), invoices: count('invoices'), orders: count('orders'), users: count('users') } };
+  }
+
   private kvGet(k: string): string | null {
     const r = this.sql.exec<{ v: string }>(`SELECT v FROM kv WHERE k = ?`, k).toArray()[0];
     return r?.v ?? null;
@@ -1067,6 +1073,7 @@ export class RegistryDO extends DurableObject<Env> {
         tiers: AGENT_TIERS,
         pointTiers: POINT_TIERS,
         pointUnit: POINT_UNIT,
+        storage: this.storageInfo(),
         plans: PLANS,
         devices: AGENT_DEFAULT_DEVICES,
         log: reg.log.slice(-400).reverse(),
