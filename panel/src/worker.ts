@@ -27,6 +27,8 @@ export interface Env {
   REAUTH_SECONDS?: string;
   /** للتجربة بس: عنوان PayPal وهمي */
   PAYPAL_API?: string;
+  /** للتجربة بس: عنوان Paymera eGate وهمي */
+  PAYMERA_API?: string;
 }
 
 /** طلب من متجر الموقع */
@@ -43,6 +45,21 @@ interface ShopOrder {
   captureId?: string;
   result?: OrderResult;
   error?: string;
+  /** الدفع ببطاقة محلية (Paymera): المبلغ بالليرة السورية الجديدة وسعر الصرف وقت الطلب */
+  method?: 'paymera';
+  paymentId?: string;
+  amountSyp?: number;
+  rate?: number;
+  rrn?: string;
+  /** طلب بوضع التجربة: ما بينعمل كود تفعيل */
+  test?: boolean;
+}
+interface PaymeraSettings {
+  apiKey: string;
+  terminalId: string;
+  mode: 'test' | 'live';
+  /** ليرة سورية جديدة لكل دولار */
+  rate: number;
 }
 interface PaypalSettings {
   clientId: string;
@@ -210,7 +227,7 @@ const MAX_USER_FAILS = 20;
 const RATE_PER_MIN = 240;
 const LOCK_MINUTES = 15;
 /** عمليات المدير اللي بدها تأكيد كلمة السر من جديد (إذا مر أكتر من ربع ساعة عالدخول أو آخر تأكيد) */
-const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github|paypal)|agents|agents\/[^/]+\/(reset|login|delete))$/;
+const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github|paypal|paymera)|agents|agents\/[^/]+\/(reset|login|delete))$/;
 const REAUTH_MS = 15 * 60_000;
 const PUBLISH_DELAY_MS = 4000;
 const DAILY_MS = 24 * 60 * 60_000;
@@ -550,6 +567,130 @@ export class RegistryDO extends DurableObject<Env> {
     return { status: r.status, data: (await r.json().catch(() => ({}))) as Record<string, any> };
   }
 
+
+  // ── الدفع ببطاقة محلية (Paymera eGate) ──
+
+  private async paymeraSettings(): Promise<PaymeraSettings | null> {
+    const s = this.kvGet('secret:paymera');
+    return s ? (JSON.parse(await unseal(this.env.SECRET_KEY, s)) as PaymeraSettings) : null;
+  }
+
+  private paymeraBase(m: PaymeraSettings): string {
+    return this.env.PAYMERA_API || (m.mode === 'live' ? 'https://egate.paymera.cc' : 'https://egate-t.paymera.cc');
+  }
+
+  private async paymera(m: PaymeraSettings, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Record<string, any>> {
+    const r = await fetch(`${this.paymeraBase(m)}${path}`, {
+      method,
+      // مفتاح الـ API هو اسم المستخدم وكلمة السر فاضية (Basic)
+      headers: { Authorization: `Basic ${btoa(`${m.apiKey}:`)}`, 'Content-Type': 'application/json' },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = (await r.json().catch(() => ({}))) as Record<string, any>;
+    if (r.status === 401 || data.ErrorCode === 1) throw new Error('Paymera رفضت المفتاح (غير مصرح). تأكد من الـ API Key والـ Terminal ID والوضع.');
+    return data;
+  }
+
+  /**
+   * بيسأل Paymera عن حالة الدفعة (ما منصدّق triggerURL ولا callbackURL لحالهن) وبيصدر الأكواد إذا انقبضت بالمبلغ الصح.
+   * بيتنادى من الـ trigger (سيرفر لسيرفر) ومن صفحة الرجوع بالموقع، وآمن لو انندهوا مع بعض.
+   */
+  private async paymeraSettle(id: string): Promise<{ order: ShopOrder; pending: boolean }> {
+    let o = this.getOrder(id);
+    if (!o || o.method !== 'paymera' || !o.paymentId) throw new Error('الطلب مش موجود');
+    if (o.status !== 'created') return { order: o, pending: false };
+    const m = await this.paymeraSettings();
+    if (!m) throw new Error('الدفع ببطاقة محلية مش مفعّل');
+    const d = await this.paymera(m, 'GET', `/api/get-payment-status/${encodeURIComponent(o.paymentId)}`);
+    const data = (d.Data ?? {}) as Record<string, any>;
+    const st = String(data.status ?? '');
+    if (d.ErrorCode !== 0 || !st) throw new Error('ما قدرنا نتأكد من حالة الدفعة. جرّب بعد شوي.');
+    if (st === 'P') return { order: o, pending: true };
+    // الطلب ممكن يكون انسوّى بطلب تاني بنفس الوقت
+    o = this.getOrder(id)!;
+    if (o.status !== 'created') return { order: o, pending: false };
+    if (st !== 'A') {
+      o.status = 'failed';
+      o.error = st === 'C' ? 'الزبون ألغى الدفع' : 'الدفع فشل';
+      this.putOrder(o);
+      return { order: o, pending: false };
+    }
+    if (Number(data.amount) !== o.amountSyp || String(data.terminalId ?? '') !== m.terminalId) {
+      o.status = 'failed';
+      o.error = `المبلغ أو الـ terminal غير مطابق: ${data.amount} / ${data.terminalId} بدل ${o.amountSyp} / ${m.terminalId}`;
+      this.putOrder(o);
+      throw new Error('في خطأ بالمبلغ. تواصل معنا وبنصلّحها.');
+    }
+    o.rrn = String(data.rrn ?? '');
+    o.paidAt = new Date().toISOString();
+    o.status = 'paid';
+    if (o.test) {
+      // بوضع التجربة الدفع افتراضي: ما بنصدر أكواد حقيقية
+      this.putOrder(o);
+      return { order: o, pending: false };
+    }
+    const reg = await this.registry();
+    reg.actor = 'المتجر (Paymera)';
+    o.result = fulfillOrder(reg, o.lines, o.buyer, o.id);
+    this.putOrder(o);
+    reg.record(`بيع من الموقع ببطاقة محلية ${money(o.total)}$ (${o.amountSyp} ل.س): ${o.lines.map((l) => `${l.name} × ${l.qty}`).join('، ')} — ${o.buyer.name}`);
+    if (o.result.cloud.some((c) => !c.pending && !c.error)) this.schedulePublish();
+    return { order: o, pending: false };
+  }
+
+  private async paymeraShop(req: Request, path: string, cors: Record<string, string>): Promise<Response> {
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    // نداء Paymera الخفي بعد الدفع: بس بيدعي السيرفر يتأكد (ما بنصدّق شي منه)
+    const tr = /^\/api\/shop\/paymera\/trigger\/([0-9a-f-]{36})$/.exec(path);
+    if (tr) {
+      await this.paymeraSettle(tr[1]!).catch(() => undefined);
+      return json({ ok: true }, 200, cors);
+    }
+    if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const m = await this.paymeraSettings();
+    if (!m) throw new Error('الدفع ببطاقة محلية مش جاهز حالياً. تواصل معنا عالواتساب.');
+    if (path === '/api/shop/paymera/check') {
+      if (this.tooMany(`shop|${ip}`)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
+      const o0 = this.getOrder(String(body.id ?? ''));
+      if (!o0 || o0.token !== String(body.token ?? '')) {
+        this.fail(`shop|${ip}`);
+        throw new Error('الطلب مش موجود');
+      }
+      const { order, pending } = await this.paymeraSettle(o0.id);
+      return json({ ...this.orderView(order), pending, test: !!order.test, error: order.status === 'failed' ? order.error ?? 'الدفع ما كمل' : undefined }, 200, cors);
+    }
+    if (path === '/api/shop/paymera/order') {
+      if (!(await this.privateKey())) throw new Error('البيع مش جاهز حالياً. تواصل معنا عالواتساب.');
+      if (this.tooMany(`shop|${ip}`)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
+      const { lines, total } = priceCart(body.items);
+      const b = (body.buyer ?? {}) as Record<string, unknown>;
+      const buyer: Buyer = { name: String(b.name ?? '').trim().slice(0, 80), phone: String(b.phone ?? '').trim().slice(0, 30), email: String(b.email ?? '').trim().slice(0, 120) };
+      if (buyer.name.length < 2) throw new Error('اكتب اسمك أو اسم المحل');
+      if (!/^[+0-9 ()-]{7,30}$/.test(buyer.phone ?? '')) throw new Error('اكتب رقم واتساب صحيح');
+      // المبلغ بالليرة السورية الجديدة (عدد صحيح): الدولار × سعر الصرف المحفوظ باللوحة، مقرّب لفوق
+      const amountSyp = Math.ceil((total / 100) * m.rate);
+      if (!(amountSyp >= 1)) throw new Error('سعر الصرف مش مضبوط باللوحة');
+      const id = crypto.randomUUID();
+      const token = crypto.randomUUID().replace(/-/g, '');
+      const site = String(body.returnBase ?? '').startsWith('https://waznsy.com') ? String(body.returnBase) : 'https://waznsy.com/pay-return.html';
+      const origin = new URL(req.url).origin;
+      const r = await this.paymera(m, 'POST', '/api/create-payment', {
+        lang: 'ar',
+        terminalId: m.terminalId,
+        amount: amountSyp,
+        callbackURL: `${site}?o=${id}&t=${token}`,
+        triggerURL: `${origin}/api/shop/paymera/trigger/${id}`,
+        notes: `Wazn order ${id.slice(0, 8)}`,
+      });
+      const data = (r.Data ?? {}) as Record<string, any>;
+      if (r.ErrorCode !== 0 || !data.paymentId || !data.url) throw new Error(`Paymera ما قبلت الطلب (${r.ErrorMessage ?? r.ErrorCode ?? '?'})`);
+      this.putOrder({ id, status: 'created', lines, total, buyer, token, createdAt: new Date().toISOString(), method: 'paymera', paymentId: String(data.paymentId), amountSyp, rate: m.rate, ...(m.mode === 'test' ? { test: true } : {}) });
+      return json({ id, token, amountSyp, test: m.mode === 'test', url: String(data.url).replace(/^http:\/\/(egate)/, 'https://$1') }, 200, cors);
+    }
+    return json({ error: 'غير موجود' }, 404, cors);
+  }
+
   private getOrder(id: string): ShopOrder | null {
     const row = this.sql.exec<{ v: string }>(`SELECT v FROM orders WHERE id = ?`, id).toArray()[0];
     return row ? (JSON.parse(row.v) as ShopOrder) : null;
@@ -574,9 +715,11 @@ export class RegistryDO extends DurableObject<Env> {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
     try {
+      if (path.startsWith('/api/shop/paymera/')) return await this.paymeraShop(req, path, cors);
       const p = await this.paypalSettings();
       if (path === '/api/shop/config' && req.method === 'GET') {
-        return json({ ready: !!p && !!(await this.privateKey()), clientId: p?.clientId ?? null, mode: p?.mode ?? null, catalog: shopCatalog() }, 200, { ...cors, 'Cache-Control': 'no-store' });
+        const pm = await this.paymeraSettings();
+        return json({ ready: !!p && !!(await this.privateKey()), clientId: p?.clientId ?? null, mode: p?.mode ?? null, paymera: pm && (await this.privateKey()) ? { mode: pm.mode, rate: pm.rate } : null, catalog: shopCatalog() }, 200, { ...cors, 'Cache-Control': 'no-store' });
       }
       if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
       const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -907,7 +1050,7 @@ export class RegistryDO extends DurableObject<Env> {
         lastPublished: reg.lastPublished ?? null,
         publish: JSON.parse(this.kvGet('publishStatus') ?? 'null'),
         pending: this.kvGet('dirty') === '1',
-        settings: { hasKey: canSign, hasGithub: !!this.kvGet('secret:github'), feedRepo: this.env.FEED_REPO, paypal: await this.paypalSettings().then((p) => (p ? { clientId: p.clientId, mode: p.mode } : null)) },
+        settings: { hasKey: canSign, hasGithub: !!this.kvGet('secret:github'), feedRepo: this.env.FEED_REPO, paypal: await this.paypalSettings().then((p) => (p ? { clientId: p.clientId, mode: p.mode } : null)), paymera: await this.paymeraSettings().then((p) => (p ? { terminalId: p.terminalId, mode: p.mode, rate: p.rate } : null)) },
         orders: this.orders().map((o) => ({ ...o, token: undefined })),
         invoices: this.invoices(),
       });
@@ -1150,6 +1293,23 @@ export class RegistryDO extends DurableObject<Env> {
       this.kvSet('secret:github', await seal(this.env.SECRET_KEY, token));
       // منجرّب ننشر فوراً حتى ما تضل رسالة «ما في رمز» القديمة
       return json({ ok: true, publish: await this.publish() });
+    }
+    if (path === '/api/settings/paymera' && req.method === 'POST') {
+      const apiKey = str('apiKey');
+      const terminalId = str('terminalId');
+      if (!apiKey && !terminalId) {
+        this.kvSet('secret:paymera', null);
+        reg.record('إيقاف الدفع ببطاقة محلية (Paymera)');
+        return json({ ok: true });
+      }
+      const mode = body['mode'] === 'live' ? 'live' : 'test';
+      const rate = Number(body['rate']);
+      if (!/^[0-9]{8}$/.test(terminalId)) throw new HttpError(400, 'الـ Terminal ID لازم يكون 8 أرقام');
+      if (apiKey.length < 8) throw new HttpError(400, 'اكتب الـ API Key');
+      if (!(rate > 0 && rate < 100000)) throw new HttpError(400, 'اكتب سعر الدولار بالليرة السورية الجديدة');
+      this.kvSet('secret:paymera', await seal(this.env.SECRET_KEY, JSON.stringify({ apiKey, terminalId, mode, rate } satisfies PaymeraSettings)));
+      reg.record(`ربط Paymera (${mode === 'live' ? 'حقيقي' : 'تجربة'}) — الدولار ${rate} ل.س`);
+      return json({ ok: true });
     }
     if (path === '/api/settings/paypal' && req.method === 'POST') {
       const clientId = str('clientId');

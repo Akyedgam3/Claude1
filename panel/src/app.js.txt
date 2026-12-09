@@ -924,12 +924,13 @@ function ownerRates(el) {
 }
 function ownerShop(el) {
   const pp = S.settings.paypal;
+  const pm = S.settings.paymera;
   const orders = S.orders || [];
   const paid = orders.filter((o) => o.status === 'paid');
   const sum = paid.reduce((s, o) => s + o.total, 0) / 100;
   const P = { monthly: 'شهر', quarterly: '3 أشهر', semiannual: '6 أشهر', annual: 'سنة', lifetime: 'دائم' };
   const row = (o) => `<tr><td>${esc((o.paidAt || o.createdAt).slice(0, 16).replace('T', ' '))}</td>
-    <td>${esc(o.buyer?.name)}<div class="muted mono" dir="ltr">${esc(o.buyer?.phone || '')} ${esc(o.buyer?.email || '')}</div>${o.payer ? `<div class="muted mono" dir="ltr">PayPal: ${esc(o.payer)}</div>` : ''}</td>
+    <td>${esc(o.buyer?.name)}<div class="muted mono" dir="ltr">${esc(o.buyer?.phone || '')} ${esc(o.buyer?.email || '')}</div>${o.payer ? `<div class="muted mono" dir="ltr">PayPal: ${esc(o.payer)}</div>` : ''}${o.method === 'paymera' ? `<div class="muted mono" dir="ltr">Paymera ${o.amountSyp} SYP${o.test ? ' (test)' : ''} ${esc(o.rrn || '')}</div>` : ''}</td>
     <td>${o.lines.map((l) => `${esc(l.name)} × ${l.qty}`).join('<br />')}</td>
     <td class="mono">${(o.total / 100).toFixed(2)}$</td>
     <td>${o.status === 'paid' ? '<span class="tag">مدفوع</span>' : o.status === 'failed' ? `<span class="tag off">مشكلة</span><div class="muted">${esc(o.error || '')}</div>` : '<span class="tag off">ما كمل الدفع</span>'}</td>
@@ -943,10 +944,22 @@ function ownerShop(el) {
         <label>Secret<input name="secret" type="password" dir="ltr" required /></label>
         <div class="row"><button class="primary">حفظ وتجربة الاتصال</button>${pp ? '<button type="button" class="danger" id="ppoff">إيقاف الدفع</button>' : ''}</div>
       </form></div>
+    <div class="card"><h2>الدفع ببطاقة محلية — Paymera ${pm ? `<span class="tag itag">${ic('check', 13)} مربوط (${pm.mode === 'live' ? 'حقيقي' : 'تجربة'})</span>` : '<span class="tag off">مش مربوط</span>'}</h2>
+      <p class="muted">بوابة بيميرا للبطاقات المحلية بالليرة السورية الجديدة. بعد ما بيميرا ترسل <b>API Key</b> و<b>Terminal ID</b> (8 أرقام) حطهن هون. بوضع «تجربة» الدفع افتراضي والأكواد ما بتنصدر. «سعر الدولار» بيتحوّل عليه سعر المتجر لليرة، فحدّثو لما يتغيّر السعر.</p>
+      <form id="pmf" class="list">
+        <label>الوضع<select name="mode"><option value="test" ${pm?.mode !== 'live' ? 'selected' : ''}>تجربة (egate-t)</option><option value="live" ${pm?.mode === 'live' ? 'selected' : ''}>حقيقي (egate)</option></select></label>
+        <label>Terminal ID<input name="terminalId" dir="ltr" maxlength="8" value="${esc(pm?.terminalId || '')}" required /></label>
+        <label>API Key<input name="apiKey" type="password" dir="ltr" required /></label>
+        <label>سعر الدولار (ل.س جديدة)<input name="rate" type="number" min="1" step="any" value="${esc(pm?.rate || '')}" required /></label>
+        <div class="row"><button class="primary">حفظ</button>${pm ? '<button type="button" class="danger" id="pmoff">إيقاف</button>' : ''}</div>
+      </form></div>
     <div class="card"><h2>طلبات الموقع</h2>
       <p class="muted">${paid.length} طلب مدفوع بـ ${sum.toFixed(2)}$. كل طلب مدفوع بيعمل أكواد تفعيل لحالو، والزبون بيشوفها بالموقع فوراً.</p>
       ${orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>الزبون</th><th>الطلب</th><th>المبلغ</th><th>الحالة</th><th>الأكواد</th></tr></thead><tbody>${orders.map(row).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}</div>`;
   $('#ppf').onsubmit = async (e) => { e.preventDefault(); const ok = await run(() => api('/api/settings/paypal', Object.fromEntries(new FormData(e.target))), 'انربط PayPal ✓'); if (ok) await load(); };
+  $('#pmf').onsubmit = async (e) => { e.preventDefault(); const ok = await run(() => api('/api/settings/paymera', Object.fromEntries(new FormData(e.target))), 'انربط Paymera ✓'); if (ok) await load(); };
+  const pmoff = $('#pmoff');
+  if (pmoff) pmoff.onclick = async () => { if (confirm('إيقاف الدفع ببطاقة محلية؟')) { await run(() => api('/api/settings/paymera', { apiKey: '', terminalId: '' }), 'انطفى'); await load(); } };
   const off = $('#ppoff');
   if (off) off.onclick = async () => { if (confirm('إيقاف الدفع بالموقع؟ الزباين بيشوفوا «تواصل معنا» بداله.')) { await run(() => api("/api/settings/paypal", { clientId: "", secret: "" }), "انطفى الدفع"); await load(); } };
 }
