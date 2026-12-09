@@ -1,0 +1,81 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { color: #fff; background: radial-gradient(900px 700px at 100% -10%, rgba(95,224,191,.28), transparent 60%), radial-gradient(700px 600px at -10% 110%, rgba(233,168,76,.25), transparent 60%), linear-gradient(160deg, #0f6e5c 0%, #0b4f43 45%, #082f29 100%); }
+.wrap { padding: 56px 64px 0; height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.brand img { width: 84px; height: 84px; box-shadow: 0 16px 32px -14px rgba(0,0,0,.5); }
+.brand b { font-size: 46px; color: #fff; }
+.brand small { font-size: 21px; color: #9fe8d4; }
+.badge { font-size: 24px; font-weight: 800; color: #0b2a24; background: linear-gradient(135deg, #ffd486, #e9a84c); border-radius: 999px; padding: 8px 26px; box-shadow: 0 14px 28px -12px rgba(233,168,76,.7); }
+h1 { font-size: 68px; font-weight: 900; line-height: 1.12; margin-top: 22px; }
+h1 span { color: #ffd486; }
+.lead { font-size: 26px; font-weight: 600; color: #cff3e7; margin-top: 10px; line-height: 1.5; }
+.steps { margin-top: 22px; background: #fff; color: var(--ink); border-radius: 32px; overflow: hidden; box-shadow: 0 40px 80px -40px rgba(0,0,0,.7); }
+.tr { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; align-items: center; padding: 12px 28px; border-bottom: 2px solid var(--line); }
+.tr:last-child { border-bottom: 0; }
+.th { background: var(--soft); font-size: 22px; font-weight: 800; color: var(--g); padding: 14px 28px; }
+.tr .n { font-size: 32px; font-weight: 900; }
+.tr .v { font-size: 33px; font-weight: 900; direction: ltr; text-align: center; }
+.th span { text-align: center; }
+.th span:first-child { text-align: start; }
+.v.buy { color: var(--g); }
+.v.sell { color: var(--ink); }
+.v.win { color: #b26a12; }
+.tr.hot { background: #fffaf0; }
+.rule { margin-top: 20px; border: 3px solid #ffd486; border-radius: 28px; padding: 22px 28px; background: rgba(255,212,134,.08); }
+.rule b { display: block; font-size: 34px; font-weight: 900; color: #ffd486; }
+.rule p { font-size: 24px; font-weight: 600; color: #e6fbf4; margin-top: 6px; line-height: 1.5; }
+.pts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-top: 18px; }
+.pts div { font-size: 23px; font-weight: 700; color: #e6fbf4; display: flex; gap: 10px; align-items: center; }
+.pts i { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; font-style: normal; font-weight: 900; color: #9fe8d4; }
+.wrap > * { flex-shrink: 0; }
+.foot { margin-top: auto; padding: 18px 0 30px; display: flex; justify-content: space-between; align-items: center; border-top: 2px dashed rgba(255,255,255,.25); }
+.foot .site { font-size: 30px; font-weight: 900; color: #9fe8d4; direction: ltr; }
+.foot .wa { text-align: left; font-size: 22px; font-weight: 700; color: #cff3e7; }
+.foot .wa b { display: block; font-size: 27px; color: #fff; direction: ltr; }
+.step { display:flex; gap:24px; align-items:center; background:#fff; color:var(--ink); border-radius:28px; padding:20px 28px; margin-top:16px; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
+.step .no { width:76px; height:76px; border-radius:50%; background:linear-gradient(135deg,#0f6e5c,#0b4f43); color:#ffd486; font-size:42px; font-weight:900; display:grid; place-items:center; flex:none; }
+.step b { display:block; font-size:34px; font-weight:900; }
+.step p { font-size:24px; font-weight:600; color:#4a5a55; margin-top:2px; line-height:1.4; }
+.g { display:flex; gap:34px; margin-top:26px; align-items:flex-start; flex:1; min-height:0; }
+.phone { width:540px; flex:none; border:10px solid #07211c; border-radius:48px; overflow:hidden; background:#fff; box-shadow:0 50px 90px -40px rgba(0,0,0,.8); }
+.phone img { display:block; width:100%; }
+.side { flex:1; display:flex; flex-direction:column; gap:16px; }
+.n { display:flex; gap:16px; align-items:flex-start; background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.18); border-radius:24px; padding:18px 20px; }
+.n i { width:46px; height:46px; border-radius:50%; background:#ffd486; color:#0b2a24; font-style:normal; font-weight:900; font-size:26px; display:grid; place-items:center; flex:none; }
+.n b { font-size:28px; font-weight:800; color:#fff; line-height:1.35; }
+.n b em { font-style:normal; color:#ffd486; }
+.tip { margin-top:auto; border:3px solid #ffd486; border-radius:24px; padding:16px 20px; background:rgba(255,212,134,.08); font-size:23px; font-weight:700; color:#e6fbf4; line-height:1.5; }
+.tip b { color:#ffd486; }
+.mock { background:#fff; color:var(--ink); border-radius:28px; padding:22px; box-shadow:0 40px 80px -40px rgba(0,0,0,.7); }
+.mock .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 6px; border-bottom:2px solid var(--line); font-size:24px; font-weight:800; }
+.mock .btn { font-size:22px; font-weight:900; color:#fff; background:linear-gradient(135deg,#0f6e5c,#0b4f43); border-radius:14px; padding:8px 20px; }
+.mock .btn.hot { background:linear-gradient(135deg,#ffd486,#e9a84c); color:#0b2a24; box-shadow:0 0 0 5px rgba(255,212,134,.35); }
+.mock .chips { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+.mock .chips span { font-size:22px; font-weight:800; padding:8px 18px; border-radius:999px; background:var(--soft); color:var(--g); }
+.mock .chips span.on { background:var(--g); color:#fff; }
+.mock h4 { font-size:26px; font-weight:900; margin-top:14px; }
+.mock .go { margin-top:16px; text-align:center; font-size:26px; font-weight:900; color:#fff; background:linear-gradient(135deg,#0f6e5c,#0b4f43); border-radius:16px; padding:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="badge">دليل الوكيل 4/5</div>
+  </div>
+  <h1 style="font-size:60px">الخطوة 3: <span>من جوال الزبون</span></h1>
+  <p class="lead">بدون تنزيل: بيفتح الرابط من المتصفح، وبيربط بالرمز.</p>
+  <div class="g"><div class="side"><div class="n"><i>1</i><b>امسح الـQR بكاميرا الجوال، أو افتح <em>waznsy.com/app</em></b></div><div class="n"><i>2</i><b>الصق <em>رمز الاتصال</em> (بيتعبّى لحالو إذا مسحت QR)</b></div><div class="n"><i>3</i><b>اكتب <em>اسم المستخدم وكلمة السر</em> تبعو وكبس «اتصال»</b></div><div class="tip"><b>بأندرويد</b> كمان فيه تطبيق: «اتصال عن بعد» من شاشة البداية. وبعد أول مرة بيكفي كلمة السر.</div></div><div class="phone"><img src="cloud-shots/client.png" alt=""></div></div>
+  <div class="foot">
+    <div class="site">waznsy.com</div>
+    <div class="wa">دعم الوكلاء (واتساب)<b>+963 968 037 609</b></div>
+  </div>
+</div>
+</body>
+</html>
