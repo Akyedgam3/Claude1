@@ -352,14 +352,17 @@ async function load() {
 function render() {
   if (!me) return boot();
   const owner = me.role === 'owner';
-  app.innerHTML = `<header><b>وزن</b><span>${owner ? 'لوحة المدير' : S.agent?.point ? 'لوحة نقطة البيع' : 'لوحة الوكيل'}</span><span class="who">${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header><main id="m"></main>`;
+  const role = owner ? 'لوحة المدير' : S.agent?.point ? 'لوحة نقطة البيع' : 'لوحة الوكيل';
+  const tabs = [['home', 'الرئيسية', '🏠'], ['agents', 'الوكلاء', '🤝'], ['points', 'نقاط البيع', '🏪'], ['customers', 'الزباين', '👥'], ['invoices', 'فواتير الاشتراك', '🧾'], ['updates', 'التحديثات', '🚀'], ['rates', 'سعر الصرف', '💱'], ['shop', 'المتجر', '🛒'], ['settings', 'الإعدادات', '⚙️']];
+  const top = `<header class="top"><div class="brand"><span class="logo">و</span><div><b>وزن</b></div></div><span class="role">${role}</span><span class="who"><span class="av">${esc((me.name || '؟').trim()[0] || '؟')}</span>${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header>`;
+  app.innerHTML = owner
+    ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n, i]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${i}</span><span>${n}</span></button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
+    : `<div class="content solo">${top}<main id="m"></main></div>`;
   $('#out').onclick = () => run(() => api('/api/logout', {})).then(() => { me = null; renderLogin(false); });
   $('#pw').onclick = changePassword;
   const m = $('#m');
   if (!owner) return renderAgent(m);
-  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['settings', 'الإعدادات']];
-  m.innerHTML = `<nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</nav><div id="body"></div>`;
-  m.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); }));
+  app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); window.scrollTo(0, 0); }));
   ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, settings: ownerSettings })[tab]($('#body'));
 }
 function changePassword() {

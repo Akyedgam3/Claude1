@@ -166,6 +166,75 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .tbl td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tbl td.bad { color: var(--bad); font-weight: 700; }
 .tbl td small { margin-inline-start: 2px; }
+
+/* ═════ التصميم الجديد الكامل (v3): قائمة جانبية + شريط علوي + بطاقات ═════ */
+:root { --g: #0e7c66; --g2: #12a086; --soft: #e6f5f0; --ink: #16202b; --muted: #6a7686; --line: #e5e9ec; --bg: #f4f6f8; --side: #0d1b24; --side2: #16293a; --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06); }
+body { background: var(--bg); font-size: 15px; }
+.shell { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+.side { background: linear-gradient(180deg, var(--side), #0a141b); color: #cfe0e8; padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 20px; font-weight: 900; color: #fff; display: block; line-height: 1.1; }
+.brand small { font-size: 12px; opacity: .65; }
+.logo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #12a086, #0b6b58); box-shadow: 0 6px 16px rgba(18,160,134,.35); flex: none; }
+.side nav.tabs { display: grid; gap: 4px; background: transparent; padding: 0; overflow: visible; margin: 0; }
+.side nav.tabs button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 11px 12px; border: 0; border-radius: 12px; background: transparent; color: #b9ccd6; font-size: 15px; font-weight: 700; box-shadow: none; }
+.side nav.tabs button:hover { background: var(--side2); color: #fff; }
+.side nav.tabs button.on { background: linear-gradient(135deg, #12a086, #0e7c66); color: #fff; box-shadow: 0 6px 16px rgba(18,160,134,.3); }
+.ti { width: 26px; text-align: center; font-size: 18px; flex: none; }
+.content { min-width: 0; }
+header.top { position: sticky; top: 0; z-index: 6; background: rgba(244,246,248,.88); backdrop-filter: blur(10px); color: var(--ink); padding: 12px 24px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); box-shadow: none; }
+header.top .brand { display: none; }
+header.top .role { font-weight: 900; font-size: 18px; white-space: nowrap; }
+header.top .brand b { color: var(--ink); }
+header.top .who { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); opacity: 1; }
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--g); color: #fff; font-weight: 900; }
+header.top button { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+header.top button:hover { background: #f0f3f5; }
+.content main { max-width: 1180px; padding: 22px 24px 48px; }
+.content.solo header.top .brand { display: flex; }
+.content.solo header.top { background: linear-gradient(135deg, var(--side), #14303a); color: #fff; border: 0; }
+.content.solo header.top .brand b, .content.solo header.top .who { color: #fff; }
+.content.solo header.top button { background: rgba(255,255,255,.14); color: #fff; border: 0; }
+.card { border: 0; border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
+.card h2 { font-size: 19px; margin-bottom: 14px; }
+.stats { gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(210px, 46%), 1fr)); }
+.stat { border: 0; border-radius: 20px; padding: 18px; box-shadow: var(--shadow); background: #fff; }
+.stat::before { display: none; }
+.stat span { font-size: 13px; font-weight: 700; }
+.stat b { font-size: 32px; display: block; margin: 2px 0; }
+.stat.warn { background: #fff8ec; } .stat.bad { background: #fff1ef; }
+.item { border: 0; border-inline-start: 0; border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow); }
+.item::before { content: none; }
+.item .top b.name { font-size: 17px; }
+.bal div { background: #f3f7f6; border-radius: 14px; padding: 10px 12px; }
+.bal b { font-size: 22px; }
+button, .btn { border-radius: 12px; padding: 9px 16px; border-color: var(--line); }
+button.primary { background: linear-gradient(135deg, var(--g2), var(--g)); border: 0; box-shadow: 0 4px 12px rgba(14,124,102,.28); }
+button.small { padding: 5px 12px; }
+input, select, textarea { border-radius: 12px; padding: 10px 12px; background: #fbfcfd; }
+.tbl table { border-collapse: separate; border-spacing: 0; }
+.tbl th { background: #f6f8f9; padding: 10px; } .tbl th:first-child { border-radius: 0 12px 12px 0; } .tbl th:last-child { border-radius: 12px 0 0 12px; }
+.tbl tbody tr:hover td { background: #fafcfc; }
+body .side nav.tabs button.on, body .side nav.tabs button.on:hover:not(:disabled) { background: linear-gradient(135deg, #12a086, #0e7c66) !important; color: #fff !important; border: 0 !important; }
+body .side nav.tabs button:not(.on):hover:not(:disabled) { background: var(--side2) !important; color: #fff; border: 0; }
+details.more { display: inline-block; }
+details.more summary { list-style: none; cursor: pointer; display: inline-block; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more[open] { display: block; flex-basis: 100%; }
+.modal { border-radius: 24px; }
+@media (max-width: 860px) {
+  .shell { display: block; }
+  .side { position: fixed; inset: auto 0 0 0; height: auto; z-index: 20; flex-direction: row; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); overflow: visible; }
+  .side .brand { display: none; }
+  .side nav.tabs { display: flex; overflow-x: auto; gap: 2px; width: 100%; scrollbar-width: none; }
+  .side nav.tabs button { width: auto; flex: 0 0 auto; flex-direction: column; gap: 2px; padding: 7px 12px; font-size: 11.5px; min-width: 64px; text-align: center; }
+  .ti { font-size: 20px; }
+  header.top { padding: 10px 14px; } header.top .brand { display: flex; } 
+  header.top .brand b { display: none; } header.top .role { font-size: 15px; } header.top .who { font-size: 12px; } header.top .who .av { display: none; }
+  .content main { padding: 14px 12px 110px; }
+  .card { padding: 16px; border-radius: 18px; }
+  .toast { bottom: 90px; }
+}
 </style>
 </head>
 <body>
