@@ -1,0 +1,14 @@
+# وزن سحابي (نموذج مرحلة 1). تجربة محلية: npx wrangler dev --port 8799 --var CREATE_KEY:dev
+name = "wazn-cloud"
+main = "worker.ts"
+compatibility_date = "2026-09-01"
+account_id = "997682f19c93551a24bdcff945e8d121"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "COMPANY"
+class_name = "CompanyDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CompanyDO"]

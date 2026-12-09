@@ -14,3 +14,4 @@ marketing/play-store/*.aab
 marketing/gallery/*.zip
 marketing/posters/*.zip
 apk-test/
+.wrangler/
