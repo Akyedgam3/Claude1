@@ -24,9 +24,10 @@ try {
 
   // وكيل جديد من الواجهة
   await p.getByRole('button', { name: 'الوكلاء' }).click();
+  await p.locator('#newag').click();
   await p.locator('#na input[name=name]').fill('وكيل الشام');
   await p.locator('#na input[name=username]').fill('sham.agent');
-  await p.locator('#na').getByRole('button').click();
+  await p.locator('#na').getByRole('button', { name: 'إنشاء' }).click();
   await p.locator('.modal .key').waitFor();
   const agentPass = (await p.locator('.modal .key').innerText()).match(/كلمة السر[^\n]*?:\s*(\S+)/)?.[1];
   await p.locator('#x').click();

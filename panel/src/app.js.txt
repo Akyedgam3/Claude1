@@ -607,22 +607,28 @@ function ownerHome(el) {
 }
 function ownerAgents(el, point = false) {
   const W = point ? 'نقطة البيع' : 'الوكيل';
-  el.innerHTML = `<div class="card"><h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2><form id="na" class="grid">${point ? '<input type="hidden" name="point" value="true" />' : ''}
+  const formHtml = `<form id="na" class="list">${point ? '<input type="hidden" name="point" value="true" />' : ''}
       <label>${point ? 'اسم نقطة البيع / المحل' : 'اسم الوكيل / المركز'}<input name="name" required /></label>
       <label>اسم المستخدم (إنكليزي)<input name="username" required dir="ltr" autocapitalize="none" placeholder="laptop.home" /></label>
       <label>الموبايل (واتساب)<input name="phone" dir="ltr" placeholder="+963..." /></label>
       <label>المدينة<input name="city" /></label>
       ${point ? `<label>تابعة لوكيل (اختياري)<select name="parentId"><option value="">مباشرة من وزن</option>${S.agents.filter((x) => !x.point).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       <label>أول ${point ? 'باقة' : 'خطة'} (اختياري)<select name="tier"><option value="">بدون</option>${point ? pointTierOptions(S.pointTiers) : tierOptions(S.tiers)}</select></label>
-      <button class="primary">${point ? 'إنشاء نقطة البيع ولوحتها' : 'إنشاء الوكيل ولوحته'}</button></form></div>
+      <div class="row"><button class="primary" style="flex:1">${point ? 'إنشاء نقطة البيع ولوحتها' : 'إنشاء الوكيل ولوحته'}</button><button type="button" id="x">إلغاء</button></div></form>`;
+  el.innerHTML = `<div class="card act-card"><div class="act-head"><span class="act-ic">${ic('userPlus', 26)}</span><div><h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2><p class="muted">${point ? 'بتنعمل لها لوحة ودخول، وبعدها بتضيف رصيدها.' : 'بتنعمل له لوحة ودخول، وبعدها بتضيف رصيده.'}</p></div></div>
+    <button class="primary act-btn" id="newag">${ic('userPlus')} ${point ? 'إضافة نقطة بيع' : 'إضافة وكيل'}</button></div>
     <input id="aq" placeholder="${point ? 'بحث عن نقطة بيع...' : 'بحث عن وكيل...'}" value="${esc(q)}" style="margin-bottom:10px" />
     <div class="list">${S.agents.filter((a) => !!a.point === point).filter((a) => !q || [a.name, a.city, a.phone, a.username].some((f) => String(f ?? '').toLowerCase().includes(q.toLowerCase()))).slice().reverse().map(agentCard).join('') || `<p class="muted">${point ? 'لا يوجد نقاط بيع' : 'لا يوجد وكلاء'}</p>`}</div>`;
   $('#aq').oninput = (e) => { q = e.target.value; ownerAgents(el, point); $('#aq').focus(); };
-  $('#na').onsubmit = async (e) => {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.target));
-    const r = await run(() => api('/api/agents', body));
-    if (r) sendCreds(r.agent, r.username, r.password, true);
+  $('#newag').onclick = () => {
+    const m = modal(`<h2>${point ? 'نقطة بيع جديدة' : 'وكيل جديد'}</h2>${formHtml}`);
+    $('#x', m).onclick = m.close;
+    $('#na', m).onsubmit = async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const r = await run(() => api('/api/agents', body));
+      if (r) { m.close(); sendCreds(r.agent, r.username, r.password, true); }
+    };
   };
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => agentAction(b.dataset.act, b.dataset.id)));
 }

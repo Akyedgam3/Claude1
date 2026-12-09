@@ -35,6 +35,7 @@ await p.locator('#pem').setInputFiles({ name: 'license-private.pem', mimeType: '
 check(await sawToast(p, 'انحفظ مفتاح التوقيع'), 'signing key uploaded');
 // وكيل جديد مع خطة «انطلاقة سنوي + جوال»
 await p.getByRole('button', { name: 'الوكلاء' }).click();
+await p.locator('#newag').click();
 await p.locator('#na input[name=name]').fill('LAPTOP HOME');
 await p.locator('#na input[name=username]').fill('laptop.home');
 await p.locator('#na input[name=phone]').fill('+963937205475');

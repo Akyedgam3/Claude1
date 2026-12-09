@@ -22,6 +22,7 @@ await p.locator('input[name=password]').fill('StrongPass123');
 await p.getByRole('button', { name: 'دخول' }).click();
 await p.getByText('لوحة المدير').waitFor();
 await p.getByRole('button', { name: 'الوكلاء' }).click();
+await p.locator('#newag').click();
 await p.locator('#na input[name=name]').fill('وكيل مميز');
 await p.locator('#na input[name=username]').fill('premium.agent');
 await p.locator('#na select[name=tier]').selectOption('p25');
