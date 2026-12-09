@@ -63,4 +63,15 @@ describe('Wazn Cloud host (server is the main device)', () => {
     expect(h2.login('owner', 'secret1').user.role).toBe('owner'); // كلمات السر رجعت
     expect(() => h2.importBackup(bk)).toThrow(); // مو على شركة مليانة
   });
+
+  it('locks login after 5 bad attempts for 15 minutes and logs them', () => {
+    const { h } = make();
+    let now = 1_000_000;
+    h.clock = () => now;
+    for (let i = 0; i < 5; i++) expect(() => h.login('owner', 'wrong')).toThrow(/غير صحيحة/);
+    expect(() => h.login('owner', 'secret1')).toThrow(/محاولات كتير/);
+    now += 16 * 60 * 1000;
+    expect(h.login('owner', 'secret1').user.role).toBe('owner');
+    expect((h.auditLog() as { r: string }[]).map((e) => e.r)).toContain('locked');
+  });
 });

@@ -55,6 +55,10 @@ export class CompanyDO implements DurableObject {
           this.host.setSuspended(body['on'] !== false);
           return json({ ok: true, suspended: this.host.suspended });
         }
+        case 'audit': {
+          if (!this.admin(req)) return json({ error: 'غير مسموح' }, 403);
+          return json(this.host.auditLog());
+        }
         case 'export': {
           if (!this.admin(req)) return json({ error: 'غير مسموح' }, 403);
           return json(this.host.exportBackup());
@@ -80,7 +84,7 @@ export class CompanyDO implements DurableObject {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, X-Create-Key', 'Access-Control-Allow-Methods': 'POST, OPTIONS' } });
-    const m = new URL(req.url).pathname.match(/^\/api\/c\/([A-Za-z0-9_-]{3,64})\/(create|login|logout|snapshot|events|call|status|suspend|export|import)$/);
+    const m = new URL(req.url).pathname.match(/^\/api\/c\/([A-Za-z0-9_-]{3,64})\/(create|login|logout|snapshot|events|call|audit|status|suspend|export|import)$/);
     if (!m || req.method !== 'POST') return json({ error: 'غير موجود' }, 404);
     return env.COMPANY.get(env.COMPANY.idFromName(m[1]!)).fetch(req);
   },

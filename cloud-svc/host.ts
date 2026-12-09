@@ -53,6 +53,9 @@ export interface CreateInput {
   owner: { username: string; displayName: string; password: string };
 }
 
+const LOGIN_MAX = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+
 export class CloudHost {
   readonly ledger: Ledger;
   seq = 0;
@@ -100,8 +103,33 @@ export class CloudHost {
     if (!u || !c) { hashPassword(password, 'x'); return null; } // نفس الوقت تقريباً
     return same(hashPassword(password, c.salt), c.hash) ? u : null;
   }
+  /** للاختبار: ساعة قابلة للتبديل. */
+  clock?: () => number;
+  /** آخر 50 محاولة دخول (نجاح/فشل/قفل) للمدير. */
+  private audit(user: string, r: 'ok' | 'bad' | 'locked'): void {
+    const log = JSON.parse(this.db.getFlag('audit') ?? '[]') as { at: number; user: string; r: string }[];
+    log.push({ at: (this.clock ?? Date.now)(), user: String(user).slice(0, 40), r });
+    this.db.setFlag('audit', JSON.stringify(log.slice(-50)));
+  }
+  auditLog(): unknown { return JSON.parse(this.db.getFlag('audit') ?? '[]'); }
+
   login(username: string, password: string): { token: string; user: User } {
-    const user = this.verify(username, password) ?? fail('اسم المستخدم أو كلمة السر غير صحيحة');
+    const key = 'att:' + String(username).toLowerCase();
+    const now = (this.clock ?? Date.now)();
+    const [n, t] = (this.db.getFlag(key) ?? '0:0').split(':').map(Number) as [number, number];
+    if (n >= LOGIN_MAX && now - t < LOGIN_LOCK_MS) {
+      this.audit(username, 'locked');
+      fail('محاولات كتير غلط: جرّب بعد ربع ساعة');
+    }
+    const found = this.verify(username, password);
+    if (!found) {
+      this.db.setFlag(key, `${now - t < LOGIN_LOCK_MS ? n + 1 : 1}:${now}`);
+      this.audit(username, 'bad');
+      fail('اسم المستخدم أو كلمة السر غير صحيحة');
+    }
+    this.db.setFlag(key, '0:0');
+    this.audit(username, 'ok');
+    const user = found as User;
     const token = randomHex(24);
     this.db.setSession(token, user.id);
     return { token, user };
