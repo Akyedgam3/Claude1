@@ -3,7 +3,7 @@ name = "wazn-cloud"
 main = "worker.ts"
 compatibility_date = "2026-09-01"
 account_id = "997682f19c93551a24bdcff945e8d121"
-workers_dev = false
+workers_dev = true
 
 [[durable_objects.bindings]]
 name = "COMPANY"
