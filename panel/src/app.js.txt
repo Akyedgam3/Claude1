@@ -835,6 +835,7 @@ function customerRow(c, owner) {
         ${c.status !== 'revoked' ? `<button class="small danger" data-c="revoke" data-id="${c.id}">إلغاء</button>` : `<button class="small danger" data-c="remove" data-id="${c.id}">حذف نهائي</button>`}`
       : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small primary" data-c="renew" data-id="${c.id}">تجديد / تحويل</button>` : ''}
         ${!c.phoneOf ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
+        ${!c.phoneOf && c.status !== 'revoked' && !c.trial ? `<button class="small" data-c="svc" data-id="${c.id}">${c.svcCompany ? 'وزن سحابي' + (c.svcUntil ? ' حتى ' + fmtDate(c.svcUntil) : ' دائم') : 'وزن سحابي (جديد)'}</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
 }
@@ -1002,16 +1003,18 @@ async function customerAction(act, id, owner) {
     cloudModal(c, `/api/customers/${id}/cloud`);
   } else if (act === 'svc') {
     const first = !c.svcCompany;
+    const plans = owner ? CLOUD_PLANS : CLOUD_PLANS.filter(([k]) => k === 'annual' || k === 'lifetime');
+    const svcUrl = owner ? `/api/customers/${id}/svc` : `/api/agent/customers/${id}/svc`;
     const m = modal(`<h2>وزن سحابي: ${esc(c.name)}</h2>
-      <p class="muted">النظام الكامل على السيرفر (بدون جهاز رئيسي). ${first ? 'أول مرة: بينفتح للزبون شركة وحساب مالك.' : `شركته: <b dir="ltr">${esc(c.svcCompany)}</b>. التمديد بينضاف على آخر تاريخ، وإذا خلص بتصير الشركة للقراءة بس (بياناته محفوظة).`}</p>
-      <form class="list" id="f"><label>المدة<select name="plan">${CLOUD_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <p class="muted">النظام الكامل على السيرفر (بدون جهاز رئيسي). ${owner ? '' : 'بينخصم كود من رصيدك: سنوي ← كود سنوي، دائم ← كود دائم. '}${first ? 'أول مرة: بينفتح للزبون شركة وحساب مالك.' : `شركته: <b dir="ltr">${esc(c.svcCompany)}</b>. التمديد بينضاف على آخر تاريخ، وإذا خلص بتصير الشركة للقراءة بس (بياناته محفوظة).`}</p>
+      <form class="list" id="f"><label>المدة<select name="plan">${plans.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${first ? `<label>معرّف الشركة (إنكليزي صغير وأرقام وشرطة)<input name="company" dir="ltr" required pattern="[a-z0-9][a-z0-9_-]{2,40}" /></label>
       <label>اسم المحل<input name="name" value="${esc(c.name)}" /></label>
       <label>اسم دخول المالك<input name="ownerUser" dir="ltr" required /></label>
       <label>كلمة سر المالك (6 أحرف عالأقل)<input name="ownerPass" dir="ltr" required minlength="6" /></label>` : ''}
       <div class="row"><button class="primary">${first ? 'فتح' : 'تمديد'}</button><button type="button" id="x">إلغاء</button></div></form>`);
     $('#x', m).onclick = m.close;
-    $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (await run(() => api(`/api/customers/${id}/svc`, f), 'تم')) m.close(); };
+    $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (await run(() => api(svcUrl, f), 'تم')) m.close(); };
   } else if (act === 'edit') {
     const m = modal(`<h2>تعديل ${esc(c.name)}</h2><form class="list" id="f"><label>الاسم<input name="name" value="${esc(c.name)}" /></label><label>الموبايل<input name="phone" dir="ltr" value="${esc(c.phone)}" /></label><label>الأجهزة<input name="devices" type="number" min="1" max="50" value="${c.devices}" /></label><label>أيام العمل بدون نت<input name="offlineDays" type="number" min="1" max="60" value="${c.offlineDays}" /></label><label>بصمة جديدة (إذا غيّر الجهاز)<input name="machineId" class="mono" placeholder="${esc(c.machineId)}" /></label><label>ملاحظات<input name="notes" value="${esc(c.notes)}" /></label><div class="row"><button class="primary">حفظ وإصدار مفتاح جديد</button><button type="button" id="x">إلغاء</button></div></form>`);
     $('#x', m).onclick = m.close;

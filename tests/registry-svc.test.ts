@@ -28,3 +28,27 @@ describe('registry: وزن سحابي subscription', () => {
     expect(c.svcCompany).toBeUndefined();
   });
 });
+
+describe('registry: agent opens وزن سحابي from his own codes', () => {
+  it('annual costs an annual code, lifetime a lifetime code, only own customers, undo refunds', async () => {
+    const { agentBalance } = await import('../admin/registry-core');
+    const reg = new RegistryCore({ customers: [], agents: [] }, key);
+    const a = reg.addAgent({ name: 'وكيل', packages: 1 });
+    const other = reg.addAgent({ name: 'وكيل 2', packages: 1 });
+    const c = reg.add({ name: 'زبون', machineId: A, plan: 'annual', agentId: a.id });
+    const foreign = reg.add({ name: 'غريب', machineId: B, plan: 'annual', agentId: other.id });
+    const used = () => agentBalance(reg.agent(a.id)).used;
+    const u0 = used();
+    expect(() => reg.agentSetSvc(a.id, foreign.id, 'annual', 'x-co')).toThrow(/زباينك/);
+    expect(() => reg.agentSetSvc(a.id, c.id, 'monthly', 'x-co')).toThrow(/سنوي أو دائم/);
+    const r = reg.agentSetSvc(a.id, c.id, 'annual', 'agent-co');
+    expect(r.first).toBe(true);
+    expect(used()).toBe(u0 + 1);
+    reg.undoAgentSvc(a.id, c.id, true);
+    expect(used()).toBe(u0);
+    expect(reg.find(c.id).svcCompany).toBeUndefined();
+    // الدائم بدو كود دائم: الوكيل ما عندو
+    expect(() => reg.agentSetSvc(a.id, c.id, 'lifetime', 'agent-co')).toThrow(/خلص/);
+    expect(reg.find(c.id).svcCompany).toBeUndefined();
+  });
+});

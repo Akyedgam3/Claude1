@@ -118,7 +118,7 @@ export interface Agent {
   /** kind: نوع الرخص (القديمة بدونه = سنوي)، currency: عملة المبلغ (القديمة بدونها = دولار). */
   packages: { at: string; count: number; price: number; kind?: AgentKind; mobile?: boolean; /** «جوال بس»: رخص لتطبيق الجوال لحاله. */ phone?: boolean; currency?: 'SYP' | 'USD'; tier?: string; note?: string }[];
   /** كل رخصة انصرفت من رصيده. */
-  uses: { at: string; customerId: string; action: 'issue' | 'renew' | 'upgrade'; kind?: AgentKind; mobile?: boolean; phone?: boolean; /** المدة اللي انفعّلت (من 2.0.20). */ plan?: Plan }[];
+  uses: { at: string; customerId: string; action: 'issue' | 'renew' | 'upgrade' | 'svc'; kind?: AgentKind; mobile?: boolean; phone?: boolean; /** المدة اللي انفعّلت (من 2.0.20). */ plan?: Plan }[];
   /** رصيد «الاتصال عن بعد» لكل مدة: المدير بيعطيه أي عدد (موجب) أو بينقص (سالب). القديم بدون plan = دائم. */
   cloud?: { at: string; count: number; note?: string; plan?: Plan }[];
   /** كل اشتراك «عن بعد» فتحه أو جدده الوكيل من رصيده. القديم بدون plan = دائم. */
@@ -870,6 +870,33 @@ export class RegistryCore {
     this.note(`وزن سحابي لـ ${c.name}: ${PLANS[plan].nameAr} (${until})`, { customerId: c.id });
     this.save();
     return c;
+  }
+
+  /**
+   * الوكيل بيفتح/بيجدد «وزن سحابي» لزبونو: سنوي بينخصم كود سنوي، ودائم بينخصم كود دائم (من رصيد الكمبيوتر).
+   * بيرمي غلط قبل ما ينخصم شي إذا الرصيد خلص.
+   */
+  agentSetSvc(agentId: string, customerId: string, plan: Plan, company?: string): { customer: Customer; first: boolean } {
+    const a = this.agent(agentId);
+    if (!a.active) throw new Error('هذا الوكيل موقوف');
+    const c = this.find(customerId);
+    if (c.agentId !== a.id) throw new Error('هالزبون مش من زباينك');
+    if (plan !== 'annual' && plan !== 'lifetime') throw new Error('وزن السحابي للوكيل: سنوي أو دائم');
+    const first = !c.svcCompany;
+    const charged = agentCharge(a, plan, false);
+    const out = this.setSvcPlan(c.id, plan, company);
+    a.uses.push({ at: new Date().toISOString(), customerId: c.id, action: 'svc', ...charged, plan });
+    this.save();
+    return { customer: out, first };
+  }
+
+  /** تراجع عن آخر اشتراك سحابي بالوكيل (فشل فتح الشركة بالسيرفر): بيرجّع الكود وبيشيل الاشتراك إذا كان أول مرة. */
+  undoAgentSvc(agentId: string, customerId: string, first: boolean): void {
+    const a = this.agent(agentId);
+    const i = a.uses.map((u) => u.action === 'svc' && u.customerId === customerId).lastIndexOf(true);
+    if (i >= 0) a.uses.splice(i, 1);
+    if (first) this.clearSvc(customerId);
+    else this.save();
   }
 
   /** تراجع عن اشتراك سحابي ما انفتحت شركتو بالسيرفر. */

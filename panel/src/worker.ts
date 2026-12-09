@@ -448,18 +448,20 @@ export class RegistryDO extends DurableObject<Env> {
   }
 
   /** بيفتح (أول مرة) أو بيجدّد اشتراك «وزن سحابي» لزبون، وبيزامن الإيقاف مع السيرفر. */
-  private async svcSubscribe(reg: RegistryCore, id: string, o: { plan: Plan; company: string; name: string; activity: string; baseCurrency: string; ownerUser: string; ownerPass: string }) {
+  private async svcSubscribe(reg: RegistryCore, id: string, o: { agentId?: string; plan: Plan; company: string; name: string; activity: string; baseCurrency: string; ownerUser: string; ownerPass: string }) {
     const before = reg.customers.find((c) => c.id === id);
     if (!before) throw new HttpError(404, 'الزبون غير موجود');
     const first = !before.svcCompany;
     if (first && (!o.ownerUser.trim() || o.ownerPass.length < 6)) throw new HttpError(400, 'اسم المالك وكلمة سر (6 أحرف على الأقل) مطلوبين');
-    const c = reg.setSvcPlan(id, o.plan, o.company);
+    const viaAgent = o.agentId ? reg.agentSetSvc(o.agentId, id, o.plan, o.company) : null;
+    const c = viaAgent ? viaAgent.customer : reg.setSvcPlan(id, o.plan, o.company);
     try {
       if (first) await this.svcCall(c.svcCompany!, 'create', { name: o.name || c.name, activity: o.activity, baseCurrency: o.baseCurrency, owner: { username: o.ownerUser.trim(), displayName: o.ownerUser.trim(), password: o.ownerPass } });
       await this.svcCall(c.svcCompany!, 'suspend', { on: false });
     } catch (e) {
       // إذا فشل إنشاء الشركة منرجّع السجل متل ما كان (ما يضل اشتراك بلا شركة)
-      if (first) reg.clearSvc(id);
+      if (viaAgent) reg.undoAgentSvc(o.agentId!, id, first);
+      else if (first) reg.clearSvc(id);
       throw e;
     }
     return c;
@@ -1128,6 +1130,20 @@ export class RegistryDO extends DurableObject<Env> {
         if (mobile && str('phoneMachineId')) phone = reg.addPhone(c.id, str('phoneMachineId'));
         this.schedulePublish();
         return json({ customer: c, phone });
+      }
+      const msv = /^\/api\/agent\/customers\/([^/]+)\/svc$/.exec(path);
+      if (msv && req.method === 'POST') {
+        const c = own(msv[1]!);
+        return json(await this.svcSubscribe(reg, c.id, {
+          agentId: agent.id,
+          plan: str('plan') as Plan,
+          company: str('company'),
+          name: str('name'),
+          activity: str('activity') || 'general',
+          baseCurrency: str('baseCurrency') || 'SYP',
+          ownerUser: str('ownerUser'),
+          ownerPass: str('ownerPass'),
+        }));
       }
       const ma = /^\/api\/agent\/customers\/([^/]+)\/account$/.exec(path);
       if (ma && req.method === 'POST') return json(await this.makeAccount(reg, own(ma[1]!).id, str('username'), body['remove'] === true, agent.id, str('password')));
