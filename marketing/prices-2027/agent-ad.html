@@ -56,10 +56,10 @@ h1 span { color: #ffd486; }
 <div class="wrap">
   <div class="top">
     <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
-    <div class="badge">وكيل معتمد</div>
+    <div class="badge" id="bd">وكيل معتمد</div>
   </div>
-  <h1>اشترِ <span>وزن</span> من وكيلنا المعتمد</h1>
-  <div class="hero"><small>وكيل وزن المعتمد</small><div class="nm" id="nm">اسم الوكيل</div><div class="city" id="city">المدينة</div></div>
+  <h1 id="h1">اشترِ <span>وزن</span> من وكيلنا المعتمد</h1>
+  <div class="hero"><small id="sm">وكيل وزن المعتمد</small><div class="nm" id="nm">اسم الوكيل</div><div class="city" id="city">المدينة</div></div>
   <div class="call"><p>للشراء والتفعيل والدعم تواصل مباشرة (واتساب)</p><b id="ph">+963 9XX XXX XXX</b></div>
   <div class="pts">
     <div><i>✓</i>نسخة أصلية مرخّصة من الشركة</div>
@@ -69,12 +69,13 @@ h1 span { color: #ffd486; }
   </div>
   <div class="foot">
     <div class="site">waznsy.com</div>
-    <div class="wa"><b>وكيل معتمد من وزن</b></div>
+    <div class="wa"><b id="ft">وكيل معتمد من وزن</b></div>
   </div>
 </div>
 <script>
 const q = new URLSearchParams(location.hash.slice(1));
 for (const [k, id] of [['name','nm'],['city','city'],['phone','ph']]) { const v = q.get(k); if (v) if (id === 'ph' && v.includes(' - ')) { const e = document.getElementById(id); e.innerHTML = v.split(' - ').map((x) => '<span style="display:block">' + x + '</span>').join(''); e.style.fontSize = '60px'; e.style.lineHeight = '1.25'; } else document.getElementById(id).textContent = v; }
+if (q.get('kind') === 'point') { bd.textContent = 'نقطة بيع معتمدة'; h1.innerHTML = 'اشترِ <span>وزن</span> من نقطة بيع معتمدة'; h1.style.fontSize = '60px'; sm.textContent = 'نقطة بيع وزن المعتمدة'; ft.textContent = 'نقطة بيع معتمدة من وزن'; }
 if (!q.get('city')) document.getElementById('city').style.display = 'none';
 </script>
 </body>

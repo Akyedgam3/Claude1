@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.PW_EXE, args: ['--no-sandbox', '--allow-file-access-from-files'] });
 for (const a of list) {
   const p = await b.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 2 });
-  const h = new URLSearchParams({ name: a.name, city: a.city || '', phone: a.phone || '' }).toString();
+  const h = new URLSearchParams({ name: a.name, city: a.city || '', phone: a.phone || '', kind: a.kind || '' }).toString();
   await p.goto(`file://${path.join(here, 'agent-ad.html')}#${h}`);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
