@@ -1,6 +1,6 @@
 {
   "name": "mizan",
-  "version": "2.0.48",
+  "version": "2.0.49",
   "private": true,
   "description": "وزن - نظام محاسبة لسطح المكتب يعمل بدون إنترنت",
   "type": "module",
