@@ -63,14 +63,21 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
   // الحساب المعروض هو نفسه الذي يُرحَّل عليه (لا قيمة مخفية خارج القائمة)
   const counterId = counterAccounts.some((a) => a.id === accountId) ? accountId : (counterAccounts[0]?.id ?? '');
 
-  const history = useMemo(
-    () =>
-      state.entries
-        .filter((e) => (e.source?.type === 'receipt' || e.source?.type === 'payment') && !e.voidOf)
-        .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number)
-        .slice(0, 200),
-    [state.entries],
-  );
+  const [q, setQ] = useState('');
+  const history = useMemo(() => {
+    const w = q.trim().toLowerCase();
+    const num = w.replace(/[,\s]/g, '');
+    const hit = (e: (typeof state.entries)[number]) => {
+      const c = e.lines[1]!;
+      const who = c.partyId ? state.parties[c.partyId]?.name : state.accounts[c.accountId]?.name;
+      if (`${e.memo ?? ''} ${who ?? ''} ${dateText(e.date)} ${e.number}`.toLowerCase().includes(w)) return true;
+      return /^[\d.]+$/.test(num) && String(major(state, c.debit || c.credit, c.currency)).replace(/[,\s]/g, '').includes(num);
+    };
+    return state.entries
+      .filter((e) => (e.source?.type === 'receipt' || e.source?.type === 'payment') && !e.voidOf && (!w || hit(e)))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number)
+      .slice(0, w ? 500 : 200);
+  }, [state, q]);
 
   const partners = Object.values(state.partners ?? {}).filter((p) => p.active !== false);
   const canPartners = can('partners.manage') && partners.length > 0;
@@ -262,6 +269,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
 
       <section className="card">
         <h3>آخر السندات</h3>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالسندات: اسم، بيان، رقم، مبلغ، تاريخ..." style={{ maxWidth: 380, marginBottom: 8 }} />
         {history.length === 0 ? (
           <Empty>لا توجد سندات</Empty>
         ) : (
