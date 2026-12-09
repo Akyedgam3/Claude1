@@ -822,6 +822,7 @@ function customerRow(c, owner) {
     ${c.tried && c.status !== 'revoked' ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fdecec;color:#8a1c1c;line-height:1.8">${ic('alert', 15)} حاول يتفعّل بالكود من جهاز بصمته <b class="mono">${esc(c.tried.machineId)}</b> (${fmtDate(c.tried.at)})، والمسجّلة <span class="mono">${esc(c.machineId)}</span>. إذا هاد جهاز الزبون (غالباً البصمة انكتبت غلط): <button class="small primary" data-c="rebind" data-id="${c.id}">انقل الرخصة لهالجهاز</button></div>` : ''}
     <div class="row" style="margin-top:8px"><button class="small primary" data-c="key" data-id="${c.id}">المفتاح</button>
       ${c.mobile && !hasPhone ? `<button class="small" data-c="phone" data-id="${c.id}">+ مفتاح الجوال</button>` : ''}
+      ${!c.phoneOf && !c.trial && c.status !== 'revoked' ? `<button class="small" data-c="account" data-id="${c.id}">${c.account ? 'حساب: ' + esc(c.account.username) : 'حساب دخول'}</button>` : ''}
       ${owner ? `<button class="small" data-c="extend" data-id="${c.id}">تمديد</button>
         ${c.status === 'active' ? `<button class="small" data-c="suspend" data-id="${c.id}">إيقاف</button>` : `<button class="small" data-c="activate" data-id="${c.id}">تفعيل</button>`}
         ${!c.phoneOf ? `<button class="small" data-c="cloud" data-id="${c.id}">عن بعد</button>` : ''}
@@ -885,9 +886,35 @@ function ownerCustomers(el) {
 function bindCustomers(el, owner) {
   el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => customerAction(b.dataset.c, b.dataset.id, owner)));
 }
+/** حساب دخول للزبون (اسم مستخدم + كلمة سر) بدل البصمة والكود */
+function accountModal(c, owner) {
+  const base = owner ? '/api/customers' : '/api/agent/customers';
+  const sugg = c.account?.username || (String(c.name).match(/[a-z0-9]+/gi) || []).join('.').toLowerCase().slice(0, 20);
+  const m = modal(`<h2>حساب دخول ${esc(c.name)}</h2>
+    <p class="muted">الزبون بيدخل بالبرنامج (كمبيوتر أو جوال أو الويب) باسم المستخدم وكلمة السر بدل البصمة والكود. لو غيّر جهازو بيتنقل الترخيص لحالو (3 مرات بالشهر)، والجهاز القديم بيوقف.</p>
+    <form class="list" id="f"><label>اسم المستخدم (إنكليزي)<input name="username" value="${esc(sugg)}" dir="ltr" autocapitalize="none" required /></label>
+      <label>كلمة السر (اتركها فاضية لتنولّد لحالها)<input name="password" dir="ltr" autocomplete="off" /></label>
+      <div class="row"><button class="primary" style="flex:1">${c.account ? 'كلمة سر جديدة / تغيير' : 'إنشاء الحساب'}</button>${c.account ? '<button type="button" class="danger" id="rm">حذف الحساب</button>' : ''}<button type="button" id="x">إلغاء</button></div></form>`);
+  $('#x', m).onclick = m.close;
+  if (c.account) $('#rm', m).onclick = async () => { if (confirm('حذف حساب الدخول؟ الزبون بيضل على جهازو بس ما بيقدر يدخل بالحساب من جهاز جديد.') && (await run(() => api(`${base}/${c.id}/account`, { remove: true }), 'انحذف الحساب'))) m.close(); };
+  $('#f', m).onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const r = await run(() => api(`${base}/${c.id}/account`, { username: f.username, password: f.password }));
+    if (!r) return;
+    m.close();
+    const text = `أهلاً ${r.name}،\nحساب دخولك على وزن:\n\nاسم المستخدم: ${r.username}\nكلمة السر: ${r.password}\n\nافتح وزن واختار «دخول بحساب»، أو من الموبايل: https://waznsy.com/app/`;
+    const m2 = modal(`<h2>انعمل الحساب</h2><p>ابعت هالبيانات للزبون. كلمة السر <b>ما رح تبين مرة تانية</b>.</p><div class="key" style="font-size:14px;direction:rtl;white-space:pre-line">${esc(text)}</div>
+      <div class="row" style="margin-top:12px"><button class="wa" id="wa">ابعت واتساب</button><button id="cp">نسخ</button><button id="x2">سكّر</button></div>`);
+    $('#wa', m2).onclick = () => window.open(waLink(r.phone, text), '_blank', 'noopener');
+    $('#cp', m2).onclick = () => copy(text);
+    $('#x2', m2).onclick = m2.close;
+  };
+}
 async function customerAction(act, id, owner) {
   const c = S.customers.find((x) => x.id === id);
   if (act === 'key') return showKey(c);
+  if (act === 'account') return accountModal(c, owner);
   if (act === 'phone') {
     const machineId = prompt('بصمة جوال الزبون (من شاشة التفعيل بالتطبيق):', '');
     if (!machineId) return;

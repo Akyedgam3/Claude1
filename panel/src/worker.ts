@@ -104,7 +104,7 @@ class HttpError extends Error {
 }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...headers } });
+  new Response(JSON.stringify(body, (k, v) => (k === 'account' && v && typeof v === 'object' && 'hash' in v ? { username: (v as { username: string }).username, at: (v as { at: string }).at } : v)), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...headers } });
 
 // ───────────── تشفير وكلمات سر ─────────────
 
@@ -494,6 +494,7 @@ export class RegistryDO extends DurableObject<Env> {
         return feed ? new Response(feed, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } }) : new Response('', { status: 404 });
       }
       if (url.pathname === '/api/redeem') return await this.redeem(req);
+      if (url.pathname === '/api/account/login') return await this.accountLogin(req);
       if (url.pathname === '/api/trial') return await this.selfTrial(req);
       if (url.pathname === '/api/contacts') return await this.contacts(req);
       if (url.pathname.startsWith('/api/shop/')) return await this.shop(req, url.pathname);
@@ -804,6 +805,49 @@ export class RegistryDO extends DurableObject<Env> {
     return json((await this.registry()).salesContacts(), 200, cors);
   }
 
+  /** عمل/تغيير/حذف حساب دخول لزبون: كلمة السر بتنولّد وبتنرجع مرة وحدة. */
+  private async makeAccount(reg: RegistryCore, id: string, username: string, remove: boolean, agentId?: string, own = ''): Promise<Record<string, unknown>> {
+    if (remove) {
+      reg.removeAccount(id, agentId);
+      return { ok: true };
+    }
+    const c = reg.find(id);
+    const name = username || c.account?.username || '';
+    if (!name) throw new HttpError(400, 'اكتب اسم المستخدم');
+    if (own && own.length < 6) throw new HttpError(400, 'كلمة السر 6 أحرف على الأقل');
+    const password = own || newPassword();
+    const salt = randomHex(16);
+    reg.setAccount(id, name, await hashPassword(password, salt), salt, agentId);
+    return { username: RegistryCore.accountName(name), password, name: c.name, phone: c.phone ?? '' };
+  }
+
+  /** البرنامج بيبعت اسم المستخدم وكلمة السر وبصمة الجهاز، ومنرجعله المفتاح الطويل (مفتوح لكل البرامج). */
+  private async accountLogin(req: Request): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    const body = (await req.json().catch(() => ({}))) as { username?: unknown; password?: unknown; machineIds?: unknown; platform?: unknown };
+    const uname = String(body.username ?? '').trim().toLowerCase().slice(0, 40);
+    // حد المحاولات لكل جهاز ولكل اسم مستخدم (بدون ما حدا يقفل حساب غيرو من بعيد أكتر من 15 دقيقة)
+    if (this.tooMany(`acct|${ip}`) || this.tooMany(`acct-u|${uname}`)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
+    const machineIds = Array.isArray(body.machineIds) ? body.machineIds.map(String).slice(0, 4) : [];
+    const bad = () => { this.fail(`acct|${ip}`); this.fail(`acct-u|${uname}`); return json({ error: 'اسم المستخدم أو كلمة السر غلط' }, 400, cors); };
+    try {
+      if (!(await this.privateKey())) throw new Error('الدخول بحساب مش جاهز حالياً. تواصل مع البائع.');
+      const reg = await this.registry();
+      const c = reg.accountOf(uname);
+      if (!c?.account) return bad();
+      if (!sameString(await hashPassword(String(body.password ?? ''), c.account.salt), c.account.hash)) return bad();
+      const before = JSON.stringify(reg.customers.map((x) => [x.id, x.machineId, x.status]));
+      const out = reg.loginAccount(uname, machineIds, body.platform === 'mobile' ? 'mobile' : undefined);
+      if (JSON.stringify(reg.customers.map((x) => [x.id, x.machineId, x.status])) !== before) this.schedulePublish();
+      return json({ key: out.key, name: out.name, plan: out.plan, expiresAt: out.expiresAt }, 200, cors);
+    } catch (e) {
+      return json({ error: (e as Error).message }, 400, cors);
+    }
+  }
+
   /** البرنامج بيبعت الكود القصير وبصمات الجهاز، ومنرجعله المفتاح الطويل (مفتوح لكل البرامج، بدون كوكي). */
   private async redeem(req: Request): Promise<Response> {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -1040,6 +1084,8 @@ export class RegistryDO extends DurableObject<Env> {
         this.schedulePublish();
         return json({ customer: c, phone });
       }
+      const ma = /^\/api\/agent\/customers\/([^/]+)\/account$/.exec(path);
+      if (ma && req.method === 'POST') return json(await this.makeAccount(reg, own(ma[1]!).id, str('username'), body['remove'] === true, agent.id, str('password')));
       const m = /^\/api\/agent\/customers\/([^/]+)\/(renew|lifetime|phone|cloud|rebind|move)$/.exec(path);
       if (m && req.method === 'POST') {
         const c = own(m[1]!);
@@ -1154,6 +1200,8 @@ export class RegistryDO extends DurableObject<Env> {
         }, str('agentId') && !(body['charge'] === true || body['charge'] === 'on') ? { free: true } : {}),
       );
     }
+    const mac = /^\/api\/customers\/([^/]+)\/account$/.exec(path);
+    if (mac && req.method === 'POST') return json(await this.makeAccount(reg, mac[1]!, str('username'), body['remove'] === true, undefined, str('password')));
     const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
     if (mc && req.method === 'POST') {
       const [, id, action] = mc;

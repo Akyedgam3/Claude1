@@ -119,6 +119,7 @@ export const api = {
   refocus: () => inv<boolean>('app:refocus'),
   activate: (key: string) => inv<LicenseStatus>('license:activate', key),
   /** «جرّب 7 أيام» ببلاش (مرة وحدة لكل جهاز). */
+  loginAccount: (username: string, password: string) => inv<LicenseStatus>('license:activate', '__account__', { username, password }),
   startTrial: (who: { name: string; phone?: string }) => inv<LicenseStatus>('license:activate', '__trial__', who),
   salesContacts: (refresh = true) => inv<SalesContacts | null>('license:contacts', refresh),
   refreshLicense: () => inv<LicenseStatus>('license:refresh'),

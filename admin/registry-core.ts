@@ -6,6 +6,8 @@ import { buildPayload, CODE_ALPHABET, SELF_TRIAL_DAYS, SELF_TRIAL_NAME, compareV
 /** البصمة متل ما بيكتبها البائع: أرقام عربية، مسافات، حرف O بدل صفر، بدون شحطات. */
 /** كم مرة الوكيل بيقدر ينقل نفس الرخصة لجهاز جديد بالسنة (المدير بلا حد) */
 export const MOVE_LIMIT = 3;
+/** نقل الرخصة لجهاز جديد بحساب الدخول (بنفس الزبون، بدون وكيل): كم مرة بكل 30 يوم */
+export const ACCOUNT_MOVES = 3;
 
 /** أرقام فريق وزن (بتبيّن بالبرنامج لما تخلص التجربة، جنب أرقام الوكلاء). */
 export const SALES_TEAM: { name: string; phone: string; city?: string }[] = [
@@ -56,6 +58,8 @@ export interface Customer {
   tried?: { machineId: string; at: string };
   /** مرات النقل لجهاز جديد (تواريخ): الوكيل إلو حد بالسنة */
   moves?: string[];
+  /** حساب دخول (اسم مستخدم وكلمة سر) بدل البصمة والكود: الكلمة مخزّنة مهشّرة (PBKDF2) من اللوحة. */
+  account?: { username: string; hash: string; salt: string; at: string };
   /** مدة تجريبية (1–7 أيام) ببلاش: ما بتنخصم من رصيد الوكيل، ومرة وحدة لكل جهاز. */
   trial?: boolean;
   /** التجربة فعّلها الزبون من البرنامج لحالو («جرّب 7 أيام»): المفتاح بيطلع باسم «نسخة تجريبية» حتى البرنامج يعرفها، واللوحة بتعرض اسمه الحقيقي. */
@@ -909,12 +913,90 @@ export class RegistryCore {
       c.code = code;
     }
     c.moves = [...(old.moves ?? []), now];
+    if (old.account) {
+      c.account = old.account;
+      delete old.account;
+    }
     delete old.tried;
     c.history = [{ at: now, action: `نقل لجهاز جديد (من ${old.machineId} لـ ${machine}) بنفس الكود${opts.agentId ? ' عن طريق الوكيل' : ''}` }];
     old.history.push({ at: now, action: `انتقلت لجهاز جديد ${machine}` });
     this.note(`نقل ${c.name} لجهاز جديد (${machine})`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
     this.save();
     return c;
+  }
+
+  // ───────────── حساب الدخول (اسم مستخدم وكلمة سر) ─────────────
+
+  /** نظّف اسم المستخدم: حروف إنكليزية صغيرة وأرقام و . _ - (3 لـ 30). */
+  static accountName(u: string): string {
+    const n = String(u ?? '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(n)) throw new Error('اسم المستخدم 3–30 حرف إنكليزي أو رقم (و . _ -)');
+    return n;
+  }
+
+  /** عمل أو تغيير حساب دخول لرخصة (الكمبيوتر أو رخصة الجوال المستقلة). agentId: الوكيل لزباينه بس. */
+  setAccount(id: string, username: string, hash: string, salt: string, agentId?: string): Customer {
+    const c = this.find(id);
+    if (agentId && c.agentId !== agentId) throw new Error('هالزبون مش إلك');
+    if (c.phoneOf) throw new Error('الحساب بيتعمل لرخصة الكمبيوتر (والجوال التابع إلها بيدخل فيها)');
+    if (c.status === 'revoked') throw new Error('هالترخيص ملغى');
+    if (c.trial) throw new Error('التجربة ما إلها حساب دخول');
+    const u = RegistryCore.accountName(username);
+    if (this.data.customers.some((x) => x.id !== c.id && x.status !== 'revoked' && x.account?.username === u)) throw new Error('اسم المستخدم مستعمل، اختار غيره');
+    c.account = { username: u, hash, salt, at: new Date().toISOString() };
+    c.history.push({ at: c.account.at, action: `حساب دخول: ${u}${agentId ? ' (من الوكيل)' : ''}` });
+    this.note(`حساب دخول لـ ${c.name}: ${u}`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
+    this.save();
+    return c;
+  }
+
+  removeAccount(id: string, agentId?: string): Customer {
+    const c = this.find(id);
+    if (agentId && c.agentId !== agentId) throw new Error('هالزبون مش إلك');
+    if (!c.account) return c;
+    c.history.push({ at: new Date().toISOString(), action: `انحذف حساب الدخول ${c.account.username}` });
+    this.note(`انحذف حساب دخول ${c.name}`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
+    delete c.account;
+    this.save();
+    return c;
+  }
+
+  accountOf(username: string): Customer | undefined {
+    const u = String(username ?? '').trim().toLowerCase();
+    return u ? this.data.customers.find((x) => x.status !== 'revoked' && x.account?.username === u) : undefined;
+  }
+
+  /**
+   * دخول بحساب (اللوحة تحققت من كلمة السر قبل): جهاز الحساب نفسه بيرجع مفتاحو، وجهاز جديد بيتنقل إلو الترخيص لحالو
+   * (الجهاز القديم بيوقف)، بحد ACCOUNT_MOVES مرات بكل 30 يوم، وجوال تابع لرخصة «+ جوال» بيتفعّل.
+   */
+  loginAccount(username: string, machineIds: string[], platform?: string): Customer {
+    const c = this.accountOf(username);
+    if (!c) throw new Error('اسم المستخدم أو كلمة السر غلط');
+    const ids = machineIds.map((m) => String(m ?? '').trim().toUpperCase()).filter((m) => /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m));
+    if (!ids.length) throw new Error('بصمة الجهاز غير صحيحة');
+    const phone = this.data.customers.find((x) => x.phoneOf === c.id && x.status !== 'revoked');
+    const here = [c, phone].find((x) => x && ids.includes(x.machineId.toUpperCase()));
+    if (here) return here;
+    const mobile = platform === 'mobile';
+    const recent = (c.moves ?? []).filter((d) => d > new Date(Date.now() - 30 * 86_400_000).toISOString());
+    const prev = this.actor;
+    this.actor = 'دخول بحساب';
+    try {
+      if (mobile && c.mobile) {
+        if (phone) {
+          if (recent.length >= ACCOUNT_MOVES) throw new Error('انتقلت الرخصة كتير هالشهر. تواصل مع البائع.');
+          phone.status = 'revoked';
+          phone.history.push({ at: new Date().toISOString(), action: 'انتقل الجوال لجهاز جديد بحساب الدخول' });
+          c.moves = [...(c.moves ?? []), new Date().toISOString()];
+        }
+        return this.addPhone(c.id, ids[0]!);
+      }
+      if (recent.length >= ACCOUNT_MOVES) throw new Error('انتقلت الرخصة كتير هالشهر. تواصل مع البائع.');
+      return this.moveDevice(c.id, ids[0]!);
+    } finally {
+      this.actor = prev;
+    }
   }
 
   // ───────────── أكواد التفعيل القصيرة ─────────────

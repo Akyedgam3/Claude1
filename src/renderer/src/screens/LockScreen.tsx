@@ -25,6 +25,23 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
     }
   };
 
+  const [acctU, setAcctU] = useState('');
+  const [acctP, setAcctP] = useState('');
+  const [showAcct, setShowAcct] = useState(false);
+  const loginAcct = async () => {
+    setBusy(true);
+    try {
+      await api.loginAccount(acctU, acctP);
+      notify('تم تسجيل الدخول');
+      setAcctP('');
+      await onChanged();
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const trialOver = !!lic.trial && lic.reason === 'expired';
   const [trialName, setTrialName] = useState('');
   const [trialPhone, setTrialPhone] = useState('');
@@ -90,6 +107,35 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
           <SalesContacts />
         </section>
       )}
+      <section className="card lock-card account-card">
+        <h3>عندك حساب دخول؟</h3>
+        {!showAcct ? (
+          <>
+            <p className="muted">إذا البائع أعطاك اسم مستخدم وكلمة سر، بتدخل فيهن بدون بصمة ولا كود، ومن أي جهاز.</p>
+            <button onClick={() => setShowAcct(true)}>دخول بحساب</button>
+          </>
+        ) : (
+          <form
+            className="trial-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loginAcct();
+            }}
+          >
+            <label className="field">
+              <span>اسم المستخدم</span>
+              <input value={acctU} onChange={(e) => setAcctU(e.target.value)} dir="ltr" autoCapitalize="none" autoComplete="username" aria-label="اسم مستخدم الحساب" />
+            </label>
+            <label className="field">
+              <span>كلمة السر</span>
+              <input type="password" value={acctP} onChange={(e) => setAcctP(e.target.value)} dir="ltr" autoComplete="current-password" aria-label="كلمة سر الحساب" />
+            </label>
+            <button className="primary big" disabled={busy || !acctU.trim() || !acctP}>
+              دخول
+            </button>
+          </form>
+        )}
+      </section>
       <section className="card lock-card">
         <h3>{lic.reason === 'none' ? 'عندك كود تفعيل؟' : trialOver ? 'اشتريت؟ اكتب كود التفعيل' : 'تجديد الترخيص'}</h3>
         {lic.message && !trialOver && <div className={`banner ${lic.reason === 'none' ? '' : 'bad'}`}>{lic.message}</div>}

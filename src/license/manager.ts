@@ -204,6 +204,25 @@ export class LicenseManager {
     throw new Error(offline);
   }
 
+  /** دخول بحساب (اسم مستخدم + كلمة سر): اللوحة بتتحقق وبترجّع المفتاح الموقّع لهالجهاز (وبتنقل الترخيص إلو إذا كان على جهاز تاني). */
+  async activateAccount(username: string, password: string): Promise<LicenseStatus> {
+    const u = String(username ?? '').trim();
+    if (!u || !password) throw new Error('اكتب اسم المستخدم وكلمة السر.');
+    const offline = 'ما قدرنا نوصل لسيرفر التفعيل. تأكد من النت وجرّب مرة تانية.';
+    for (const url of this.panelUrl('/api/account/login')) {
+      let res: Response;
+      try {
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
+      } catch {
+        continue;
+      }
+      const j = (await res.json().catch(() => ({}))) as { key?: string; error?: string };
+      if (!res.ok) throw new Error(j.error || offline);
+      if (typeof j.key === 'string') return this.activate(j.key);
+    }
+    throw new Error(offline);
+  }
+
   /** روابط اللوحة (من رابط التفعيل بالكود). */
   private panelUrl(pathname: string): string[] {
     return (this.o.redeemUrls ?? []).map((u) => u.replace(/\/api\/redeem$/, pathname));
