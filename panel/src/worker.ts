@@ -4,7 +4,7 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentPlan as agentPlanOf, agentCloud, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -23,6 +23,9 @@ export interface Env {
   FEED_REPO: string;
   FEED_PATH: string;
   FEED_BRANCH: string;
+  /** عنوان خدمة «وزن سحابي» (cloud-svc) ومفتاحها (سر). بدونهن الميزة مطفية. */
+  CLOUD_SVC_URL?: string;
+  CLOUD_SVC_KEY?: string;
   /** للتجربة بس: مدة صلاحية تأكيد كلمة السر بالثواني (الافتراضي ربع ساعة) */
   REAUTH_SECONDS?: string;
   /** للتجربة بس: عنوان PayPal وهمي */
@@ -417,6 +420,7 @@ export class RegistryDO extends DurableObject<Env> {
     // كل يوم منعيد النشر: اشتراكات «عن بعد» اللي خلصت مدتها بتوقف لحالها بالقائمة
     const daily = Number(this.kvGet('nextDaily') ?? 0);
     const due = Date.now() >= daily;
+    if (due) await this.svcSync();
     if (this.kvGet('dirty') === '1' || due) await this.publish();
     if (due) this.kvSet('nextDaily', String(Date.now() + DAILY_MS));
     await this.ensureDaily();
@@ -428,6 +432,47 @@ export class RegistryDO extends DurableObject<Env> {
     if (!this.kvGet('nextDaily')) this.kvSet('nextDaily', String(next));
     const cur = await this.ctx.storage.getAlarm();
     if (cur === null || cur > next) await this.ctx.storage.setAlarm(next);
+  }
+
+  /** نداء لخدمة «وزن سحابي» (بالمفتاح). */
+  private async svcCall(company: string, op: string, body: unknown = {}): Promise<Record<string, unknown>> {
+    if (!this.env.CLOUD_SVC_URL || !this.env.CLOUD_SVC_KEY) throw new HttpError(400, 'خدمة وزن السحابي مو مفعّلة باللوحة (CLOUD_SVC_URL / CLOUD_SVC_KEY)');
+    const r = await fetch(`${this.env.CLOUD_SVC_URL.replace(/\/$/, '')}/api/c/${encodeURIComponent(company)}/${op}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Create-Key': this.env.CLOUD_SVC_KEY },
+      body: JSON.stringify(body),
+    });
+    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!r.ok) throw new HttpError(400, String(j['error'] ?? 'فشل نداء السيرفر'));
+    return j;
+  }
+
+  /** بيفتح (أول مرة) أو بيجدّد اشتراك «وزن سحابي» لزبون، وبيزامن الإيقاف مع السيرفر. */
+  private async svcSubscribe(reg: RegistryCore, id: string, o: { plan: Plan; company: string; name: string; activity: string; baseCurrency: string; ownerUser: string; ownerPass: string }) {
+    const before = reg.customers.find((c) => c.id === id);
+    if (!before) throw new HttpError(404, 'الزبون غير موجود');
+    const first = !before.svcCompany;
+    if (first && (!o.ownerUser.trim() || o.ownerPass.length < 6)) throw new HttpError(400, 'اسم المالك وكلمة سر (6 أحرف على الأقل) مطلوبين');
+    const c = reg.setSvcPlan(id, o.plan, o.company);
+    try {
+      if (first) await this.svcCall(c.svcCompany!, 'create', { name: o.name || c.name, activity: o.activity, baseCurrency: o.baseCurrency, owner: { username: o.ownerUser.trim(), displayName: o.ownerUser.trim(), password: o.ownerPass } });
+      await this.svcCall(c.svcCompany!, 'suspend', { on: false });
+    } catch (e) {
+      // إذا فشل إنشاء الشركة منرجّع السجل متل ما كان (ما يضل اشتراك بلا شركة)
+      if (first) reg.clearSvc(id);
+      throw e;
+    }
+    return c;
+  }
+
+  /** يومياً: أي شركة سحابية خلص اشتراكها بتصير للقراءة بس (والمجدّدة بترجع). */
+  private async svcSync(): Promise<void> {
+    if (!this.env.CLOUD_SVC_URL || !this.env.CLOUD_SVC_KEY) return;
+    const reg = await this.registry();
+    for (const c of reg.customers) {
+      if (!c.svcCompany) continue;
+      try { await this.svcCall(c.svcCompany, 'suspend', { on: !svcActive(c) }); } catch { /* بنعيد بكرا */ }
+    }
   }
 
   /** بيوقّع القائمة وبيرفعها على GitHub (والبرامج بتقراها من هناك). */
@@ -1202,6 +1247,19 @@ export class RegistryDO extends DurableObject<Env> {
     }
     const mac = /^\/api\/customers\/([^/]+)\/account$/.exec(path);
     if (mac && req.method === 'POST') return json(await this.makeAccount(reg, mac[1]!, str('username'), body['remove'] === true, undefined, str('password')));
+    const msv = /^\/api\/customers\/([^/]+)\/svc$/.exec(path);
+    if (msv && req.method === 'POST') {
+      needKey();
+      return json(await this.svcSubscribe(reg, msv[1]!, {
+        plan: str('plan') as Plan,
+        company: str('company'),
+        name: str('name'),
+        activity: str('activity') || 'general',
+        baseCurrency: str('baseCurrency') || 'SYP',
+        ownerUser: str('ownerUser'),
+        ownerPass: str('ownerPass'),
+      }));
+    }
     const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
     if (mc && req.method === 'POST') {
       const [, id, action] = mc;

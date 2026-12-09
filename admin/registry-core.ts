@@ -46,6 +46,10 @@ export interface Customer {
   /** اشتراك «عن بعد» (من 22/11/2026): المدة، وتاريخ الانتهاء (null أو بدونه = دائم، متل القدام). */
   cloudPlan?: Plan;
   cloudUntil?: string | null;
+  /** «وزن سحابي» (النظام الكامل على السيرفر، بدون جهاز رئيسي): معرّف الشركة بالسيرفر، المدة، وتاريخ الانتهاء. */
+  svcCompany?: string;
+  svcPlan?: Plan;
+  svcUntil?: string | null;
   /** رخصة «كمبيوتر + جوال»: إلها مفتاح جوال مجاني (سجل تاني فيه phoneOf). */
   mobile?: boolean;
   /** هالسجل هو مفتاح الجوال لزبون الكمبيوتر هاد (ما بينخصم من رصيد الوكيل). */
@@ -233,6 +237,10 @@ export function agentCloud(a: Agent): Balance & { plans: Record<Plan, Balance> }
   const plans = Object.fromEntries(CLOUD_PLANS.map((p) => [p, of(p)])) as Record<Plan, Balance>;
   const sum = (k: keyof Balance) => CLOUD_PLANS.reduce((s, p) => s + plans[p][k], 0);
   return { total: sum('total'), used: sum('used'), left: sum('left'), plans };
+}
+/** «وزن سحابي» شغّال (مو منتهي)؟ بالانتهاء الشركة بتصير للقراءة بس. */
+export function svcActive(c: Customer, now = Date.now()): boolean {
+  return !!c.svcCompany && (c.svcUntil == null || new Date(c.svcUntil).getTime() > now);
 }
 /** «عن بعد» شغّال هلق لهالزبون؟ (مفعّل وما خلصت مدته) */
 export function cloudActive(c: Customer, now = Date.now()): boolean {
@@ -832,6 +840,45 @@ export class RegistryCore {
     this.note(`الاتصال عن بعد لـ ${c.name}: ${PLANS[plan].nameAr} (${until})`, { customerId: c.id });
     this.save();
     return c;
+  }
+
+  /**
+   * اشتراك «وزن سحابي» لزبون (بيتمدد من آخر تاريخ إذا لسا شغّال). `company` = معرّف شركته بالسيرفر (أول مرة بس).
+   * المدير/اللوحة بتزامن الإيقاف مع السيرفر (ما بتنحذف بيانات).
+   */
+  setSvcPlan(id: string, plan: Plan, company?: string): Customer {
+    const c = this.find(id);
+    if (c.phoneOf) throw new Error('الوزن السحابي بينفتح على رخصة الكمبيوتر');
+    if (!CLOUD_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
+    const wasOn = !!c.svcCompany;
+    if (!c.svcCompany) {
+      if (!company || !/^[a-z0-9][a-z0-9_-]{2,40}$/.test(company)) throw new Error('معرّف الشركة: 3 أحرف أو أكتر، إنكليزي صغير وأرقام وشرطة');
+      if (this.data.customers.some((x) => x.svcCompany === company)) throw new Error('معرّف الشركة مستخدم');
+      c.svcCompany = company;
+    }
+    const now = Date.now();
+    if (wasOn && svcActive(c, now) && c.svcUntil == null) throw new Error('الوزن السحابي عنده دائم أصلاً');
+    const days = PLANS[plan].days;
+    if (days === null) c.svcUntil = null;
+    else {
+      const from = wasOn && svcActive(c, now) && c.svcUntil ? Math.max(now, new Date(c.svcUntil).getTime()) : now;
+      c.svcUntil = new Date(from + days * DAY).toISOString();
+    }
+    c.svcPlan = plan;
+    const until = c.svcUntil ? `حتى ${c.svcUntil.slice(0, 10)}` : 'دائم';
+    c.history.push({ at: new Date().toISOString(), action: `وزن سحابي: ${PLANS[plan].nameAr} (${until})` });
+    this.note(`وزن سحابي لـ ${c.name}: ${PLANS[plan].nameAr} (${until})`, { customerId: c.id });
+    this.save();
+    return c;
+  }
+
+  /** تراجع عن اشتراك سحابي ما انفتحت شركتو بالسيرفر. */
+  clearSvc(id: string): void {
+    const c = this.find(id);
+    delete c.svcCompany;
+    delete c.svcPlan;
+    delete c.svcUntil;
+    this.save();
   }
 
   /** تشغيل/إيقاف خدمة الاتصال عن بعد لزبون (القديم: تشغيل = دائم). */
