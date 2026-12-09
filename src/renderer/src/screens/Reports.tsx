@@ -43,6 +43,14 @@ export function Reports({ tab: initial }: { tab?: string }) {
   const [to, setTo] = useState(today());
   const period = useMemo<Period>(() => ({ from, to }), [from, to]);
   const [sheet, setSheet] = useState<ExportSheet | null>(null);
+  const [stmtAcct, setStmtAcct] = useState('1101');
+  /** كبسة على حساب بالميزانية أو الميزان: بتفتح كشف حسابو من أول حركة لحد اليوم */
+  const openAccount = (id: string) => {
+    setStmtAcct(id);
+    setFrom('2000-01-01');
+    setTo(today());
+    setTab('statement');
+  };
   const usesPeriod = !['daily', 'balance', 'aging', 'stock'].includes(tab);
 
   return (
@@ -72,14 +80,14 @@ export function Reports({ tab: initial }: { tab?: string }) {
         </div>
         {tab === 'daily' && <Daily onSheet={setSheet} />}
         {tab === 'income' && <Income period={period} onSheet={setSheet} />}
-        {tab === 'balance' && <Balance onSheet={setSheet} />}
+        {tab === 'balance' && <Balance onSheet={setSheet} onOpen={openAccount} />}
         {tab === 'cash' && <Cash period={period} onSheet={setSheet} />}
         {tab === 'items' && <ItemsProfit period={period} onSheet={setSheet} />}
         {tab === 'people' && <People period={period} onSheet={setSheet} />}
         {tab === 'aging' && <Aging onSheet={setSheet} />}
         {tab === 'stock' && <Stock onSheet={setSheet} />}
-        {tab === 'statement' && <Statement period={period} onSheet={setSheet} />}
-        {tab === 'trial' && <Trial period={period} onSheet={setSheet} />}
+        {tab === 'statement' && <Statement period={period} onSheet={setSheet} accountId={stmtAcct} setAccountId={setStmtAcct} />}
+        {tab === 'trial' && <Trial period={period} onSheet={setSheet} onOpen={openAccount} />}
       </div>
       <p className="muted no-print">المبالغ بالعملة الأساسية ({state.currencies[state.info!.baseCurrency]?.nameAr}).</p>
     </div>
@@ -159,7 +167,7 @@ function Income({ period, onSheet }: { period: Period } & SheetProps) {
   );
 }
 
-function Balance({ onSheet }: SheetProps) {
+function Balance({ onSheet, onOpen }: SheetProps & { onOpen: (id: string) => void }) {
   const { state } = useCompany();
   const bs = useMemo(() => balanceSheet(state), [state]);
   const tb = useMemo(() => trialBalance(state), [state]);
@@ -192,7 +200,7 @@ function Balance({ onSheet }: SheetProps) {
           </thead>
           <tbody>
             {rows('asset').map((r) => (
-              <tr key={r.account.id}>
+              <tr key={r.account.id} className="clickable" title="اكبس لتشوف حركات هالحساب" onClick={() => onOpen(r.account.id)}>
                 <td>{r.account.name}</td>
                 <td className="num">{money(state, r.balance)}</td>
               </tr>
@@ -208,7 +216,7 @@ function Balance({ onSheet }: SheetProps) {
           </thead>
           <tbody>
             {[...rows('liability'), ...rows('equity')].map((r) => (
-              <tr key={r.account.id}>
+              <tr key={r.account.id} className="clickable" title="اكبس لتشوف حركات هالحساب" onClick={() => onOpen(r.account.id)}>
                 <td>{r.account.name}</td>
                 <td className="num">{money(state, -r.balance)}</td>
               </tr>
@@ -473,9 +481,8 @@ function Stock({ onSheet }: SheetProps) {
   );
 }
 
-function Statement({ period, onSheet }: { period: Period } & SheetProps) {
+function Statement({ period, onSheet, accountId, setAccountId }: { period: Period; accountId: string; setAccountId: (id: string) => void } & SheetProps) {
   const { state, navigate } = useCompany();
-  const [accountId, setAccountId] = useState('1101');
   const accounts = Object.values(state.accounts).sort((a, b) => a.id.localeCompare(b.id));
   const st = useMemo(() => accountStatement(state, accountId, period), [state, accountId, period]);
   useSheet(onSheet, {
@@ -541,7 +548,7 @@ function Statement({ period, onSheet }: { period: Period } & SheetProps) {
   );
 }
 
-function Trial({ period, onSheet }: { period: Period } & SheetProps) {
+function Trial({ period, onSheet, onOpen }: { period: Period; onOpen: (id: string) => void } & SheetProps) {
   const { state } = useCompany();
   const tb = useMemo(() => trialBalance(state, period), [state, period]);
   useSheet(onSheet, {
@@ -570,7 +577,7 @@ function Trial({ period, onSheet }: { period: Period } & SheetProps) {
       </thead>
       <tbody>
         {tb.rows.map((r) => (
-          <tr key={r.account.id} className={r.account.isGroup ? 'group-row' : ''}>
+          <tr key={r.account.id} className={r.account.isGroup ? 'group-row' : 'clickable'} title={r.account.isGroup ? undefined : 'اكبس لتشوف حركات هالحساب'} onClick={r.account.isGroup ? undefined : () => onOpen(r.account.id)}>
             <td className="mono">{r.account.id}</td>
             <td style={{ paddingInlineStart: 12 + r.level * 18 }}>{r.account.name}</td>
             <td className="num">{money(state, r.debit)}</td>
