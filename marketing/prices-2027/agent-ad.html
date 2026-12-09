@@ -74,7 +74,7 @@ h1 span { color: #ffd486; }
 </div>
 <script>
 const q = new URLSearchParams(location.hash.slice(1));
-for (const [k, id] of [['name','nm'],['city','city'],['phone','ph']]) { const v = q.get(k); if (v) document.getElementById(id).textContent = v; }
+for (const [k, id] of [['name','nm'],['city','city'],['phone','ph']]) { const v = q.get(k); if (v) if (id === 'ph' && v.includes(' - ')) { const e = document.getElementById(id); e.innerHTML = v.split(' - ').map((x) => '<span style="display:block">' + x + '</span>').join(''); e.style.fontSize = '60px'; e.style.lineHeight = '1.25'; } else document.getElementById(id).textContent = v; }
 if (!q.get('city')) document.getElementById('city').style.display = 'none';
 </script>
 </body>
