@@ -64,9 +64,17 @@ export function CashBox() {
     [state.entries, boxes, d],
   );
   const box = state.accounts[sel];
+  const [q, setQ] = useState('');
   const p = asPeriod(period);
   const st = useMemo(() => (box ? fullStatement(state, { kind: 'account', id: box.id }, p, { ...((currency ?? box.currency) ? { currency: currency ?? box.currency! } : {}), hideVoided: true }) : null), [state, box?.id, p.from, p.to, currency]);
   const cur = st?.currency ?? box?.currency ?? state.info!.baseCurrency;
+  const shown = useMemo(() => {
+    const rows = st?.rows ?? [];
+    const w = q.trim().toLowerCase();
+    if (!w) return rows;
+    const num = w.replace(/[,\s]/g, '');
+    return rows.filter((r) => `${r.type} ${r.memo ?? ''} ${dateText(r.date)}`.toLowerCase().includes(w) || (/^[\d.]+$/.test(num) && [r.debit, r.credit].some((v) => v && String(major(state, v, cur)).replace(/[,\s]/g, '').includes(num))));
+  }, [st, q, state, cur]);
   const m = (v: number) => money(state, v, cur);
   // بالسالب منبيّن الرقم نفسه (أحمر) حتى المالك يعرف قديش ناقص، مش «ما في نقد» بس
   const mc = (v: number) => (v < 0 ? `${m(v)} (بالسالب)` : m(v));
@@ -123,6 +131,7 @@ export function CashBox() {
             )}
           </div>
           <PeriodPicker value={period} onChange={setPeriod} />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالحركات: اسم، بيان، رقم، مبلغ..." style={{ maxWidth: 360 }} />
           {st.currencies.length > 1 && (
             <div className="segmented">
               {st.currencies.map((c) => (
@@ -165,8 +174,10 @@ export function CashBox() {
             </div>
             {!st.rows.length ? (
               <Empty>ما في حركات بهالفترة.</Empty>
+            ) : !shown.length ? (
+              <Empty>ما في حركة بتطابق البحث.</Empty>
             ) : (
-              <CashTable rows={st.rows} opening={st.opening} m={m} mc={mc} />
+              <CashTable rows={shown} opening={st.opening} m={m} mc={mc} />
             )}
           </div>
           {filling && <FillBox box={box} negatives={negatives} onClose={() => setFilling(false)} />}
