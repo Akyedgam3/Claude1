@@ -634,6 +634,7 @@ export interface DebtItem {
   memo: string;
   source?: { type: string; id: string };
   appliesTo?: string; // الدفعة لفاتورة معيّنة (قيدها)
+  applies?: { entryId: string; amount: number }[]; // الدفعة لعدة فواتير بمبالغ محددة
   amount: number; // موجب = زاد ما له علينا من حق، سالب = نقص (بعملة الحركة)
   remaining: number; // ما بقي غير مسدَّد من هذه الحركة (بنفس إشارتها)
 }
@@ -660,7 +661,7 @@ export function partyDebts(state: CompanyState, partyId: string): PartyDebts[] {
     for (const [cur, amount] of sums) {
       if (amount === 0) continue;
       const list = byCur.get(cur) ?? [];
-      list.push({ entryId: e.id, date: e.date, memo: e.memo, ...(e.source ? { source: e.source } : {}), ...(e.appliesTo ? { appliesTo: e.appliesTo } : {}), amount, remaining: amount });
+      list.push({ entryId: e.id, date: e.date, memo: e.memo, ...(e.source ? { source: e.source } : {}), ...(e.appliesTo ? { appliesTo: e.appliesTo } : {}), ...(e.applies ? { applies: e.applies } : {}), amount, remaining: amount });
       byCur.set(cur, list);
     }
   }
@@ -682,6 +683,13 @@ export function partyDebts(state: CompanyState, partyId: string): PartyDebts[] {
       if (sign !== 0 && Math.sign(m.amount) === sign) continue;
       let amt = Math.abs(m.amount);
       // دفعة انقبضت من جوّا فاتورة: بتسدّ هالفاتورة أول، والباقي بيروح عالأقدم متل العادة
+      for (const a of m.applies ?? []) {
+        const t = queue.find((q) => q.entryId === a.entryId);
+        if (!t) continue;
+        const use = Math.min(amt, a.amount, left.get(t)!);
+        left.set(t, left.get(t)! - use);
+        amt -= use;
+      }
       const target = m.appliesTo ? queue.find((q) => q.entryId === m.appliesTo) : undefined;
       if (target) {
         const use = Math.min(amt, left.get(target)!);

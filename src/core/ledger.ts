@@ -490,6 +490,7 @@ export interface EntryDraft {
   lines: LineDraft[];
   source?: { type: string; id: string };
   appliesTo?: string;
+  applies?: { entryId: string; amount: number }[];
   createdBy?: string;
 }
 
@@ -510,6 +511,8 @@ export interface VoucherDraft {
   tag?: string;
   /** «قبض دفعة» من جوّا فاتورة: معرّف قيد الفاتورة، فالدفعة بتسدّها أول */
   appliesTo?: string;
+  /** السند بيسدّ كذا فاتورة بمبالغ محددة (كلي أو جزئي)؛ الباقي بيروح على الأقدم */
+  applies?: { entryId: string; amount: number }[];
 }
 
 /** دين بدون فاتورة: إلي على حدا (owed) أو علي لحدا (owe). */
@@ -997,6 +1000,7 @@ export class Ledger {
       lines,
       ...(draft.source ? { source: draft.source } : {}),
       ...(draft.appliesTo ? { appliesTo: draft.appliesTo } : {}),
+      ...(draft.applies ? { applies: draft.applies } : {}),
       createdAt: new Date().toISOString(),
       createdBy: draft.createdBy ?? this.actor,
     };
@@ -1837,7 +1841,7 @@ export class Ledger {
     const num = Number(/رقم (\d+):/.exec(e.memo)?.[1]) || undefined;
     // سند مصروف ثابت: بيضل مربوط بشهره بعد التعديل
     const tag = e.source!.id.includes(':') ? e.source!.id.slice(0, e.source!.id.lastIndexOf(':')) : undefined;
-    const next: VoucherDraft = { ...v, ...(num && v.kind === e.source!.type ? { number: num } : {}), ...(tag && !v.tag ? { tag } : {}), ...(e.appliesTo && !v.appliesTo && v.partyId ? { appliesTo: e.appliesTo } : {}) };
+    const next: VoucherDraft = { ...v, ...(num && v.kind === e.source!.type ? { number: num } : {}), ...(tag && !v.tag ? { tag } : {}), ...(e.appliesTo && !v.appliesTo && !v.applies && v.partyId ? { appliesTo: e.appliesTo } : {}), ...(e.applies && !v.applies && !v.appliesTo && v.partyId ? { applies: e.applies } : {}) };
     const trial = this.trialCopy();
     trial.voidEntry(e.id, e.date);
     trial.postVoucher(next);
@@ -1929,8 +1933,26 @@ export class Ledger {
       source: { type: v.kind, id: v.tag ? `${v.tag}:${newId()}` : newId() },
       // «قبض دفعة» من جوّا فاتورة: الدفعة بتسدّ هالفاتورة أول (كانت تروح عالأقدم والفاتورة تضل متل ما هي)
       ...(v.appliesTo && party && this.state.entries.some((e) => e.id === v.appliesTo && e.lines.some((l) => l.partyId === party.id)) ? { appliesTo: v.appliesTo } : {}),
+      ...(this.validApplies(v, party)),
       ...(v.createdBy ? { createdBy: v.createdBy } : {}),
     });
+  }
+
+  /** توزيع السند على فواتير الطرف: بس فواتيرو، ومجموع المبالغ ما بيزيد عن مبلغ السند. */
+  private validApplies(v: VoucherDraft, party: { id: string } | null | undefined): { applies?: { entryId: string; amount: number }[] } {
+    if (!v.applies?.length || !party) return {};
+    const seen = new Set<string>();
+    let sum = 0;
+    const out: { entryId: string; amount: number }[] = [];
+    for (const a of v.applies) {
+      if (!Number.isInteger(a.amount) || a.amount <= 0 || seen.has(a.entryId)) continue;
+      if (!this.state.entries.some((e) => e.id === a.entryId && e.lines.some((l) => l.partyId === party.id))) continue;
+      seen.add(a.entryId);
+      sum += a.amount;
+      out.push({ entryId: a.entryId, amount: a.amount });
+    }
+    if (sum > v.amount) throw new Error('مجموع المبالغ الموزّعة على الفواتير أكبر من مبلغ السند');
+    return out.length ? { applies: out } : {};
   }
 
   // ───────────── الديون ─────────────

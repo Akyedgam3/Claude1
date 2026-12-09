@@ -17,6 +17,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
   const [partyId, setPartyId] = useState<string | null>(null);
   const [accountId, setAccountId] = useState('5209');
   const [amount, setAmount] = useState('');
+  const [applies, setApplies] = useState<Record<string, string>>({});
   const [currency, setCurrency] = useState(base);
   const [rate, setRate] = useState('');
   const [cash, setCash] = useState('');
@@ -64,6 +65,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
   const counterId = counterAccounts.some((a) => a.id === accountId) ? accountId : (counterAccounts[0]?.id ?? '');
 
   const [q, setQ] = useState('');
+  useEffect(() => setApplies({}), [partyId, currency, kind]);
   const history = useMemo(() => {
     const w = q.trim().toLowerCase();
     const num = w.replace(/[,\s]/g, '');
@@ -116,6 +118,9 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
       ...(target === 'party' ? { partyId } : { accountId: counterId }),
       cashAccountId: cashId,
       memo: memo.trim() || (kind === 'receipt' ? 'قبض' : 'دفع'),
+      ...(target === 'party' && Object.values(applies).some((v) => v.trim())
+        ? { applies: Object.entries(applies).filter(([, v]) => v.trim()).map(([entryId, v]) => ({ entryId, amount: parseAmount(state, v, currency) })) }
+        : {}),
     };
     if (kind === 'payment' && !editing && !(await confirmCashOut(state, cashId, currency, minor))) return;
     const res = editing ? await call<JournalEntry>('editVoucher', editing.id, draft) : await call<JournalEntry>('postVoucher', draft);
@@ -123,6 +128,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
       notify(editing ? 'تم تعديل السند' : 'تم حفظ السند');
       setEditing(null);
       setAmount('');
+      setApplies({});
       setMemo('');
       setPrinting(res.value);
     }
@@ -236,6 +242,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
           <Field label="المبلغ">
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           </Field>
+          {target === 'party' && partyId && !editing && <ApplyInvoices state={state} partyId={partyId} currency={currency} values={applies} onChange={(v, total) => { setApplies(v); if (total) setAmount(toInput(state, total, currency)); }} />}
           {target !== 'partner' && (
             <Field label="العملة">
               <CurrencySelect value={currency} onChange={setCurrency} />
@@ -375,6 +382,36 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** توزيع السند على فواتير مفتوحة بمبالغ محددة (كلي أو جزئي): الباقي بيروح على الأقدم. */
+function ApplyInvoices({ state, partyId, currency, values, onChange }: { state: CompanyState; partyId: string; currency: string; values: Record<string, string>; onChange: (v: Record<string, string>, total: number) => void }) {
+  const rows = useMemo(() => {
+    const d = partyDebts(state, partyId).find((x) => x.currency === currency);
+    return (d?.open ?? []).map((o) => ({ o, inv: state.invoices.find((i) => i.entryId === o.entryId) })).filter((x) => x.inv);
+  }, [state, partyId, currency]);
+  if (rows.length < 2) return null;
+  const sum = (v: Record<string, string>) => Object.values(v).reduce((t, x) => { try { return t + (x.trim() ? parseAmount(state, x, currency) : 0); } catch { return t; } }, 0);
+  const set = (id: string, text: string) => { const v = { ...values, [id]: text }; onChange(v, sum(v)); };
+  const all = () => { const v: Record<string, string> = {}; for (const { o } of rows) v[o.entryId] = toInput(state, Math.abs(o.remaining), currency); onChange(v, sum(v)); };
+  return (
+    <div className="apply-invoices">
+      <div className="button-row">
+        <b>سدّد فواتير محددة (اختياري)</b>
+        <button type="button" className="ghost small" onClick={all}>تسديد الكل</button>
+        <button type="button" className="ghost small" onClick={() => onChange({}, 0)}>مسح</button>
+      </div>
+      {rows.map(({ o, inv }) => (
+        <label key={o.entryId} className="apply-row">
+          <span>
+            {INVOICE_KIND_NAMES[inv!.kind]} {inv!.number} <small className="muted">({dateText(inv!.date)}) · باقي {money(state, Math.abs(o.remaining), currency)}</small>
+          </span>
+          <input value={values[o.entryId] ?? ''} onChange={(e) => set(o.entryId, e.target.value)} inputMode="decimal" placeholder="المبلغ" style={{ maxWidth: 140 }} />
+        </label>
+      ))}
+      <small className="muted">المبلغ فوق بيتحدّث لمجموع اللي كتبتو. إذا زدت عليه، الزيادة بتروح على الأقدم.</small>
+    </div>
   );
 }
 

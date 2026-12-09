@@ -56,6 +56,8 @@ export interface JournalEntry {
   voidOf?: string; // إن كان قيداً عكسياً لإلغاء قيد آخر
   /** دفعة انقبضت من جوّا فاتورة: بتسدّ قيد هالفاتورة أول (والباقي على الأقدم) */
   appliesTo?: string;
+  /** سند بيسدّ كذا فاتورة: لكل فاتورة (قيدها) المبلغ اللي بينسدّ منها (بأصغر وحدة بعملة السند)، والباقي على الأقدم */
+  applies?: { entryId: string; amount: number }[];
   createdAt: string;
   createdBy: string;
 }
