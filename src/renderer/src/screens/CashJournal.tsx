@@ -7,6 +7,7 @@ import { fxRates, money, parseAmount, today, uid, useCompany } from '../api';
 import { Field, PageHeader, Picker } from '../components/ui';
 import { Icon } from '../components/icons';
 import { PartyForm } from './Parties';
+import { useSticky } from '../components/sticky';
 
 interface Row {
   key: string;
@@ -29,10 +30,11 @@ export function CashJournal() {
   const base = state.info!.baseCurrency;
   const lockedBox = user.role !== 'owner' && user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : null;
   const boxes = useMemo(() => Object.values(state.accounts).filter((a) => isCashBox(a) && !a.archived && !a.hidden), [state.accounts]);
-  const [boxId, setBoxId] = useState(lockedBox ?? boxes[0]?.id ?? '');
+  const [boxKept, setBoxId] = useSticky('cashjournal.box', boxes[0]?.id ?? '', undefined, false, true);
+  const boxId = lockedBox ?? (boxes.some((b) => b.id === boxKept) ? boxKept : (boxes[0]?.id ?? ''));
   const box = state.accounts[boxId];
   const [currency, setCurrency] = useState(box?.currency ?? base);
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useSticky('cashjournal.date', today(), undefined, false, true);
   const [rows, setRows] = useState<Row[]>([emptyRow(), emptyRow(), emptyRow()]);
   const [saving, setSaving] = useState(false);
   const [newParty, setNewParty] = useState<string | null>(null);
@@ -128,6 +130,21 @@ export function CashJournal() {
   });
 
   const m = (v: number) => money(state, v, currency);
+  // حركات هاليوم على هالصندوق (قبض ودفع): بتطلع تحت وبتتعدّل من هون
+  const recorded = useMemo(() => {
+    const out: { id: string; number: number; kind: 'receipt' | 'payment'; who: string; amount: number; memo: string }[] = [];
+    for (const e of state.entries) {
+      if (e.date !== date || e.voidOf || state.voided[e.id]) continue;
+      const t = e.source?.type;
+      if (t !== 'receipt' && t !== 'payment') continue;
+      const boxLine = e.lines.find((l) => l.accountId === boxId && l.currency === currency);
+      if (!boxLine) continue;
+      const other = e.lines.find((l) => l.accountId !== boxId);
+      const who = other?.partyId ? state.parties[other.partyId]?.name : other ? state.accounts[other.accountId]?.name : '';
+      out.push({ id: e.id, number: e.number, kind: t, who: who ?? '', amount: boxLine.debit || boxLine.credit, memo: e.memo });
+    }
+    return out.reverse();
+  }, [state.entries, state.voided, state.parties, state.accounts, date, boxId, currency]);
   return (
     <div className="page cash-journal">
       <PageHeader title="يومية الصندوق">
@@ -225,6 +242,45 @@ export function CashJournal() {
           </button>
         </div>
         <p className="muted">كل سطر بيصير سند قبض أو دفع، وبينزل بكشف حساب صاحبه. ما في داعي لسبب: الشخص نفسه هو الحساب. للمصاري اللي مش لشخص اختار «جاري المالك» أو مصروف.</p>
+      </section>
+      <section className="card">
+        <h3>
+          الحركات المسجّلة {date === today() ? 'اليوم' : `بتاريخ ${date}`} على {box?.name ?? 'الصندوق'}
+        </h3>
+        {!recorded.length ? (
+          <p className="muted">ما في حركات مسجّلة لهاليوم على هالصندوق.</p>
+        ) : (
+          <table className="table cj-recorded">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>مقبوض</th>
+                <th>مدفوع</th>
+                <th>البيان</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {recorded.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.number}</td>
+                  <td>{r.who}</td>
+                  <td className="num good">{r.kind === 'receipt' ? m(r.amount) : ''}</td>
+                  <td className="num bad">{r.kind === 'payment' ? m(r.amount) : ''}</td>
+                  <td>{r.memo}</td>
+                  <td className="row-actions">
+                    {can('vouchers.void') && can('vouchers.create') && (
+                      <button className="ghost small" onClick={() => navigate('vouchers', `edit:${r.id}`)}>
+                        تعديل
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
       {newParty && (
         <PartyForm
