@@ -78,8 +78,21 @@ export function Journal({ editId }: { editId?: string } = {}) {
   const setRow = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   const entries = useMemo(
-    () => [...state.entries].reverse().filter((e) => matches(query, e.number, e.memo, ...e.lines.map((l) => state.accounts[l.accountId]?.name))).slice(0, 300),
-    [state.entries, state.accounts, query],
+    () =>
+      [...state.entries]
+        .reverse()
+        .filter((e) =>
+          matches(
+            query,
+            e.number,
+            e.memo,
+            e.date,
+            // أي اسم (زبون، مورد، صندوق، حساب)، وبيان السطر، والمبلغ بالأرقام العادية
+            ...e.lines.flatMap((l) => [state.accounts[l.accountId]?.name, l.accountId, l.partyId ? state.parties[l.partyId]?.name : undefined, l.memo, l.debit ? toInput(state, l.debit, l.currency) : undefined, l.credit ? toInput(state, l.credit, l.currency) : undefined]),
+          ),
+        )
+        .slice(0, query.trim() ? 1000 : 300),
+    [state.entries, state.accounts, state.parties, query],
   );
 
   const save = async () => {
@@ -207,7 +220,7 @@ export function Journal({ editId }: { editId?: string } = {}) {
             ]}
           />
         </div>
-        <SearchBox value={query} onChange={setQuery} placeholder="بحث برقم القيد أو البيان أو اسم الحساب..." />
+        <SearchBox value={query} onChange={setQuery} placeholder="بحث: رقم، بيان، اسم زبون أو مورد، صندوق، حساب، مبلغ، تاريخ..." />
         <table className="table compact">
           <thead>
             <tr>
