@@ -4,6 +4,7 @@ import { dateText, major, money, parseAmount, toInput, today, uid, useCompany } 
 import { ExportButtons } from '../components/print';
 import { ConfirmButton, CurrencySelect, Field, matches, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
 import { Icon } from '../components/icons';
+import { useSticky } from '../components/sticky';
 
 interface Row {
   key: string;
@@ -24,7 +25,7 @@ export function Journal({ editId }: { editId?: string } = {}) {
   const [memo, setMemo] = useState('');
   const [currency, setCurrency] = useState(base);
   const [rows, setRows] = useState<Row[]>([emptyRow(), emptyRow()]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useSticky('journal.query', '', undefined, false, true);
   const [openId, setOpenId] = useState<string | null>(null);
   // تعديل قيد يدوي: بيتعبّى بالفورم، والحفظ بيلغي القديم بتاريخه وبيسجّل الجديد
   const [editing, setEditing] = useState<JournalEntry | null>(null);
@@ -141,18 +142,18 @@ export function Journal({ editId }: { editId?: string } = {}) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key}>
-                  <td>
+                  <td data-label="الحساب">
                     <Picker options={accountOpts} value={r.accountId} onChange={(id) => setRow(r.key, { accountId: id })} placeholder="اختر الحساب" />
                   </td>
-                  <td>{(r.accountId === '1103' || r.accountId === '2101') && <Picker options={partyOptions(state)} value={r.partyId} onChange={(id) => setRow(r.key, { partyId: id })} />}</td>
-                  <td>
-                    <input className="num-input" value={r.debit} onChange={(e) => setRow(r.key, { debit: e.target.value, credit: '' })} inputMode="decimal" />
+                  <td data-label="العميل / المورد (اختياري)">{(r.accountId === '1103' || r.accountId === '2101') && <Picker options={partyOptions(state)} value={r.partyId} onChange={(id) => setRow(r.key, { partyId: id })} />}</td>
+                  <td data-label="مدين">
+                    <input className="num-input" value={r.debit} onChange={(e) => setRow(r.key, { debit: e.target.value, credit: '' })} inputMode="decimal" placeholder="مدين" aria-label="مدين" />
                   </td>
-                  <td>
-                    <input className="num-input" value={r.credit} onChange={(e) => setRow(r.key, { credit: e.target.value, debit: '' })} inputMode="decimal" />
+                  <td data-label="دائن">
+                    <input className="num-input" value={r.credit} onChange={(e) => setRow(r.key, { credit: e.target.value, debit: '' })} inputMode="decimal" placeholder="دائن" aria-label="دائن" />
                   </td>
-                  <td>
-                    <input value={r.memo} onChange={(e) => setRow(r.key, { memo: e.target.value })} />
+                  <td data-label="ملاحظة">
+                    <input value={r.memo} onChange={(e) => setRow(r.key, { memo: e.target.value })} placeholder="ملاحظة" aria-label="ملاحظة" />
                   </td>
                   <td>
                     <button className="icon" onClick={() => setRows((rs) => (rs.length > 2 ? rs.filter((x) => x.key !== r.key) : rs))}>

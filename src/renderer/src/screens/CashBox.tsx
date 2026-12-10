@@ -7,6 +7,7 @@ import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { askConfirm, Empty, Field, Modal, PageHeader, Stat } from '../components/ui';
 import { asPeriod, PeriodPicker, usePeriod } from '../components/PeriodPicker';
 import { Icon } from '../components/icons';
+import { useSticky } from '../components/sticky';
 import { entryTarget } from '../components/openEntry';
 
 /** رصيد الصندوق لكل عملة (بعملتها نفسها). */
@@ -31,9 +32,10 @@ export function CashBox() {
     const own = user.cashAccountId ? all.find((a) => a.id === user.cashAccountId) : undefined;
     return own ? [own] : all.filter((a) => a.id !== '1102');
   }, [state.accounts, user.cashAccountId]);
-  const [sel, setSel] = useState<string>(boxes[0]?.id ?? '');
-  const [period, setPeriod] = usePeriod('today');
-  const [currency, setCurrency] = useState<string | undefined>(undefined);
+  const [selKept, setSel] = useSticky<string>('cashbox.sel', boxes[0]?.id ?? '', undefined, false, true);
+  const sel = boxes.some((b) => b.id === selKept) ? selKept : (boxes[0]?.id ?? '');
+  const [period, setPeriod] = usePeriod('today', 'cashbox.period', true);
+  const [currency, setCurrency] = useSticky<string | undefined>('cashbox.currency', undefined, undefined, false, true);
   const [zeroing, setZeroing] = useState(false);
   const [filling, setFilling] = useState(false);
   const [exchanging, setExchanging] = useState(false);
@@ -64,7 +66,7 @@ export function CashBox() {
     [state.entries, boxes, d],
   );
   const box = state.accounts[sel];
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSticky('cashbox.q', '', undefined, false, true);
   const p = asPeriod(period);
   const st = useMemo(() => (box ? fullStatement(state, { kind: 'account', id: box.id }, p, { ...((currency ?? box.currency) ? { currency: currency ?? box.currency! } : {}), hideVoided: true }) : null), [state, box?.id, p.from, p.to, currency]);
   const cur = st?.currency ?? box?.currency ?? state.info!.baseCurrency;

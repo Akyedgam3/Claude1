@@ -178,10 +178,10 @@ export function CashJournal() {
             {rows.map((r) => (
               <tr key={r.key}>
                 <td data-label="المقبوض">
-                  <input className="num-input cj-in" inputMode="decimal" value={r.inText} onChange={(e) => setRow(r.key, { inText: e.target.value, ...(e.target.value ? { outText: '' } : {}) })} />
+                  <input className="num-input cj-in" inputMode="decimal" placeholder="مقبوض" aria-label="المقبوض" value={r.inText} onChange={(e) => setRow(r.key, { inText: e.target.value, ...(e.target.value ? { outText: '' } : {}) })} />
                 </td>
                 <td data-label="المدفوع">
-                  <input className="num-input cj-out" inputMode="decimal" value={r.outText} onChange={(e) => setRow(r.key, { outText: e.target.value, ...(e.target.value ? { inText: '' } : {}) })} />
+                  <input className="num-input cj-out" inputMode="decimal" placeholder="مدفوع" aria-label="المدفوع" value={r.outText} onChange={(e) => setRow(r.key, { outText: e.target.value, ...(e.target.value ? { inText: '' } : {}) })} />
                 </td>
                 <td data-label="الاسم (من مين / لمين)">
                   <div className="with-button">
@@ -194,7 +194,7 @@ export function CashJournal() {
                   </div>
                 </td>
                 <td data-label="ملاحظات">
-                  <input value={r.memo} onChange={(e) => setRow(r.key, { memo: e.target.value })} />
+                  <input value={r.memo} onChange={(e) => setRow(r.key, { memo: e.target.value })} placeholder="ملاحظة" aria-label="ملاحظات" />
                 </td>
                 <td className="line-cell-remove">
                   {(r.who || r.inText || r.outText) && (

@@ -3,6 +3,7 @@ import { confirmCashOut } from '../components/cashGuard';
 import { amountInWords, displayDecimals, INVOICE_KIND_NAMES, PARTNER_MOVE_NAMES, partyDebts, type CompanyState, type JournalEntry, type PartnerMoveKind } from '../../../core';
 import { dateText, inputToRate, major, money, parseAmount, toInput, today, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
+import { useSticky } from '../components/sticky';
 import { ConfirmButton, CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker } from '../components/ui';
 import { cashAccounts } from './InvoiceEditor';
 
@@ -64,7 +65,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
   // الحساب المعروض هو نفسه الذي يُرحَّل عليه (لا قيمة مخفية خارج القائمة)
   const counterId = counterAccounts.some((a) => a.id === accountId) ? accountId : (counterAccounts[0]?.id ?? '');
 
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSticky('vouchers.q', '', undefined, false, true);
   useEffect(() => setApplies({}), [partyId, currency, kind]);
   const history = useMemo(() => {
     const w = q.trim().toLowerCase();

@@ -37,10 +37,10 @@ const LABELS: { key: PeriodKey; label: string }[] = [
   { key: 'custom', label: 'من تاريخ لتاريخ' },
 ];
 
-export function usePeriod(initial: PeriodKey = 'month', stickyId?: string): [PeriodValue, (key: PeriodKey, from?: string, to?: string) => void] {
+export function usePeriod(initial: PeriodKey = 'month', stickyId?: string, backOnly = false): [PeriodValue, (key: PeriodKey, from?: string, to?: string) => void] {
   const [local, setLocal] = useState<PeriodValue>(() => ({ key: initial, ...periodRange(initial) }));
   // stickyId: الفترة بتضل محفوظة لما ترجع للشاشة (متل كشف الحساب)
-  const [kept, setKept] = useSticky<PeriodValue>(stickyId ?? '', () => ({ key: initial, ...periodRange(initial) }));
+  const [kept, setKept] = useSticky<PeriodValue>(stickyId ?? '', () => ({ key: initial, ...periodRange(initial) }), undefined, false, backOnly);
   const [v, setV] = stickyId ? [kept, setKept] : [local, setLocal];
   return [v, (key, from, to) => setV({ key, ...periodRange(key, from ?? v.from, to ?? v.to) })];
 }
