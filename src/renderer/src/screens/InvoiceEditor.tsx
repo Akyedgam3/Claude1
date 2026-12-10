@@ -3,7 +3,7 @@ import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../component
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
-import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
+import { useDiscountPctMode, addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
 import { ItemForm } from './Items';
@@ -14,6 +14,7 @@ import { ExtraCostsEditor, extraCostsOf, extraRowsFrom, type ExtraRow } from '..
 import { WeighingModal, weightsFromQty } from '../components/Weighing';
 import { StoneMeasureModal } from '../components/StoneMeasure';
 import { PlaceInput } from '../components/PlaceInput';
+import { DiscountModeToggle, discountPlaceholder } from '../components/DiscountMode';
 
 interface LineState {
   key: string;
@@ -127,6 +128,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const { state, call, notify, navigate, feature, can, user, profile } = useCompany();
   // صندوق المستخدم: لغير المالك ثابت (السيرفر كمان بيفرضه)
   const lockedBox = user.role !== 'owner' && user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : null;
+  const discPct = useDiscountPctMode();
   const base = state.info!.baseCurrency;
   const isSale = kind === 'sale' || kind === 'sale_return';
   // صلاحيات دقيقة: تغيير السعر والبيع بالدين
@@ -598,7 +600,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     } catch (e) {
       return { amounts: [] as number[], subtotal: 0, disc: 0, taxes: [], total: 0, error: (e as Error).message };
     }
-  }, [used, discount, taxIds, currency, state]);
+  }, [used, discount, taxIds, currency, state, discPct]);
 
   // ربح الفاتورة وقت البيع (تقديري بمتوسط التكلفة الحالي)، بالعملة الأساسية. بينطفى من الإعدادات
   const profit = useMemo(() => {
@@ -1323,7 +1325,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                   </td>
                   {allowDiscount && (
                     <td data-label="الخصم">
-                      <input className="num-input" value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} placeholder="مبلغ أو %" title="مبلغ (50) أو نسبة (10%)" />
+                      <input className="num-input" value={l.discount} onChange={(e) => setLine(l.key, { discount: e.target.value })} placeholder={discountPlaceholder(discPct)} title="مبلغ (50) أو نسبة (10%)" />
                     </td>
                   )}
                   <td className="num" data-label="المجموع">
@@ -1404,7 +1406,10 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             {allowDiscount && (
               <>
                 <span>خصم على الفاتورة</span>
-                <input className="num-input" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="مبلغ أو %" title="مبلغ (500) أو نسبة (10%)" />
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <input className="num-input" style={{ flex: 1, minWidth: 0 }} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={discountPlaceholder(discPct)} title={discPct ? 'نسبة (10) أو مبلغ (500$)' : 'مبلغ (500) أو نسبة (10%)'} />
+                  <DiscountModeToggle />
+                </span>
               </>
             )}
             {preview.taxes.map((t) => (
