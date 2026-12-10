@@ -48,10 +48,10 @@ export function CashJournal() {
       .filter((p) => !p.archived)
       .map((p) => ({ id: `p:${p.id}`, label: p.name, hint: p.kind === 'supplier' ? 'مورد' : p.kind === 'both' ? 'عميل ومورد' : 'عميل' }));
     const accounts = Object.values(state.accounts)
-      .filter((a) => !a.isGroup && !a.archived && !a.hidden && ['expense', 'revenue', 'equity', 'liability'].includes(a.type) && (a.type !== 'equity' || ownerOk) && (!a.currency || a.currency === currency))
-      .map((a) => ({ id: `a:${a.id}`, label: a.name, hint: a.type === 'expense' ? 'مصروف' : a.type === 'revenue' ? 'إيراد' : 'حساب' }));
+      .filter((a) => !a.isGroup && !a.archived && !a.hidden && (['expense', 'revenue', 'equity', 'liability'].includes(a.type) || (a.type === 'asset' && a.id !== boxId && !['1103', '1104'].includes(a.id) && (isCashBox(a) ? ownerOk : true))) && (a.type !== 'equity' || ownerOk) && (!a.currency || a.currency === currency))
+      .map((a) => ({ id: `a:${a.id}`, label: a.name, hint: a.type === 'expense' ? 'مصروف' : a.type === 'revenue' ? 'إيراد' : isCashBox(a) ? 'صندوق' : 'حساب' }));
     return [...parties, ...accounts];
-  }, [state.parties, state.accounts, currency, ownerOk]);
+  }, [state.parties, state.accounts, currency, ownerOk, boxId]);
 
   const amount = (t: string) => {
     if (!t.trim()) return 0;
