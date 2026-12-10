@@ -203,6 +203,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     }
   };
   const [cashAccountId, setCashAccountId] = useState(lockedBox ?? editing?.cashAccountId ?? d?.cashAccountId ?? user.cashAccountId ?? '');
+  // تقسيم الدفع على صندوقين (كاش + شام كاش...): الجزء التاني بصندوق تاني
+  const [splitBox, setSplitBox] = useState(editing?.split?.[0]?.cashAccountId ?? '');
+  const [splitText, setSplitText] = useState(editing?.split?.[0] ? editInput(editing.split[0].amount) : '');
   const [salesman, setSalesman] = useState(editing?.salesman ?? d?.salesman ?? '');
   const [vatNumber, setVatNumber] = useState(editing?.vatNumber ?? d?.vatNumber ?? '');
   const [marketerId, setMarketerId] = useState(editing?.marketerId ?? d?.marketerId ?? '');
@@ -338,6 +341,9 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const items = useMemo(() => itemOptions(state, (i) => (isSale ? !(i.noSale && kind === 'sale') : i.kind !== 'composite')), [state, isSale, kind]);
   const boxes = cashAccounts(state, currency);
   const cashId = boxes.some((b) => b.id === cashAccountId) ? cashAccountId : (boxes.find((b) => b.currency === currency) ?? boxes[0])?.id ?? '1101';
+  const otherBoxes = boxes.filter((b) => b.id !== cashId);
+  const splitOn = !lockedBox && payMode !== 'credit' && otherBoxes.some((b) => b.id === splitBox);
+  const splitAmount = splitOn && splitText.trim() ? parsePrice(state, splitText, currency) : 0;
   const salesmen = useMemo(() => [...new Set(state.invoices.map((i) => i.salesman).filter(Boolean))] as string[], [state.invoices]);
 
   /** أسعار الصرف للتحويل: المخزّنة، ومكانها السعر المكتوب بالفاتورة إذا انكتب. */
@@ -669,6 +675,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const doSave = async (): Promise<boolean | void> => {
     if (preview.error) return notify(preview.error, 'error');
     if (currency !== base && !rate) return notify('أدخل سعر الصرف', 'error');
+    if (splitOn && splitAmount > paid) return notify('الجزء من الصندوق التاني أكبر من المبلغ المدفوع', 'error');
     if (payMode !== 'cash' && !partyId) return notify(kind === 'sale_return' ? 'اختر العميل ليُسجَّل المرتجع له على حسابه' : kind === 'purchase_return' ? 'اختر المورد ليُسجَّل المرتجع عليه' : isSale ? 'اختر العميل ليُسجَّل الدين عليه' : 'اختر المورد ليُسجَّل الدين له', 'error');
     let extraCosts: ReturnType<typeof extraCostsOf> = [];
     if (kind === 'purchase') {
@@ -691,7 +698,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     if (kind === 'purchase' && !editing) {
       // التكاليف الإضافية (نقل، جمركة) المدفوعة من نفس الصندوق بتنحسب كمان (كان التحذير ناقصها)
       const extrasFromBox = extraCosts.filter((x) => x.pay === 'cash' && (x.cashAccountId ?? cashId) === cashId).reduce((t, x) => t + x.amount, 0);
-      const { choice, shortfall } = await purchaseCashChoice(state, cashId, currency, paid + Math.max(0, extra) + extrasFromBox);
+      const { choice, shortfall } = await purchaseCashChoice(state, cashId, currency, paid - splitAmount + Math.max(0, extra) + extrasFromBox);
       if (!choice) return;
       if (choice === 'credit') {
         setPayMode('credit');
@@ -734,6 +741,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         taxIds,
         paid: extra > 0 ? preview.total : paid,
         cashAccountId: cashId,
+        ...(splitAmount > 0 ? { split: [{ cashAccountId: splitBox, amount: splitAmount }] } : {}),
         ...(salesman.trim() ? { salesman: salesman.trim() } : {}),
         ...(kind === 'sale' && marketerId && isMarketer(state.parties[marketerId]) ? { marketerId } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
@@ -1441,6 +1449,35 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                     </option>
                   ))}
                 </select>
+              </>
+            )}
+            {payMode !== 'credit' && !lockedBox && otherBoxes.length > 0 && (
+              <>
+                {!splitOn ? (
+                  <button type="button" className="link" style={{ gridColumn: '1 / -1', justifySelf: 'start' }} onClick={() => setSplitBox(otherBoxes[0]!.id)}>
+                    + جزء من صندوق تاني (شام كاش، بنك...)
+                  </button>
+                ) : (
+                  <>
+                    <span>جزء من صندوق</span>
+                    <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="الصندوق التاني">
+                      {otherBoxes.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span>المبلغ منه</span>
+                    <input className="num-input" value={splitText} placeholder="0" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />
+                    <small className="muted" style={{ gridColumn: '1 / -1' }}>
+                      الباقي {money(state, Math.max(0, paid - splitAmount), currency)} من «{state.accounts[cashId]?.name}»
+                      {splitAmount > paid && <b className="bad"> — الجزء أكبر من المدفوع</b>}{' '}
+                      <button type="button" className="link" onClick={() => { setSplitBox(''); setSplitText(''); }}>
+                        إلغاء التقسيم
+                      </button>
+                    </small>
+                  </>
+                )}
               </>
             )}
             {preview.total - paid > 0 && (

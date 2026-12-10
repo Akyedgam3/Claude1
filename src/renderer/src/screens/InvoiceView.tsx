@@ -401,6 +401,15 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
           <span>{moneyIn ? 'المقبوض' : 'المدفوع'}</span>
           <b className="ltr">{m(Math.max(invoicePaidNow(state, inv), inv.paid + (invoicePartyBalance(state, inv)?.extraPaid ?? 0)))}</b>
         </div>
+        {inv.split?.length ? (
+          <div>
+            <span>طريقة الدفع</span>
+            <b>
+              {state.accounts[inv.cashAccountId]?.name ?? 'الصندوق'} {m(inv.paid - inv.split.reduce((t, x) => t + x.amount, 0))}
+              {inv.split.map((x) => ` + ${state.accounts[x.cashAccountId]?.name ?? 'صندوق'} ${m(x.amount)}`).join('')}
+            </b>
+          </div>
+        ) : null}
         {remaining > 0 && (
           <div className="rest">
             <span>الباقي</span>

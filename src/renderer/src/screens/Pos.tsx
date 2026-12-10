@@ -3,12 +3,12 @@ import { compareItems, getItemSort } from '../components/itemSort';
 import { autoSendInvoice } from '../components/whatsapp';
 import { checkBelowCost } from '../components/cashGuard';
 import { invoiceText } from './InvoiceView';
-import { findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
+import { cashAccountFor, findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
 import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
 import { usePrinter } from '../components/print';
 import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
-import { itemPrice } from './InvoiceEditor';
+import { cashAccounts, itemPrice } from './InvoiceEditor';
 import { Icon } from '../components/icons';
 import { curLabel, RateNote } from '../components/CurrencySwitch';
 import { CartBar, CartTabs, useCartTab } from '../components/MobileCart';
@@ -65,6 +65,9 @@ export function Pos() {
   const [query, setQuery] = useState('');
   const [partyId, setPartyId] = useState<string | null>(saved?.partyId && state.parties[saved.partyId] ? saved.partyId : null);
   const [received, setReceived] = useState('');
+  // تقسيم الدفع: جزء من صندوق تاني (شام كاش...) والباقي كاش (للمالك بس)
+  const [splitBox, setSplitBox] = useState('');
+  const [splitText, setSplitText] = useState('');
   const [discount, setDiscount] = useState(saved?.discount ?? '');
   // الاختيار بينحفظ على هالجهاز (كان يرجع مفعّل كل ما يطلع ويرجع على الكاشير)
   const [autoPrint, setAutoPrintState] = useState(() => {
@@ -224,13 +227,22 @@ export function Pos() {
   const taxes = Object.values(state.taxes).filter((t) => t.active && t.percent > 0);
   const net = subtotal - disc;
   const total = net + taxes.reduce((s, t) => s + Math.round((net * t.percent) / 100), 0);
+  const otherBoxes = user.role === 'owner' ? cashAccounts(state, cur).filter((b) => b.id !== (user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur))) : [];
+  const splitOn = otherBoxes.some((b) => b.id === splitBox);
+  let splitMinor = 0;
+  try {
+    splitMinor = splitOn && splitText.trim() ? Math.max(0, parseAmount(state, splitText, cur)) : 0;
+  } catch {
+    splitMinor = 0;
+  }
+  const cashDue = Math.max(0, total - splitMinor);
   let receivedMinor = 0;
   try {
-    receivedMinor = received ? parseAmount(state, received, cur) : total;
+    receivedMinor = received ? parseAmount(state, received, cur) : cashDue;
   } catch {
     receivedMinor = 0;
   }
-  const change = receivedMinor - total;
+  const change = receivedMinor - cashDue;
 
   // أزرار المبلغ المستلم: المضبوط، وأقرب مبالغ مدوّرة فوقه
   const cashSteps = useMemo(() => {
@@ -277,7 +289,8 @@ export function Pos() {
     if (!cart.length || busy) return;
     if (discountError) return notify(discountError, 'error');
     if (credit && !partyId) return notify('اختار الزبون من فوق أول، البيع على الحساب لازمه اسم', 'error');
-    if (!credit && change < 0) return notify('المبلغ المستلم أقل من الإجمالي', 'error');
+    if (!credit && splitMinor > total) return notify('الجزء من الصندوق التاني أكبر من الإجمالي', 'error');
+    if (!credit && change < 0) return notify('المبلغ المستلم أقل من المطلوب', 'error');
     if (!(await checkBelowCost(state, can as (p: string) => boolean, notify, cart, cur, today()))) return;
     setBusy(true);
     const res = await call<Invoice>('postInvoice', {
@@ -296,6 +309,7 @@ export function Pos() {
       ...(disc ? { discount: disc } : {}),
       taxIds: taxes.map((t) => t.id),
       paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : total,
+      ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitBox, amount: splitMinor }] } : {}),
       notes: 'نقطة البيع',
     });
     setBusy(false);
@@ -307,6 +321,8 @@ export function Pos() {
     setAmountFor(null);
     refocus();
     setReceived('');
+    setSplitBox('');
+    setSplitText('');
     setDiscount('');
     setPartyId(null);
     showThanks(state, money(state, total, cur), !credit && received ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null);
@@ -650,11 +666,28 @@ export function Pos() {
               <strong className="muted">{money(state, convert(total, cur, otherCur)!, otherCur)}</strong>
             </>
           )}
-          <span>المستلم</span>
+          {otherBoxes.length > 0 && (
+            <>
+              <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="جزء من صندوق تاني">
+                <option value="">دفع كاش كامل</option>
+                {otherBoxes.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    جزء من {b.name}
+                  </option>
+                ))}
+              </select>
+              {splitOn ? (
+                <input className="num-input" value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />
+              ) : (
+                <span />
+              )}
+            </>
+          )}
+          <span>{splitOn ? 'المستلم كاش' : 'المستلم'}</span>
           <input
             className="num-input big-input"
             value={received}
-            placeholder={toInput(state, total, cur)}
+            placeholder={toInput(state, cashDue, cur)}
             onChange={(e) => setReceived(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void pay(false)}
             inputMode="decimal"

@@ -978,6 +978,8 @@ export interface InvoiceDraft {
   taxIds?: string[];
   paid?: number; // الافتراضي: كامل المبلغ للزبون النقدي، وصفر لغيره
   cashAccountId?: string;
+  /** جزء من المدفوع من صندوق تاني (كاش + شام كاش...): الباقي (paid - مجموعهم) من cashAccountId */
+  split?: { cashAccountId: string; amount: number }[];
   salesman?: string;
   vatNumber?: string;
   marketerId?: string;
@@ -1111,6 +1113,17 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   const cashAccountId = draft.cashAccountId ?? cashAccountFor(state, currency);
   const cashAccount = state.accounts[cashAccountId] ?? fail('الصندوق غير موجود');
   if (cashAccount.currency && cashAccount.currency !== currency && paid > 0) fail(`الصندوق "${cashAccount.name}" يقبل ${cashAccount.currency} فقط`);
+  const split: { cashAccountId: string; amount: number }[] = [];
+  for (const sp of draft.split ?? []) {
+    if (!sp || !(sp.amount > 0)) continue;
+    if (!Number.isSafeInteger(sp.amount)) fail('مبلغ الدفع المقسّم غير صالح');
+    const box = state.accounts[sp.cashAccountId] ?? fail('الصندوق غير موجود');
+    if (sp.cashAccountId === cashAccountId || split.some((x) => x.cashAccountId === sp.cashAccountId)) fail(`الصندوق "${box.name}" مكرر بتقسيم الدفع`);
+    if (box.currency && box.currency !== currency) fail(`الصندوق "${box.name}" يقبل ${box.currency} فقط`);
+    split.push({ cashAccountId: sp.cashAccountId, amount: sp.amount });
+  }
+  const splitTotal = split.reduce((t, x) => t + x.amount, 0);
+  if (splitTotal > paid) fail('مجموع الأجزاء أكبر من المبلغ المدفوع');
   const toBase = (minor: number) => convertMinor(minor, state.currencies[currency]!, state.currencies[baseCode]!, rate);
 
   // حد الائتمان: لا نسمح بتجاوز دين العميل للحد المسموح
@@ -1211,7 +1224,8 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     if (!fixed.credit) delete (fixed as { credit?: number }).credit;
     if ((fixed.debit ?? 0) > 0 || (fixed.credit ?? 0) > 0) entryLines.push(fixed);
   };
-  push({ accountId: cashAccountId, ...money(paid), ...fx });
+  push({ accountId: cashAccountId, ...money(paid - splitTotal), ...fx });
+  for (const sp of split) push({ accountId: sp.cashAccountId, ...money(sp.amount), ...fx });
   if (partyId) push({ accountId: partySide, ...money(total - paid), ...fx, partyId });
   // التكاليف الإضافية: من الصندوق، أو على المورد، أو على جهة تانية (والمخزون مدين فيها ضمن التكلفة)
   for (const x of extras) {
@@ -1277,6 +1291,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     total,
     paid,
     cashAccountId,
+    ...(split.length ? { split } : {}),
     ...(draft.salesman ? { salesman: draft.salesman } : {}),
     ...(draft.vatNumber?.trim() ? { vatNumber: draft.vatNumber.trim() } : {}),
     ...(draft.marketerId ? { marketerId: draft.marketerId } : {}),

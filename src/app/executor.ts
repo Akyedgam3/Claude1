@@ -153,6 +153,8 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
     const draft = (method === 'postInvoice' || method === 'postVoucher' || method === 'payRecurring' ? args[0] : method === 'replaceInvoice' || method === 'editVoucher' ? args[1] : undefined) as { cashAccountId?: string; kind?: string; accountId?: string } | undefined;
     if (draft && typeof draft === 'object' && (draft.kind !== 'purchase' || user.role !== 'owner')) {
       if (user.role !== 'owner' || !draft.cashAccountId) draft.cashAccountId = box;
+      // تقسيم الدفع على صندوق تاني: للمالك بس (الكاشير مقيّد بصندوقه)
+      if (user.role !== 'owner') delete (draft as { split?: unknown }).split;
     }
     // التكاليف الإضافية المدفوعة من صندوق: لغير المالك من صندوقه هو
     const extras = (draft as { extras?: { pay?: string; cashAccountId?: string }[] } | undefined)?.extras;

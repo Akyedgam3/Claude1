@@ -569,6 +569,8 @@ export interface Invoice {
   total: number;
   paid: number; // المدفوع نقداً عند الفاتورة
   cashAccountId: string;
+  /** أجزاء من المدفوع من صناديق تانية (شام كاش...)؛ الباقي من cashAccountId */
+  split?: { cashAccountId: string; amount: number }[];
   salesman?: string;
   /** الرقم الضريبي للزبون/المورد على هالفاتورة (بينكتب بالفاتورة، وبيتعبّى من بطاقته) */
   vatNumber?: string;
