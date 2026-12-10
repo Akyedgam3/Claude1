@@ -667,8 +667,8 @@ export function Pos() {
             </>
           )}
           {otherBoxes.length > 0 && (
-            <>
-              <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="جزء من صندوق تاني">
+            <div className="split-row" style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center' }}>
+              <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="جزء من صندوق تاني" style={{ flex: 1, minWidth: 0 }}>
                 <option value="">دفع كاش كامل</option>
                 {otherBoxes.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -676,12 +676,8 @@ export function Pos() {
                   </option>
                 ))}
               </select>
-              {splitOn ? (
-                <input className="num-input" value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />
-              ) : (
-                <span />
-              )}
-            </>
+              {splitOn && <input className="num-input" style={{ width: '38%' }} value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />}
+            </div>
           )}
           <span>{splitOn ? 'المستلم كاش' : 'المستلم'}</span>
           <input
