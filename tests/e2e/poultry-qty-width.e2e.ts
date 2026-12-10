@@ -54,7 +54,7 @@ test('الدواجن: خانة الكمية بتضل مقروءة جنب زر ا
     for (const i of [0, 1]) {
       const w = (await rows.nth(i).locator('.qty-cell input').boundingBox())!.width;
       expect(w, `عرض خانة الكمية بالسطر ${i + 1}`).toBeGreaterThanOrEqual(70);
-      const d = (await rows.nth(i).locator('td[data-label="الخصم"] input').boundingBox())!.width;
+      const d = (await rows.nth(i).locator('td[data-label="الخصم"] input').first().boundingBox())!.width;
       expect(d, `عرض خانة الخصم بالسطر ${i + 1}`).toBeGreaterThanOrEqual(60);
     }
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });

@@ -459,32 +459,10 @@ export function priceInvalid(state: CompanyState, text: string, currency: string
  * ما بيرمي غلط أبداً (نص ما بينفهم = بلا خصم) حتى ما يتصفّر حساب الفاتورة وقت الكتابة، وما بيتجاوز المبلغ نفسه.
  */
 
-/** وضع الخصم على هالجهاز: «%» = الرقم لحالو نسبة (10 = 10%)، والمبلغ بـ $ (5$). طلب زبون: «الخصم بكل التطبيقات نسبة». */
-const DISC_KEY = 'wazn.discountPct';
-const discListeners = new Set<() => void>();
-export function discountPctMode(): boolean {
-  try {
-    return localStorage.getItem(DISC_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-export function setDiscountPctMode(on: boolean): void {
-  try {
-    localStorage.setItem(DISC_KEY, on ? '1' : '0');
-  } catch {
-    /* ignore */
-  }
-  for (const f of discListeners) f();
-}
-export function useDiscountPctMode(): boolean {
-  return useSyncExternalStore((f) => (discListeners.add(f), () => discListeners.delete(f)), discountPctMode, () => false);
-}
 function discountInput(text: string): string {
   const raw = (text ?? '').trim();
-  if (!raw || !discountPctMode()) return raw;
-  if (/[$=]/.test(raw)) return raw.replace(/[$=]/g, '');
-  return raw.includes('%') ? raw : `${raw}%`;
+  // «5$» = مبلغ صريح (من خانة المبلغ بـ DiscountPair)
+  return raw.replace(/[$=]/g, '');
 }
 
 export function parseDiscount(state: CompanyState, text: string, currency: string, of: number): number {

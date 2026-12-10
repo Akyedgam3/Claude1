@@ -4,9 +4,9 @@ import { autoSendInvoice } from '../components/whatsapp';
 import { checkBelowCost } from '../components/cashGuard';
 import { invoiceText } from './InvoiceView';
 import { cashAccountFor, findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
-import { useDiscountPctMode, discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
+import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
 import { usePrinter } from '../components/print';
-import { DiscountModeToggle, discountPlaceholder } from '../components/DiscountMode';
+import { DiscountPair } from '../components/DiscountMode';
 import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
 import { cashAccounts, itemPrice } from './InvoiceEditor';
@@ -223,7 +223,6 @@ export function Pos() {
 
   const mobileTab = useCartTab();
   const subtotal = cart.reduce((s, l) => s + Math.round(l.qty * l.price), 0);
-  const discPct = useDiscountPctMode();
   const disc = parseDiscount(state, discount, cur, subtotal);
   const discountError = discountProblem(state, discount, cur, subtotal, user.role === 'owner');
   const taxes = Object.values(state.taxes).filter((t) => t.active && t.percent > 0);
@@ -650,10 +649,7 @@ export function Pos() {
           {can('discount.give') && (
             <>
               <span>خصم</span>
-              <span style={{ display: 'flex', gap: 6 }}>
-                <input className={`num-input${discountError ? ' invalid' : ''}`} style={{ flex: 1, minWidth: 0 }} value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder={discountPlaceholder(discPct)} title={discountError ?? undefined} />
-                <DiscountModeToggle />
-              </span>
+              <DiscountPair state={state} currency={cur} of={subtotal} value={discount} onChange={setDiscount} invalid={!!discountError} title={discountError ?? undefined} />
               {discountError && <small className="bad pos-disc-error">{discountError}</small>}
             </>
           )}
