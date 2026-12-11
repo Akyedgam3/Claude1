@@ -1,0 +1,169 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Cairo;font-weight:400;src:url(fonts/cairo-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Cairo;font-weight:700;src:url(fonts/cairo-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Cairo;font-weight:900;src:url(fonts/cairo-arabic-900-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Cairo;font-weight:400;src:url(fonts/cairo-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:Cairo;font-weight:700;src:url(fonts/cairo-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:Cairo;font-weight:900;src:url(fonts/cairo-latin-900-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+:root{--g:#0f6e5c;--g2:#14957c;--mint:#5fe0bf;--gold:#e7b75a;--gold2:#ffe29a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#04140f}
+body{font-family:Cairo,sans-serif;color:#fff;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(900px 800px at 100% 0,rgba(95,224,191,.28),transparent 60%),radial-gradient(800px 700px at 0 100%,rgba(231,183,90,.2),transparent 60%),linear-gradient(170deg,#0f6e5c,#06231c 70%)}
+.top{position:absolute;top:70px;left:0;right:0;text-align:center}
+.step{display:inline-block;background:var(--gold);color:#0b2a24;font-weight:900;font-size:34px;padding:6px 26px;border-radius:99px}
+.ttl{font-size:64px;font-weight:900;margin-top:16px;line-height:1.2}
+.phone{position:absolute;left:190px;top:330px;width:700px;height:1250px;border:14px solid #07211c;border-radius:76px;background:#fff;overflow:hidden;box-shadow:0 60px 110px -40px #000}
+.scr{position:absolute;inset:0;color:#111;opacity:0}
+.sb{height:56px;background:#f1f3f4;font-size:22px;display:flex;justify-content:space-between;align-items:center;padding:0 34px;direction:ltr;color:#333;font-weight:700}
+.cap{position:absolute;left:60px;right:60px;bottom:110px;text-align:center;font-size:44px;font-weight:700;line-height:1.5;background:rgba(0,0,0,.42);border-radius:28px;padding:22px 26px}
+.tap{position:absolute;width:90px;height:90px;border-radius:50%;background:rgba(255,226,154,.55);border:5px solid var(--gold2);opacity:0;transform:translate(-50%,-50%);z-index:20}
+.btn{background:var(--g);color:#fff;border-radius:22px;font-weight:900;text-align:center}
+.full{position:absolute;inset:0}
+.logo{width:230px;height:230px;border-radius:52px;box-shadow:0 30px 70px -20px #000}
+</style></head><body>
+<div class="bg"></div>
+<div class="top"><div class="step" id="step"></div><div class="ttl" id="ttl"></div></div>
+
+<!-- intro -->
+<div class="full" id="s0" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;opacity:0">
+ <img class="logo" src="logo.png"><div style="font-size:110px;font-weight:900">وزن</div>
+ <div style="font-size:60px;font-weight:900;color:var(--gold2);text-align:center;line-height:1.3">تحميل التطبيق<br>على أندرويد</div>
+ <div style="font-size:40px;color:#cff3e7">بأقل من دقيقة</div>
+</div>
+
+<div class="phone" id="phone" style="opacity:0">
+ <!-- chrome -->
+ <div class="scr" id="s1">
+  <div class="sb"><span>12:30</span><span>▂▄▆ 5G 🔋</span></div>
+  <div style="margin:22px;background:#eef0f1;border-radius:40px;padding:20px 30px;font-size:34px;direction:ltr;display:flex;gap:14px"><span>🔒</span><span id="url" style="font-weight:700"></span><span id="cur" style="border-left:3px solid #111"></span></div>
+  <div id="site" style="opacity:0;padding:34px;text-align:center">
+   <img src="logo.png" style="width:130px;border-radius:30px"><div style="font-size:60px;font-weight:900;color:#0f6e5c">وزن</div>
+   <div style="font-size:30px;color:#555;margin:8px 0 44px">برنامج المحاسبة وإدارة المحلات</div>
+   <div class="btn" id="dlbtn" style="font-size:36px;padding:26px;margin-bottom:18px">📱 تحميل تطبيق الجوال</div>
+   <div style="font-size:30px;font-weight:700;color:#0f6e5c;border:3px solid #0f6e5c;border-radius:22px;padding:22px;margin-bottom:18px">💻 تحميل للكمبيوتر</div>
+  </div>
+ </div>
+ <!-- download -->
+ <div class="scr" id="s2" style="background:#fafafa">
+  <div class="sb"><span>12:31</span><span>▂▄▆ 5G 🔋</span></div>
+  <div style="margin:60px 34px;background:#fff;border-radius:30px;padding:36px;box-shadow:0 10px 40px rgba(0,0,0,.12)">
+   <div style="display:flex;gap:22px;align-items:center;direction:rtl"><img src="logo.png" style="width:90px;border-radius:22px"><div><div style="font-size:36px;font-weight:900">Wazn.apk</div><div style="font-size:26px;color:#666" id="dsz">0%</div></div></div>
+   <div style="height:18px;background:#e4e8e7;border-radius:9px;margin-top:30px;overflow:hidden;direction:ltr"><div id="dbar" style="height:100%;width:0;background:var(--g2)"></div></div>
+   <div id="ddone" style="margin-top:26px;font-size:32px;font-weight:900;color:var(--g);opacity:0">✓ اكتمل التنزيل — اكبس لفتح الملف</div>
+  </div>
+ </div>
+ <!-- allow -->
+ <div class="scr" id="s3" style="background:#e9ecec">
+  <div class="sb"><span>12:32</span><span>▂▄▆ 5G 🔋</span></div>
+  <div style="margin:140px 40px;background:#fff;border-radius:40px;padding:46px;box-shadow:0 20px 60px rgba(0,0,0,.2)">
+   <div style="font-size:38px;font-weight:900;line-height:1.5">لأمانك، ما بتقدر تنصّب تطبيقات من هالمصدر</div>
+   <div style="display:flex;gap:30px;justify-content:flex-start;margin-top:46px;font-size:34px;font-weight:900;color:#1a73e8"><span id="sets">الإعدادات</span><span style="color:#777">إلغاء</span></div>
+  </div>
+  <div id="sw" style="position:absolute;inset:0;background:#fff;opacity:0">
+   <div class="sb"><span>12:32</span><span>▂▄▆ 5G 🔋</span></div>
+   <div style="padding:70px 44px;font-size:38px;font-weight:900">السماح من هالمصدر</div>
+   <div style="display:flex;justify-content:space-between;align-items:center;padding:30px 44px;font-size:32px;border-top:2px solid #eee"><span>السماح بتنصيب التطبيقات</span>
+    <span style="width:110px;height:56px;border-radius:30px;background:#bbb;position:relative;display:block;direction:ltr" id="tog"><i id="knob" style="position:absolute;top:6px;left:6px;width:44px;height:44px;border-radius:50%;background:#fff"></i></span></div>
+  </div>
+ </div>
+ <!-- install -->
+ <div class="scr" id="s4" style="background:#f4f6f6">
+  <div class="sb"><span>12:33</span><span>▂▄▆ 5G 🔋</span></div>
+  <div style="margin:110px 40px;background:#fff;border-radius:36px;padding:46px;box-shadow:0 20px 60px rgba(0,0,0,.18);text-align:center">
+   <img src="logo.png" style="width:150px;border-radius:34px"><div style="font-size:44px;font-weight:900;margin:14px 0">وزن</div>
+   <div id="inst1"><div style="font-size:30px;color:#555;margin-bottom:34px">هل بدك تنصّب هالتطبيق؟</div>
+    <div style="display:flex;gap:20px;justify-content:center;font-size:34px;font-weight:900"><span class="btn" id="ibtn" style="padding:18px 50px;background:#1a73e8">تنصيب</span><span style="padding:18px 40px;color:#1a73e8">إلغاء</span></div></div>
+   <div id="inst2" style="display:none"><div style="font-size:30px;color:#555;margin-bottom:26px" id="itxt">عم يتنصّب...</div>
+    <div style="height:14px;background:#e4e8e7;border-radius:7px;overflow:hidden;direction:ltr"><div id="ibar" style="height:100%;width:0;background:#1a73e8"></div></div>
+    <div id="idone" style="display:none;margin-top:34px;font-size:34px;font-weight:900;display:flex;gap:20px;justify-content:center;opacity:0"><span class="btn" id="obtn" style="padding:18px 60px;background:#1a73e8">فتح</span><span style="padding:18px 30px;color:#1a73e8">تم</span></div></div>
+  </div>
+ </div>
+ <!-- app -->
+ <div class="scr" id="s5" style="background:linear-gradient(170deg,#0f6e5c,#06231c)">
+  <div id="a1" style="text-align:center;padding-top:150px;color:#fff">
+   <img src="logo.png" style="width:190px;border-radius:44px"><div style="font-size:76px;font-weight:900;margin:12px 0 50px">وزن</div>
+   <div class="btn" id="newco" style="margin:0 60px 24px;font-size:38px;padding:28px;background:var(--gold);color:#0b2a24">+ شركة جديدة</div>
+   <div style="margin:0 60px;font-size:34px;padding:24px;border:3px solid rgba(255,255,255,.5);border-radius:22px;font-weight:700">فتح شركة</div>
+  </div>
+  <div id="a2" style="position:absolute;inset:0;background:#fff;padding:50px 44px;opacity:0;color:#111">
+   <div style="font-size:42px;font-weight:900;color:var(--g);margin:20px 0 34px">شركة جديدة</div>
+   <div style="font-size:26px;color:#666;margin-bottom:8px">اسم المحل</div><div class="fld" id="f1"></div>
+   <div style="font-size:26px;color:#666;margin:26px 0 8px">نوع النشاط</div><div class="fld" id="f2"></div>
+   <div style="font-size:26px;color:#666;margin:26px 0 8px">اسم المالك</div><div class="fld" id="f3"></div>
+   <div style="font-size:26px;color:#666;margin:26px 0 8px">كلمة السر</div><div class="fld" id="f4"></div>
+  </div>
+  <div id="a3" style="position:absolute;inset:0;background:#fff;padding:60px 44px;opacity:0;color:#111;text-align:center">
+   <div style="font-size:42px;font-weight:900;color:var(--g);margin:70px 0 20px">تفعيل وزن</div>
+   <div style="font-size:30px;color:#555;margin-bottom:40px">اكتب كود التفعيل</div>
+   <div class="fld" id="code" style="direction:ltr;font-size:40px;letter-spacing:3px;text-align:center"></div>
+   <div class="btn" id="act" style="margin-top:50px;font-size:38px;padding:26px">تفعيل</div>
+   <div id="ok" style="opacity:0;margin-top:60px;font-size:50px;font-weight:900;color:var(--g)">✓ جاهز! بلّش شغلك</div>
+  </div>
+ </div>
+ <div class="tap" id="tap"></div>
+</div>
+<style>.fld{border:3px solid #cfd8d5;border-radius:20px;padding:20px 26px;font-size:34px;min-height:84px;font-weight:700}</style>
+
+<!-- outro -->
+<div class="full" id="s6" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;opacity:0;text-align:center">
+ <img class="logo" src="logo.png"><div style="font-size:96px;font-weight:900">وزن</div>
+ <div style="font-size:60px;font-weight:900;color:var(--gold2)">محلّك كلّو بجيبك</div>
+ <div style="font-size:60px;font-weight:900;color:var(--mint);direction:ltr;margin-top:20px">waznsy.com</div>
+ <div style="font-size:38px;color:#cff3e7;margin-top:30px">تواصل معنا عالواتساب</div>
+ <div style="font-size:46px;font-weight:700;direction:ltr">+963 968 037 609</div>
+ <div style="font-size:46px;font-weight:700;direction:ltr">+963 980 072 891</div>
+</div>
+
+<div class="cap" id="cap"></div>
+<script>
+const DUR=__DUR__;window.DURATION=DUR;
+const SENT=__SENT__;
+const PAUSE=[5.38,6.42];
+// حدود الجمل: الأولى تنتهي عند السكتة، والباقي بالأوزان
+const w=s=>{s=s.replace(/[«»،,.!؟?:]/g,' ');const a=s.split(/\s+/).filter(Boolean);return a.reduce((n,x)=>n+x.length,0)+2.2*a.length};
+// حدود المشاهد: من سكتات الصوت (تقدير، بدون تفريغ نصي)
+const B=[0,5.9,13.2,17.65,28.3,31.2,40.8,47.4,DUR];
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const TT=['','','','','','','',''];
+const STEPS=[['',''],['الخطوة 1','افتح الموقع'],['الخطوة 2','حمّل التطبيق'],['الخطوة 3','اسمح بالتنصيب'],['الخطوة 4','نصّب وافتح'],['الخطوة 5','أنشئ شركتك'],['الخطوة 6','فعّل وابدأ'],['','']];
+function typeText(el,txt,p){el.textContent=txt.slice(0,Math.round(txt.length*clamp(p)))}
+function tap(x,y,p){const e=$('tap');e.style.left=x+'px';e.style.top=y+'px';const o=p>0&&p<1?Math.sin(p*Math.PI):0;e.style.opacity=o;e.style.transform=`translate(-50%,-50%) scale(${1.5-0.6*p})`}
+function show(id,o){$(id).style.opacity=o}
+window.READY=true;
+window.render=function(t){
+ let i=B.findIndex((b,k)=>t>=B[k]&&t<B[k+1]);if(i<0)i=B.length-2;
+ const a=B[i],b=B[i+1],p=(t-a)/(b-a),fade=Math.min(seg(t,a,a+0.35),1-seg(t,b-0.2,b)*(i<7?0.0:1));
+ // headers
+ $('step').textContent=STEPS[i][0];$('step').style.display=STEPS[i][0]?'inline-block':'none';$('ttl').textContent=STEPS[i][1];
+ $('cap').textContent=SENT[i];$('cap').style.opacity=i==0||i==7?0:1;
+ show('s0',i==0?fade:0);show('s6',i==7?fade:0);
+ $('phone').style.opacity=(i>=1&&i<=6)?1:0;
+ const ph=$('phone');ph.style.transform=`translateY(${(1-ease(seg(t,a,a+.5)))*(i==1?60:0)}px)`;
+ ['s1','s2','s3','s4','s5'].forEach(s=>show(s,0));
+ $('tap').style.opacity=0;
+ const T=(x,y,pp)=>tap(x,y,pp); // احداثيات داخل الهاتف
+ if(i==1){show('s1',1);typeText($('url'),'waznsy.com',seg(p,.05,.4));$('cur').style.display=p<.5?'inline-block':'none';
+  show('site',seg(p,.5,.65));T(350,520,seg(p,.82,.98))}
+ if(i==2){ // يبدأ بصفحة الموقع ثم تنزيل
+  if(p<.28){show('s1',1);$('url').textContent='waznsy.com';$('site').style.opacity=1;$('cur').style.display='none';T(350,520,seg(p,.12,.28))}
+  else{show('s2',1);const d=seg(p,.35,.85);$('dbar').style.width=d*100+'%';$('dsz').textContent=Math.round(d*100)+'%  ·  Wazn.apk';show('ddone',seg(p,.88,.97));}}
+ if(i==3){
+  if(p<.35){show('s2',1);$('dbar').style.width='100%';$('dsz').textContent='100%  ·  Wazn.apk';show('ddone',1);T(350,200,seg(p,.1,.3))}
+  else{show('s3',1);const sw=seg(p,.42,.5);$('sw').style.opacity=sw;
+   if(p<.5)T(130,420,seg(p,.38,.5));
+   else{const k=seg(p,.65,.78);$('tog').style.background=k>.5?'#14957c':'#bbb';$('knob').style.left=(6+k*54)+'px';T(560,260,seg(p,.62,.78))}}}
+ if(i==4){show('s4',1);
+  if(p<.4){$('inst1').style.display='block';$('inst2').style.display='none';T(260,480,seg(p,.2,.38))}
+  else{$('inst1').style.display='none';$('inst2').style.display='block';const q=seg(p,.42,.72);$('ibar').style.width=q*100+'%';$('itxt').textContent=q>=1?'✓ تم تنصيب التطبيق':'عم يتنصّب...';$('idone').style.opacity=seg(p,.74,.8);if(p>.8)T(260,560,seg(p,.84,.97))}}
+ if(i==5){show('s5',1);
+  if(p<.28){show('a1',1);$('a2').style.opacity=0;T(350,500,seg(p,.12,.26))}
+  else{$('a2').style.opacity=1;typeText($('f1'),'محل النور',seg(p,.32,.5));typeText($('f2'),'سوبرماركت',seg(p,.5,.65));typeText($('f3'),'أبو أحمد',seg(p,.65,.8));typeText($('f4'),'••••••',seg(p,.8,.95))}}
+ if(i==6){show('s5',1);show('a1',0);$('a2').style.opacity=0;$('a3').style.opacity=1;
+  typeText($('code'),'K7MQ-4XPD-93TA-WZ2R',seg(p,.1,.5));show('ok',seg(p,.78,.9));if(p>.5&&p<.78)T(350,830,seg(p,.6,.76))}
+};
+</script></body></html>
