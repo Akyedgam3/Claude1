@@ -1,0 +1,22 @@
+{
+"كل الفواتير والدفعات": "Tüm faturalar ve ödemeler",
+"الفواتير غير المسددة بس": "Sadece ödenmemiş faturalar",
+"الفواتير غير المسددة": "Ödenmemiş faturalar",
+"المستند": "Belge",
+"قيمته": "Tutarı",
+"المسدد منه": "Ödenen",
+"الباقي": "Kalan",
+"المجموع الباقي عليه": "Toplam kalan borcu",
+"المجموع الباقي إله": "Toplam kalan alacağı",
+"حسابه مسدّد، ما في فواتير ضايل عليها شي.": "Hesabı kapalı, kalan fatura yok.",
+"خصمها من حسابه": "Hesabından düş",
+"سند قبض": "Tahsilat makbuzu",
+"سند دفع": "Ödeme makbuzu",
+"مجموع كل الصناديق": "Tüm kasaların toplamı",
+"+ الدفع على أكتر من صندوق (كاش + شام كاش، بنك...)": "+ Birden fazla kasaya öde (nakit, banka...)",
+"الدفع على صندوق واحد": "Tek kasaya öde",
+"المقبوض (المجموع)": "Tahsil edilen (toplam)",
+"وصندوق": "ve kasa",
+"بفاتورة المبيع: السعر = آخر سعر بعت فيه هالمادة لنفس الزبون (إذا ما في، سعر بطاقة المادة)": "Satış faturasında: fiyat = bu müşteriye son satış fiyatı (yoksa ürün kartı fiyatı)",
+"بفاتورة الشراء: السعر = آخر سعر اشتريت فيه هالمادة من نفس المورد (إذا ما في، آخر سعر شراء)": "Alış faturasında: fiyat = bu tedarikçiden son alış fiyatı (yoksa son alış fiyatı)"
+}

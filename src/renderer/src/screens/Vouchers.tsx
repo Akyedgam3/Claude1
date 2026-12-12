@@ -3,6 +3,7 @@ import { confirmCashOut } from '../components/cashGuard';
 import { amountInWords, displayDecimals, INVOICE_KIND_NAMES, PARTNER_MOVE_NAMES, partyDebts, type CompanyState, type JournalEntry, type PartnerMoveKind } from '../../../core';
 import { dateText, inputToRate, major, money, parseAmount, toInput, today, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
+import { sendWhatsApp } from '../components/whatsapp';
 import { useSticky } from '../components/sticky';
 import { ConfirmButton, CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker } from '../components/ui';
 import { cashAccounts } from './InvoiceEditor';
@@ -339,7 +340,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
 }
 
 function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => void }) {
-  const { state } = useCompany();
+  const { state, notify } = useCompany();
   const users = state.users;
   const counter = entry.lines[1]!;
   const amount = counter.debit || counter.credit;
@@ -359,6 +360,28 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
     <Modal title="طباعة السند" onClose={onClose} width={760}>
       <div className="button-row">
         <PrintButtons kind="receipt" name={entry.memo} />
+        <button
+          className="whatsapp"
+          onClick={() => {
+            // نص السند عالواتساب (طلب زبون): المبلغ والسبب والباقي بعده
+            const phone = counter.partyId ? state.parties[counter.partyId]?.phone : undefined;
+            const shop = state.info!.name;
+            const why = entry.memo.split(':').slice(1).join(':').trim();
+            const lines = [
+              `*${receipt ? 'سند قبض' : 'سند دفع'}* — ${entry.memo.split(':')[0]}`,
+              `التاريخ: ${dateText(entry.date)}`,
+              `${receipt ? 'استلمنا من' : 'دفعنا إلى'}: ${name ?? ''}`,
+              `المبلغ: *${money(state, amount, counter.currency)}*`,
+              ...(why ? [`وذلك عن: ${why}`] : []),
+              ...(after !== null ? [after === 0 ? 'الحساب بعد هالسند: صفر' : `${after > 0 ? 'الباقي عليك' : 'الباقي إلك'}: *${money(state, Math.abs(after), counter.currency)}*`] : []),
+              '',
+              shop,
+            ];
+            void sendWhatsApp(phone, lines.join('\n'), notify);
+          }}
+        >
+          واتساب
+        </button>
       </div>
       <div className="paper-preview">
         <div className="print-area invoice-doc">

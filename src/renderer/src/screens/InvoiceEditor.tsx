@@ -356,7 +356,21 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     if (cur !== base && t) r[cur] = inputToRate(state, cur, t);
     return r;
   };
+  // «آخر سعر» (خيار بالإعدادات، طلب زبون): المادة بتاخد آخر سعر انباعت فيه لنفس الزبون (أو انشرت من نفس المورد)
+  const lastMode = kind === 'sale' ? !!state.info!.print?.lastPriceSale : kind === 'purchase' ? !!state.info!.print?.lastPricePurchase : false;
+  const lastPriceFor = (item: Item, unit: string, p: Party | null | undefined, cur: string, rates: Record<string, number>): string | null => {
+    if (!lastMode || !p) return null;
+    let best: { price: number; currency: string; date: string } | null = null;
+    for (const inv of state.invoices) {
+      if (inv.partyId !== p.id || inv.kind !== kind || inv.voidEntryId || inv.id === editing?.id) continue;
+      for (const l of inv.lines) if (l.itemId === item.id && (l.unit ?? '') === (unit || '') && (!best || inv.date >= best.date)) best = { price: l.price, currency: inv.currency, date: inv.date };
+    }
+    if (!best) return null;
+    const v = best.currency === cur ? best.price : convertPrice(state, best.price, best.currency, cur, rates);
+    return v === null ? null : toInput(state, v, cur);
+  };
   const priceFor = (item: Item, unit = '', p: Party | null | undefined = party, cur = currency, rates = ratesFor(currency, rateText), list: string | null = listKey) =>
+    (list === listKey ? lastPriceFor(item, unit, p, cur, rates) : null) ??
     itemPrice(state, item, { party: p, unit, currency: cur, date, rates, purchase: kind === 'purchase' || kind === 'purchase_return', dealer: user.cashAccountId === '11019', ...(list && isSale ? { list } : {}) });
   /** يحوّل مبلغ مكتوب من عملة لعملة (إذا ما في سعر صرف بيضل متل ما هو). */
   const convertText = (text: string, from: string, to: string, rates: Record<string, number>) => {

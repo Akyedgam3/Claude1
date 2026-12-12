@@ -707,6 +707,14 @@ function PrintTab() {
           إظهار «سعر المستهلك» بفاتورة المبيع (للجملة: المحل بيعرف بقديش يبيع القطعة؛ من بطاقة المادة وإلا سعر المفرق)
         </label>
         <label className="check">
+          <input type="checkbox" checked={!!p.lastPriceSale} onChange={(e) => setP({ ...p, lastPriceSale: e.target.checked })} />
+          بفاتورة المبيع: السعر = آخر سعر بعت فيه هالمادة لنفس الزبون (إذا ما في، سعر بطاقة المادة)
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={!!p.lastPricePurchase} onChange={(e) => setP({ ...p, lastPricePurchase: e.target.checked })} />
+          بفاتورة الشراء: السعر = آخر سعر اشتريت فيه هالمادة من نفس المورد (إذا ما في، آخر سعر شراء)
+        </label>
+        <label className="check">
           <input type="checkbox" checked={!!p.autoWhatsApp} onChange={(e) => setP({ ...p, autoWhatsApp: e.target.checked })} />
           بعد حفظ فاتورة المبيع، افتح الواتساب للزبون برسالة الفاتورة (المبلغ والمدفوع والباقي عليه) — إذا إلو رقم
         </label>

@@ -171,7 +171,7 @@ export function QuoteEditor({ id }: { id?: string }) {
   return (
     <div className="page">
       <PageHeader title={existing ? `عرض سعر رقم ${existing.number}` : 'عرض سعر جديد'}>
-        {existing && <PrintButtons kind="invoice" name={`عرض سعر ${existing.number}`} papers={['a4', 'a5', '80mm']} />}
+        {existing && <PrintButtons kind="invoice" name={`عرض سعر ${existing.number}`} papers={['a4', 'a5', 'a6', '80mm']} />}
         {existing?.invoiceId && (
           <button className="primary" onClick={() => navigate('invoice', existing.invoiceId)}>
             عرض الفاتورة
