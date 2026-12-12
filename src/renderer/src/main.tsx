@@ -4,6 +4,7 @@ import '@fontsource/cairo/700.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { CustomerDisplay } from './components/CustomerDisplay';
+import { WaznOsBar } from './components/WaznOsBar';
 import './styles.css';
 import './mobile.css';
 import { api, IS_MOBILE } from './api';
@@ -30,7 +31,12 @@ if (!IS_MOBILE && location.hash !== '#customer') startImeCommit();
 
 // نفس الواجهة بتنفتح بنافذة شاشة الزبون (#customer) بس بتعرض شاشة العرض لحالها
 // اللغة (عربي/تركي) قبل أول عرض، حتى ما يبيّن العربي ولا لحظة
-const render = () => createRoot(document.getElementById('root')!).render(location.hash === '#customer' ? <CustomerDisplay /> : <App />);
+const render = () => createRoot(document.getElementById('root')!).render(location.hash === '#customer' ? <CustomerDisplay /> : (
+      <>
+        <App />
+        <WaznOsBar />
+      </>
+    ));
 void initI18n(new URLSearchParams(location.search).get('lang')).then(render, (e) => {
   console.error(e);
   render();

@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=الطابعات
-Exec=system-config-printer
-Icon=printer
-Terminal=false

@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_config xmlns="http://openbox.org/3.4/rc">
-  <theme><name>Clearlooks</name><titleLayout>LC</titleLayout></theme>
+  <theme><name>Clearlooks</name><titleLayout></titleLayout></theme>
   <desktops><number>1</number></desktops>
   <margins><top>0</top><bottom>0</bottom><left>0</left><right>0</right></margins>
-  <keyboard>
-    <keybind key="A-F4"><action name="Close"/></keybind>
-  </keyboard>
+  <!-- ولا اختصار ولا قائمة: الشاشة كلها لوزن -->
+  <keyboard></keyboard>
   <mouse><dragThreshold>8</dragThreshold></mouse>
   <applications>
-    <application class="Wazn"><decor>no</decor><maximized>yes</maximized></application>
-    <application class="wazn"><decor>no</decor><maximized>yes</maximized></application>
-    <application class="Onboard"><layer>above</layer><focus>no</focus></application>
+    <application type="normal"><decor>no</decor><maximized>yes</maximized></application>
+    <application class="Onboard"><decor>no</decor><layer>above</layer><focus>no</focus><maximized>no</maximized></application>
+    <application class="System-config-printer.py"><decor>yes</decor><maximized>no</maximized><layer>above</layer></application>
   </applications>
-  <menu><file>menu.xml</file></menu>
 </openbox_config>

@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=إيقاف التشغيل
-Exec=/usr/local/bin/wazn-power off
-Icon=system-shutdown
-Terminal=false

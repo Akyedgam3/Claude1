@@ -1,0 +1,29 @@
+// شاشة إقلاع وزن: الخلفية + 3 نقاط بتنبض تحت
+Window.SetBackgroundTopColor(0.043, 0.31, 0.263);
+Window.SetBackgroundBottomColor(0.027, 0.227, 0.192);
+W = Window.GetWidth(); H = Window.GetHeight();
+bg = Image("splash.png");
+s = Math.Max(W / bg.GetWidth(), H / bg.GetHeight());
+bgs = bg.Scale(bg.GetWidth() * s, bg.GetHeight() * s);
+back = Sprite(bgs);
+back.SetX((W - bgs.GetWidth()) / 2); back.SetY((H - bgs.GetHeight()) / 2); back.SetZ(-10);
+dot = Image("dot.png");
+d = Math.Max(10, Math.Int(H / 70));
+dimg = dot.Scale(d, d);
+for (i = 0; i < 3; i++) {
+  dots[i] = Sprite(dimg);
+  dots[i].SetX(W / 2 + (i - 1) * d * 2.2 - d / 2);
+  dots[i].SetY(H * 0.80);
+}
+t = 0;
+fun refresh() {
+  t++;
+  for (i = 0; i < 3; i++) {
+    a = Math.Sin((t / 9) - i * 0.9);
+    dots[i].SetOpacity(0.35 + 0.65 * Math.Max(0, a));
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+// رسائل وكلمات سر: ما بنعرض شي
+fun noop() {}
+Plymouth.SetMessageFunction(noop);

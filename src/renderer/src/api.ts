@@ -127,6 +127,15 @@ export const api = {
   openUpdate: () => inv<boolean | 'installing' | 'permission' | 'browser'>('app:openUpdate'),
   openUpdatePage: () => inv<boolean>('app:openUpdatePage'),
   openVideos: () => inv<boolean>('app:openVideos'),
+  /** نظام وزن (لينكس الكاشير). */
+  os: {
+    info: () => inv<{ on: boolean; version?: string; online?: boolean; network?: string }>('os:info'),
+    wifi: () => inv<{ ssid: string; signal: number; secure: boolean; active: boolean }[]>('os:wifi'),
+    wifiConnect: (ssid: string, password: string) => inv<boolean>('os:wifiConnect', ssid, password),
+    keyboard: () => inv<boolean>('os:keyboard'),
+    printers: () => inv<boolean>('os:printers'),
+    power: (what: 'off' | 'reboot') => inv<boolean>('os:power', what),
+  },
   whatsapp: (phone: string, text: string) => inv<boolean>('app:whatsapp', phone, text),
   /** صورة للواتساب: بالكمبيوتر بتنتسخ وبتنفتح المحادثة ('clipboard')، وبالجوال قائمة المشاركة ('shared'). */
   whatsappImage: (phone: string, png: Uint8Array, name: string, caption = '') => inv<'clipboard' | 'shared' | null>('app:whatsappImage', phone, png, name, caption),

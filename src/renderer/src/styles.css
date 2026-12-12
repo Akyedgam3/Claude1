@@ -5280,3 +5280,24 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .kv > .split-row select { flex: 1.4; min-width: 0; }
 .kv > .split-row input, .kv > .split-row .split-auto { flex: 1; min-width: 0; }
 .kv > .split-row .split-auto { padding: 6px 8px; }
+
+/* نظام وزن (شاشات الكاشير): زرّين صغار بالزاوية + نافذة النظام */
+.wos-bar { position: fixed; left: 10px; bottom: 10px; z-index: 900; display: flex; gap: 6px; opacity: 0.88; }
+.wos-bar button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.25); background: #0b4f43; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; }
+.wos-bar button:hover { opacity: 1; filter: brightness(1.1); }
+.wos-panel h4 { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
+.wos-status { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0; }
+.wos-nets { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.wos-net { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border, #d8dde3); background: var(--card, #fff); color: inherit; text-align: start; cursor: pointer; }
+.wos-net.active { border-color: #12805c; background: rgba(18,128,92,0.08); }
+.wos-net.picked { border-color: #0b4f43; box-shadow: 0 0 0 2px rgba(11,79,67,0.25); }
+.wos-net small { opacity: 0.7; }
+.wos-connect { display: flex; gap: 8px; margin-top: 10px; }
+.wos-connect input { flex: 1; min-height: 44px; }
+.wos-msg { margin: 8px 0 0; font-weight: 600; }
+.wos-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wos-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; }
+.wos-confirm { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(200,40,40,0.08); }
+.wos-confirm span { flex: 1; font-weight: 600; }
+.wos-ver { margin: 14px 0 0; font-size: 12px; text-align: center; }
+@media print { .wos-bar { display: none !important; } }

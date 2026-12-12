@@ -30,9 +30,9 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   systemd-sysv dbus dbus-x11 sudo locales tzdata ca-certificates kmod udev \
   linux-image-generic linux-firmware intel-microcode amd64-microcode casper initramfs-tools zstd \
-  network-manager network-manager-gnome wpasupplicant iw wireless-regdb modemmanager \
+  network-manager wpasupplicant iw wireless-regdb modemmanager \
   xserver-xorg-core xserver-xorg-legacy xserver-xorg-video-all xserver-xorg-input-all xinit x11-xserver-utils x11-xkb-utils \
-  openbox tint2 onboard udiskie at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
+  openbox onboard udiskie feh plymouth plymouth-themes at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
   fonts-noto-core fonts-dejavu-core \
   cups cups-filters printer-driver-all system-config-printer \
   libnss3 libgtk-3-0t64 libasound2t64 libgbm1 libxss1 libnotify4 libsecret-1-0 libdrm2 libxkbfile1 xdg-utils \
@@ -59,6 +59,9 @@ echo "$VER" > chroot/etc/wazn-os-version
 chroot chroot systemctl enable wazn-machine-id.service >/dev/null
 chroot chroot systemctl enable NetworkManager >/dev/null 2>&1 || true
 chroot chroot systemctl enable cups >/dev/null 2>&1 || true
+# شاشة الإقلاع: شعار وزن بدل الكتابة
+chroot chroot update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/wazn/wazn.plymouth 300 >/dev/null
+chroot chroot update-alternatives --set default.plymouth /usr/share/plymouth/themes/wazn/wazn.plymouth
 chroot chroot update-initramfs -u -k all >/dev/null
 
 umount -lf chroot/dev/pts chroot/proc chroot/sys chroot/dev chroot/run; trap - EXIT

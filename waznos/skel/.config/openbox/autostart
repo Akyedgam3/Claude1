@@ -1,5 +1,4 @@
-tint2 &
-nm-applet &
-udiskie --no-notify --automount &
+# ما في غير وزن: لا شريط ولا قوائم. النت والكيبورد والإطفاء من جوّا البرنامج.
+udiskie --no-notify --no-tray --automount &
 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
 /usr/local/bin/wazn-loop &
