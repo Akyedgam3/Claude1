@@ -1,0 +1,138 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { color: #fff; background: radial-gradient(900px 700px at 100% -10%, rgba(95,224,191,.28), transparent 60%), radial-gradient(700px 600px at -10% 110%, rgba(233,168,76,.25), transparent 60%), linear-gradient(160deg, #0f6e5c 0%, #0b4f43 45%, #082f29 100%); }
+.wrap { padding: 56px 64px 0; height: 100%; display: flex; flex-direction: column; }
+.wrap > * { flex-shrink: 0; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.brand img { width: 84px; height: 84px; box-shadow: 0 16px 32px -14px rgba(0,0,0,.5); }
+.brand b { font-size: 46px; color: #fff; }
+.brand small { font-size: 21px; color: #9fe8d4; }
+.badge { font-size: 24px; font-weight: 800; color: #0b2a24; background: linear-gradient(135deg, #ffd486, #e9a84c); border-radius: 999px; padding: 8px 26px; }
+h1 { font-size: 66px; font-weight: 900; line-height: 1.15; margin-top: 26px; }
+h1 span { color: #ffd486; }
+.lead { font-size: 28px; font-weight: 600; color: #cff3e7; margin-top: 12px; line-height: 1.5; }
+.g { display:flex; gap:34px; margin-top:28px; align-items:flex-start; flex:1 1 auto; min-height:0; overflow:hidden; }
+.phone { width:430px; flex:none; border:10px solid #07211c; border-radius:48px; overflow:hidden; background:#fff; box-shadow:0 50px 90px -40px rgba(0,0,0,.8); max-height:100%; }
+.phone img { display:block; width:100%; }
+.side { flex:1; display:flex; flex-direction:column; gap:16px; }
+.n { display:flex; gap:16px; align-items:flex-start; background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.18); border-radius:24px; padding:18px 20px; }
+.n i { width:46px; height:46px; border-radius:50%; background:#ffd486; color:#0b2a24; font-style:normal; font-weight:900; font-size:26px; display:grid; place-items:center; flex:none; }
+.n b { font-size:28px; font-weight:800; color:#fff; line-height:1.35; }
+.n b em { font-style:normal; color:#ffd486; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px; }
+.grid div { background:#fff; color:var(--ink); border-radius:26px; padding:22px 10px; text-align:center; font-size:29px; font-weight:900; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
+.grid div span { display:block; font-size:54px; margin-bottom:6px; }
+.step { display:flex; gap:24px; align-items:center; background:#fff; color:var(--ink); border-radius:28px; padding:22px 28px; margin-top:18px; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
+.step .no { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#0f6e5c,#0b4f43); color:#ffd486; font-size:44px; font-weight:900; display:grid; place-items:center; flex:none; }
+.step b { display:block; font-size:36px; font-weight:900; }
+.step p { font-size:25px; font-weight:600; color:#4a5a55; margin-top:2px; line-height:1.4; }
+.big { margin-top:34px; text-align:center; }
+.big .num { font-size:230px; font-weight:900; line-height:1; color:#ffd486; text-shadow:0 20px 50px rgba(0,0,0,.35); }
+.big .num small { font-size:80px; color:#fff; }
+.big p { font-size:34px; font-weight:800; color:#e6fbf4; margin-top:8px; }
+.pts { display:grid; grid-template-columns:1fr 1fr; gap:14px 24px; margin-top:30px; }
+.pts div { font-size:28px; font-weight:800; color:#e6fbf4; display:flex; gap:12px; align-items:center; }
+.pts i { width:42px; height:42px; border-radius:50%; background:rgba(255,212,134,.2); display:grid; place-items:center; flex:none; font-style:normal; font-weight:900; color:#ffd486; }
+.agent { margin-top:auto; margin-bottom:34px; background:#fff; color:var(--ink); border-radius:32px; padding:22px 30px; display:flex; justify-content:space-between; align-items:center; gap:20px; box-shadow:0 40px 80px -40px rgba(0,0,0,.8); border:4px solid #ffd486; }
+.agent small { font-size:22px; font-weight:800; color:var(--g); display:block; }
+.agent .nm { font-size:46px; font-weight:900; line-height:1.15; }
+.agent .city { display:inline-block; font-size:22px; font-weight:800; color:#0b2a24; background:linear-gradient(135deg,#ffd486,#e9a84c); border-radius:999px; padding:3px 18px; margin-top:4px; }
+.agent .ph { text-align:left; direction:ltr; font-size:36px; font-weight:900; line-height:1.3; }
+.agent .ph small { direction:rtl; text-align:left; font-size:20px; color:#4a5a55; }
+.v { display:none; flex-direction:column; flex:1 1 auto; min-height:0; }
+.v.on { display:flex; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="badge" id="bd">وكيل معتمد</div>
+  </div>
+
+  <div class="v" id="v1">
+    <h1>محلّك كلّو<br>بـ<span>برنامج واحد</span></h1>
+    <p class="lead">بيع، مشتريات، مخزون، ديون وصناديق… وكل شي بيتحسب لحالو.</p>
+    <div class="g">
+      <div class="phone"><img src="cloud-shots/svc-home-clean.png" alt=""></div>
+      <div class="side">
+        <div class="n"><i>✓</i><b>فاتورة بثواني <em>بالباركود</em></b></div>
+        <div class="n"><i>✓</i><b>المخزون بينقص <em>لحالو</em></b></div>
+        <div class="n"><i>✓</i><b>ديون الزباين والموردين <em>بكبسة</em></b></div>
+        <div class="n"><i>✓</i><b>ربحك اليومي <em>واضح</em></b></div>
+        <div class="n"><i>✓</i><b>ليرة ودولار <em>سوا</em></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="v" id="v2">
+    <h1>شو ما كان <span>نوع محلك</span>…<br>وزن جاهز إلو</h1>
+    <p class="lead">أكتر من 150 نوع نشاط، وكل نشاط بيجيك مجهّز بأقسامه وتقاريره.</p>
+    <div class="grid">
+      <div><span>🛒</span>سوبرماركت</div>
+      <div><span>📱</span>موبايلات</div>
+      <div><span>🍽️</span>مطاعم</div>
+      <div><span>👕</span>ألبسة</div>
+      <div><span>💊</span>صيدليات</div>
+      <div><span>🔧</span>صيانة</div>
+      <div><span>🧱</span>مواد بناء</div>
+      <div><span>🍰</span>حلويات</div>
+      <div><span>📦</span>جملة وتوزيع</div>
+    </div>
+  </div>
+
+  <div class="v" id="v3">
+    <h1>راقب محلّك<br>من <span>جوالك</span></h1>
+    <p class="lead">وإنت بالبيت أو مسافر: المبيعات، الصندوق والديون… لحظة بلحظة.</p>
+    <div class="g">
+      <div class="phone"><img src="cloud-shots/dash.png" alt=""></div>
+      <div class="side">
+        <div class="n"><i>✓</i><b>بدون <em>تنزيل تطبيق</em></b></div>
+        <div class="n"><i>✓</i><b>أندرويد <em>وآيفون</em></b></div>
+        <div class="n"><i>✓</i><b>كل موظف <em>بصلاحياته</em></b></div>
+        <div class="n"><i>✓</i><b>بيانات <em>مشفّرة وآمنة</em></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="v" id="v4">
+    <h1>بيشتغل <span>بدون إنترنت</span><br>وبدون تعقيد</h1>
+    <div class="big"><div class="num">0<small> نت</small></div><p>والكهربا قطعت؟ بياناتك محفوظة ومعها نسخة احتياطية</p></div>
+    <div class="pts">
+      <div><i>✓</i>كمبيوتر وجوال</div>
+      <div><i>✓</i>واجهة عربية سهلة</div>
+      <div><i>✓</i>طابعة فواتير حرارية</div>
+      <div><i>✓</i>قارئ باركود</div>
+      <div><i>✓</i>نسخ احتياطي تلقائي</div>
+      <div><i>✓</i>تحديثات مستمرة</div>
+    </div>
+  </div>
+
+  <div class="v" id="v5">
+    <h1>اشتغل على <span>وزن</span><br>بـ 3 خطوات</h1>
+    <p class="lead">تواصل معنا، ومنجهّزلك ياه بنفس اليوم.</p>
+    <div class="step"><div class="no">1</div><div><b>راسلنا عالواتساب</b><p>منسمع شو بدك ومنختارلك الاشتراك المناسب لمحلك.</p></div></div>
+    <div class="step"><div class="no">2</div><div><b>منصبلك ومنفعّلك</b><p>نسخة أصلية مرخّصة، والتفعيل بثواني.</p></div></div>
+    <div class="step"><div class="no">3</div><div><b>منعلّمك عليه</b><p>شرح الأساسيات معنا، وفيديوهات شرح لكل شي.</p></div></div>
+  </div>
+
+  <div class="agent">
+    <div><small>وكيل وزن المعتمد</small><div class="nm" id="nm">اسم الوكيل</div><div class="city" id="city">المدينة</div></div>
+    <div class="ph"><small>واتساب واتصال</small><div id="ph"></div></div>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.hash.slice(1));
+document.getElementById('v' + (q.get('v') || '1')).classList.add('on');
+nm.textContent = q.get('name') || nm.textContent;
+city.textContent = q.get('city') || '';
+if (!q.get('city')) city.style.display = 'none';
+ph.innerHTML = (q.get('phone') || '').split(' - ').map((x) => '<div>' + x + '</div>').join('');
+</script>
+</body>
+</html>
