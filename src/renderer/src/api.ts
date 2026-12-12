@@ -132,7 +132,7 @@ export const api = {
     info: () => inv<{ on: boolean; version?: string; online?: boolean; network?: string }>('os:info'),
     wifi: () => inv<{ ssid: string; signal: number; secure: boolean; active: boolean }[]>('os:wifi'),
     wifiConnect: (ssid: string, password: string) => inv<boolean>('os:wifiConnect', ssid, password),
-    keyboard: () => inv<boolean>('os:keyboard'),
+    key: (key: string) => inv<boolean>('os:key', key),
     printers: () => inv<boolean>('os:printers'),
     power: (what: 'off' | 'reboot') => inv<boolean>('os:power', what),
   },

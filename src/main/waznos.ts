@@ -1,6 +1,6 @@
 // نظام وزن (Wazn OS): لينكس على شاشات الكاشير، ما فيه غير وزن.
 // النت والكيبورد والطابعات والإطفاء بتنعمل من جوّا البرنامج، فهون الأوامر (بأسماء ثابتة، بدون shell).
-import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 
 const VERSION_FILE = '/etc/wazn-os-version';
@@ -105,18 +105,19 @@ export async function wifiConnect(ssid: unknown, password: unknown): Promise<boo
   return true;
 }
 
-let keyboard: ChildProcess | null = null;
-
-/** الكيبورد عالشاشة (onboard): بيفتح وبيسكّر. بيرجّع إذا صار ظاهر. */
-export function toggleKeyboard(): boolean {
+/** كيبورد اللمس جوّا وزن: الكبسة بتوصل للخانة اللي عليها المؤشر متل كيبورد حقيقي. */
+export function typeKey(wc: { sendInputEvent: (e: Electron.KeyboardInputEvent) => void }, key: unknown): boolean {
   need();
-  if (keyboard && keyboard.exitCode === null) {
-    keyboard.kill();
-    keyboard = null;
-    return false;
+  const k = String(key ?? '');
+  const named: Record<string, string> = { Backspace: 'Backspace', Enter: 'Enter', Tab: 'Tab', Left: 'Left', Right: 'Right' };
+  if (named[k]) {
+    wc.sendInputEvent({ type: 'keyDown', keyCode: named[k] });
+    if (k === 'Enter') wc.sendInputEvent({ type: 'char', keyCode: '\r' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: named[k] });
+    return true;
   }
-  keyboard = spawn('onboard', ['--size', '1100x300', '--layout', 'Compact'], { stdio: 'ignore', detached: false });
-  keyboard.on('exit', () => (keyboard = null));
+  if (!k || k.length > 4) throw new Error('كبسة غير معروفة');
+  for (const ch of k) wc.sendInputEvent({ type: 'char', keyCode: ch });
   return true;
 }
 

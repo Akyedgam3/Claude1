@@ -8,7 +8,6 @@
   <mouse><dragThreshold>8</dragThreshold></mouse>
   <applications>
     <application type="normal"><decor>no</decor><maximized>yes</maximized></application>
-    <application class="Onboard"><decor>no</decor><layer>above</layer><focus>no</focus><maximized>no</maximized></application>
     <application class="System-config-printer.py"><decor>yes</decor><maximized>no</maximized><layer>above</layer></application>
   </applications>
 </openbox_config>

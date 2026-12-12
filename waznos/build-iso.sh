@@ -32,7 +32,7 @@ apt-get install -y -qq --no-install-recommends \
   linux-image-generic linux-firmware intel-microcode amd64-microcode casper initramfs-tools zstd \
   network-manager wpasupplicant iw wireless-regdb modemmanager \
   xserver-xorg-core xserver-xorg-legacy xserver-xorg-video-all xserver-xorg-input-all xinit x11-xserver-utils x11-xkb-utils \
-  openbox onboard udiskie feh plymouth plymouth-themes at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
+  openbox udiskie feh plymouth plymouth-themes at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
   fonts-noto-core fonts-dejavu-core \
   cups cups-filters printer-driver-all system-config-printer \
   libnss3 libgtk-3-0t64 libasound2t64 libgbm1 libxss1 libnotify4 libsecret-1-0 libdrm2 libxkbfile1 xdg-utils \

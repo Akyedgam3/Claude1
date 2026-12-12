@@ -5301,3 +5301,15 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .wos-confirm span { flex: 1; font-weight: 600; }
 .wos-ver { margin: 14px 0 0; font-size: 12px; text-align: center; }
 @media print { .wos-bar { display: none !important; } }
+.wos-bar button.on, .wos-bar button:hover { background: #0d6353 !important; color: #fff !important; }
+body.tkb-open .wos-bar { bottom: 300px; }
+body.tkb-open #root { padding-bottom: 290px; }
+.tkb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; height: 290px; box-sizing: border-box; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; background: #1d2b28; box-shadow: 0 -6px 24px rgba(0,0,0,0.25); user-select: none; touch-action: manipulation; }
+.tkb-row { flex: 1; display: flex; gap: 6px; justify-content: center; }
+.tkb-key { flex: 1 1 0; max-width: 92px; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: #3a4a46; color: #fff; font: 600 22px/1 inherit; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.tkb-key:active { background: #12805c; }
+.tkb-key.wide { flex: 1.5 1 0; max-width: 130px; font-size: 17px; background: #2c3a37; }
+.tkb-key.on { background: #12805c; }
+.tkb-key.space { flex: 5 1 0; max-width: 520px; font-size: 16px; }
+.tkb-key.enter { background: #0b4f43; }
+@media print { .tkb { display: none !important; } }

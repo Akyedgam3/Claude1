@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, IS_MOBILE } from '../api';
 import { Icon } from './icons';
+import { TouchKeyboard } from './TouchKeyboard';
 import { Modal } from './ui';
 
 type Info = Awaited<ReturnType<typeof api.os.info>>;
@@ -13,6 +14,7 @@ type Net = Awaited<ReturnType<typeof api.os.wifi>>[number];
 export function WaznOsBar() {
   const [info, setInfo] = useState<Info | null>(null);
   const [open, setOpen] = useState(false);
+  const [kb, setKb] = useState(false);
 
   useEffect(() => {
     if (IS_MOBILE) return;
@@ -30,7 +32,7 @@ export function WaznOsBar() {
   return (
     <>
       <div className="wos-bar" data-no-print>
-        <button type="button" title="الكيبورد عالشاشة" onClick={() => void api.os.keyboard().catch(() => undefined)}>
+        <button type="button" title="الكيبورد عالشاشة" className={kb ? 'on' : ''} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => setKb(!kb)}>
           <Icon name="keyboard" size={22} />
         </button>
         <button type="button" title="النظام" onClick={() => setOpen(true)}>
@@ -38,12 +40,13 @@ export function WaznOsBar() {
           <Icon name="power" size={20} />
         </button>
       </div>
-      {open && <SystemPanel info={info} onClose={() => setOpen(false)} onChanged={() => void api.os.info().then(setInfo, () => undefined)} />}
+      {kb && <TouchKeyboard onClose={() => setKb(false)} />}
+      {open && <SystemPanel info={info} onClose={() => setOpen(false)} onKeyboard={() => (setKb(true), setOpen(false))} onChanged={() => void api.os.info().then(setInfo, () => undefined)} />}
     </>
   );
 }
 
-function SystemPanel({ info, onClose, onChanged }: { info: Info; onClose: () => void; onChanged: () => void }) {
+function SystemPanel({ info, onClose, onChanged, onKeyboard }: { info: Info; onClose: () => void; onChanged: () => void; onKeyboard: () => void }) {
   const [nets, setNets] = useState<Net[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [pick, setPick] = useState<Net | null>(null);
@@ -114,7 +117,7 @@ function SystemPanel({ info, onClose, onChanged }: { info: Info; onClose: () => 
 
         <h4>الجهاز</h4>
         <div className="wos-actions">
-          <button type="button" className="secondary" onClick={() => void api.os.keyboard().catch(() => undefined)}>
+          <button type="button" className="secondary" onClick={onKeyboard}>
             <Icon name="keyboard" /> الكيبورد عالشاشة
           </button>
           <button type="button" className="secondary" onClick={() => void api.os.printers().catch(() => undefined)}>

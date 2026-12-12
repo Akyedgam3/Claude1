@@ -20,7 +20,7 @@ import { CompanyStore, peekCompany, type Credentials } from '../storage/company-
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
 import { readCsv } from '../app/csv-read';
-import { isWaznOs, openPrinters, osInfo, power, toggleKeyboard, wifiConnect, wifiList } from './waznos';
+import { isWaznOs, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -630,7 +630,7 @@ function registerIpc(): void {
   handle('os:info', () => osInfo(), { allowLocked: true });
   handle('os:wifi', () => wifiList(), { allowLocked: true });
   handle('os:wifiConnect', (ssid: unknown, pass: unknown) => wifiConnect(ssid, pass), { allowLocked: true });
-  handle('os:keyboard', () => toggleKeyboard(), { allowLocked: true });
+  handle('os:key', (key: unknown) => typeKey(win!.webContents, key), { allowLocked: true });
   handle('os:printers', () => openPrinters(), { allowLocked: true });
   handle('os:power', (what: unknown) => power(what), { allowLocked: true });
 
