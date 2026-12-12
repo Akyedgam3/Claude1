@@ -26,7 +26,7 @@ h1 span { color: #ffd486; }
 .n b em { font-style:normal; color:#ffd486; }
 .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px; }
 .grid div { background:#fff; color:var(--ink); border-radius:26px; padding:22px 10px; text-align:center; font-size:29px; font-weight:900; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
-.grid div span { display:block; font-size:54px; margin-bottom:6px; }
+.grid div span { display:block; margin-bottom:6px; } .grid div span svg { display:inline-block; }
 .step { display:flex; gap:24px; align-items:center; background:#fff; color:var(--ink); border-radius:28px; padding:22px 28px; margin-top:18px; box-shadow:0 30px 60px -36px rgba(0,0,0,.7); }
 .step .no { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#0f6e5c,#0b4f43); color:#ffd486; font-size:44px; font-weight:900; display:grid; place-items:center; flex:none; }
 .step b { display:block; font-size:36px; font-weight:900; }
@@ -44,6 +44,16 @@ h1 span { color: #ffd486; }
 .agent .city { display:inline-block; font-size:22px; font-weight:800; color:#0b2a24; background:linear-gradient(135deg,#ffd486,#e9a84c); border-radius:999px; padding:3px 18px; margin-top:4px; }
 .agent .ph { text-align:left; direction:ltr; font-size:36px; font-weight:900; line-height:1.3; }
 .agent .ph small { direction:rtl; text-align:left; font-size:20px; color:#4a5a55; }
+
+.dev { position:relative; margin-top:30px; height:560px; }
+.lap { position:absolute; right:0; top:0; width:820px; }
+.lap .scr { border:14px solid #07211c; border-bottom-width:18px; border-radius:22px 22px 0 0; overflow:hidden; background:#fff; box-shadow:0 50px 90px -40px rgba(0,0,0,.8); }
+.lap .scr img { display:block; width:100%; }
+.lap .base { height:22px; margin:0 -40px; background:linear-gradient(#cfd8d4,#8fa39b); border-radius:0 0 26px 26px; }
+.mob { position:absolute; left:0; bottom:0; width:220px; border:8px solid #07211c; border-radius:32px; overflow:hidden; background:#fff; box-shadow:0 40px 70px -30px rgba(0,0,0,.9); }
+.mob img { display:block; width:100%; height:420px; object-fit:cover; object-position:top; }
+.tags { display:flex; gap:12px; margin-top:6px; }
+.tags span { font-size:24px; font-weight:900; color:#0b2a24; background:#ffd486; border-radius:999px; padding:4px 20px; }
 .v { display:none; flex-direction:column; flex:1 1 auto; min-height:0; }
 .v.on { display:flex; }
 </style>
@@ -57,16 +67,13 @@ h1 span { color: #ffd486; }
 
   <div class="v" id="v1">
     <h1>محلّك كلّو<br>بـ<span>برنامج واحد</span></h1>
-    <p class="lead">بيع، مشتريات، مخزون، ديون وصناديق… وكل شي بيتحسب لحالو.</p>
-    <div class="g">
-      <div class="phone"><img src="cloud-shots/svc-home-clean.png" alt=""></div>
-      <div class="side">
-        <div class="n"><i>✓</i><b>فاتورة بثواني <em>بالباركود</em></b></div>
-        <div class="n"><i>✓</i><b>المخزون بينقص <em>لحالو</em></b></div>
-        <div class="n"><i>✓</i><b>ديون الزباين والموردين <em>بكبسة</em></b></div>
-        <div class="n"><i>✓</i><b>ربحك اليومي <em>واضح</em></b></div>
-        <div class="n"><i>✓</i><b>ليرة ودولار <em>سوا</em></b></div>
-      </div>
+    <div class="tags"><span>كمبيوتر</span><span>لابتوب</span><span>جوال</span></div>
+    <div class="dev"><div class="lap"><div class="scr"><img src="cloud-shots/desktop.png" alt=""></div><div class="base"></div></div><div class="mob"><img src="cloud-shots/svc-home-clean.png" alt=""></div></div>
+    <div class="pts">
+      <div><i>✓</i>فاتورة بثواني بالباركود</div>
+      <div><i>✓</i>المخزون بينقص لحالو</div>
+      <div><i>✓</i>ديون الزباين والموردين</div>
+      <div><i>✓</i>ربحك اليومي واضح</div>
     </div>
   </div>
 
@@ -74,29 +81,27 @@ h1 span { color: #ffd486; }
     <h1>شو ما كان <span>نوع محلك</span>…<br>وزن جاهز إلو</h1>
     <p class="lead">أكتر من 150 نوع نشاط، وكل نشاط بيجيك مجهّز بأقسامه وتقاريره.</p>
     <div class="grid">
-      <div><span>🛒</span>سوبرماركت</div>
-      <div><span>📱</span>موبايلات</div>
-      <div><span>🍽️</span>مطاعم</div>
-      <div><span>👕</span>ألبسة</div>
-      <div><span>💊</span>صيدليات</div>
-      <div><span>🔧</span>صيانة</div>
-      <div><span>🧱</span>مواد بناء</div>
-      <div><span>🍰</span>حلويات</div>
-      <div><span>📦</span>جملة وتوزيع</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg></span>سوبرماركت</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg></span>موبايلات</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-utensils"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg></span>مطاعم</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shirt"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg></span>ألبسة</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pill"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path><path d="m8.5 8.5 7 7"></path></svg></span>صيدليات</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></span>صيانة</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-brick-wall"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M12 9v6"></path><path d="M16 15v6"></path><path d="M16 3v6"></path><path d="M3 15h18"></path><path d="M3 9h18"></path><path d="M8 15v6"></path><path d="M8 3v6"></path></svg></span>مواد بناء</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cake"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"></path><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"></path><path d="M2 21h20"></path><path d="M7 8v3"></path><path d="M12 8v3"></path><path d="M17 8v3"></path><path d="M7 4h.01"></path><path d="M12 4h.01"></path><path d="M17 4h.01"></path></svg></span>حلويات</div>
+      <div><span><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0f6e5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></span>جملة وتوزيع</div>
     </div>
   </div>
 
   <div class="v" id="v3">
-    <h1>راقب محلّك<br>من <span>جوالك</span></h1>
-    <p class="lead">وإنت بالبيت أو مسافر: المبيعات، الصندوق والديون… لحظة بلحظة.</p>
-    <div class="g">
-      <div class="phone"><img src="cloud-shots/dash.png" alt=""></div>
-      <div class="side">
-        <div class="n"><i>✓</i><b>بدون <em>تنزيل تطبيق</em></b></div>
-        <div class="n"><i>✓</i><b>أندرويد <em>وآيفون</em></b></div>
-        <div class="n"><i>✓</i><b>كل موظف <em>بصلاحياته</em></b></div>
-        <div class="n"><i>✓</i><b>بيانات <em>مشفّرة وآمنة</em></b></div>
-      </div>
+    <h1>البرنامج بالمحل…<br>وإنت بتتابع <span>من وين ما كنت</span></h1>
+    <p class="lead">من جوالك أو من كمبيوتر تاني: المبيعات والصندوق والديون، لحظة بلحظة.</p>
+    <div class="dev"><div class="lap"><div class="scr"><img src="cloud-shots/desktop.png" alt=""></div><div class="base"></div></div><div class="mob"><img src="cloud-shots/dash.png" alt=""></div></div>
+    <div class="pts">
+      <div><i>✓</i>بدون تنزيل تطبيق</div>
+      <div><i>✓</i>كل موظف بصلاحياته</div>
+      <div><i>✓</i>أندرويد وآيفون وكمبيوتر</div>
+      <div><i>✓</i>بيانات مشفّرة وآمنة</div>
     </div>
   </div>
 
