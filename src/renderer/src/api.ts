@@ -205,6 +205,8 @@ export interface CompanyCtx {
   back: () => void;
   /** في شاشة قبل هي بالسجل (زر الرجوع بيرجعلها) */
   canBack?: boolean;
+  /** الشاشة اللي قبل (لزر الرجوع بعد الحذف) */
+  prevKey?: string;
   reloadInfo: () => Promise<void>;
 }
 

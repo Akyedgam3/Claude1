@@ -430,6 +430,14 @@ export function cashBoxes(state: CompanyState): Account[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** مجموع كل الصناديق والبنوك حسب العملة (كل حساب برصيدو هو بس، فما بينحسب الأب مع ولادو مرتين). */
+export function cashTotals(state: CompanyState): [string, number][] {
+  const ids = new Set(cashBoxes(state).map((a) => a.id));
+  const sum: Record<string, number> = {};
+  for (const e of state.entries) for (const l of e.lines) if (ids.has(l.accountId)) sum[l.currency] = (sum[l.currency] ?? 0) + l.debit - l.credit;
+  return Object.entries(sum).filter(([, v]) => v !== 0);
+}
+
 export function cashMovement(state: CompanyState, period: Period) {
   const boxes = cashBoxes(state);
   return boxes.map((a) => {

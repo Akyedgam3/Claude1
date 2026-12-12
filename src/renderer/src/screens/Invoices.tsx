@@ -48,8 +48,8 @@ export function Invoices({ initial }: { initial?: string } = {}) {
     for (const i of state.invoices) if (!i.deleted) c[sideOf(i.kind)]++;
     return c;
   }, [state.invoices]);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useSticky('invoices.from', '', undefined, false, true);
+  const [to, setTo] = useSticky('invoices.to', '', undefined, false, true);
   const [showDeleted, setShowDeleted] = useState(false);
   const deletedCount = useMemo(() => state.invoices.filter((i) => i.deleted).length, [state.invoices]);
   // الملغاة (والنسخ القديمة من الفواتير المعدّلة) بقائمة لحالها، مش مخلوطة بالفواتير الشغّالة

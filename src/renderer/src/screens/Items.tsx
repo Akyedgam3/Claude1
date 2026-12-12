@@ -57,7 +57,7 @@ function sameAsLast(lvl: StockLevel, baseMinor: number): boolean {
 export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const { state, profile, feature, can, call, notify, navigate } = useCompany();
   const [query, setQuery] = useSticky('items.query', '', initialQuery, false, true);
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useSticky('items.category', '', undefined, false, true);
   // «المحذوفة»: المواد اللي انحذفت (بترجع بكبسة، مع رصيدها وفواتيرها)
   const [showDeleted, setShowDeleted] = useState(false);
   const deletedCount = useMemo(() => Object.values(state.items).filter((i) => i.archived && !i.hidden).length, [state.items]);

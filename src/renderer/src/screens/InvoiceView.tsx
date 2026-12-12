@@ -41,8 +41,11 @@ function ConsumerToggle({ inv }: { inv: Invoice }) {
   );
 }
 
+// بعد حذف الفاتورة منرجع للشاشة اللي جينا منها (مراقبة المواد، كشف الحساب...)، إلا إذا كانت شاشة تعديل الفاتورة نفسها
+const EDITOR_KEYS = new Set(['sale', 'purchase', 'sale_return', 'purchase_return']);
+
 export function InvoiceView({ id }: { id: string }) {
-  const { state, call, notify, navigate, can } = useCompany();
+  const { back, canBack, prevKey, state, call, notify, navigate, can } = useCompany();
   const inv = state.invoices.find((i) => i.id === id);
   if (!inv) return <Empty>الفاتورة غير موجودة</Empty>;
   // فواتير الشراء فيها أسعار الشراء: بصلاحيتها بس
@@ -63,7 +66,7 @@ export function InvoiceView({ id }: { id: string }) {
             onConfirm={async () => {
               if (await call('deleteInvoice', inv.id, today())) {
                 notify('انحذفت الفاتورة ورجع المخزون والحسابات متل ما كانوا');
-                navigate('invoices');
+                (canBack && !EDITOR_KEYS.has(prevKey ?? '') ? back() : navigate('invoices'));
               }
             }}
           />
@@ -252,7 +255,7 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
  * المعاينة بتعرض الورقة نفسها مصغّرة لتساع الشاشة (متل ما رح تنطبع)، والطباعة بتطبع الورقة الأصلية.
  */
 function MobileInvoiceView({ inv }: { inv: Invoice }) {
-  const { state, call, notify, navigate, can } = useCompany();
+  const { back, canBack, prevKey, state, call, notify, navigate, can } = useCompany();
   const printer = usePrinter();
   const kind = inv.kind === 'sale' || inv.kind === 'sale_return' ? 'invoice' : 'report';
   const [paper, setPaper] = useState<Paper>(printer.defaultPaper(kind));
@@ -340,7 +343,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
               onConfirm={async () => {
                 if (await call('deleteInvoice', inv.id, today())) {
                   notify('انحذفت الفاتورة ورجع المخزون والحسابات متل ما كانوا');
-                  navigate('invoices');
+                  (canBack && !EDITOR_KEYS.has(prevKey ?? '') ? back() : navigate('invoices'));
                 }
               }}
             />

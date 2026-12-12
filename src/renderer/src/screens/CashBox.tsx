@@ -87,6 +87,33 @@ export function CashBox() {
   return (
     <div className="page">
       <PageHeader title="الصندوق" />
+      {boxes.length > 1 && (() => {
+        // مجموع كل الصناديق لكل عملة (طلب زبون: «بدنا مكان يكتبلنا المجموع بالصناديق»)
+        const tot: Record<string, number> = {};
+        const tin: Record<string, number> = {};
+        const tout: Record<string, number> = {};
+        for (const r of summary) {
+          for (const [c, v] of Object.entries(r.now)) tot[c] = (tot[c] ?? 0) + v;
+          for (const [c, v] of Object.entries(r.inToday)) tin[c] = (tin[c] ?? 0) + v;
+          for (const [c, v] of Object.entries(r.outToday)) tout[c] = (tout[c] ?? 0) + v;
+        }
+        const curs = Object.keys(tot).filter((c) => tot[c] !== 0 || tin[c] || tout[c]);
+        return (
+          <div className="cash-total">
+            <span className="cash-name">
+              <Icon name="wallet" size={18} /> مجموع كل الصناديق
+            </span>
+            {(curs.length ? curs : [state.info!.baseCurrency]).map((c) => (
+              <span key={c} className="cash-line">
+                <b className={(tot[c] ?? 0) < 0 ? 'bad' : ''}>{money(state, tot[c] ?? 0, c)}</b>
+                <small className="muted">
+                  اليوم: <span className="good">+{money(state, tin[c] ?? 0, c)}</span> <span className="bad">−{money(state, tout[c] ?? 0, c)}</span>
+                </small>
+              </span>
+            ))}
+          </div>
+        );
+      })()}
       <div className="cash-cards">
         {summary.map(({ box: b, now, inToday, outToday }) => {
           const curs = Object.keys(now).length ? Object.keys(now) : [b.currency ?? state.info!.baseCurrency];

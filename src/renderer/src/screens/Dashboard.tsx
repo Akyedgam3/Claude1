@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { balancesByCurrency, dailyProfit, partyBalance, expiringBatches, findRate, incomeStatement, installmentState, stockReport } from '../../../core';
+import { cashTotals, dailyProfit, partyBalance, expiringBatches, findRate, incomeStatement, installmentState, stockReport } from '../../../core';
 import type { CompanyState } from '../../../core';
 import { addDays, dateText, money, qtyText, today, useCompany } from '../api';
 import { Stat } from '../components/ui';
@@ -66,9 +66,8 @@ export function Dashboard() {
       todaySales: salesOf(d),
       monthSales: salesOf(month),
       monthProfit: incomeStatement(state, { from: month, to: d }).netProfit,
-      cash: Object.values(state.accounts)
-        .filter((a) => /^110[18]$/.test(a.id))
-        .flatMap((a) => Object.entries(balancesByCurrency(state, a.id)).filter(([, v]) => v !== 0)),
+      // كل الصناديق (الصندوق، صندوق الدولار، شام كاش، البنك، صناديق الموظفين...) مجموعة حسب العملة
+      cash: cashTotals(state),
       receivables,
       payables,
       yesterdaySales: sumOf('sale', addDays(d, -1), addDays(d, -1)),

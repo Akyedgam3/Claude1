@@ -4316,6 +4316,8 @@ button.link { background: none; border: none; color: var(--primary); padding: 4p
 .cash-head { justify-content: space-between; }
 .cash-head h3 { margin: 0; }
 .zero-balance { font-size: 18px; }
+.cash-total { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-bottom: 12px; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--primary, #0f6e5c) 9%, var(--surface, #fff)); border: 2px solid color-mix(in srgb, var(--primary, #0f6e5c) 30%, transparent); }
+.cash-total .cash-line b { font-size: 22px; }
 
 /* الفاتورة: آخر سعر للزبون وتكرار آخر فاتورة */
 .last-price { display: block; margin-top: 3px; font-size: 12px; color: var(--primary, #0f6e5c); background: none; border: 0; padding: 0; cursor: pointer; text-align: start; font-family: inherit; }
@@ -5272,3 +5274,9 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .pdf-import .pdf-rows input.pdf-price { width: 80px; }
 .pdf-import .pdf-rows tr.muted input { opacity: 0.5; }
 .pdf-import .error-text { color: var(--danger, #c62828); }
+
+/* الدفع على أكتر من صندوق بالفاتورة: الصندوق ومبلغه بنفس السطر */
+.kv > .split-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.kv > .split-row select { flex: 1.4; min-width: 0; }
+.kv > .split-row input, .kv > .split-row .split-auto { flex: 1; min-width: 0; }
+.kv > .split-row .split-auto { padding: 6px 8px; }

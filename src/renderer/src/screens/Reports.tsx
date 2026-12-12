@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSticky } from '../components/sticky';
 import {
   accountStatement,
   balanceSheet,
@@ -38,12 +39,12 @@ const TITLES: Record<Tab, string> = {
 export function Reports({ tab: initial }: { tab?: string }) {
   const { state, can } = useCompany();
   const fin = can('reports.financial');
-  const [tab, setTab] = useState<Tab>((initial as Tab) ?? (fin ? 'income' : can('reports.stock') ? 'stock' : 'daily'));
-  const [from, setFrom] = useState(today().slice(0, 8) + '01');
-  const [to, setTo] = useState(today());
+  const [tab, setTab] = useSticky<Tab>('reports.tab', (initial as Tab) ?? (fin ? 'income' : can('reports.stock') ? 'stock' : 'daily'), undefined, false, true);
+  const [from, setFrom] = useSticky('reports.from', today().slice(0, 8) + '01', undefined, false, true);
+  const [to, setTo] = useSticky('reports.to', today(), undefined, false, true);
   const period = useMemo<Period>(() => ({ from, to }), [from, to]);
   const [sheet, setSheet] = useState<ExportSheet | null>(null);
-  const [stmtAcct, setStmtAcct] = useState('1101');
+  const [stmtAcct, setStmtAcct] = useSticky('reports.stmtAcct', '1101', undefined, false, true);
   /** كبسة على حساب بالميزانية أو الميزان: بتفتح كشف حسابو من أول حركة لحد اليوم */
   const openAccount = (id: string) => {
     setStmtAcct(id);

@@ -207,6 +207,8 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   // تقسيم الدفع على صندوقين (كاش + شام كاش...): الجزء التاني بصندوق تاني
   const [splitBox, setSplitBox] = useState(editing?.split?.[0]?.cashAccountId ?? '');
   const [splitText, setSplitText] = useState(editing?.split?.[0] ? editInput(editing.split[0].amount) : '');
+  // قبض جزئي مقسوم: مبلغ كل صندوق لحالو (والمقبوض = مجموعهن)، أسهل من «المقبوض كامل وشقد منو من التاني»
+  const [mainText, setMainText] = useState(editing?.split?.[0] ? editInput(editing.paid - editing.split.reduce((t, x) => t + x.amount, 0)) : '');
   const [salesman, setSalesman] = useState(editing?.salesman ?? d?.salesman ?? '');
   const [vatNumber, setVatNumber] = useState(editing?.vatNumber ?? d?.vatNumber ?? '');
   const [marketerId, setMarketerId] = useState(editing?.marketerId ?? d?.marketerId ?? '');
@@ -621,6 +623,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     if (payMode === 'cash') return preview.total;
     if (payMode === 'credit') return 0;
     try {
+      if (splitOn) return (mainText.trim() ? parseAmount(state, mainText, currency) : 0) + splitAmount;
       return paidText === null ? 0 : parseAmount(state, paidText, currency);
     } catch {
       return 0;
@@ -1433,14 +1436,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           <PaySwitch kind={kind} mode={payMode} onChange={setPayMode} cashOnly={cashOnly} />
           {payMode !== 'cash' && !partyId && <p className="bad small-note">{kind === 'sale_return' ? 'اختر العميل في الأعلى ليُسجَّل المرتجع له' : kind === 'purchase_return' ? 'اختر المورد في الأعلى ليُسجَّل المرتجع عليه' : isSale ? 'اختر العميل في الأعلى ليُسجَّل الدين عليه' : 'اختر المورد في الأعلى ليُسجَّل الدين له'}</p>}
           <div className="kv">
-            {payMode === 'partial' && (
+            {payMode === 'partial' && !splitOn && (
               <>
                 <span>{kind === 'sale' || kind === 'purchase_return' ? 'المقبوض' : 'المدفوع'}</span>
                 <input className="num-input" autoFocus value={paidText ?? ''} placeholder="0" onChange={(e) => setPaidText(e.target.value)} inputMode="decimal" />
                 {extra > 0 && <small className="good" style={{ gridColumn: '1 / -1' }}>الزيادة {money(state, extra, currency)} بتنسجّل دفعة على الحساب الجاري (من الدين القديم)</small>}
               </>
             )}
-            {payMode !== 'credit' && (
+            {payMode !== 'credit' && !splitOn && (
               <>
                 <span>الصندوق</span>
                 <select value={cashId} onChange={(e) => setCashAccountId(e.target.value)} disabled={!!lockedBox}>
@@ -1452,15 +1455,42 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                 </select>
               </>
             )}
-            {payMode !== 'credit' && !lockedBox && otherBoxes.length > 0 && (
-              <>
-                {!splitOn ? (
-                  <button type="button" className="link" style={{ gridColumn: '1 / -1', justifySelf: 'start' }} onClick={() => setSplitBox(otherBoxes[0]!.id)}>
-                    + جزء من صندوق تاني (شام كاش، بنك...)
-                  </button>
-                ) : (
-                  <>
-                    <span>جزء من صندوق</span>
+            {payMode !== 'credit' && !lockedBox && otherBoxes.length > 0 && !splitOn && (
+              <button
+                type="button"
+                className="link"
+                style={{ gridColumn: '1 / -1', justifySelf: 'start' }}
+                onClick={() => {
+                  // المبلغ اللي كان مكتوب بيضل على الصندوق الأول، وبتكتب جنب كل صندوق قديش دخل عليه
+                  if (payMode === 'partial') setMainText(paidText ?? '');
+                  setSplitText('');
+                  setSplitBox(otherBoxes[0]!.id);
+                }}
+              >
+                + الدفع على أكتر من صندوق (كاش + شام كاش، بنك...)
+              </button>
+            )}
+            {splitOn && (() => {
+              const fromMain = payMode === 'partial' ? paid - splitAmount : preview.total - splitAmount;
+              return (
+                <>
+                  <span>صندوق</span>
+                  <span className="split-row">
+                    <select value={cashId} onChange={(e) => setCashAccountId(e.target.value)} aria-label="الصندوق الأول">
+                      {boxes.filter((a) => a.id !== splitBox).map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                    {payMode === 'partial' ? (
+                      <input className="num-input" autoFocus value={mainText} placeholder="0" onChange={(e) => setMainText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق الأول" />
+                    ) : (
+                      <strong className={`split-auto${fromMain < 0 ? ' bad' : ''}`} title="الباقي من الإجمالي">{money(state, fromMain, currency)}</strong>
+                    )}
+                  </span>
+                  <span>وصندوق</span>
+                  <span className="split-row">
                     <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="الصندوق التاني">
                       {otherBoxes.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -1468,19 +1498,31 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                         </option>
                       ))}
                     </select>
-                    <span>المبلغ منه</span>
-                    <input className="num-input" value={splitText} placeholder="0" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />
-                    <small className="muted" style={{ gridColumn: '1 / -1' }}>
-                      الباقي {money(state, Math.max(0, paid - splitAmount), currency)} من «{state.accounts[cashId]?.name}»
-                      {splitAmount > paid && <b className="bad"> — الجزء أكبر من المدفوع</b>}{' '}
-                      <button type="button" className="link" onClick={() => { setSplitBox(''); setSplitText(''); }}>
-                        إلغاء التقسيم
-                      </button>
-                    </small>
-                  </>
-                )}
-              </>
-            )}
+                    <input className="num-input" autoFocus={payMode !== 'partial'} value={splitText} placeholder="0" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />
+                  </span>
+                  {payMode === 'partial' && (
+                    <>
+                      <span>{kind === 'sale' || kind === 'purchase_return' ? 'المقبوض (المجموع)' : 'المدفوع (المجموع)'}</span>
+                      <strong>{money(state, paid, currency)}</strong>
+                    </>
+                  )}
+                  <small className="muted" style={{ gridColumn: '1 / -1' }}>
+                    {fromMain < 0 && <b className="bad">مبلغ الصندوق التاني أكبر من الإجمالي. </b>}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        if (payMode === 'partial') setPaidText(paid ? toInput(state, paid, currency) : '');
+                        setSplitBox('');
+                        setSplitText('');
+                      }}
+                    >
+                      الدفع على صندوق واحد
+                    </button>
+                  </small>
+                </>
+              );
+            })()}
             {preview.total - paid > 0 && (
               <>
                 <span>الباقي بالدين</span>

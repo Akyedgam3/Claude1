@@ -196,10 +196,15 @@ export function App() {
   // سجل الشاشات: زر X بالشاشات التفصيلية (فاتورة، صيانة...) بيرجّع لحيث جيت منه
   const screenRef = useRef(screen);
   screenRef.current = screen;
-  const trail = useRef<{ key: string; param?: string }[]>([]);
+  const trail = useRef<{ key: string; param?: string; scroll?: number }[]>([]);
+  const mainRef = useRef<HTMLElement | null>(null);
   const navigate = useCallback((key: string, param?: string) => {
     const cur = screenRef.current;
-    if (cur.key !== key || cur.param !== param) trail.current = [...trail.current.slice(-29), cur];
+    if (cur.key !== key || cur.param !== param) {
+      // منحفظ وين كان المستخدم بالصفحة حتى زر الرجوع يرجّعو لنفس المكان
+      trail.current = [...trail.current.slice(-29), { ...cur, scroll: mainRef.current?.scrollTop ?? 0 }];
+      if (mainRef.current) mainRef.current.scrollTop = 0;
+    }
     noteInvoiceNav(cur.key, key);
     setBackNav(false);
     setScreen(param ? { key, param } : { key });
@@ -209,14 +214,24 @@ export function App() {
     const cur = screenRef.current;
     const parent = DETAIL_PARENT[cur.key];
     setBackNav(true);
-    setScreen(prev ?? (parent ? { key: parent } : { key: 'dashboard' }));
+    setScreen(prev ? (prev.param ? { key: prev.key, param: prev.param } : { key: prev.key }) : parent ? { key: parent } : { key: 'dashboard' });
+    // الرجوع لنفس مكان التمرير (بعد ما تنرسم الشاشة، والجداول الطويلة ممكن تاخد شوي)
+    const y = prev?.scroll ?? 0;
+    let tries = 0;
+    const restore = () => {
+      const m = mainRef.current;
+      if (!m) return;
+      m.scrollTop = y;
+      if (Math.abs(m.scrollTop - y) > 2 && ++tries < 20) setTimeout(restore, 50);
+    };
+    requestAnimationFrame(restore);
   }, []);
 
   // حالة الشاشات المحفوظة (كشف الحساب، الديون...) لكل شركة ومستخدم لحاله
   setStickyScope(info?.session ? `${info.session.dir ?? info.session.address ?? ''}|${info.session.company}|${info.session.user.username}` : '');
   const ctx = useMemo<CompanyCtx | null>(() => {
     if (!info?.session || !state) return null;
-    return { state: visibleState(state, info.session.user), info, session: info.session, call, notify, navigate, screenKey: screen.key, back, canBack: trail.current.length > 0, reloadInfo: loadInfo, ...makeCtxHelpers(state, info.session.user) };
+    return { state: visibleState(state, info.session.user), info, session: info.session, call, notify, navigate, screenKey: screen.key, back, canBack: trail.current.length > 0, prevKey: trail.current[trail.current.length - 1]?.key, reloadInfo: loadInfo, ...makeCtxHelpers(state, info.session.user) };
   }, [info, state, call, notify, navigate, screen.key, back, loadInfo]);
 
   // الاتصال عن بعد (خدمة إضافية): بس إذا مفعّلة بالترخيص والشركة مفتوحة على هالجهاز
@@ -509,7 +524,7 @@ export function App() {
           </nav>
         )}
         <Tour />
-        <main className="content">
+        <main className="content" ref={mainRef}>
           {lic.message && !lic.locked && <div className="banner">{lic.message}</div>}
           {lic.trial && !lic.locked && ctx.session.kind === 'local' && <TrialBar daysLeft={lic.daysLeft} />}
           {ctx.session.cloud?.offline && (

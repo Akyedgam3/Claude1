@@ -1,6 +1,7 @@
 // مراقبة المواد: لكل مادة كم انباع منها وكم ربحت أو خسرت فيها بالفترة، وبالكبس عليها كل حركاتها
 // (فواتير بيع وشراء ومرتجعات وجرد وتالف) بالتاريخ مع الرصيد بعد كل حركة.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useSticky } from '../components/sticky';
 import { itemMovements, itemsSummary, type ItemSummary } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -15,12 +16,12 @@ const pct = (profit: number, revenue: number) => (revenue ? `${Math.round((profi
 
 export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   const { state, can } = useCompany();
-  const [period, setPeriod] = usePeriod('month');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
-  const [sort, setSort] = useState<Sort>('profit');
-  const [show, setShow] = useState<Show>('all');
-  const [open, setOpen] = useState<string | null>(initialItem && state.items[initialItem] ? initialItem : null);
+  const [period, setPeriod] = usePeriod('month', 'itemwatch.period', true);
+  const [query, setQuery] = useSticky('itemwatch.query', '', undefined, false, true);
+  const [category, setCategory] = useSticky('itemwatch.category', '', undefined, false, true);
+  const [sort, setSort] = useSticky<Sort>('itemwatch.sort', 'profit', undefined, false, true);
+  const [show, setShow] = useSticky<Show>('itemwatch.show', 'all', undefined, false, true);
+  const [open, setOpen] = useSticky<string | null>('itemwatch.open', null, initialItem && state.items[initialItem] ? initialItem : undefined, false, true);
   const showCost = can('costs.view');
   const p = asPeriod(period);
   const all = useMemo(() => itemsSummary(state, p), [state, p.from, p.to]);
