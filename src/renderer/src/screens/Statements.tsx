@@ -1,7 +1,7 @@
 // كشف الحساب: لأي زبون أو مورد أو حساب (صندوق، بنك، مصاريف...)، بأي فترة، كل عملة لحالها،
 // مع نوع كل حركة ورقمها والرصيد بعدها، والفاتورة بتنفتح بكبسة. طباعة A4 أو حراري، وتصدير Excel.
 import { useMemo, useState } from 'react';
-import { fullStatement, lineAmount, type StatementTarget } from '../../../core';
+import { fullStatement, INVOICE_KIND_NAMES, lineAmount, partyDebts, type StatementTarget } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -25,6 +25,8 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const [hideVoided, setHideVoided] = useSticky('statements.hideVoided', true);
   // تفاصيل المواد: تحت كل فاتورة شو أخد الزبون وبأي سعر (طلب زبون: الكشف كان بيبيّن المبلغ بس)
   const [showItems, setShowItems] = useSticky('statements.showItems', false);
+  // «الفواتير غير المسددة بس»: بدل كل الحركات، الفواتير والديون اللي لسا عليها باقي (طلب زبون: يبعت للزبون شو ضايل)
+  const [onlyOpen, setOnlyOpen] = useSticky('statements.onlyOpen', false);
   const invoiceById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices]);
   const p = asPeriod(period);
   // كل الأسماء، حتى المحذوفين (كشفهم لازم يضل يبيّن)، مرتّبين
@@ -43,6 +45,28 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const isParty = target?.kind === 'party';
   // للزبون: موجب = إلنا عليه، سالب = إلو علينا
   const balanceText = (v: number) => (isParty ? (v > 0 ? 'إلنا عليه' : v < 0 ? 'إلو علينا' : 'مسدّد') : '');
+  const openMode = isParty && onlyOpen;
+  const openDebts = useMemo(() => {
+    if (!openMode || !target) return [];
+    const invByEntry = new Map(state.invoices.map((i) => [i.entryId, i]));
+    return partyDebts(state, target.id)
+      .filter((d) => d.balance !== 0 && (!currency || d.currency === currency))
+      .map((d) => ({
+        currency: d.currency,
+        balance: d.balance,
+        rows: d.open.map((o) => {
+          const inv = invByEntry.get(o.entryId);
+          return {
+            entryId: o.entryId,
+            date: o.date,
+            doc: inv ? `${INVOICE_KIND_NAMES[inv.kind]} #${inv.number}${inv.ref ? ` (${inv.ref})` : ''}` : o.memo,
+            amount: Math.abs(o.amount),
+            paid: Math.abs(o.amount) - Math.abs(o.remaining),
+            remaining: Math.abs(o.remaining),
+          };
+        }),
+      }));
+  }, [openMode, target, state, currency]);
 
   return (
     <div className="page">
@@ -96,17 +120,41 @@ export function Statements({ initial }: { initial?: string } = {}) {
             <Stat label={isParty ? 'منه (دائن)' : 'دائن'} value={m(st.totalCredit)} />
             <Stat label="الرصيد آخر المدة" value={m(Math.abs(st.closing))} hint={balanceText(st.closing)} tone={isParty ? (st.closing > 0 ? 'bad' : st.closing < 0 ? 'good' : undefined) : undefined} />
           </div>
+          {isParty && (
+            <div className="segmented">
+              <button type="button" className={!onlyOpen ? 'active' : ''} onClick={() => setOnlyOpen(false)}>
+                كل الفواتير والدفعات
+              </button>
+              <button type="button" className={onlyOpen ? 'active' : ''} onClick={() => setOnlyOpen(true)}>
+                الفواتير غير المسددة بس
+              </button>
+            </div>
+          )}
           <div className="toolbar">
+            {!openMode && <>
             <label className="check">
               <input type="checkbox" checked={hideVoided} onChange={(e) => setHideVoided(e.target.checked)} /> خبّي الفواتير والسندات الملغاة
             </label>
             <label className="check">
               <input type="checkbox" checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
             </label>
-            <PrintButtons kind="report" name={`كشف حساب ${name}`} papers={['a4', '80mm']} />
+            </>}
+            <PrintButtons kind="report" name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`} papers={['a4', '80mm']} />
             <ExportButtons
-              name={`كشف حساب ${name}`}
-              sheets={() => [
+              name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`}
+              sheets={() => openMode ? openDebts.map((d) => ({
+                name: `غير مسدد ${state.currencies[d.currency]?.code ?? d.currency}`,
+                title: name,
+                columns: [
+                  { header: 'التاريخ', key: 'date' },
+                  { header: 'المستند', key: 'doc' },
+                  { header: 'قيمته', key: 'amount', type: 'money' as const },
+                  { header: 'المسدد منه', key: 'paid', type: 'money' as const },
+                  { header: 'الباقي', key: 'remaining', type: 'money' as const },
+                ],
+                rows: d.rows.map((r) => ({ date: dateText(r.date), doc: r.doc, amount: major(state, r.amount, d.currency), paid: major(state, r.paid, d.currency), remaining: major(state, r.remaining, d.currency) })),
+                totals: { remaining: major(state, Math.abs(d.balance), d.currency) },
+              })) : [
                 {
                   name: 'كشف حساب',
                   title: name,
@@ -127,6 +175,54 @@ export function Statements({ initial }: { initial?: string } = {}) {
               ]}
             />
           </div>
+          {openMode ? (
+          <div className="print-area">
+            <div className="print-only">
+              <DocHeader title="الفواتير غير المسددة">
+                <div>
+                  <b>{name}</b>
+                </div>
+              </DocHeader>
+            </div>
+            {!openDebts.length ? (
+              <Empty>حسابه مسدّد، ما في فواتير ضايل عليها شي.</Empty>
+            ) : (
+              openDebts.map((d) => {
+                const dm = (v: number) => money(state, v, d.currency);
+                return (
+                  <table key={d.currency} className="table compact statement open-invoices">
+                    <thead>
+                      <tr>
+                        <th>التاريخ</th>
+                        <th>المستند</th>
+                        <th className="num">قيمته</th>
+                        <th className="num">المسدد منه</th>
+                        <th className="num">الباقي</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.rows.map((r) => (
+                        <tr key={r.entryId} className="clickable" title="اكبس لتفتح المستند" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
+                          <td>{dateText(r.date)}</td>
+                          <td>{r.doc}</td>
+                          <td className="num">{dm(r.amount)}</td>
+                          <td className="num">{r.paid ? dm(r.paid) : ''}</td>
+                          <td className="num"><b>{dm(r.remaining)}</b></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={4}>{d.balance > 0 ? 'المجموع الباقي عليه' : 'المجموع الباقي إله'}</td>
+                        <td className="num"><b>{dm(Math.abs(d.balance))}</b></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                );
+              })
+            )}
+          </div>
+          ) : (
           <div className="print-area">
             <div className="print-only">
               <DocHeader title="كشف حساب">
@@ -204,6 +300,7 @@ export function Statements({ initial }: { initial?: string } = {}) {
               </table>
             )}
           </div>
+          )}
         </>
       )}
     </div>

@@ -283,6 +283,8 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
   // ربح الفاتورة مخفي افتراضياً بكل فاتورة (الزبون ممكن يكون واقف قدام الشاشة)، وبيبيّن بكبسة
   const [showProfit, setShowProfit] = useState(false);
   useLayoutEffect(() => setShowProfit(false), [inv.id]);
+  // «سند قبض من هون» (طلب زبون): الدفعة بتسدّ هالفاتورة أول
+  const [paying, setPaying] = useState(false);
 
   return (
     <div className="page m-inv-page">
@@ -300,6 +302,18 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
         <div className="m-inv-total ltr">{m(inv.total)}</div>
         <div className="m-inv-party">{party?.name ?? (saleSide ? 'زبون نقدي' : 'مورد نقدي')}</div>
       </section>
+
+      {party && !inv.voidEntryId && remaining > 0 && can('vouchers.create') && (
+        <div className="m-inv-pay">
+          <span>
+            الباقي من هالفاتورة <b className="bad ltr">{m(remaining)}</b>
+          </span>
+          <button className="primary" onClick={() => setPaying(true)}>
+            <Icon name="wallet" size={18} /> {moneyIn ? 'سند قبض' : 'سند دفع'}
+          </button>
+        </div>
+      )}
+      {paying && party && <PayForm party={party} direction={moneyIn ? 'in' : 'out'} invoice={{ entryId: inv.entryId, currency: inv.currency, number: inv.number }} onClose={() => setPaying(false)} />}
 
       {inv.voidEntryId && next && (
         <div className="banner bad">

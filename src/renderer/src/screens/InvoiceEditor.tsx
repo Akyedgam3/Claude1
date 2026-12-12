@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../components/cashGuard';
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
-import { SYSTEM_ACCOUNTS, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
+import { SYSTEM_ACCOUNTS, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
@@ -1434,6 +1434,23 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             </div>
           )}
           <PaySwitch kind={kind} mode={payMode} onChange={setPayMode} cashOnly={cashOnly} />
+          {(() => {
+            // زبون ومورد بنفس الوقت (طلب زبون): شراء من حدا عليه إلنا، أو بيع لحدا إلو علينا، والفاتورة «مدفوعة كاملة»
+            // ما بتنقص من حسابه. منقترح «دون دفع» فبتنخصم من رصيده
+            if ((kind !== 'sale' && kind !== 'purchase') || payMode === 'credit' || cashOnly || !partyId || editing || !can('balances.view')) return null;
+            const bal = partyBalance(state, partyId).byCurrency[currency] ?? 0;
+            const against = isSale ? bal < 0 : bal > 0;
+            if (!against) return null;
+            const p = state.parties[partyId];
+            return (
+              <p className="small-note offset-hint">
+                {isSale ? `إلو علينا ${money(state, -bal, currency)}` : `عليه إلنا ${money(state, bal, currency)}`} ({p?.name}). إذا هالفاتورة مقابل حسابه ومش {isSale ? 'مقبوضة' : 'مدفوعة'} نقداً، اختار «{isSale ? 'دون قبض' : 'دون خصم'}» فبتنخصم من رصيده.{' '}
+                <button type="button" className="link" onClick={() => setPayMode('credit')}>
+                  خصمها من حسابه
+                </button>
+              </p>
+            );
+          })()}
           {payMode !== 'cash' && !partyId && <p className="bad small-note">{kind === 'sale_return' ? 'اختر العميل في الأعلى ليُسجَّل المرتجع له' : kind === 'purchase_return' ? 'اختر المورد في الأعلى ليُسجَّل المرتجع عليه' : isSale ? 'اختر العميل في الأعلى ليُسجَّل الدين عليه' : 'اختر المورد في الأعلى ليُسجَّل الدين له'}</p>}
           <div className="kv">
             {payMode === 'partial' && !splitOn && (

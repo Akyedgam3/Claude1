@@ -44,6 +44,12 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
     setCash(box.accountId);
     setDate(e.date);
     setMemo(e.memo.replace(/^سند (قبض|دفع) رقم \d+: /, ''));
+    // الفواتير اللي كان السند مسدّدها بتبيّن معبّاية، وفيك تغيّرها (تسكير الفواتير اللي بدك ياها)
+    const amt = c.debit || c.credit;
+    const prev: Record<string, string> = {};
+    for (const a of e.applies ?? []) prev[a.entryId] = toInput(state, a.amount, c.currency);
+    if (e.appliesTo && !e.applies?.length) prev[e.appliesTo] = toInput(state, amt, c.currency);
+    setApplies(prev);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   useEffect(() => {
@@ -121,7 +127,9 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
       memo: memo.trim() || (kind === 'receipt' ? 'قبض' : 'دفع'),
       ...(target === 'party' && Object.values(applies).some((v) => v.trim())
         ? { applies: Object.entries(applies).filter(([, v]) => v.trim()).map(([entryId, v]) => ({ entryId, amount: parseAmount(state, v, currency) })) }
-        : {}),
+        : target === 'party' && editing
+          ? { applies: [] } // مسح التوزيع بالتعديل: بيرجع عالأقدم (بدونها التعديل كان يرجّع التوزيع القديم)
+          : {}),
     };
     if (kind === 'payment' && !editing && !(await confirmCashOut(state, cashId, currency, minor))) return;
     const res = editing ? await call<JournalEntry>('editVoucher', editing.id, draft) : await call<JournalEntry>('postVoucher', draft);
@@ -243,7 +251,7 @@ export function Vouchers({ initialKind, editId }: { initialKind?: 'receipt' | 'p
           <Field label="المبلغ">
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           </Field>
-          {target === 'party' && partyId && !editing && <ApplyInvoices state={state} partyId={partyId} currency={currency} values={applies} onChange={(v, total) => { setApplies(v); if (total) setAmount(toInput(state, total, currency)); }} />}
+          {target === 'party' && partyId && <ApplyInvoices state={state} partyId={partyId} currency={currency} exclude={editing?.id} values={applies} onChange={(v, total) => { setApplies(v); if (total) setAmount(toInput(state, total, currency)); }} />}
           {target !== 'partner' && (
             <Field label="العملة">
               <CurrencySelect value={currency} onChange={setCurrency} />
@@ -387,12 +395,14 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
 }
 
 /** توزيع السند على فواتير مفتوحة بمبالغ محددة (كلي أو جزئي): الباقي بيروح على الأقدم. */
-function ApplyInvoices({ state, partyId, currency, values, onChange }: { state: CompanyState; partyId: string; currency: string; values: Record<string, string>; onChange: (v: Record<string, string>, total: number) => void }) {
+function ApplyInvoices({ state, partyId, currency, exclude, values, onChange }: { state: CompanyState; partyId: string; currency: string; exclude?: string; values: Record<string, string>; onChange: (v: Record<string, string>, total: number) => void }) {
   const rows = useMemo(() => {
-    const d = partyDebts(state, partyId).find((x) => x.currency === currency);
+    // بالتعديل: الفواتير المفتوحة بدون هالسند (اللي كان مسدّدها بترجع تبيّن)
+    const s = exclude ? { ...state, entries: state.entries.filter((e) => e.id !== exclude) } : state;
+    const d = partyDebts(s, partyId, { explicitOnly: !!exclude }).find((x) => x.currency === currency);
     return (d?.open ?? []).map((o) => ({ o, inv: state.invoices.find((i) => i.entryId === o.entryId) })).filter((x) => x.inv);
-  }, [state, partyId, currency]);
-  if (rows.length < 2) return null;
+  }, [state, partyId, currency, exclude]);
+  if (rows.length < (exclude ? 1 : 2)) return null;
   const sum = (v: Record<string, string>) => Object.values(v).reduce((t, x) => { try { return t + (x.trim() ? parseAmount(state, x, currency) : 0); } catch { return t; } }, 0);
   const set = (id: string, text: string) => { const v = { ...values, [id]: text }; onChange(v, sum(v)); };
   const all = () => { const v: Record<string, string> = {}; for (const { o } of rows) v[o.entryId] = toInput(state, Math.abs(o.remaining), currency); onChange(v, sum(v)); };

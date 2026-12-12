@@ -1269,3 +1269,7 @@ body.mobile table.m-cards tr.st-items td {
 body.mobile table.m-cards tr.st-items td::before {
   content: none;
 }
+
+/* سند قبض من الفاتورة عالجوال */
+body.mobile .m-inv-pay { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); }
+body.mobile .m-inv-pay button { flex: none; display: inline-flex; align-items: center; gap: 6px; }

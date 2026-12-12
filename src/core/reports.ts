@@ -658,7 +658,7 @@ export interface PartyDebts {
  * ديون الشخص بكل عملة: الرصيد، والحركات، والفواتير/الديون غير المسدَّدة.
  * الدفعات تُسدِّد الأقدم فالأقدم (FIFO)، لذلك «غير المسدَّد» هو آخر ما تراكم.
  */
-export function partyDebts(state: CompanyState, partyId: string): PartyDebts[] {
+export function partyDebts(state: CompanyState, partyId: string, opts: { explicitOnly?: boolean } = {}): PartyDebts[] {
   const byCur = new Map<string, DebtItem[]>();
   const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
   for (const e of sorted) {
@@ -706,6 +706,8 @@ export function partyDebts(state: CompanyState, partyId: string): PartyDebts[] {
       }
       credit += amt;
     }
+    // explicitOnly: بس التسديد المحدد (دفعات على فواتير بعينها)، بدون توزيع الباقي عالأقدم — لتعديل توزيع سند
+    if (opts.explicitOnly) credit = 0;
     for (const m of movements) m.remaining = 0;
     for (const m of queue) {
       const rest = left.get(m)!;
