@@ -1,0 +1,6 @@
+#!/bin/sh
+# البرنامج دايماً شغّال: إذا انسكّر بيرجع يفتح
+while true; do
+  /opt/wazn/wazn
+  sleep 1
+done

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Wazn">
+    <item label="وزن"><action name="Execute"><command>/opt/wazn/wazn</command></action></item>
+    <item label="الطابعات"><action name="Execute"><command>system-config-printer</command></action></item>
+    <item label="الكيبورد عالشاشة"><action name="Execute"><command>onboard</command></action></item>
+    <separator/>
+    <item label="إعادة تشغيل"><action name="Execute"><command>/usr/local/bin/wazn-power reboot</command></action></item>
+    <item label="إيقاف التشغيل"><action name="Execute"><command>/usr/local/bin/wazn-power off</command></action></item>
+  </menu>
+</openbox_menu>

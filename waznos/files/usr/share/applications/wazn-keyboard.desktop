@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=الكيبورد عالشاشة
+Exec=onboard
+Icon=input-keyboard
+Terminal=false

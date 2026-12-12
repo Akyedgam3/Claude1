@@ -121,7 +121,8 @@ function readPlatformId(): string | null {
       const out = execFileSync('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' });
       return /"IOPlatformUUID" = "([^"]+)"/.exec(out)?.[1] ?? null;
     }
-    for (const f of ['/etc/machine-id', '/var/lib/dbus/machine-id']) {
+    // نظام وزن (من فلاشة): /etc/wazn-machine-id ثابت من اللوحة الأم، أما machine-id بيتغيّر كل إقلاع
+    for (const f of ['/etc/wazn-machine-id', '/etc/machine-id', '/var/lib/dbus/machine-id']) {
       if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8').trim() || null;
     }
   } catch {

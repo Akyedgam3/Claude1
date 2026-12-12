@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=إعادة تشغيل
+Exec=/usr/local/bin/wazn-power reboot
+Icon=view-refresh
+Terminal=false

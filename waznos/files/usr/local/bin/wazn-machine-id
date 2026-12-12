@@ -1,0 +1,9 @@
+#!/bin/sh
+# بصمة ثابتة لنفس الجهاز بين الإقلاعات (النظام بيقلع من فلاشة، و/etc/machine-id بيتغيّر كل مرة)
+src=""
+for f in /sys/class/dmi/id/product_uuid /sys/class/dmi/id/board_serial /sys/class/dmi/id/product_serial; do
+  v=$(cat "$f" 2>/dev/null | tr -d ' \n'); [ -n "$v" ] && src="$src|$v"
+done
+[ -z "$src" ] && src=$(cat /sys/class/net/*/address 2>/dev/null | grep -v 00:00:00 | sort | head -1)
+printf '%s' "wazn-os$src" | sha256sum | cut -c1-32 > /etc/wazn-machine-id
+chmod 644 /etc/wazn-machine-id

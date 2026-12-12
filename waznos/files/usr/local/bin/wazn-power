@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1" in
+  off) systemctl poweroff ;;
+  reboot) systemctl reboot ;;
+esac

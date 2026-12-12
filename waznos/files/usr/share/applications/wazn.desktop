@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=وزن
+Exec=/opt/wazn/wazn
+Icon=/usr/share/pixmaps/wazn.png
+Terminal=false

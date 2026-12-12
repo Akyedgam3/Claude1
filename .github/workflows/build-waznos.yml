@@ -1,0 +1,50 @@
+# يبني «نظام وزن» (Wazn OS): ISO لينكس بيقلع على وزن مباشرة، وبيحطه بـ Release اسمه waznos-<الرقم>.
+# التشغيل: دفع فرع build/waznos-<أي شي>. التفاصيل بـ waznos/README.md
+name: Build Wazn OS ISO
+
+on:
+  push:
+    branches: ['build/waznos-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build Wazn for Linux
+        run: |
+          npm run build
+          if grep -c MCowBQYDK2VwAyEAWu46 out/main/index.js; then echo "dev key in sale build"; exit 1; fi
+          npx electron-builder --linux dir --publish never
+          ls dist/linux-unpacked
+
+      - name: Build the ISO
+        run: |
+          VER=$(node -p "require('./package.json').version")-os${{ github.run_number }}
+          sudo bash waznos/build-iso.sh dist/linux-unpacked "$PWD/WaznOS.iso" "$VER"
+          ls -la WaznOS.iso
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=waznos-${{ github.run_number }}
+          gh release create "$TAG" WaznOS.iso --repo "${{ github.repository }}" --prerelease --title "Wazn OS ${{ github.run_number }}" --notes "نظام وزن للتجربة (من فلاشة)"

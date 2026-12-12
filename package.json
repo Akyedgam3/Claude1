@@ -112,7 +112,16 @@
       "onlyLoadAppFromAsar": true
     },
     "asar": true,
-    "icon": "build/icon.png"
+    "icon": "build/icon.png",
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "wazn",
+      "category": "Office",
+      "icon": "build/icon.png",
+      "artifactName": "Wazn-${version}-linux.${ext}"
+    }
   },
   "author": "Wazn"
 }
