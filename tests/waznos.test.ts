@@ -9,6 +9,6 @@ describe('Wazn OS wifi', () => {
     const list = parseWifiList([' :Shop:40:WPA2', ' :Home:90:WPA2', '*:Shop:35:WPA2', ' ::70:WPA2', ' :Open:60:'].join('\n'));
     expect(list.map((n) => n.ssid)).toEqual(['Shop', 'Home', 'Open']);
     expect(list[0]).toMatchObject({ active: true, secure: true });
-    expect(list[2].secure).toBe(false);
+    expect(list[2]?.secure).toBe(false);
   });
 });
