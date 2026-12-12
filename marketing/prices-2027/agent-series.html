@@ -127,7 +127,7 @@ h1 span { color: #ffd486; }
   </div>
 
   <div class="agent">
-    <div><small>وكيل وزن المعتمد</small><div class="nm" id="nm">اسم الوكيل</div><div class="city" id="city">المدينة</div></div>
+    <div><small id="lbl">وكيل وزن المعتمد</small><div class="nm" id="nm">اسم الوكيل</div><div class="city" id="city">المدينة</div></div>
     <div class="ph"><small>واتساب واتصال</small><div id="ph"></div></div>
   </div>
 </div>
@@ -137,6 +137,7 @@ document.getElementById('v' + (q.get('v') || '1')).classList.add('on');
 nm.textContent = q.get('name') || nm.textContent;
 city.textContent = q.get('city') || '';
 if (!q.get('city')) city.style.display = 'none';
+if (q.get('kind') === 'point') { bd.textContent = 'نقطة بيع معتمدة'; lbl.textContent = 'نقطة بيع وزن المعتمدة'; }
 ph.innerHTML = (q.get('phone') || '').split(' - ').map((x) => '<div>' + x + '</div>').join('');
 </script>
 </body>
