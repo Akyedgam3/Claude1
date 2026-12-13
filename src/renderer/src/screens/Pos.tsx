@@ -228,7 +228,10 @@ export function Pos() {
   const taxes = Object.values(state.taxes).filter((t) => t.active && t.percent > 0);
   const net = subtotal - disc;
   const total = net + taxes.reduce((s, t) => s + Math.round((net * t.percent) / 100), 0);
-  const otherBoxes = user.role === 'owner' ? cashAccounts(state, cur).filter((b) => b.id !== (user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur))) : [];
+  // الصندوق الأساسي للبيع (نفس executor): العملة اللي إلها صندوق خاص بتنزل فيه، وإلا صندوق المستخدم
+  const curBox = cur !== base ? cashAccountFor(state, cur) : '';
+  const mainBox = curBox && curBox !== '1101' ? curBox : user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur);
+  const otherBoxes = user.role === 'owner' ? cashAccounts(state, cur).filter((b) => b.id !== mainBox) : [];
   // «كامل من البنك/شام كاش» = all:<الصندوق> (كل المبلغ من هالصندوق، بدون كاش)
   const splitAll = splitBox.startsWith('all:');
   const splitId = splitAll ? splitBox.slice(4) : splitBox;

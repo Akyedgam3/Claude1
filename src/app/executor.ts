@@ -4,6 +4,7 @@ import type { Invoice, User } from '../core/types';
 import { DEALER_BOX_ID, settleDealerInvoice, unsettleDealerInvoice } from '../core/dealerbox';
 import { accountBalance, isCashBox } from '../core/reports';
 import type { CompanyStore } from '../storage/company-store';
+import { cashAccountFor, SYSTEM_ACCOUNTS } from '../core/chart-templates';
 
 // كل عملية من الواجهة (أو من جهاز على الشبكة) تمر من هنا:
 // نتحقق من أن المستخدم فعّال ومن صلاحيته، ثم ننفذ العملية باسمه.
@@ -152,7 +153,10 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
   if (box) {
     const draft = (method === 'postInvoice' || method === 'postVoucher' || method === 'payRecurring' ? args[0] : method === 'replaceInvoice' || method === 'editVoucher' ? args[1] : undefined) as { cashAccountId?: string; kind?: string; accountId?: string } | undefined;
     if (draft && typeof draft === 'object' && (draft.kind !== 'purchase' || user.role !== 'owner')) {
-      if (user.role !== 'owner' || !draft.cashAccountId) draft.cashAccountId = box;
+      // المالك: الفاتورة/السند بعملة إلها صندوق خاص (متل صندوق الدولار) بينزل فيه، مش بصندوقه العام
+      const cur = (draft as { currency?: string }).currency;
+      const own = user.role === 'owner' && cur && cur !== store.ledger.state.info?.baseCurrency ? cashAccountFor(store.ledger.state, cur) : undefined;
+      if (user.role !== 'owner' || !draft.cashAccountId) draft.cashAccountId = own && own !== SYSTEM_ACCOUNTS.cash ? own : box;
       // تقسيم الدفع على صندوق تاني: للمالك بس (الكاشير مقيّد بصندوقه)
       if (user.role !== 'owner') delete (draft as { split?: unknown }).split;
     }
