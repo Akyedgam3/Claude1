@@ -79,8 +79,9 @@ export function Journal({ editId }: { editId?: string } = {}) {
 
   const entries = useMemo(
     () =>
+      // من الأحدث بالتاريخ، وبنفس اليوم الأحدث تسجيلاً (حتى القيد بتاريخ قديم ما يطلع فوق)
       [...state.entries]
-        .reverse()
+        .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number)
         .filter((e) =>
           matches(
             query,

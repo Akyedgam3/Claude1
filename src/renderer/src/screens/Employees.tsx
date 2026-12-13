@@ -540,6 +540,7 @@ function EmployeeDetails({ emp, onClose, onEdit, onMove, onVoid }: { emp: Employ
               {log
                 .slice()
                 .reverse()
+                .sort((a, b) => b.date.localeCompare(a.date))
                 .map((m) => (
                   <tr key={m.entryId} className={m.voided ? 'voided' : ''}>
                     <td>{dateText(m.date)}</td>

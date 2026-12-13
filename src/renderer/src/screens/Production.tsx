@@ -177,7 +177,7 @@ export function Production() {
               </tr>
             </thead>
             <tbody>
-              {[...state.productions].filter((p) => !(p.voided && state.productions.some((x) => x.replaces === p.id))).reverse().slice(0, 100).map((p) => (
+              {[...state.productions].filter((p) => !(p.voided && state.productions.some((x) => x.replaces === p.id))).sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0, 100).map((p) => (
                 <tr key={p.id} className={p.voided ? 'voided' : ''}>
                   <td>{p.number}</td>
                   <td>{dateText(p.date)}</td>
