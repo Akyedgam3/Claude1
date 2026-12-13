@@ -229,10 +229,13 @@ export function Pos() {
   const net = subtotal - disc;
   const total = net + taxes.reduce((s, t) => s + Math.round((net * t.percent) / 100), 0);
   const otherBoxes = user.role === 'owner' ? cashAccounts(state, cur).filter((b) => b.id !== (user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur))) : [];
-  const splitOn = otherBoxes.some((b) => b.id === splitBox);
+  // «كامل من البنك/شام كاش» = all:<الصندوق> (كل المبلغ من هالصندوق، بدون كاش)
+  const splitAll = splitBox.startsWith('all:');
+  const splitId = splitAll ? splitBox.slice(4) : splitBox;
+  const splitOn = otherBoxes.some((b) => b.id === splitId);
   let splitMinor = 0;
   try {
-    splitMinor = splitOn && splitText.trim() ? Math.max(0, parseAmount(state, splitText, cur)) : 0;
+    splitMinor = splitOn && splitAll ? total : splitOn && splitText.trim() ? Math.max(0, parseAmount(state, splitText, cur)) : 0;
   } catch {
     splitMinor = 0;
   }
@@ -310,7 +313,7 @@ export function Pos() {
       ...(disc ? { discount: disc } : {}),
       taxIds: taxes.map((t) => t.id),
       paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : total,
-      ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitBox, amount: splitMinor }] } : {}),
+      ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitId, amount: splitMinor }] } : {}),
       notes: 'نقطة البيع',
     });
     setBusy(false);
@@ -672,12 +675,17 @@ export function Pos() {
               <select value={splitBox} onChange={(e) => setSplitBox(e.target.value)} aria-label="جزء من صندوق تاني" style={{ flex: 1, minWidth: 0 }}>
                 <option value="">دفع كاش كامل</option>
                 {otherBoxes.map((b) => (
+                  <option key={'all' + b.id} value={'all:' + b.id}>
+                    كامل من {b.name}
+                  </option>
+                ))}
+                {otherBoxes.map((b) => (
                   <option key={b.id} value={b.id}>
                     جزء من {b.name}
                   </option>
                 ))}
               </select>
-              {splitOn && <input className="num-input" style={{ width: '38%' }} value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />}
+              {splitOn && !splitAll && <input className="num-input" style={{ width: '38%' }} value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />}
             </div>
           )}
           <span>{splitOn ? 'المستلم كاش' : 'المستلم'}</span>
