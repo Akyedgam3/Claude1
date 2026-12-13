@@ -273,6 +273,7 @@
 "لا يمكن تغيير العملة الأساسية بعد إنشاء الشركة": "Şirket oluşturulduktan sonra ana para birimi değiştirilemez",
 "لا يمكن تغيير المنازل العشرية لعملة مستخدمة": "Kullanılan para biriminin ondalık basamakları değiştirilemez",
 "لا يمكن تغيير عملة حساب عليه حركات": "Hareketi olan hesabın para birimi değiştirilemez",
+"لا يمكن تثبيت عملة الحساب على {0}: عليه حركات بعملة تانية": "Hesabın para birimi {0} olarak sabitlenemez: başka para biriminde hareketleri var",
 "لا يمكن تغيير نوع الحساب": "Hesap türü değiştirilemez",
 "لا يمكن جعل الحساب أباً لنفسه": "Hesap kendi üst hesabı olamaz",
 "لا يمكن: اللي طلع من \"{0}\" (بيع أو إنتاج أو تحويل) أكتر من الكمية الجديدة، فالمخزون بيصير {1} {2}. زيد الكمية بالفاتورة، أو اعمل مرتجع شراء بالفرق.": "Yapılamaz: \"{0}\" ürününden çıkan (satış, üretim veya transfer) yeni miktardan fazla, stok {1} {2} olur. Faturadaki miktarı artırın veya fark için alış iadesi yapın.",

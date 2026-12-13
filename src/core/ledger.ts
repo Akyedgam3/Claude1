@@ -165,7 +165,11 @@ function validateAccount(state: CompanyState, account: Account): void {
     fail('لا يمكن تحويل حساب تجميعي له حسابات فرعية إلى حساب عادي');
   }
   if (existing && existing.type !== account.type) fail('لا يمكن تغيير نوع الحساب');
-  if (existing && existing.currency !== account.currency && hasMovements(state, account.id)) fail('لا يمكن تغيير عملة حساب عليه حركات');
+  // تثبيت عملة حساب عليه حركات مسموح إذا كل حركاته أصلاً بهالعملة (متل البنك بالليرة)، وفك التثبيت دايماً آمن
+  if (existing && account.currency && existing.currency !== account.currency) {
+    const other = state.entries.some((e) => e.lines.some((l) => l.accountId === account.id && l.currency !== account.currency));
+    if (other) fail(`لا يمكن تثبيت عملة الحساب على ${state.currencies[account.currency]?.nameAr ?? account.currency}: عليه حركات بعملة تانية`);
+  }
 }
 
 function validateEntry(state: CompanyState, entry: JournalEntry): void {
