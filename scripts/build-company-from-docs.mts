@@ -92,7 +92,7 @@ for (const d of docs) {
     dueDate: '',
   });
   const want = cents(d.amount - (d.discount ?? 0));
-  if (inv.total !== want) throw new Error(`مبلغ الفاتورة ${d.date}: ${inv.total} بدل ${want} sub ${inv.subtotal} disc ${inv.discount} ${JSON.stringify(inv.lines.map((x, i) => [x.qty, x.price, x.total, lines[i]!.price, cents(d.lines[i]!.total)]).filter((r) => r[2] !== r[4]))}`);
+  if (inv.total !== want) throw new Error(`مبلغ الفاتورة ${d.date}: ${inv.total} بدل ${want} sub ${inv.subtotal} disc ${inv.discount} ${JSON.stringify(inv.lines.map((x, i) => [x.qty, x.price, Math.round(x.qty * x.price / 1e6), lines[i]!.price, cents(d.lines[i]!.total)]).filter((r) => r[2] !== r[4]))}`);
   n++;
 }
 
