@@ -8,6 +8,7 @@ import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, SearchBox, matches } from '../components/ui';
 import { Icon } from '../components/icons';
 import { cashAccounts } from './InvoiceEditor';
+import { ApplyInvoices } from './Vouchers';
 
 // قسم الديون: كل ما لنا وما علينا في مكان واحد — ديون الفواتير والديون المباشرة والتسديدات.
 
@@ -671,7 +672,15 @@ export function PayForm({ party, direction, onClose, invoice }: { party: Party; 
   const open = Object.entries(bal.byCurrency).filter(([, v]) => v * sign > 0);
   const [currency, setCurrency] = useState(invoice?.currency ?? open[0]?.[0] ?? base);
   const outstanding = Math.max(0, (bal.byCurrency[currency] ?? 0) * sign);
-  const [amount, setAmount] = useState(outstanding ? toInput(state, outstanding, currency) : '');
+  // الباقي من الفاتورة اللي فتحنا منها السند (إذا فتحناه من فاتورة) — منعبّيها هي أول بقائمة التوزيع
+  const openInvoice = useMemo(() => {
+    if (!invoice) return 0;
+    const d = partyDebts(state, party.id).find((x) => x.currency === invoice.currency);
+    return Math.abs(d?.open.find((o) => o.entryId === invoice.entryId)?.remaining ?? 0);
+  }, [state, party.id, invoice]);
+  // توزيع الدفعة على فواتير محددة (قائمة الفواتير غير المسددة): بعملة الدين، وبيتحدّث المبلغ لمجموعها
+  const [applies, setApplies] = useState<Record<string, string>>(() => (invoice && openInvoice > 0 ? { [invoice.entryId]: toInput(state, openInvoice, invoice.currency) } : {}));
+  const [amount, setAmount] = useState(invoice && openInvoice > 0 ? toInput(state, openInvoice, invoice.currency) : outstanding ? toInput(state, outstanding, currency) : '');
   const [date, setDate] = useState(today());
   const [memo, setMemo] = useState('');
   const [nextDue, setNextDue] = useState(party.debtDue ?? '');
@@ -703,9 +712,22 @@ export function PayForm({ party, direction, onClose, invoice }: { party: Party; 
     if (cross && !(fxRate > 0)) return notify(`سجّل سعر ${state.currencies[fxCur]?.nameAr ?? fxCur} لهاليوم أو اكتبه هون`, 'error');
     if (minor <= 0) return notify('المبلغ صغير كتير بهالسعر', 'error');
     if (direction === 'out' && !(await confirmCashOut(state, cashId, payCur, paid))) return;
+    // توزيع على فواتير محددة (بس بنفس العملة): اللي كتب الموظف مبلغ قدّها بقائمة الفواتير
+    const appliesArr = cross
+      ? []
+      : Object.entries(applies).flatMap(([entryId, v]) => {
+          if (!v.trim()) return [];
+          let a = 0;
+          try {
+            a = parseAmount(state, v, currency);
+          } catch {
+            return [];
+          }
+          return a > 0 ? [{ entryId, amount: a }] : [];
+        });
     setBusy(true);
     try {
-      const res = await call('settleDebt', { direction, partyId: party.id, date, amount: minor, currency, ...(cross ? { payCurrency: payCur, payAmount: paid } : {}), ...(cashId ? { cashAccountId: cashId } : {}), ...(memo.trim() ? { memo: memo.trim() } : invoice ? { memo: `دفعة من فاتورة رقم ${invoice.number}` } : {}), ...(invoice && currency === invoice.currency ? { appliesTo: invoice.entryId } : {}) });
+      const res = await call('settleDebt', { direction, partyId: party.id, date, amount: minor, currency, ...(cross ? { payCurrency: payCur, payAmount: paid } : {}), ...(cashId ? { cashAccountId: cashId } : {}), ...(memo.trim() ? { memo: memo.trim() } : invoice ? { memo: `دفعة من فاتورة رقم ${invoice.number}` } : {}), ...(appliesArr.length ? { applies: appliesArr } : invoice && currency === invoice.currency ? { appliesTo: invoice.entryId } : {}) });
       if (!res) return;
       // سُدِّد الدين بالكامل: نحذف موعد السداد. بقي جزء: نحفظ الموعد الجديد
       if (can('parties.manage')) {
@@ -751,6 +773,7 @@ export function PayForm({ party, direction, onClose, invoice }: { party: Party; 
               setCurrency(c);
               setPayCur(c);
               setRateText('');
+              setApplies({});
               const o = Math.max(0, (bal.byCurrency[c] ?? 0) * sign);
               setAmount(o ? toInput(state, o, c) : '');
             }}
@@ -803,6 +826,7 @@ export function PayForm({ party, direction, onClose, invoice }: { party: Party; 
           <input value={memo} onChange={(e) => setMemo(e.target.value)} />
         </Field>
       </div>
+      {!cross && <ApplyInvoices state={state} partyId={party.id} currency={currency} values={applies} onChange={(v, total) => { setApplies(v); if (total > 0) setAmount(toInput(state, total, currency)); }} />}
       {cross && paid > 0 && minor > 0 && (
         <p className="muted">
           {direction === 'in' ? 'رح يفوت عالصندوق' : 'رح يطلع من الصندوق'} <b>{money(state, paid, payCur)}</b>، وينزل من الدين <b>{money(state, minor, currency)}</b>

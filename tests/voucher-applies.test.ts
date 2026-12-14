@@ -43,4 +43,26 @@ describe('voucher applies to chosen invoices', () => {
     expect(rem(l, other.id)).toBe(500);
     expect(() => l.postVoucher({ kind: 'receipt', date: '2026-11-13', amount: 100, currency: 'USD', partyId: 'c', memo: 'x', applies: [{ entryId: b.entryId, amount: 200 }] })).toThrow(/أكبر/);
   });
+
+  // «سند قبض من الفاتورة» بيوزّع على فواتير محددة كمان (نفس قائمة الفواتير غير المسددة)
+  it('settleDebt distributes across chosen invoices like a voucher', () => {
+    const l = shop();
+    const a = sale(l, 'c', 1000, '2026-11-01');
+    const b = sale(l, 'c', 2000, '2026-11-05');
+    const c = sale(l, 'c', 3000, '2026-11-10');
+    l.settleDebt({ direction: 'in', partyId: 'c', date: '2026-11-12', amount: 3500, currency: 'USD', applies: [{ entryId: c.entryId, amount: 3000 }, { entryId: b.entryId, amount: 500 }] });
+    expect(rem(l, c.id)).toBe(0);
+    expect(rem(l, b.id)).toBe(1500);
+    expect(rem(l, a.id)).toBe(1000);
+  });
+
+  it('settleDebt with appliesTo (single invoice) still settles that invoice first', () => {
+    const l = shop();
+    const a = sale(l, 'c', 1000, '2026-11-01');
+    const b = sale(l, 'c', 2000, '2026-11-05');
+    // قبض 2000 موجّه عالفاتورة b: بتتسدّد كاملة رغم إنو a أقدم
+    l.settleDebt({ direction: 'in', partyId: 'c', date: '2026-11-12', amount: 2000, currency: 'USD', appliesTo: b.entryId });
+    expect(rem(l, b.id)).toBe(0);
+    expect(rem(l, a.id)).toBe(1000);
+  });
 });

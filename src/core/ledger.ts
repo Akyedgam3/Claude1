@@ -538,6 +538,8 @@ export interface DebtDraft {
 export interface DebtPaymentDraft {
   /** القبض من جوّا فاتورة: قيد الفاتورة، فبتنسدّ هي أول */
   appliesTo?: string;
+  /** توزيع القبض/الدفع على فواتير محددة للطرف (بدل «الأقدم أول»)؛ بعملة الدين. */
+  applies?: { entryId: string; amount: number }[];
   /**
    * الزبون دفع بعملة غير عملة الدين (دين بالدولار وقبضنا ليرات): `payCurrency`/`payAmount` = اللي فات عالصندوق،
    * و`currency`/`amount` = قديش نزل من الدين. الفرق عن سعر الصرف المسجّل بيروح على فروقات الصرف.
@@ -2043,7 +2045,7 @@ export class Ledger {
       ...(d.rate ? { rate: d.rate } : {}),
       ...(d.cashAccountId ? { cashAccountId: d.cashAccountId } : {}),
       ...(d.createdBy ? { createdBy: d.createdBy } : {}),
-      ...(d.appliesTo ? { appliesTo: d.appliesTo } : {}),
+      ...(d.applies?.length ? { applies: d.applies } : d.appliesTo ? { appliesTo: d.appliesTo } : {}),
     });
   }
 

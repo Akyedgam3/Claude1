@@ -418,7 +418,7 @@ function VoucherPrint({ entry, onClose }: { entry: JournalEntry; onClose: () => 
 }
 
 /** توزيع السند على فواتير مفتوحة بمبالغ محددة (كلي أو جزئي): الباقي بيروح على الأقدم. */
-function ApplyInvoices({ state, partyId, currency, exclude, values, onChange }: { state: CompanyState; partyId: string; currency: string; exclude?: string; values: Record<string, string>; onChange: (v: Record<string, string>, total: number) => void }) {
+export function ApplyInvoices({ state, partyId, currency, exclude, values, onChange }: { state: CompanyState; partyId: string; currency: string; exclude?: string; values: Record<string, string>; onChange: (v: Record<string, string>, total: number) => void }) {
   const rows = useMemo(() => {
     // بالتعديل: الفواتير المفتوحة بدون هالسند (اللي كان مسدّدها بترجع تبيّن)
     const s = exclude ? { ...state, entries: state.entries.filter((e) => e.id !== exclude) } : state;
