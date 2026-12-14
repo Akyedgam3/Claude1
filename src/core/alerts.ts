@@ -5,7 +5,7 @@ import { displayDecimals } from './money';
 import { netSubList, netSubStatus } from './netsubs';
 import type { Permission } from './permissions';
 import { recurringStatus } from './recurring';
-import { dueInvoices, partyBalance, stockReport } from './reports';
+import { balancesByCurrency, cashBoxes, dueInvoices, partyBalance, stockReport } from './reports';
 import { expiringBatches } from './stock';
 import type { CompanyState } from './types';
 
@@ -136,6 +136,15 @@ export function alertsFor(state: CompanyState, today: string): AppAlert[] {
     if (age >= 3)
       out.push({ id: 'rate-old', level: 'info', title: `آخر سعر صرف انسجّل من ${age} يوم`, lines: ['الفواتير بالدولار بتنحسب بآخر سعر. حدّثه إذا تغيّر.'], more: 0, screen: 'rates', action: 'العملات وسعر الصرف', perm: 'rates.manage' });
   }
+
+  // ─── الصناديق السالبة (طلع منها كاش أكتر من الموجود) ───
+  const negBoxes: { name: string; cur: string; bal: number }[] = [];
+  for (const box of cashBoxes(state)) {
+    if (box.id === '1102') continue; // البنك ممكن يكون عليه سحب
+    for (const [cur, bal] of Object.entries(balancesByCurrency(state, box.id))) if (bal < 0) negBoxes.push({ name: box.name, cur, bal });
+  }
+  if (negBoxes.length)
+    out.push({ id: 'cash-negative', level: 'bad', title: `${negBoxes.length} صندوق رصيده سالب (طلع منه كاش أكتر من الموجود)`, ...take(negBoxes, (b) => `${b.name}: ${fmt(b.bal, b.cur)}`), screen: 'cashbox', action: 'راجع حركاته', perm: 'cash.manage' });
 
   // ─── مسودات ───
   const drafts = Object.values(state.drafts ?? {}).filter((d) => d.updatedAt.slice(0, 10) < today);

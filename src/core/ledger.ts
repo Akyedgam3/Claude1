@@ -8,11 +8,11 @@ import { accruedFor, EMPLOYEE_ACCOUNTS, EMPLOYEE_MOVE_NAMES, employeeSourceId, t
 import { loadDemo } from './demo';
 import { buildSchedule, installmentState } from './electronics';
 import { cashAccountFor, SYSTEM_ACCOUNTS } from './chart-templates';
-import { convertMinor, currencyProblem, type Currency } from './money';
+import { convertMinor, currencyProblem, formatMinor, type Currency } from './money';
 import { invoiceMoves, roundQty } from './stock';
 import { costPlan } from './recost';
 import { isBuiltinList } from './price-tiers';
-import { invoiceProfit, partyDebts } from './reports';
+import { balancesByCurrency, invoiceProfit, isCashBox, partyDebts } from './reports';
 import { POULTRY_CUTS } from './poultry';
 import { dealerStock, dealerUnitCost } from './dealers';
 import { HALL_PERIODS, bookingDeposits, bookingToInvoiceLines, bookingTotals } from './halls';
@@ -963,8 +963,37 @@ export class Ledger {
 
   postEntry(draft: EntryDraft): JournalEntry {
     const entry = this.buildEntry(draft);
+    if (this.state.info?.noNegativeCash) this.guardCashOut(entry);
     this.emit({ type: 'entry.posted', entry });
     return entry;
+  }
+
+  /**
+   * «منع الرصيد السالب للصناديق»: إذا القيد بيطلّع من صندوق كاش أكتر من الموجود فيه (بعملته) بيرفض.
+   * بيمرق بس على العمليات الجديدة (postEntry)؛ قيود الإلغاء العكسية بتمرق من reversal مش من هون فما بتنمنع.
+   * البنك (1102) مستثنى لأنه ممكن يكون عليه سحب.
+   */
+  private guardCashOut(entry: JournalEntry): void {
+    const net = new Map<string, { boxId: string; cur: string; out: number }>(); // «معرّف الصندوق|العملة» ← صافي الطالع (دائن − مدين)
+    for (const l of entry.lines) {
+      const a = this.state.accounts[l.accountId];
+      if (!a || a.id === '1102' || !isCashBox(a)) continue;
+      const key = `${a.id}|${l.currency}`;
+      const cur = net.get(key) ?? { boxId: a.id, cur: l.currency, out: 0 };
+      cur.out += l.credit - l.debit;
+      net.set(key, cur);
+    }
+    for (const { boxId, cur, out } of net.values()) {
+      if (out <= 0) continue; // داخل أو ما تغيّر
+      const box = this.state.accounts[boxId]!;
+      const have = balancesByCurrency(this.state, boxId)[cur] ?? 0;
+      if (have - out < 0) {
+        const c = this.state.currencies[cur];
+        const dec = c?.decimals ?? 2;
+        const sym = c?.symbol ?? cur;
+        fail(`ما في كفاية بـ«${box.name}»: الموجود ${formatMinor(have, dec)} ${sym} وبدك تطلّع ${formatMinor(out, dec)} ${sym}. وضع «منع الرصيد السالب للصناديق» شغّال — عدّل العملية أو أدخل الكاش أول.`);
+      }
+    }
   }
 
   /** يبني القيد ويحسب المقابل بالعملة الأساسية دون حفظه. */

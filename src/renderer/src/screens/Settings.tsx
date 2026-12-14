@@ -100,6 +100,17 @@ function CompanyTab() {
           <button className="primary">حفظ</button>
         </div>
       </form>
+      <label className="check" style={{ marginTop: 14 }}>
+        <input
+          type="checkbox"
+          checked={!!c.noNegativeCash}
+          onChange={async (e) => {
+            const v = e.target.checked;
+            if ((await call('updateCompany', { noNegativeCash: v })) !== null) notify(v ? 'انفعّل منع الرصيد السالب: ما بيصير تطلّع من الصندوق كاش أكتر من الموجود' : 'انطفى منع الرصيد السالب للصناديق');
+          }}
+        />
+        <span>امنع الرصيد السالب للصناديق (ما يسمح تطلّع من الصندوق كاش أكتر من الموجود — البنك مستثنى)</span>
+      </label>
     </section>
   );
 }

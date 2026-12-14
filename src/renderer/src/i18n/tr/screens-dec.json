@@ -62,5 +62,8 @@
 "اطبع صورة المادة بعمود جنب البيان بالفاتورة المطبوعة": "Yazdırılan faturada açıklamanın yanına ürün resmini bir sütunda yazdır",
 "صورة المادة كبيرة، اختر صورة أصغر": "Ürün resmi büyük, daha küçük bir resim seçin",
 "انفعّلت صور المواد: بتقدر تحط صورة لكل مادة من بطاقتها، وبتطلع بقائمة الاختيار ونقطة البيع": "Ürün resimleri etkinleştirildi: her ürüne kartından bir resim ekleyebilirsiniz; seçim listesinde ve satış noktasında görünür",
-"انطفت صور المواد (الصور المحفوظة ما بتنشال)": "Ürün resimleri kapatıldı (kayıtlı resimler silinmez)"
+"انطفت صور المواد (الصور المحفوظة ما بتنشال)": "Ürün resimleri kapatıldı (kayıtlı resimler silinmez)",
+"امنع الرصيد السالب للصناديق (ما يسمح تطلّع من الصندوق كاش أكتر من الموجود — البنك مستثنى)": "Kasalarda eksi bakiyeyi engelle (kasada olandan fazla nakit çıkışına izin vermez — banka hariç)",
+"انفعّل منع الرصيد السالب: ما بيصير تطلّع من الصندوق كاش أكتر من الموجود": "Eksi bakiye engeli açıldı: kasada olandan fazla nakit çıkaramazsınız",
+"انطفى منع الرصيد السالب للصناديق": "Kasalarda eksi bakiye engeli kapatıldı"
 }
