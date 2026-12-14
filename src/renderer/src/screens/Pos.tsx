@@ -282,6 +282,24 @@ export function Pos() {
     const factor = (l.unit && item.units?.find((u) => u.name === l.unit)?.factor) || 1;
     return (l.price * r * 10 ** (dec(base) - dec(cur))) / factor < cost - 0.5;
   };
+  // رأس المال للقطعة (بس لمستخدم إلو صلاحية «رؤية سعر الشراء والتكلفة»): زر بيظهر/بيخفي حتى الكاشير أو الزبون ما يشوفو
+  const canCost = can('costs.view');
+  const [showCost, setShowCost] = useState(() => {
+    try { return canCost && localStorage.getItem('wazn.pos.showCost') === '1'; } catch { return false; }
+  });
+  const toggleShowCost = () => setShowCost((on) => { const v = !on; try { localStorage.setItem('wazn.pos.showCost', v ? '1' : '0'); } catch { /* تخزين مقفول */ } return v; });
+  // تكلفة الوحدة المباعة بعملة نقطة البيع (التكلفة مخزّنة بالعملة الأساسية)
+  const lineUnitCost = (l: CartLine): number => {
+    const item = state.items[l.itemId];
+    if (!item || (item.kind !== 'stock' && item.kind !== 'composite')) return 0;
+    const costBase = itemUnitCost(state, item.id);
+    if (!(costBase > 0)) return 0;
+    const r = cur === base ? 1 : (findRate(state, cur, today()) ?? 0);
+    if (!(r > 0)) return 0;
+    const dec = (c: string) => state.currencies[c]?.decimals ?? 2;
+    const factor = (l.unit && item.units?.find((u) => u.name === l.unit)?.factor) || 1;
+    return (costBase * factor * 10 ** (dec(cur) - dec(base))) / r;
+  };
   const payingRef = useRef(false);
   const pay = async (credit: boolean) => {
     if (payingRef.current) return;
@@ -561,6 +579,16 @@ export function Pos() {
                       </button>
                       {l.note ? <em className="line-note"> · {l.note}</em> : null}
                     </small>
+                    {showCost && canCost && lineUnitCost(l) > 0 && (() => {
+                      const c = lineUnitCost(l);
+                      const profit = (l.price - c) * l.qty;
+                      return (
+                        <small className="pos-line-cost">
+                          رأس المال: {money(state, Math.round(c), cur)} / {l.unit || item.unit}
+                          <span className={profit >= 0 ? 'good' : 'bad'}> · ربح: {money(state, Math.round(profit), cur)}</span>
+                        </small>
+                      );
+                    })()}
                     {item.trackSerial && (
                       <input className="mono" placeholder="IMEI / الرقم التسلسلي" value={l.serials.join(' ')} onChange={(e) => setLine(l.key, { serials: e.target.value.split(/\s+/).filter(Boolean) })} />
                     )}
@@ -735,6 +763,11 @@ export function Pos() {
             </button>
           )}
           <CustomerDisplayButton />
+          {canCost && (
+            <button className={`ghost ${showCost ? 'on' : ''}`} onClick={toggleShowCost} title="إظهار/إخفاء رأس مال القطعة (بس إنت بتشوفه)">
+              <Icon name="eye" size={14} /> {showCost ? 'إخفاء رأس المال' : 'أرني رأس المال'}
+            </button>
+          )}
           {last && (
             <button className="ghost" onClick={() => printer.print('receipt')}>
               إعادة طباعة آخر إيصال
