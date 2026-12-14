@@ -1,0 +1,140 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>أسعار وباقات وكلاء وزن</title>
+<link rel="stylesheet" href="common.css">
+<style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; }
+.page { width: 210mm; height: 297mm; padding: 12mm 15mm 9mm; position: relative; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 3px solid var(--g); }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; }
+.brand small { font-size: 10pt; }
+.doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
+.doc b { display: block; font-size: 13pt; color: var(--ink); }
+h1 { font-size: 19pt; font-weight: 900; margin: 4mm 0 1.5mm; }
+.lead { font-size: 10.3pt; color: var(--muted); font-weight: 600; line-height: 1.6; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 5mm; border: 1.5px solid var(--line); border-radius: 4mm; overflow: hidden; }
+th { background: var(--g); color: #fff; font-size: 10.5pt; font-weight: 800; padding: 3mm 4mm; text-align: center; }
+th:first-child, td:first-child { text-align: start; }
+td { padding: 2.6mm 4mm; font-size: 11.5pt; font-weight: 800; border-top: 1.5px solid var(--line); text-align: center; }
+td.n { direction: ltr; font-weight: 900; }
+td.buy { color: var(--g); }
+td.win { color: #b26a12; }
+tr.star td { background: #f3faf7; }
+.ex { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.ex div { background: #f3faf7; border-radius: 3mm; padding: 3mm 4mm; font-size: 10pt; font-weight: 600; line-height: 1.7; }
+.ex b { color: var(--g); font-weight: 900; }
+.alert { margin-top: 4mm; border: 2px solid var(--red); border-radius: 3.5mm; padding: 4mm 5mm; background: #fff5f4; }
+.alert b { display: block; font-size: 12.5pt; color: var(--red); font-weight: 900; }
+.alert p { font-size: 10pt; font-weight: 600; margin-top: 1.5mm; line-height: 1.7; }
+h2 { font-size: 12pt; font-weight: 900; margin: 3.2mm 0 1mm; color: var(--g); }
+ol { padding-inline-start: 6mm; counter-reset: none; }
+ol li { font-size: 9.4pt; line-height: 1.6; margin-bottom: 1.1mm; }
+ol li b { font-weight: 800; }
+.sign { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; padding-top: 3mm; }
+.sign div { border: 1.5px solid var(--line); border-radius: 3mm; padding: 3mm 5mm; font-size: 9.5pt; font-weight: 700; line-height: 2.1; }
+.sign span { display: inline-block; min-width: 45mm; border-bottom: 1.5px dotted #9db5ad; }
+.foot { margin-top: 4mm; padding-top: 3mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9pt; font-weight: 700; color: var(--muted); }
+.foot .ltr { color: var(--ink); }
+.trust { margin-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+.page:first-child .alert { padding: 3mm 5mm; }
+.trust div { background: linear-gradient(135deg, #16a283, #0f6e5c); color: #fff; border-radius: 3.5mm; padding: 1.6mm 4mm; text-align: center; font-size: 9.5pt; font-weight: 700; line-height: 1.5; }
+.trust b { display: block; font-size: 15pt; font-weight: 900; }
+.pay { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.pay > div { border: 2px solid var(--g); border-radius: 3.5mm; padding: 4mm 5mm; }
+.pay b { display: block; font-size: 13pt; font-weight: 900; color: var(--g); }
+.pay p { font-size: 10pt; font-weight: 600; margin-top: 1mm; line-height: 1.7; }
+.pay .big { font-size: 24pt; font-weight: 900; color: var(--ink); direction: ltr; text-align: right; }
+table.pk { margin-top: 3mm; }
+table.pk th { padding: 1.8mm 2mm; font-size: 9.5pt; border-inline-start: 1px solid rgba(255,255,255,.25); }
+table.pk td { padding: 1.3mm 2mm; font-size: 10.5pt; }
+table.sch td { font-size: 10.5pt; height: 8mm; padding-top: 1.5mm; padding-bottom: 1.5mm; }
+.kind { display: inline-flex; align-items: center; gap: 2.5mm; background: #e3f5ef; color: var(--g); font-size: 11pt; font-weight: 900; border-radius: 99px; padding: 1.2mm 4mm; margin-top: 4mm; }
+h3 { font-size: 12pt; font-weight: 900; margin: 3.5mm 0 0; }
+table.u td, table.pk td { padding: 1.35mm 2.5mm; font-size: 10.5pt; }
+table.u th, table.pk th { padding: 2.2mm 2.5mm; font-size: 9.5pt; }
+table.pk, table.u { margin-top: 2.5mm; }
+.note { margin-top: 4mm; background: #f3faf7; border-radius: 3mm; padding: 3mm 4.5mm; font-size: 9.6pt; font-weight: 600; line-height: 1.75; }
+.note b { color: var(--g); font-weight: 900; }
+</style>
+
+</head>
+<body>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>أسعار الوكلاء</b>الكمبيوتر</div>
+  </div>
+  <h1>أسعار الوكلاء: الكمبيوتر</h1>
+  <p class="lead">رخصة وزن الكاملة على جهازين (كمبيوتر أو جوال). الوكيل بياخد كل كود بنص سعرو الرسمي، وبيبيعه بالسعر الرسمي بالضبط، والفرق ربحو.</p>
+  <h3>سعر الكود الواحد</h3>
+  <table class="u">
+    <tr><th>المدة</th><th>سعر الوكيل</th><th>السعر الرسمي للزبون</th><th>ربحك</th></tr>
+    <tr><td>شهري</td><td class="n buy">$7.50</td><td class="n">$14.99</td><td class="n win">$7.49</td></tr><tr><td>3 أشهر</td><td class="n buy">$17.50</td><td class="n">$34.99</td><td class="n win">$17.49</td></tr><tr><td>6 أشهر</td><td class="n buy">$27.50</td><td class="n">$54.99</td><td class="n win">$27.49</td></tr><tr class="star"><td>سنوي</td><td class="n buy">$37.50</td><td class="n">$75</td><td class="n win">$37.50</td></tr><tr class="star"><td>دائم</td><td class="n buy">$57.50</td><td class="n">$115</td><td class="n win">$57.50</td></tr>
+  </table>
+  <h3>الباقات</h3>
+  <table class="pk">
+    <tr><th>الباقة</th><th>العدد</th><th>ببلاش</th><th>سنوي</th><th>دائم</th><th>أول دفعة (دائم)</th><th>ربحك (دائم)</th></tr>
+    <tr><td>انطلاقة</td><td class="n">10</td><td class="n win">—</td><td class="n buy">$375</td><td class="n buy">$575</td><td class="n">$287.50</td><td class="n win">$575</td></tr><tr><td>برونزي</td><td class="n">15</td><td class="n win">+1</td><td class="n buy">$562.50</td><td class="n buy">$862.50</td><td class="n">$431.25</td><td class="n win">$977.50</td></tr><tr><td>فضّي</td><td class="n">25</td><td class="n win">+2</td><td class="n buy">$937.50</td><td class="n buy">$1,437.50</td><td class="n">$718.75</td><td class="n win">$1,667.50</td></tr><tr class="star"><td>ذهبي</td><td class="n">50</td><td class="n win">+5</td><td class="n buy">$1,875</td><td class="n buy">$2,875</td><td class="n">$1,437.50</td><td class="n win">$3,450</td></tr><tr><td>بلاتيني</td><td class="n">75</td><td class="n win">+8</td><td class="n buy">$2,812.50</td><td class="n buy">$4,312.50</td><td class="n">$2,156.25</td><td class="n win">$5,232.50</td></tr><tr><td>ماسي</td><td class="n">100</td><td class="n win">+12</td><td class="n buy">$3,750</td><td class="n buy">$5,750</td><td class="n">$2,875</td><td class="n win">$7,130</td></tr><tr><td>ملكي</td><td class="n">150</td><td class="n win">+20</td><td class="n buy">$5,625</td><td class="n buy">$8,625</td><td class="n">$4,312.50</td><td class="n win">$10,925</td></tr><tr><td>إمبراطوري</td><td class="n">200</td><td class="n win">+30</td><td class="n buy">$7,500</td><td class="n buy">$11,500</td><td class="n">$5,750</td><td class="n win">$14,950</td></tr>
+  </table>
+  <div class="note">
+    <div>• <b>الدفع على دفعتين:</b> بتدفع نص الباقة أول وبيتشحن رصيدك كامل، والباقي تقسيط لـ 3 أشهر.</div>
+    <div>• كل ما كبرت الباقة بتاخد كودات ببلاش من نفس النوع. الشهري و3 و6 أشهر بالطلب بنفس سعر الوكيل.</div>
+    <div>• البيع للزبون بالسعر الرسمي بالضبط، لا أكتر ولا أقل، وإلا بتنسحب الوكالة.</div>
+  </div>
+  <div class="foot"><span>waznsy.com</span><span>صفحة 1 من 3 · لطلب الباقة واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>أسعار الوكلاء</b>الجوال لحالو</div>
+  </div>
+  <h1>أسعار الوكلاء: الجوال لحالو</h1>
+  <p class="lead">نسخة الجوال لحالها (أندرويد وآيفون): كل كود بيفعّل وزن على جوال واحد، وما بيشتغل عالكمبيوتر. الوكيل بياخد كل كود بنص سعرو الرسمي، وبيبيعه بالسعر الرسمي بالضبط، والفرق ربحو.</p>
+  <h3>سعر الكود الواحد</h3>
+  <table class="u">
+    <tr><th>المدة</th><th>سعر الوكيل</th><th>السعر الرسمي للزبون</th><th>ربحك</th></tr>
+    <tr><td>شهري</td><td class="n buy">$4.50</td><td class="n">$8.99</td><td class="n win">$4.49</td></tr><tr><td>3 أشهر</td><td class="n buy">$11.50</td><td class="n">$22.99</td><td class="n win">$11.49</td></tr><tr><td>6 أشهر</td><td class="n buy">$20</td><td class="n">$39.99</td><td class="n win">$19.99</td></tr><tr class="star"><td>سنوي</td><td class="n buy">$30</td><td class="n">$59.99</td><td class="n win">$29.99</td></tr><tr class="star"><td>دائم</td><td class="n buy">$45</td><td class="n">$89.99</td><td class="n win">$44.99</td></tr>
+  </table>
+  <h3>الباقات</h3>
+  <table class="pk">
+    <tr><th>الباقة</th><th>العدد</th><th>ببلاش</th><th>سنوي</th><th>دائم</th><th>أول دفعة (دائم)</th><th>ربحك (دائم)</th></tr>
+    <tr><td>انطلاقة</td><td class="n">10</td><td class="n win">—</td><td class="n buy">$300</td><td class="n buy">$450</td><td class="n">$225</td><td class="n win">$449.90</td></tr><tr><td>برونزي</td><td class="n">15</td><td class="n win">+1</td><td class="n buy">$450</td><td class="n buy">$675</td><td class="n">$337.50</td><td class="n win">$764.84</td></tr><tr><td>فضّي</td><td class="n">25</td><td class="n win">+2</td><td class="n buy">$750</td><td class="n buy">$1,125</td><td class="n">$562.50</td><td class="n win">$1,304.73</td></tr><tr class="star"><td>ذهبي</td><td class="n">50</td><td class="n win">+5</td><td class="n buy">$1,500</td><td class="n buy">$2,250</td><td class="n">$1,125</td><td class="n win">$2,699.45</td></tr><tr><td>بلاتيني</td><td class="n">75</td><td class="n win">+8</td><td class="n buy">$2,250</td><td class="n buy">$3,375</td><td class="n">$1,687.50</td><td class="n win">$4,094.17</td></tr><tr><td>ماسي</td><td class="n">100</td><td class="n win">+12</td><td class="n buy">$3,000</td><td class="n buy">$4,500</td><td class="n">$2,250</td><td class="n win">$5,578.88</td></tr><tr><td>ملكي</td><td class="n">150</td><td class="n win">+20</td><td class="n buy">$4,500</td><td class="n buy">$6,750</td><td class="n">$3,375</td><td class="n win">$8,548.30</td></tr><tr><td>إمبراطوري</td><td class="n">200</td><td class="n win">+30</td><td class="n buy">$6,000</td><td class="n buy">$9,000</td><td class="n">$4,500</td><td class="n win">$11,697.70</td></tr>
+  </table>
+  <div class="note">
+    <div>• <b>الدفع على دفعتين:</b> بتدفع نص الباقة أول وبيتشحن رصيدك كامل، والباقي تقسيط لـ 3 أشهر.</div>
+    <div>• كل ما كبرت الباقة بتاخد كودات ببلاش من نفس النوع. الشهري و3 و6 أشهر بالطلب بنفس سعر الوكيل.</div>
+    <div>• البيع للزبون بالسعر الرسمي بالضبط، لا أكتر ولا أقل، وإلا بتنسحب الوكالة.</div>
+  </div>
+  <div class="foot"><span>waznsy.com</span><span>صفحة 2 من 3 · لطلب الباقة واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>أسعار الوكلاء</b>الاتصال عن بعد</div>
+  </div>
+  <h1>أسعار الوكلاء: الاتصال عن بعد</h1>
+  <p class="lead">خدمة إضافية لزبون عندو رخصة: بيشتغل على بيانات محلو من جوالو أو من البيت عبر الإنترنت. بتفعّلها من لوحتك، والتجديد بينضاف على آخر تاريخ. الوكيل بياخد كل اشتراك بنص سعرو الرسمي، وبيبيعه بالسعر الرسمي بالضبط، والفرق ربحو.</p>
+  <h3>سعر الاشتراك الواحد</h3>
+  <table class="u">
+    <tr><th>المدة</th><th>سعر الوكيل</th><th>السعر الرسمي للزبون</th><th>ربحك</th></tr>
+    <tr><td>شهري</td><td class="n buy">$2.50</td><td class="n">$4.99</td><td class="n win">$2.49</td></tr><tr><td>3 أشهر</td><td class="n buy">$6.50</td><td class="n">$12.99</td><td class="n win">$6.49</td></tr><tr><td>6 أشهر</td><td class="n buy">$11.50</td><td class="n">$22.99</td><td class="n win">$11.49</td></tr><tr class="star"><td>سنوي</td><td class="n buy">$20</td><td class="n">$39.99</td><td class="n win">$19.99</td></tr><tr class="star"><td>دائم</td><td class="n buy">$39.50</td><td class="n">$79</td><td class="n win">$39.50</td></tr>
+  </table>
+  <h3>الباقات</h3>
+  <table class="pk">
+    <tr><th>الباقة</th><th>العدد</th><th>ببلاش</th><th>سنوي</th><th>دائم</th><th>أول دفعة (دائم)</th><th>ربحك (دائم)</th></tr>
+    <tr><td>انطلاقة</td><td class="n">10</td><td class="n win">—</td><td class="n buy">$200</td><td class="n buy">$395</td><td class="n">$197.50</td><td class="n win">$395</td></tr><tr><td>برونزي</td><td class="n">15</td><td class="n win">+1</td><td class="n buy">$300</td><td class="n buy">$592.50</td><td class="n">$296.25</td><td class="n win">$671.50</td></tr><tr><td>فضّي</td><td class="n">25</td><td class="n win">+2</td><td class="n buy">$500</td><td class="n buy">$987.50</td><td class="n">$493.75</td><td class="n win">$1,145.50</td></tr><tr class="star"><td>ذهبي</td><td class="n">50</td><td class="n win">+5</td><td class="n buy">$1,000</td><td class="n buy">$1,975</td><td class="n">$987.50</td><td class="n win">$2,370</td></tr><tr><td>بلاتيني</td><td class="n">75</td><td class="n win">+8</td><td class="n buy">$1,500</td><td class="n buy">$2,962.50</td><td class="n">$1,481.25</td><td class="n win">$3,594.50</td></tr><tr><td>ماسي</td><td class="n">100</td><td class="n win">+12</td><td class="n buy">$2,000</td><td class="n buy">$3,950</td><td class="n">$1,975</td><td class="n win">$4,898</td></tr><tr><td>ملكي</td><td class="n">150</td><td class="n win">+20</td><td class="n buy">$3,000</td><td class="n buy">$5,925</td><td class="n">$2,962.50</td><td class="n win">$7,505</td></tr><tr><td>إمبراطوري</td><td class="n">200</td><td class="n win">+30</td><td class="n buy">$4,000</td><td class="n buy">$7,900</td><td class="n">$3,950</td><td class="n win">$10,270</td></tr>
+  </table>
+  <div class="note">
+    <div>• <b>الدفع على دفعتين:</b> بتدفع نص الباقة أول وبيتشحن رصيدك كامل، والباقي تقسيط لـ 3 أشهر.</div>
+    <div>• كل ما كبرت الباقة بتاخد اشتراكات ببلاش من نفس النوع. الشهري و3 و6 أشهر بالطلب بنفس سعر الوكيل.</div>
+    <div>• البيع للزبون بالسعر الرسمي بالضبط، لا أكتر ولا أقل، وإلا بتنسحب الوكالة.</div>
+  </div>
+  <div class="foot"><span>waznsy.com</span><span>صفحة 3 من 3 · لطلب الباقة واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+</body>
+</html>
