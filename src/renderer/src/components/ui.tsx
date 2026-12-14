@@ -192,6 +192,8 @@ interface Option {
   id: string;
   label: string;
   hint?: string;
+  /** صورة مصغّرة بتطلع جنب الخيار بقائمة الاختيار (المواد إذا تفعّلت صور المواد). */
+  image?: string;
 }
 
 /** قائمة اختيار مع بحث، تُستخدم لاختيار المواد والعملاء. */
@@ -301,9 +303,12 @@ export function Picker({
         <ul className="picker-list">
           {list.length === 0 && !(onCreate && query.trim()) && <li className="muted">لا نتائج</li>}
           {list.map((o, i) => (
-            <li key={o.id} className={i === active ? 'active' : ''} onMouseDown={() => choose(o)} onMouseEnter={() => setActive(i)}>
-              <div>{o.label}</div>
-              {o.hint && <small>{o.hint}</small>}
+            <li key={o.id} className={`${i === active ? 'active' : ''} ${o.image ? 'has-img' : ''}`} onMouseDown={() => choose(o)} onMouseEnter={() => setActive(i)}>
+              {o.image && <img className="picker-img" src={o.image} alt="" />}
+              <div className="picker-text">
+                <div>{o.label}</div>
+                {o.hint && <small>{o.hint}</small>}
+              </div>
             </li>
           ))}
           {onCreate && query.trim() && !list.some((o) => o.label.trim() === query.trim()) && (
@@ -425,12 +430,14 @@ export function setStockQtyVisible(v: boolean): void {
 
 export function itemOptions(state: CompanyState, filter?: (i: Item) => boolean): (Option & { item: Item })[] {
   const sort = getItemSort();
+  const withImages = !!state.info?.itemImages;
   return Object.values(state.items)
     .filter((i) => !i.archived && !i.dealerId && (!filter || filter(i)))
     .sort((a, b) => compareItems(sort, state, a, b))
     .map((item) => ({
       id: item.id,
       label: itemTitle(item),
+      ...(withImages && item.image ? { image: item.image } : {}),
       hint: [
         item.code,
         item.partNumber,

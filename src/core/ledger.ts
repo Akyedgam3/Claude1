@@ -1143,6 +1143,8 @@ export class Ledger {
   }
 
   saveItem(item: Item): void {
+    // الصورة لازم تكون مضغوطة صغيرة (الواجهة بتصغّرها): لتحمي حجم البيانات والمزامنة
+    if (item.image && item.image.length > 200_000) fail('صورة المادة كبيرة، اختر صورة أصغر');
     this.emit({ type: 'item.saved', item });
   }
 

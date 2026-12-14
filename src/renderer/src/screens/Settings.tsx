@@ -724,6 +724,23 @@ function PrintTab() {
           </Field>
         )}
         <label className="check">
+          <input
+            type="checkbox"
+            checked={!!state.info!.itemImages}
+            onChange={async (e) => {
+              const v = e.target.checked;
+              if ((await call('updateCompany', { itemImages: v })) !== null) notify(v ? 'انفعّلت صور المواد: بتقدر تحط صورة لكل مادة من بطاقتها، وبتطلع بقائمة الاختيار ونقطة البيع' : 'انطفت صور المواد (الصور المحفوظة ما بتنشال)');
+            }}
+          />
+          صور المواد: حط صورة لكل مادة (من بطاقة المادة) تطلعلك بقائمة اختيار المواد ونقطة البيع والمطعم بدل ما تدوّر بالاسم
+        </label>
+        {state.info!.itemImages && (
+          <label className="check">
+            <input type="checkbox" checked={!!p.showItemImages} onChange={(e) => setP({ ...p, showItemImages: e.target.checked })} />
+            اطبع صورة المادة بعمود جنب البيان بالفاتورة المطبوعة
+          </label>
+        )}
+        <label className="check">
           <input type="checkbox" checked={p.fitOnePage !== false} onChange={(e) => setP({ ...p, fitOnePage: e.target.checked })} />
           الفاتورة بصفحة وحدة (إذا فاضت شوي بتتصغّر لتجي بورقة وحدة، والإيصال الحراري بينطبع على قد طوله بدون ورقة زيادة)
         </label>

@@ -19,6 +19,8 @@ export interface DocLine {
   discount?: string;
   /** سعر المستهلك (عمود إضافي إذا موجود بأي سطر) */
   consumer?: string;
+  /** صورة المادة (عمود إضافي إذا تفعّل بإعدادات الطباعة) */
+  image?: string;
 }
 
 export interface DocModel {
@@ -111,6 +113,7 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
   const showQr = p.showQr !== false && !!qrText;
   const showStamp = p.showStamp !== false && model.stamp;
   const consumerCol = model.lines.some((l) => l.consumer);
+  const imageCol = model.lines.some((l) => l.image);
   const signatures = model.signatures ?? (p.showSignatures ? (['توقيع المستلم', 'توقيع المحاسب'] as [string, string]) : undefined);
   // فاتورة فيها بنود كتير (26 مثلاً): مضغوطة لحالها حتى تساع بصفحة وحدة، إلا إذا مطفية من الإعدادات
   const compact = p.compactLines === true || (p.compactLines !== false && model.lines.length > 14);
@@ -171,6 +174,7 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
         <thead>
           <tr>
             <th className="n">#</th>
+            {imageCol && <th className="doc-img-col">صورة</th>}
             <th>البيان</th>
             <th>الكمية</th>
             <th>السعر</th>
@@ -182,6 +186,7 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
           {model.lines.map((l, i) => (
             <tr key={i}>
               <td className="n">{i + 1}</td>
+              {imageCol && <td className="doc-img-col">{l.image && <img className="doc-line-img" src={l.image} alt="" />}</td>}
               <td>
                 {l.description}
                 {l.sub?.map((s, j) => (

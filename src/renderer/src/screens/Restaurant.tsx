@@ -549,6 +549,7 @@ function OrderPanel({ order, onBack, onSwitch }: { order: Order; onBack: () => v
               const inCart = lines.filter((l) => l.itemId === i.id).reduce((s, l) => s + l.qty, 0);
               return (
                 <button key={i.id} className={`pos-item ${inCart ? 'in-cart' : ''}`} onClick={() => add(i.id)}>
+                  {state.info?.itemImages && i.image && <img className="pos-img" src={i.image} alt="" />}
                   <strong>{i.name}</strong>
                   <span>{money(state, i.price, i.priceCurrency)}</span>
                   {inCart > 0 && <b className="badge">{qtyText(inCart)}</b>}

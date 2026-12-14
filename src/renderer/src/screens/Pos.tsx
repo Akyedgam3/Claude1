@@ -436,6 +436,7 @@ export function Pos() {
                       {inCart[i.id]}
                     </span>
                   ) : null}
+                  {state.info?.itemImages && i.image && <img className="pos-img" src={i.image} alt="" />}
                   <ItemName item={i} strong />
                   <span className="pos-price">
                     {i.price > 0 ? (

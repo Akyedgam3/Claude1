@@ -540,6 +540,8 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
   const account = viaMarketer ? null : partyAccountRows(state, inv);
   // سعر المستهلك لكل سطر (فاتورة المبيع، إذا تفعّل من إعدادات الطباعة)
   const consumer = print.showConsumerPrice && inv.kind === 'sale' ? inv.lines.map((l) => consumerPrice(state, inv, l)) : [];
+  // صور المواد بالفاتورة (لازم تكون صور المواد مفعّلة بالإعدادات + خيار الطباعة)
+  const showImages = !!company.itemImages && !!print.showItemImages;
 
   const refs: ReactNode[] = [];
   if (vehicle) {
@@ -622,6 +624,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
         total: m(lineAmount(l)),
         ...(l.discount > 0 ? { discount: m(l.discount) } : {}),
         ...(consumer[i] ? { consumer: m(consumer[i]!) } : {}),
+        ...(showImages && item?.image ? { image: item.image } : {}),
       };
     }),
     totals: [

@@ -44,6 +44,7 @@ import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmo
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
+import { ImageInput } from '../components/ImageInput';
 import { PlaceInput } from '../components/PlaceInput';
 import { DealerForm } from './Dealers';
 import { PdfImport } from '../components/PdfImport';
@@ -527,6 +528,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
                 <tr key={i.id} className={canEdit && !i.archived ? 'clickable' : ''} onClick={() => canEdit && !i.archived && setEditing(i)}>
                   <td className="mono">{i.code}</td>
                   <td>
+                    {state.info?.itemImages && i.image && <img className="item-thumb" src={i.image} alt="" />}
                     <ItemName item={i} />
                     {i.kind === 'service' && <span className="tag">خدمة</span>}
                     {i.kind === 'composite' && <span className="tag">مركّب</span>}
@@ -852,6 +854,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     dealerId: item?.dealerId ?? '',
     hidden: !!item?.hidden,
     noSale: !!item?.noSale,
+    image: item?.image as string | undefined,
     minStock: item?.minStock !== undefined ? String(item.minStock) : '',
     trackExpiry: item?.trackExpiry ?? (feature('batches') && (profile.id === 'pharmacy' || profile.id === 'pharmacydealers')),
     trackSerial: item?.trackSerial ?? false,
@@ -983,6 +986,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
         ...(f.dealerId ? { dealerId: f.dealerId } : {}),
         ...(f.hidden ? { hidden: true } : {}),
         ...(f.noSale ? { noSale: true } : {}),
+        ...(f.image ? { image: f.image } : {}),
         ...(f.minStock ? { minStock: Number(f.minStock) } : {}),
         ...(unitList.length ? { units: unitList } : {}),
         ...(recipeList.length ? { recipe: recipeList, ...(ry !== 1 ? { recipeYield: ry } : {}) } : {}),
@@ -1053,6 +1057,11 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
             <Field label="الاسم" wide>
               <input ref={nameRef} value={f.name} onChange={set('name')} autoFocus />
             </Field>
+            {state.info?.itemImages && (
+              <Field label="صورة المادة" wide>
+                <ImageInput value={f.image} onChange={(image) => setF({ ...f, image })} onError={(m) => notify(m, 'error')} />
+              </Field>
+            )}
             <Field label="الرمز">
               <input value={f.code} onChange={set('code')} className="mono" />
             </Field>
