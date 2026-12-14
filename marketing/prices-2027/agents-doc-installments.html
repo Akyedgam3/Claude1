@@ -15,7 +15,7 @@ html, body { width: 210mm; }
 .brand small { font-size: 10pt; }
 .doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
 .doc b { display: block; font-size: 13pt; color: var(--ink); }
-h1 { font-size: 19pt; font-weight: 900; margin: 5mm 0 1.5mm; }
+h1 { font-size: 19pt; font-weight: 900; margin: 4mm 0 1.5mm; }
 .lead { font-size: 10.3pt; color: var(--muted); font-weight: 600; line-height: 1.6; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 5mm; border: 1.5px solid var(--line); border-radius: 4mm; overflow: hidden; }
 th { background: var(--g); color: #fff; font-size: 10.5pt; font-weight: 800; padding: 3mm 4mm; text-align: center; }
@@ -41,13 +41,17 @@ ol li b { font-weight: 800; }
 .foot { margin-top: 4mm; padding-top: 3mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9pt; font-weight: 700; color: var(--muted); }
 .foot .ltr { color: var(--ink); }
 .trust { margin-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
-.trust div { background: linear-gradient(135deg, #16a283, #0f6e5c); color: #fff; border-radius: 3.5mm; padding: 2.2mm 4mm; text-align: center; font-size: 9.5pt; font-weight: 700; line-height: 1.5; }
-.trust b { display: block; font-size: 17pt; font-weight: 900; }
+.page:first-child .alert { padding: 3mm 5mm; }
+.trust div { background: linear-gradient(135deg, #16a283, #0f6e5c); color: #fff; border-radius: 3.5mm; padding: 1.6mm 4mm; text-align: center; font-size: 9.5pt; font-weight: 700; line-height: 1.5; }
+.trust b { display: block; font-size: 15pt; font-weight: 900; }
 .pay { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
 .pay > div { border: 2px solid var(--g); border-radius: 3.5mm; padding: 4mm 5mm; }
 .pay b { display: block; font-size: 13pt; font-weight: 900; color: var(--g); }
 .pay p { font-size: 10pt; font-weight: 600; margin-top: 1mm; line-height: 1.7; }
 .pay .big { font-size: 24pt; font-weight: 900; color: var(--ink); direction: ltr; text-align: right; }
+table.pk { margin-top: 3mm; }
+table.pk th { padding: 1.8mm 2mm; font-size: 9.5pt; border-inline-start: 1px solid rgba(255,255,255,.25); }
+table.pk td { padding: 1.3mm 2mm; font-size: 10.5pt; }
 table.sch td { font-size: 10.5pt; height: 8mm; padding-top: 1.5mm; padding-bottom: 1.5mm; }
 .page:first-child td { padding-top: 2.2mm; padding-bottom: 2.2mm; }
 </style>
@@ -59,24 +63,18 @@ table.sch td { font-size: 10.5pt; height: 8mm; padding-top: 1.5mm; padding-botto
     <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
     <div class="doc"><b>اتفاقية الوكلاء</b>الأسعار وشروط الوكالة</div>
   </div>
-  <h1>أسعار الوكلاء: النص بالنص</h1>
-  <p class="lead">الوكيل بياخد كل نسخة بنص سعرها الرسمي، وبيبيعها للزبون بالسعر الرسمي بالضبط. الفرق كله ربح للوكيل. الأسعار بالدولار الأمريكي، وكل رخصة على جهازين.</p>
+  <h1>باقات الوكلاء: النص بالنص</h1>
+  <p class="lead">كل كود بنص سعره الرسمي: سنوي <b class="ltr">37.50$</b> (بيتباع بـ <b class="ltr">75$</b>) ودائم <b class="ltr">57.50$</b> (بيتباع بـ <b class="ltr">115$</b>). كل ما كبرت الباقة بتاخد أكواد ببلاش، وبتدفع نص الباقة بس والباقي تقسيط. كل كود = رخصة على جهازين، والشهري و3 و6 أشهر بالطلب بنص السعر.</p>
   <div class="trust">
     <div><b>+500</b>مستخدم بيشتغلوا على وزن</div>
     <div><b>+150</b>نوع نشاط جاهز</div>
     <div><b>كمبيوتر وجوال</b>وبيشتغل بدون إنترنت</div>
   </div>
-  <table>
-    <tr><th>الاشتراك</th><th>سعر الوكيل (بياخدها بـ)</th><th>السعر الرسمي للزبون</th><th>ربح الوكيل بالنسخة</th></tr>
-    <tr class="star"><td>شراء دائم</td><td class="n buy">$57.50</td><td class="n">$115</td><td class="n win">$57.50</td></tr>
-    <tr class="star"><td>اشتراك سنوي</td><td class="n buy">$37.50</td><td class="n">$75</td><td class="n win">$37.50</td></tr>
-    <tr><td>اشتراك 6 أشهر</td><td class="n buy">$27.50</td><td class="n">$54.99</td><td class="n win">$27.49</td></tr>
-    <tr><td>اشتراك 3 أشهر</td><td class="n buy">$17.50</td><td class="n">$34.99</td><td class="n win">$17.49</td></tr>
-    <tr><td>اشتراك شهري</td><td class="n buy">$7.50</td><td class="n">$14.99</td><td class="n win">$7.49</td></tr>
+  <table class="pk">
+    <tr><th rowspan="2">الباقة</th><th rowspan="2">الأكواد</th><th rowspan="2">ببلاش</th><th colspan="2">سنوي</th><th colspan="2">دائم</th></tr>
+    <tr><th>السعر</th><th>الدفعة الأولى</th><th>السعر</th><th>الدفعة الأولى</th></tr>
+    <tr><td>انطلاقة</td><td class="n">10</td><td class="n win">—</td><td class="n buy">$375</td><td class="n">$187.50</td><td class="n buy">$575</td><td class="n">$287.50</td></tr><tr><td>برونزي</td><td class="n">15</td><td class="n win">+1</td><td class="n buy">$562.50</td><td class="n">$281.25</td><td class="n buy">$862.50</td><td class="n">$431.25</td></tr><tr><td>فضّي</td><td class="n">25</td><td class="n win">+2</td><td class="n buy">$937.50</td><td class="n">$468.75</td><td class="n buy">$1,437.50</td><td class="n">$718.75</td></tr><tr class="star"><td>ذهبي</td><td class="n">50</td><td class="n win">+5</td><td class="n buy">$1,875</td><td class="n">$937.50</td><td class="n buy">$2,875</td><td class="n">$1,437.50</td></tr><tr><td>بلاتيني</td><td class="n">75</td><td class="n win">+8</td><td class="n buy">$2,812.50</td><td class="n">$1,406.25</td><td class="n buy">$4,312.50</td><td class="n">$2,156.25</td></tr><tr><td>ماسي</td><td class="n">100</td><td class="n win">+12</td><td class="n buy">$3,750</td><td class="n">$1,875</td><td class="n buy">$5,750</td><td class="n">$2,875</td></tr><tr><td>ملكي</td><td class="n">150</td><td class="n win">+20</td><td class="n buy">$5,625</td><td class="n">$2,812.50</td><td class="n buy">$8,625</td><td class="n">$4,312.50</td></tr><tr><td>إمبراطوري</td><td class="n">200</td><td class="n win">+30</td><td class="n buy">$7,500</td><td class="n">$3,750</td><td class="n buy">$11,500</td><td class="n">$5,750</td></tr>
   </table>
-  <div class="ex">
-    <div>مثال: إذا بعت <b>10 نسخ دائمة</b> بالشهر، بتدفع <b class="ltr">575$</b> وبتقبض <b class="ltr">1150$</b>، يعني ربحك <b class="ltr">575$</b>.</div>
-    <div>مثال: إذا بعت <b>20 اشتراك سنوي</b>، بتدفع <b class="ltr">750$</b> وبتقبض <b class="ltr">1500$</b>، يعني ربحك <b class="ltr">750$</b>. وكل سنة بيتجدد إلك.</div>
   </div>
   <div class="alert">
     <b>السعر للزبون ثابت: لا أكتر ولا أقل من السعر الرسمي</b>
@@ -85,7 +83,6 @@ table.sch td { font-size: 10.5pt; height: 8mm; padding-top: 1.5mm; padding-botto
   <h2>شو بتاخد كوكيل</h2>
   <ol>
     <li><b>لوحة وكيل خاصة</b> على الإنترنت: بتفعّل زباينك بكود تفعيل، وبتجدد، وبتشوف رصيدك وزباينك بأي وقت.</li>
-    <li><b>مدة تجريبية</b> لزباينك من يوم لـ 7 أيام ببلاش، ما بتنخصم من رصيدك.</li>
     <li><b>تجديد زباينك إلك:</b> الزبون اللي فعّلته بيضل تابع إلك، وتجديده بيمرّ عن طريقك طول ما الوكالة قائمة.</li>
     <li><b>الدفع على دفعات:</b> بتاخد باقتك وبتدفع نص المبلغ بس، والباقي تقسيط (التفاصيل بالصفحة الجاية).</li>
     <li><b>دعم من الشركة:</b> فيديوهات شرح، ومواد تسويق، ودعم فني للمشاكل التقنية المتقدمة.</li>
@@ -105,8 +102,8 @@ table.sch td { font-size: 10.5pt; height: 8mm; padding-top: 1.5mm; padding-botto
     <div><b>الباقي تقسيط</b><div class="big">50%</div><p>على أقساط شهرية متساوية حسب الجدول تحت (حد أقصى 3 أشهر)، بدون أي فوايد.</p></div>
   </div>
   <div class="ex">
-    <div>مثال: باقة <b>20 نسخة دائمة</b> قيمتها <b class="ltr">1150$</b> بسعر الوكيل. بتدفع أول <b class="ltr">575$</b>، والباقي <b class="ltr">575$</b> على 3 أقساط.</div>
-    <div>وهالنسخ بتبيعها بالسعر الرسمي بـ <b class="ltr">2300$</b>، يعني بتسدّ الأقساط من أول مبيعاتك، والباقي ربح إلك.</div>
+    <div>مثال: باقة <b>ذهبي دائم</b> قيمتها <b class="ltr">2,875$</b>. بتدفع أول <b class="ltr">1,437.50$</b>، والباقي <b class="ltr">1,437.50$</b> على 3 أقساط.</div>
+    <div>وبتاخد <b>55 كود</b> (50 + 5 ببلاش) بتبيعهن بـ <b class="ltr">6,325$</b>، يعني بتسدّ الأقساط من أول مبيعاتك، وربحك <b class="ltr">3,450$</b>.</div>
   </div>
   <h2>شروط التقسيط</h2>
   <ol>
