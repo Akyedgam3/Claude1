@@ -5399,3 +5399,9 @@ body.tkb-open #root { padding-bottom: 290px; }
 .tkb-key.space { flex: 5 1 0; max-width: 520px; font-size: 16px; }
 .tkb-key.enter { background: #0b4f43; }
 @media print { .tkb { display: none !important; } }
+
+/* «جيب جارك» */
+.referral-card .referral-code { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.referral-card .referral-code strong { font-size: 1.8em; letter-spacing: .18em; padding: 6px 16px; border-radius: 12px; background: var(--accent-soft, #e3f5ef); color: var(--accent, #0f7a65); }
+.referral-card .referral-count { font-weight: 700; color: var(--accent, #0f7a65); }
+.ref-field small { display: block; margin-top: 4px; font-size: .85em; }

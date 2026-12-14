@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeShortCode, SELF_TRIAL_NAME } from './format';
+import { normalizeRefCode } from './referral';
 import { cleanFeedRates, type FeedRates } from '../core/feed-rates';
 import { checkLicense, machineIds as readMachineIds, offlineDaysOf, parseFeed, parseLicense, PLANS, updateFor, type LicenseCheck, type LicenseFeed, type UpdateInfo } from './license';
 
@@ -48,6 +49,8 @@ export interface LicenseStatus {
   update?: UpdateInfo & { mandatory: boolean };
   /** سعر الصرف المنشور من لوحة الإدارة (من القائمة الموقّعة). */
   rates?: FeedRates;
+  /** «جيب جارك»: كم زبون اشترك بكود الدعوة تبع هالرخصة. */
+  refs?: number;
 }
 
 export interface ManagerOptions {
@@ -162,6 +165,7 @@ export class LicenseManager {
       locked: check.status === 'locked',
       devices: check.status === 'valid' ? check.devices : (payload?.devices ?? 1),
       cloud: check.status === 'valid' && check.cloud,
+      ...(check.status === 'valid' && check.refs ? { refs: check.refs } : {}),
       onlineEnabled: this.onlineEnabled,
       ...(data.lastOnline ? { lastOnline: data.lastOnline } : {}),
       ...(this.feedOf(data) ? { feedIssuedAt: this.feedOf(data)!.issuedAt } : {}),
@@ -186,14 +190,14 @@ export class LicenseManager {
    * تفعيل بكود قصير (16 حرف): منبعت الكود وبصمات الجهاز للوحة الإدارة، وبترجّع المفتاح الطويل الموقّع
    * فمنفعّله متل العادة (يعني التحقق من التوقيع والجهاز بيضل هون، واللوحة ما بتقدر تمرّق مفتاح مزوّر).
    */
-  async activateCode(text: string): Promise<LicenseStatus> {
+  async activateCode(text: string, ref?: string): Promise<LicenseStatus> {
     const code = normalizeShortCode(text);
     if (!code) throw new Error('كود التفعيل غلط. لازم يكون 16 حرف ورقم.');
     const offline = 'ما قدرنا نوصل لسيرفر التفعيل. تأكد من النت وجرّب مرة تانية، أو اطلب المفتاح الطويل من البائع.';
     for (const url of this.o.redeemUrls ?? []) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(normalizeRefCode(ref) ? { ref: normalizeRefCode(ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }
@@ -231,12 +235,12 @@ export class LicenseManager {
   /**
    * تجربة 7 أيام ببلاش، من البرنامج نفسه: اللوحة بتعطي مرة وحدة لكل جهاز (وإذا الجهاز أخدها قبل بترجّع نفس التجربة).
    */
-  async startTrial(who: { name?: string; phone?: string } = {}): Promise<LicenseStatus> {
+  async startTrial(who: { name?: string; phone?: string; ref?: string } = {}): Promise<LicenseStatus> {
     const offline = 'ما قدرنا نوصل للسيرفر. التجربة بدها نت لحظة التفعيل بس، تأكد من النت وجرّب مرة تانية.';
     for (const url of this.panelUrl('/api/trial')) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(who.name?.trim() ? { name: who.name.trim() } : {}), ...(who.phone?.trim() ? { phone: who.phone.trim() } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(who.name?.trim() ? { name: who.name.trim() } : {}), ...(who.phone?.trim() ? { phone: who.phone.trim() } : {}), ...(normalizeRefCode(who.ref) ? { ref: normalizeRefCode(who.ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }

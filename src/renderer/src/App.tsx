@@ -1,4 +1,5 @@
 import { noteInvoiceNav, setBackNav, setStickyScope } from './components/sticky';
+import { useReferralCelebration } from './components/Referral';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { applyEvent, ROLE_NAMES, type CompanyState, type Feature, type Permission } from '../../core';
 import type { EventItem } from '../../app/lan';
@@ -122,6 +123,7 @@ export function App() {
   const stateRef = useRef<CompanyState | null>(null);
 
   const notify = useCallback((message: string, kind: 'ok' | 'error' = 'ok') => setToast({ message, kind }), []);
+  useReferralCelebration(info?.license, notify);
 
   const loadState = useCallback(async () => {
     const snap = await api.state();

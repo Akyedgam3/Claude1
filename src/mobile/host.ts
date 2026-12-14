@@ -361,9 +361,9 @@ function registerHandlers(): void {
     { allowLocked: true },
   );
 
-  handle('license:activate', async (key: string, who?: { name?: string; phone?: string; username?: string; password?: string }) => {
+  handle('license:activate', async (key: string, who?: { name?: string; phone?: string; username?: string; password?: string; ref?: string }) => {
     // كود قصير (16 حرف) أو المفتاح الطويل
-    const s = key === '__account__' ? await license.activateAccount(String(who?.username ?? ''), String(who?.password ?? '')) : key === '__trial__' ? await license.startTrial({ name: String(who?.name ?? ''), phone: String(who?.phone ?? '') }) : normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key)) : license.activate(key);
+    const s = key === '__account__' ? await license.activateAccount(String(who?.username ?? ''), String(who?.password ?? '')) : key === '__trial__' ? await license.startTrial({ name: String(who?.name ?? ''), phone: String(who?.phone ?? ''), ref: String(who?.ref ?? '') }) : normalizeShortCode(String(key ?? '')) ? await license.activateCode(String(key), String(who?.ref ?? '')) : license.activate(key);
     lastLicense = s;
     void refreshLicense();
     return s;

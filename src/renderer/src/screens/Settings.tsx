@@ -12,6 +12,7 @@ import { askConfirm, Field, Modal, PageHeader, Tabs } from '../components/ui';
 import { CloudTab } from '../cloud/CloudTab';
 import { DEFAULT_REMINDER, reminderText } from '../components/whatsapp';
 import { KeyboardCheck } from '../components/KeyboardCheck';
+import { ReferralCard } from '../components/Referral';
 
 type Tab = 'company' | 'customize' | 'print' | 'receipt' | 'taxes' | 'lan' | 'cloud' | 'backup' | 'period' | 'account' | 'license' | 'reset' | 'health';
 
@@ -1453,6 +1454,7 @@ function LicenseTab() {
   const lic = info.license;
   const [key, setKey] = useState('');
   return (
+    <>
     <section className="card">
       <h3>الترخيص</h3>
       <div className="kv">
@@ -1506,6 +1508,8 @@ function LicenseTab() {
         )}
       </div>
     </section>
+    <ReferralCard lic={lic} notify={notify} />
+    </>
   );
 }
 

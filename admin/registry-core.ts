@@ -1,3 +1,4 @@
+import { normalizeRefCode, REF_BONUS_DAYS, REF_FRIEND_DAYS, refCodeOf } from '../src/license/referral';
 import { buildPayload, CODE_ALPHABET, SELF_TRIAL_DAYS, SELF_TRIAL_NAME, compareVersions, normalizeShortCode, issueLicense, parseLicense, publicKeyFromPrivate, signFeed, type FeedStatus, type LicenseFeed, type Plan, PLANS, type UpdateInfo } from '../src/license/format';
 
 // سجل العملاء والوكلاء والتراخيص: نفس المنطق للوحة الإدارة على الجهاز (registry.ts) وعلى النت (panel/).
@@ -70,6 +71,8 @@ export interface Customer {
   selfTrial?: boolean;
   /** «امسح وفعّل من جديد»: هالرخصة انلغت وحلّت محلها رخصة جديدة (نفس البصمة، كود تاني). */
   replacedBy?: string;
+  /** «جيب جارك»: كم زبون اشترك بكود الدعوة تبع هالرخصة. */
+  refs?: number;
   /** «حذف نهائي» لرخصة ملغاة: بتختفي من اللوحة، بس بتضل بالقائمة «ملغاة» (إذا انشالت من القائمة مفتاحها بيرجع يمشي). */
   removed?: boolean;
 }
@@ -269,6 +272,17 @@ function agentCharge(agent: Agent, plan: Plan, mobile: boolean | undefined, pref
 }
 
 /** سجل النشاط: مين عمل شو (صاحب البرنامج بيشوف كل شي بيعملو الوكلاء). */
+/** «جيب جارك»: جهاز جديد كتب كود دعوة زبون قديم (وقت التجربة أو التفعيل بالكود). */
+export interface Referral {
+  /** صاحب الكود (رقم رخصته). */
+  ref: string;
+  machineIds: string[];
+  at: string;
+  /** الزبون الجديد يلي اشترك فعلاً (وقتها صاحب الكود أخد مكافأته). */
+  by?: string;
+  doneAt?: string;
+}
+
 export interface LogEntry {
   at: string;
   by: string;
@@ -288,6 +302,7 @@ export interface RegistryFile {
   lastPublished?: string;
   log?: LogEntry[];
   cards?: Card[];
+  referrals?: Referral[];
 }
 
 const LOG_MAX = 5000;
@@ -479,6 +494,7 @@ export class RegistryCore {
     c.key = this.sign(c);
     this.data.customers.push(c);
     if (agent && charged) agent.uses.push({ at: c.issuedAt, customerId: c.id, action: 'issue', ...charged, plan: input.plan });
+    this.rewardReferral(c);
     this.note(`تفعيل ${c.name} (${PLANS[c.plan].nameAr}${c.mobile ? ' + جوال' : ''})${agent && opts.free ? ` للوكيل ${agent.name} بدون خصم من رصيده` : ''}`, { customerId: c.id, ...(agent ? { agentId: agent.id } : {}) });
     this.save();
     return c;
@@ -590,6 +606,7 @@ export class RegistryCore {
     c.plan = plan;
     // التجربة كانت بيوم واحد بدون نت؛ الاشتراك المدفوع بياخد الأيام العادية
     if (c.offlineDays < 7) c.offlineDays = 7;
+    const wasTrial = !!c.trial;
     delete c.trial;
     // تجربة من البرنامج صارت اشتراك: ما يضل اسمها «نسخة تجريبية» باللوحة (المدير بيقدر يعدّلو لاسم الزبون)
     if (c.name === SELF_TRIAL_NAME) c.name = 'زبون (كان تجربة)';
@@ -597,6 +614,7 @@ export class RegistryCore {
     delete c.message;
     c.key = this.sign(c);
     c.history.push({ at: new Date().toISOString(), action: `تمديد ${PLANS[plan].nameAr} حتى ${c.expiresAt?.slice(0, 10) ?? 'دائم'}` });
+    if (wasTrial) this.rewardReferral(c);
     if (charge && charged) charge.uses.push({ at: new Date().toISOString(), customerId: c.id, action: plan === 'lifetime' ? 'upgrade' : 'renew', ...charged, plan });
     // مفتاح الجوال بيمشي مع رخصة الكمبيوتر
     for (const ph of this.data.customers.filter((x) => x.phoneOf === c.id && x.status !== 'revoked')) {
@@ -1287,6 +1305,81 @@ export class RegistryCore {
     }
   }
 
+  // ───────────── «جيب جارك» ─────────────
+
+  get referrals(): Referral[] {
+    return (this.data.referrals ??= []);
+  }
+
+  /** صاحب كود الدعوة: رخصة مدفوعة شغّالة (مش تجربة ولا مفتاح جوال تابع). */
+  refOwner(codeText: string): Customer | undefined {
+    const code = normalizeRefCode(codeText);
+    if (!code) return undefined;
+    return this.data.customers.find((c) => !c.trial && !c.phoneOf && c.status !== 'revoked' && refCodeOf(c.id) === code);
+  }
+
+  /**
+   * جهاز جديد كتب كود دعوة (وقت «جرّب 7 أيام» أو التفعيل بالكود). المكافأة ما بتنعطى هلق: بتنعطى لما يشترك فعلاً.
+   * بيرجّع اسم صاحب الكود، أو undefined إذا الجهاز مشترك من قبل (ما في مكافأة لزبون قديم).
+   */
+  addReferral(codeText: string, machineIds: string[]): string | undefined {
+    if (!normalizeRefCode(codeText)) throw new Error('كود الدعوة غلط: لازم يكون 6 حروف وأرقام.');
+    const owner = this.refOwner(codeText);
+    if (!owner) throw new Error('كود الدعوة مش موجود. تأكد منو من صاحبك.');
+    const ids = [...new Set(machineIds.map((m) => normMachineId(m)).filter((m) => /^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m)))];
+    if (!ids.length) throw new Error('بصمة الجهاز غير صحيحة');
+    const ownerMachines = this.data.customers.filter((c) => c.id === owner.id || c.phoneOf === owner.id).map((c) => c.machineId);
+    if (ids.some((m) => ownerMachines.includes(m))) throw new Error('هاد كود الدعوة تبعك إنت: لازم تكتب كود صاحبك.');
+    if (this.data.customers.some((c) => ids.includes(c.machineId) && !c.trial && c.status !== 'revoked')) return undefined;
+    if (this.referrals.some((r) => r.machineIds.some((m) => ids.includes(m)))) return owner.name;
+    this.referrals.push({ ref: owner.id, machineIds: ids, at: new Date().toISOString() });
+    this.note(`جيب جارك: جهاز جديد كتب كود ${owner.name}`, { customerId: owner.id });
+    this.save();
+    return owner.name;
+  }
+
+  /** بيمدد الرخصة (ومفتاح الجوال التابع) أيام ببلاش. */
+  private bumpDays(c: Customer, days: number, why: string): void {
+    if (c.expiresAt === null) return;
+    const from = Math.max(Date.now(), new Date(c.expiresAt).getTime());
+    c.expiresAt = new Date(from + days * DAY).toISOString();
+    if (c.status === 'suspended' && !c.message) c.status = 'active';
+    c.key = this.sign(c);
+    c.history.push({ at: new Date().toISOString(), action: `${why}: ${days} يوم ببلاش (حتى ${c.expiresAt.slice(0, 10)})` });
+    for (const ph of this.data.customers.filter((x) => x.phoneOf === c.id && x.status !== 'revoked')) {
+      ph.expiresAt = c.expiresAt;
+      ph.key = this.sign(ph);
+      ph.history.push({ at: new Date().toISOString(), action: `${why}: تمديد مع رخصة الكمبيوتر` });
+    }
+  }
+
+  /** زبون جديد صار مشترك (مش تجربة): إذا جهازو كتب كود دعوة، صاحب الكود بياخد شهر، والجديد أسبوعين زيادة. */
+  private rewardReferral(c: Customer): void {
+    if (c.trial || c.phoneOf) return;
+    const r = this.referrals.find((x) => !x.by && x.machineIds.includes(c.machineId));
+    if (!r) return;
+    r.by = c.id;
+    r.doneAt = new Date().toISOString();
+    const owner = this.data.customers.find((x) => x.id === r.ref);
+    if (!owner || owner.id === c.id || owner.status === 'revoked') return;
+    if (owner.expiresAt === null) {
+      // الدائم ما بيخلص: بياخد شهر «اتصال عن بعد» (إلا إذا عندو دائم أصلاً)
+      const now = Date.now();
+      if (!(cloudActive(owner, now) && owner.cloudUntil == null)) {
+        const from = cloudActive(owner, now) && owner.cloudUntil ? Math.max(now, new Date(owner.cloudUntil).getTime()) : now;
+        owner.cloudUntil = new Date(from + REF_BONUS_DAYS * DAY).toISOString();
+        owner.cloud = true;
+        owner.cloudPlan ??= 'monthly';
+        owner.history.push({ at: new Date().toISOString(), action: `جيب جارك (${c.name}): شهر اتصال عن بعد ببلاش (حتى ${owner.cloudUntil.slice(0, 10)})` });
+      }
+    } else {
+      this.bumpDays(owner, REF_BONUS_DAYS, `جيب جارك (${c.name})`);
+    }
+    owner.refs = (owner.refs ?? 0) + 1;
+    this.bumpDays(c, REF_FRIEND_DAYS, `جاي من طرف ${owner.name}`);
+    this.note(`جيب جارك: ${c.name} اشترك بكود ${owner.name}، ${owner.name} أخد ${owner.expiresAt === null ? 'شهر عن بعد' : 'شهر'} ببلاش`, { customerId: owner.id });
+  }
+
   // ───────────── الوكلاء ─────────────
 
   agent(id: string): Agent {
@@ -1536,7 +1629,7 @@ export class RegistryCore {
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),

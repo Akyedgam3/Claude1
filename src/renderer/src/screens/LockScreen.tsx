@@ -10,11 +10,20 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
   const [busy, setBusy] = useState(false);
   const [connect, setConnect] = useState<'lan' | 'cloud' | null>(null);
   const lic = info.license;
+  // «جيب جارك»: كود صاحبك (اختياري) بالتجربة وبأول تفعيل
+  const [ref, setRef] = useState('');
+  const refField = (
+    <label className="field ref-field">
+      <span>كود صاحبك (اختياري)</span>
+      <input value={ref} onChange={(e) => setRef(e.target.value)} dir="ltr" maxLength={12} autoCapitalize="characters" placeholder="ABC123" aria-label="كود صاحبك" />
+      <small className="muted">إذا حدا دلّك على وزن اكتب كودو: إنت بتاخد أسبوعين زيادة لما تشترك، وهو بياخد شهر.</small>
+    </label>
+  );
 
   const activate = async () => {
     setBusy(true);
     try {
-      await api.activate(key);
+      await api.activate(key, lic.reason === 'none' || lic.trial ? ref.trim() || undefined : undefined);
       notify('تم تفعيل البرنامج');
       setKey('');
       await onChanged();
@@ -52,7 +61,7 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
         notify('اكتب اسمك أو اسم محلك', 'error');
         return;
       }
-      const s = await api.startTrial({ name: trialName.trim(), phone: trialPhone.trim() });
+      const s = await api.startTrial({ name: trialName.trim(), phone: trialPhone.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) });
       // تجربة خلصت من قبل (نفس الجهاز): الشاشة نفسها بتشرح وبتعطي الأرقام
       if (!s.locked) notify('أهلاً فيك! عندك 7 أيام تجرّب فيهن وزن ببلاش');
       await onChanged();
@@ -95,6 +104,7 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
               <span>رقم الموبايل (واتساب)</span>
               <input value={trialPhone} onChange={(e) => setTrialPhone(e.target.value)} dir="ltr" inputMode="tel" maxLength={30} placeholder="09..." aria-label="رقم الموبايل" />
             </label>
+            {refField}
             <button className="primary big" disabled={busy || !trialName.trim()}>
               ابدأ التجربة المجانية
             </button>
@@ -161,6 +171,7 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
         >
           <textarea dir="ltr" className="mono" rows={3} placeholder="XXXX-XXXX-XXXX-XXXX  أو  MZN2-..." value={key} onChange={(e) => setKey(e.target.value)} />
         </form>
+        {(lic.reason === 'none' || lic.trial) && refField}
         <div className="button-row">
           <button className="primary" disabled={!key.trim() || busy} onClick={activate}>
             تفعيل

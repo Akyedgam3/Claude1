@@ -117,10 +117,10 @@ export interface CustomerDisplayData {
 export const api = {
   info: () => inv<AppInfo>('app:info'),
   refocus: () => inv<boolean>('app:refocus'),
-  activate: (key: string) => inv<LicenseStatus>('license:activate', key),
+  activate: (key: string, ref?: string) => inv<LicenseStatus>('license:activate', key, ref ? { ref } : undefined),
   /** «جرّب 7 أيام» ببلاش (مرة وحدة لكل جهاز). */
   loginAccount: (username: string, password: string) => inv<LicenseStatus>('license:activate', '__account__', { username, password }),
-  startTrial: (who: { name: string; phone?: string }) => inv<LicenseStatus>('license:activate', '__trial__', who),
+  startTrial: (who: { name: string; phone?: string; ref?: string }) => inv<LicenseStatus>('license:activate', '__trial__', who),
   salesContacts: (refresh = true) => inv<SalesContacts | null>('license:contacts', refresh),
   refreshLicense: () => inv<LicenseStatus>('license:refresh'),
   /** بالجوال: 'installing' أو 'permission' (لازم يسمح بالتنصيب ويرجع يضغط) أو 'browser'. */
