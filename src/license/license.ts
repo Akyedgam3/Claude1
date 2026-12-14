@@ -54,6 +54,8 @@ export interface UpdateInfo {
   url: string; // رابط تحميل ملف التنصيب
   notes: string[]; // شو الجديد
   date: string; // ISO
+  /** صورة إعلان التحديث (data URL مضغوط صغير): بتطلع بشاشة «في نسخة جديدة». */
+  image?: string;
   /** النسخ الأقدم من هذه لازم تتحدث قبل ما تكمل شغل. */
   minVersion?: string;
 }
@@ -83,7 +85,8 @@ export function updateFor(feed: LicenseFeed | null | undefined, current: string)
   const u = feed?.update;
   if (!u || typeof u.version !== 'string' || !/^https:\/\//.test(u.url ?? '')) return null;
   if (compareVersions(u.version, current) <= 0) return null;
-  return { ...u, notes: Array.isArray(u.notes) ? u.notes.map(String) : [], mandatory: !!u.minVersion && compareVersions(current, u.minVersion) < 0 };
+  const image = typeof u.image === 'string' && /^(data:image\/|https:\/\/)/.test(u.image) && u.image.length <= 200000 ? u.image : undefined;
+  return { ...u, notes: Array.isArray(u.notes) ? u.notes.map(String) : [], ...(image ? { image } : { image: undefined }), mandatory: !!u.minVersion && compareVersions(current, u.minVersion) < 0 };
 }
 
 const KEY_PREFIX = 'MZN2-';

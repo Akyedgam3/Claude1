@@ -135,6 +135,7 @@ const server = http.createServer(async (req, res) => {
             url: str(body['url']) ?? '',
             notes: str(body['notes']) ?? '',
             ...(str(body['minVersion']) ? { minVersion: str(body['minVersion'])! } : {}),
+            ...(str(body['image']) ? { image: str(body['image'])! } : {}),
           }),
         },
       );

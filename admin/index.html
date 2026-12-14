@@ -90,6 +90,8 @@
         <label style="grid-column: span 2"><span>رابط التحميل (https)</span><input name="url" class="mono" placeholder="https://github.com/.../Wazn-Setup.exe" required /></label>
         <label><span>تحديث إجباري للنسخ الأقدم من (اختياري)</span><input name="minVersion" class="mono" placeholder="مثلاً 0.2.0" /></label>
         <label style="grid-column: span 3"><span>شو الجديد؟ (كل سطر نقطة)</span><textarea name="notes" rows="5"></textarea></label>
+        <label style="grid-column: span 2"><span>صورة الإعلان (اختياري — بتطلع بشاشة «في نسخة جديدة»)</span><input type="file" id="uimg" accept="image/*" /></label>
+        <div id="uimgp" style="grid-column: span 1"></div>
         <button class="primary">حفظ الإعلان</button>
       </form>
     </section>
@@ -356,11 +358,37 @@ function renderUpdate() {
     ? `<div class="banner">المعلن حالياً: <b class="mono">${esc(u.version)}</b>${u.minVersion ? ` · إجباري للأقدم من <span class="mono">${esc(u.minVersion)}</span>` : ''}<div class="mono muted">${esc(u.url)}</div><ul>${u.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><button class="danger" onclick="clearUpdate()">إلغاء الإعلان</button></div>`
     : '<div class="muted" style="margin-bottom:10px">ما في إعلان تحديث حالياً.</div>';
 }
+var updImg = '';
+function shrinkUpdImg(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => {
+      for (const dim of [600, 480, 360, 260]) {
+        const s = Math.min(1, dim / Math.max(img.naturalWidth || dim, img.naturalHeight || dim));
+        const w = Math.max(1, Math.round((img.naturalWidth || dim) * s)), h = Math.max(1, Math.round((img.naturalHeight || dim) * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (!x) return resolve('');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        for (const q of [0.6, 0.5, 0.4]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 190000) return resolve(d); }
+      }
+      resolve('');
+    }; img.onerror = () => resolve(''); img.src = r.result; };
+    r.onerror = () => resolve(''); r.readAsDataURL(file);
+  });
+}
 function setUpdate(e) {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(e.target));
-  run(async () => { await api('/api/update', body); e.target.reset(); }, 'انحفظ. اكبس "نشر قائمة الحالة" ليوصل للكل.');
+  delete body.uimg; body.image = updImg;
+  run(async () => { await api('/api/update', body); e.target.reset(); updImg = ''; const p = document.getElementById('uimgp'); if (p) p.innerHTML = ''; }, 'انحفظ. اكبس "نشر قائمة الحالة" ليوصل للكل.');
 }
+document.addEventListener('change', async (e) => {
+  if (e.target && e.target.id === 'uimg') {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    updImg = await shrinkUpdImg(f);
+    const p = document.getElementById('uimgp');
+    if (p) p.innerHTML = updImg ? '<img src="' + updImg + '" style="max-width:160px;max-height:120px;border-radius:8px" />' : '<span class="muted">ما قدرت أقرا الصورة</span>';
+  }
+});
 function clearUpdate() { if (confirm('إلغاء إعلان التحديث؟')) run(() => api('/api/update', { clear: true }), 'انلغى. انشر القائمة.'); }
 async function run(fn, ok) { try { await fn(); await load(); if (ok) toast(ok); } catch (e) { toast(e.message, true); } }
 function add(e) {

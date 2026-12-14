@@ -1021,15 +1021,50 @@ async function customerAction(act, id, owner) {
     $('#f', m).onsubmit = async (e) => { e.preventDefault(); const r = await run(() => api(`/api/customers/${id}/update`, Object.fromEntries(new FormData(e.target)))); if (r) { m.close(); showKey(r); } };
   }
 }
+// بيصغّر صورة لـ JPEG صغير (data URL) حتى تساع بقائمة الحالة. بيرجّع '' إذا فشل.
+function shrinkUpdateImage(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        for (const dim of [600, 480, 360, 260]) {
+          const s = Math.min(1, dim / Math.max(img.naturalWidth || dim, img.naturalHeight || dim));
+          const w = Math.max(1, Math.round((img.naturalWidth || dim) * s)), h = Math.max(1, Math.round((img.naturalHeight || dim) * s));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d'); if (!ctx) return resolve('');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+          for (const q of [0.6, 0.5, 0.4]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 190000) return resolve(d); }
+        }
+        resolve('');
+      };
+      img.onerror = () => resolve('');
+      img.src = r.result;
+    };
+    r.onerror = () => resolve('');
+    r.readAsDataURL(file);
+  });
+}
 function ownerUpdates(el) {
   const u = S.update;
+  let imgData = u?.image || '';
+  const imgBox = () => imgData ? `<img src="${imgData}" style="max-width:220px;max-height:180px;border-radius:10px;display:block;margin:6px 0" />` : '<span class="muted">ما في صورة</span>';
   el.innerHTML = publishBanner() + `<div class="card"><h2>إعلان نسخة جديدة</h2>${u ? `<p>المعلن هلق: <b class="mono">${esc(u.version)}</b> · <span class="muted">${esc(fmtDate(u.date))}</span></p>` : '<p class="muted">ما في إعلان.</p>'}
     <form id="uf" class="list"><div class="grid"><label>رقم النسخة<input name="version" dir="ltr" required value="${esc(u?.version ?? '')}" placeholder="1.2.23" /></label>
     <label>الحد الأدنى (إجباري للأقدم، اختياري)<input name="minVersion" dir="ltr" value="${esc(u?.minVersion ?? '')}" /></label></div>
     <label>رابط التحميل<input name="url" dir="ltr" required value="${esc(u?.url ?? 'https://waznsy.com/get.html')}" /></label>
+    <label>صورة الإعلان (اختياري، بتطلع بشاشة «في نسخة جديدة» — بتقدر تحط صورة بدل ما تكتب)<input type="file" id="uimg" accept="image/*" /></label>
+    <div id="uimgp">${imgBox()}</div><div class="row" id="uimgr" ${imgData ? '' : 'style="display:none"'}><button type="button" id="uimgx">شيل الصورة</button></div>
     <label>شو الجديد (كل سطر نقطة)<textarea name="notes">${esc((u?.notes ?? []).join('\n'))}</textarea></label>
     <div class="row"><button class="primary">نشر الإعلان</button>${u ? '<button type="button" class="danger" id="clr">إلغاء الإعلان</button>' : ''}</div></form></div>`;
-  $('#uf').onsubmit = (e) => { e.preventDefault(); run(() => api('/api/update', Object.fromEntries(new FormData(e.target))), 'انعلن التحديث، وبيوصل للبرامج لحالو'); };
+  $('#uimg').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const d = await shrinkUpdateImage(f);
+    if (!d) return toast('ما قدرت أقرا الصورة، جرّب صورة تانية', true);
+    imgData = d; $('#uimgp').innerHTML = imgBox(); $('#uimgr').style.display = '';
+  };
+  $('#uimgx').onclick = () => { imgData = ''; $('#uimg').value = ''; $('#uimgp').innerHTML = imgBox(); $('#uimgr').style.display = 'none'; };
+  $('#uf').onsubmit = (e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); delete b.image; b.image = imgData; run(() => api('/api/update', b), 'انعلن التحديث، وبيوصل للبرامج لحالو'); };
   if (u) $('#clr').onclick = () => confirm('إلغاء الإعلان؟') && run(() => api('/api/update', { clear: true }), 'انلغى');
 }
 function ownerRates(el) {

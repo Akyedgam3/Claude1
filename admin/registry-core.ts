@@ -1501,7 +1501,7 @@ export class RegistryCore {
   // ───────────── التحديثات ─────────────
 
   /** إعلان نسخة جديدة (بيوصل لكل البرامج مع النشر الجاي). null بيلغي الإعلان. */
-  setUpdate(input: { version: string; url: string; notes?: string[] | string; minVersion?: string } | null): UpdateInfo | undefined {
+  setUpdate(input: { version: string; url: string; notes?: string[] | string; minVersion?: string; image?: string } | null): UpdateInfo | undefined {
     if (!input) {
       delete this.data.update;
       this.save();
@@ -1517,7 +1517,13 @@ export class RegistryCore {
       if (compareVersions(minVersion, version!) > 0) throw new Error('الحد الأدنى لازم يكون أصغر من النسخة الجديدة أو مساويها');
     }
     const notes = (Array.isArray(input.notes) ? input.notes : String(input.notes ?? '').split('\n')).map((n) => n.trim()).filter(Boolean);
-    this.data.update = { version: version!, url: url!, notes, date: new Date().toISOString(), ...(minVersion ? { minVersion } : {}) };
+    // صورة الإعلان: data URL مضغوط صغير (بتنحشر بالقائمة الموقّعة اللي بتتجلب كل ساعة، فلازم تكون صغيرة)
+    const image = input.image?.trim();
+    if (image) {
+      if (!/^data:image\/(png|jpeg|jpg|webp);base64,/.test(image)) throw new Error('صورة الإعلان لازم تكون صورة مضغوطة (JPG/PNG)');
+      if (image.length > 200000) throw new Error('صورة الإعلان كبيرة، اختر صورة أصغر (بتنحشر بقائمة الحالة)');
+    }
+    this.data.update = { version: version!, url: url!, notes, date: new Date().toISOString(), ...(minVersion ? { minVersion } : {}), ...(image ? { image } : {}) };
     this.save();
     return this.data.update;
   }

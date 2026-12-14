@@ -533,8 +533,8 @@ export class RegistryDO extends DurableObject<Env> {
       if (!r || now - r.t > 60_000) this.rate.set(ip, { n: 1, t: now });
       else if (++r.n > RATE_PER_MIN) return json({ error: 'طلبات كتير، استنى دقيقة' }, 429);
       if (this.rate.size > 5000) this.rate.clear();
-      // حجم الطلب: الاستيراد كبير، والباقي صغير
-      const max = url.pathname === '/api/import' ? 8_000_000 : 64_000;
+      // حجم الطلب: الاستيراد كبير، إعلان التحديث فيه صورة، والباقي صغير
+      const max = url.pathname === '/api/import' ? 8_000_000 : url.pathname === '/api/update' ? 400_000 : 64_000;
       if (Number(req.headers.get('Content-Length') ?? 0) > max) return json({ error: 'الطلب كبير كتير' }, 413);
       if (url.pathname === '/feed.txt') {
         const feed = this.kvGet('feed');
@@ -1404,7 +1404,8 @@ export class RegistryDO extends DurableObject<Env> {
     }
     if (path === '/api/update' && req.method === 'POST') {
       if (body['clear']) return touch({ update: reg.setUpdate(null) ?? null });
-      return touch({ update: reg.setUpdate({ version: str('version'), url: str('url'), notes: str('notes'), ...(str('minVersion') ? { minVersion: str('minVersion') } : {}) }) });
+      const upImg = typeof body['image'] === 'string' ? (body['image'] as string).trim().slice(0, 210000) : '';
+      return touch({ update: reg.setUpdate({ version: str('version'), url: str('url'), notes: str('notes'), ...(str('minVersion') ? { minVersion: str('minVersion') } : {}), ...(upImg ? { image: upImg } : {}) }) });
     }
     if (path === '/api/rates' && req.method === 'POST') {
       // سعر الصرف لكل البرامج: كم ليرة سورية جديدة لكل وحدة (USD, EUR, TRY...)

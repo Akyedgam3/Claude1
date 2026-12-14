@@ -73,6 +73,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
                 </small>
               </div>
             </div>
+            {update.image && <img className="update-image" src={update.image} alt="شو الجديد" />}
             {update.notes.length > 0 && (
               <>
                 <div className="update-title">شو الجديد؟</div>
