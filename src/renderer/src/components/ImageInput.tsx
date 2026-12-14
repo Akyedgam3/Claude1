@@ -9,36 +9,38 @@ const MAX_LEN = 90_000;
  * بيرجّع أصغر نسخة تحت الحد؛ إذا ما قدر بيرمي خطأ.
  */
 export async function resizeImageFile(file: File, maxDim = 480): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('ما قدرت أقرا الصورة'));
-      el.src = url;
-    });
-    // نحاول بأبعاد وجودة متناقصة لحتى تصير الصورة تحت الحد
-    for (const dim of [maxDim, 360, 280, 200]) {
-      const scale = Math.min(1, dim / Math.max(img.naturalWidth || dim, img.naturalHeight || dim));
-      const w = Math.max(1, Math.round((img.naturalWidth || dim) * scale));
-      const h = Math.max(1, Math.round((img.naturalHeight || dim) * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('المتصفح ما بيدعم معالجة الصور');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      for (const q of [0.72, 0.6, 0.5, 0.4]) {
-        const data = canvas.toDataURL('image/jpeg', q);
-        if (data.length <= MAX_LEN) return data;
-      }
+  // منقرا الملف كـ data URL (مش blob:) حتى يشتغل مع سياسة الأمان بالكمبيوتر والجوال سوا
+  const src = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('ما قدرت أقرا الصورة'));
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('ما قدرت أقرا الصورة'));
+    el.src = src;
+  });
+  // نحاول بأبعاد وجودة متناقصة لحتى تصير الصورة تحت الحد
+  for (const dim of [maxDim, 360, 280, 200]) {
+    const scale = Math.min(1, dim / Math.max(img.naturalWidth || dim, img.naturalHeight || dim));
+    const w = Math.max(1, Math.round((img.naturalWidth || dim) * scale));
+    const h = Math.max(1, Math.round((img.naturalHeight || dim) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('المتصفح ما بيدعم معالجة الصور');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    for (const q of [0.72, 0.6, 0.5, 0.4]) {
+      const data = canvas.toDataURL('image/jpeg', q);
+      if (data.length <= MAX_LEN) return data;
     }
-    throw new Error('الصورة كبيرة كتير، جرّب صورة أوضوح أو أصغر');
-  } finally {
-    URL.revokeObjectURL(url);
   }
+  throw new Error('الصورة كبيرة كتير، جرّب صورة أوضوح أو أصغر');
 }
 
 /** خانة اختيار صورة للمادة: معاينة + «صورة» (من المعرض أو الكاميرا) + شيل. */
