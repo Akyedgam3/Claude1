@@ -1,0 +1,124 @@
+<!doctype html>
+<html dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- بوستر «جيب جارك». منشور: node shot.mjs poster.html Wazn-Referral.png 2 · ستوري: node shot.mjs poster.html?story Wazn-Referral-Story.png 2 1920 -->
+<style>
+@font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { font-family: Alexandria, sans-serif; color: #0b2a24; background: linear-gradient(158deg, #fbfdfb 0%, #eef5f0 52%, #e2f0e9 100%); position: relative; }
+.orb { position: absolute; border-radius: 50%; }
+.o1 { width: 1100px; height: 1100px; right: -380px; top: -420px; background: radial-gradient(closest-side, rgba(95,224,191,.55), rgba(255,255,255,0)); }
+.o2 { width: 900px; height: 900px; left: -380px; top: 380px; background: radial-gradient(closest-side, rgba(255,216,134,.5), rgba(255,255,255,0)); }
+.o3 { width: 1000px; height: 1000px; right: -300px; bottom: -520px; background: radial-gradient(closest-side, rgba(20,149,124,.22), rgba(255,255,255,0)); }
+.wrap { position: relative; padding: 54px 70px 0; height: 100%; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 18px; }
+.brand img { width: 86px; height: 86px; border-radius: 22px; box-shadow: 0 18px 36px -14px rgba(6,60,48,.45); }
+.brand b { font-size: 46px; font-weight: 900; }
+.brand small { display: block; font-size: 22px; font-weight: 600; color: #14957c; margin-top: 2px; }
+.ribbon { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #e7b75a, #c48a22); padding: 12px 26px 12px 30px; border-radius: 999px; box-shadow: 0 16px 30px -12px rgba(196,138,34,.6); }
+.kicker { margin-top: 30px; font-size: 32px; font-weight: 700; color: #14957c; }
+h1 { font-size: 112px; font-weight: 900; line-height: 1.12; letter-spacing: -0.015em; margin-top: 6px; white-space: nowrap; }
+h1 .hl { position: relative; display: inline-block; padding: 0 .16em; color: #fff; }
+h1 .hl::before { content: ''; position: absolute; inset: .14em 0 -.1em; border-radius: .22em; background: linear-gradient(135deg, #e7b75a, #c48a22); box-shadow: 0 .12em .3em -.08em rgba(196,138,34,.55); z-index: -1; }
+.lead { margin-top: 14px; font-size: 30px; font-weight: 600; color: #3b5c54; line-height: 1.5; }
+.mid { display: flex; align-items: center; gap: 26px; margin-top: 24px; }
+.devs { position: relative; height: 300px; flex: none; width: 470px; }
+.laptop { position: absolute; left: 0; top: 12px; width: 400px; }
+.laptop .scr { background: #0b2a24; border-radius: 20px 20px 6px 6px; padding: 12px; box-shadow: 0 40px 80px -40px rgba(6,50,40,.7); }
+.laptop .scr img { display: block; width: 100%; border-radius: 8px; }
+.laptop .base { height: 20px; margin: 0 -34px; background: linear-gradient(#d9e4df, #aebdb7); border-radius: 0 0 24px 24px; box-shadow: 0 24px 40px -20px rgba(6,50,40,.55); }
+.phone { position: absolute; left: 340px; top: 40px; width: 124px; border-radius: 26px; padding: 8px; background: #0b2a24; box-shadow: 0 40px 70px -30px rgba(6,50,40,.75); }
+.phone img { display: block; width: 100%; border-radius: 18px; }
+.gifts { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.gift { border-radius: 30px; padding: 22px 26px; color: #fff; box-shadow: 0 36px 70px -36px rgba(6,50,40,.6); }
+.gift.me { background: linear-gradient(135deg, #16a283 0%, #0f6e5c 75%); }
+.gift.nb { background: linear-gradient(135deg, #e7b75a 0%, #b9801c 85%); }
+.gift .who { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; opacity: .92; }
+.gift .what { font-size: 50px; font-weight: 900; line-height: 1.3; margin-top: 4px; }
+.gift small { display: block; font-size: 20px; font-weight: 600; opacity: .9; margin-top: 4px; }
+.steps { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.st { background: #fff; border-radius: 26px; padding: 20px 20px 22px; box-shadow: 0 30px 60px -36px rgba(6,50,40,.42), 0 10px 22px -16px rgba(6,50,40,.22); }
+.st .n { width: 52px; height: 52px; border-radius: 16px; background: #e3f5ef; color: #0f7a65; display: grid; place-items: center; font-size: 28px; font-weight: 900; }
+.st p { margin-top: 12px; font-size: 25px; font-weight: 700; line-height: 1.45; }
+.st p span { color: #14957c; }
+.code { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 18px; background: #fff; border: 3px dashed #e0b14e; border-radius: 26px; padding: 16px 24px; font-size: 27px; font-weight: 700; color: #3b5c54; }
+.code b { direction: ltr; font-size: 40px; font-weight: 900; letter-spacing: .18em; color: #0f6e5c; }
+.call { margin-top: 22px; display: flex; align-items: center; justify-content: space-between; gap: 24px; background: linear-gradient(135deg, #16a283 0%, #0f6e5c 70%, #0b5b4b 100%); border-radius: 34px; padding: 22px 38px; color: #fff; box-shadow: 0 46px 90px -40px rgba(6,60,48,.75); }
+.call .lbl { font-size: 26px; font-weight: 700; color: #c9f5e8; }
+.call .name { font-size: 46px; font-weight: 900; line-height: 1.15; margin-top: 2px; }
+.call .num { text-align: left; }
+.call .num span { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 24px; font-weight: 700; color: #c9f5e8; }
+.call .num b { display: block; font-size: 40px; font-weight: 900; direction: ltr; white-space: nowrap; margin-top: 4px; }
+.foot { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 25px; font-weight: 700; color: #33554d; }
+.foot .site { direction: ltr; font-weight: 800; color: #0f6e5c; font-size: 30px; }
+
+/* المنشور: ضغط شوي لحتى يساع */
+body:not(.story) h1 { font-size: 104px; }
+body:not(.story) .mid { margin-top: 18px; }
+body:not(.story) .gift { padding: 16px 26px; }
+body:not(.story) .steps { margin-top: 20px; }
+body:not(.story) .st { padding: 16px 20px 18px; }
+body:not(.story) .st p { font-size: 24px; margin-top: 8px; }
+body:not(.story) .code { margin-top: 16px; padding: 10px 24px; }
+body:not(.story) .call { margin-top: 16px; padding: 16px 38px; }
+body:not(.story) .call .num b { font-size: 36px; }
+body:not(.story) .foot { margin-top: 14px; }
+/* ستوري 1080×1920 */
+body.story, .story-root { height: 1920px; }
+html.story, body.story { height: 1920px; }
+body.story .wrap { padding-top: 120px; }
+body.story .kicker { margin-top: 70px; font-size: 38px; }
+body.story h1 { font-size: 128px; }
+body.story .lead { font-size: 34px; margin-top: 20px; }
+body.story .mid { flex-direction: column; align-items: stretch; gap: 34px; margin-top: 46px; }
+body.story .devs { width: 600px; height: 380px; margin: 0 auto; }
+body.story .laptop { width: 500px; left: 0; }
+body.story .phone { width: 150px; left: 430px; top: 50px; }
+body.story .gifts { flex-direction: row; }
+body.story .gift { flex: 1; }
+body.story .steps { margin-top: 40px; }
+body.story .code { margin-top: 34px; }
+body.story .call { margin-top: 34px; padding: 30px 40px; }
+body.story .foot { margin-top: 28px; }
+</style>
+<script>if (location.search.includes('story')) document.documentElement.classList.add('story');</script>
+</head>
+<body>
+<script>if (location.search.includes('story')) document.body.classList.add('story');</script>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="icon.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="ribbon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>هدية إلك ولجارك</div>
+  </div>
+  <div class="kicker">عندك وزن بمحلك؟</div>
+  <h1>جيب <span class="hl">جارك</span></h1>
+  <p class="lead">شارك كودك مع صاحب محل، ولما يشترك بتربحوا التنين.</p>
+  <div class="mid">
+    <div class="devs">
+      <div class="laptop"><div class="scr"><img src="shot-desktop.png" alt=""></div><div class="base"></div></div>
+      <div class="phone"><img src="shot-phone.png" alt=""></div>
+    </div>
+    <div class="gifts">
+      <div class="gift me"><div class="who"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>إلك انت</div><div class="what">شهر مجاني</div><small>بينضاف على اشتراكك</small></div>
+      <div class="gift nb"><div class="who"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>لجارك</div><div class="what">أسبوعين مجاناً</div><small>فوق اشتراكه الأول</small></div>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="st"><div class="n">1</div><p>كودك موجود <span style="white-space:nowrap">بالإعدادات ← الترخيص</span></p></div>
+    <div class="st"><div class="n">2</div><p>ابعتو لجارك <span>عالواتساب</span> بكبسة</p></div>
+    <div class="st"><div class="n">3</div><p>جارك بيكتب الكود <span>لما يفعّل</span> وبتوصل الهدية</p></div>
+  </div>
+  <div class="code">كود الدعوة متل هيك: <b>K7Q2MX</b></div>
+  <div class="call">
+    <div><div class="lbl">جارك بدو يشترك؟</div><div class="name">تواصل معنا</div></div>
+    <div class="num"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c9f5e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>واتساب واتصال</span><b>0968 037 609</b><b>0980 072 891</b></div>
+  </div>
+  <div class="foot"><span>وزن… حساباتك صارت بوزنها</span><span class="site">waznsy.com</span></div>
+</div>
+</body>
+</html>
