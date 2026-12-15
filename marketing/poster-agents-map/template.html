@@ -1,0 +1,98 @@
+<!doctype html>
+<html dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- ملف مولّد من build.mjs: عدّل template.html وشغّل build.mjs -->
+<style>
+@font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { font-family: Alexandria, sans-serif; color: #0b2a24; background: linear-gradient(158deg, #fbfdfb 0%, #eef5f0 52%, #e2f0e9 100%); position: relative; }
+.orb { position: absolute; border-radius: 50%; }
+.o1 { width: 1100px; height: 1100px; right: -380px; top: -420px; background: radial-gradient(closest-side, rgba(95,224,191,.55), rgba(255,255,255,0)); }
+.o2 { width: 900px; height: 900px; left: -380px; top: 380px; background: radial-gradient(closest-side, rgba(255,216,134,.45), rgba(255,255,255,0)); }
+.o3 { width: 1000px; height: 1000px; right: -300px; bottom: -520px; background: radial-gradient(closest-side, rgba(20,149,124,.22), rgba(255,255,255,0)); }
+.wrap { position: relative; padding: 54px 70px 0; height: 100%; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 18px; }
+.brand img { width: 86px; height: 86px; border-radius: 22px; box-shadow: 0 18px 36px -14px rgba(6,60,48,.45); }
+.brand b { font-size: 46px; font-weight: 900; }
+.brand small { display: block; font-size: 22px; font-weight: 600; color: #14957c; margin-top: 2px; }
+.ribbon { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #e7b75a, #c48a22); padding: 12px 26px 12px 30px; border-radius: 999px; box-shadow: 0 16px 30px -12px rgba(196,138,34,.6); }
+.kicker { margin-top: 24px; font-size: 32px; font-weight: 700; color: #14957c; }
+h1 { font-size: 68px; font-weight: 900; line-height: 1.15; letter-spacing: -0.015em; margin-top: 4px; white-space: nowrap; }
+h1 .hl { position: relative; display: inline-block; padding: 0 .16em; color: #fff; }
+h1 .hl::before { content: ''; position: absolute; inset: .14em 0 -.1em; border-radius: .22em; background: linear-gradient(135deg, #e7b75a, #c48a22); box-shadow: 0 .12em .3em -.08em rgba(196,138,34,.55); z-index: -1; }
+.lead { margin-top: 12px; font-size: 28px; font-weight: 500; color: #3b5c54; line-height: 1.45; }
+.lead b { color: #b07a18; font-weight: 800; }
+
+.mid { position: relative; display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; height: 610px; }
+.side { flex: none; width: 250px; padding-top: 4px; }
+.side h3 { font-size: 26px; font-weight: 800; color: #0b2a24; margin-bottom: 12px; }
+.side ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.side li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 9px 16px; font-size: 25px; font-weight: 700; box-shadow: 0 18px 36px -26px rgba(6,50,40,.5); }
+.side li::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; background: #e2ac45; box-shadow: 0 0 0 5px #fbecc8; }
+.side li.top { background: linear-gradient(135deg, #e7b75a, #c48a22); color: #fff; font-size: 30px; font-weight: 900; padding: 12px 18px; }
+.side li.top::before { background: #fff; box-shadow: 0 0 0 5px rgba(255,255,255,.35); }
+.map { position: absolute; left: -4px; top: -6px; width: 650px; height: auto; filter: drop-shadow(0 30px 40px rgba(6,50,40,.18)); }
+.map path { stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; }
+.gc { fill: #9fd9c6; }
+.gq { fill: #9fd9c6; }
+.gn { fill: #f3d38c; }
+.gt { fill: #e2ac45; }
+.pin { fill: #fff; stroke: #c48a22; stroke-width: 4; }
+.pin.big { fill: #0f7a65; stroke: #fff; stroke-width: 4; }
+.pind { fill: #c48a22; }
+.pin.big + .pind { fill: #fff; }
+.map text { font-family: Alexandria; text-anchor: middle; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 6px; stroke-linejoin: round; }
+.nl { font-size: 21px; font-weight: 800; fill: #6b4708; }
+.nl.big { font-size: 30px; font-weight: 900; fill: #0b2a24; }
+.ok { fill: #0f7a65; }
+.okm { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cl { font-size: 17px; font-weight: 700; fill: #0f5a4a; }
+.legend { position: absolute; left: 0; top: 0; display: flex; gap: 12px; }
+.legend span { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.85); border-radius: 999px; padding: 7px 16px; font-size: 20px; font-weight: 700; color: #33554d; }
+.legend i { width: 18px; height: 18px; border-radius: 6px; }
+
+.perks { display: flex; gap: 12px; margin-top: 10px; }
+.perks div { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; border-radius: 20px; padding: 14px 10px; font-size: 22px; font-weight: 700; box-shadow: 0 24px 48px -32px rgba(6,50,40,.45); white-space: nowrap; }
+.call { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 24px; background: linear-gradient(135deg, #16a283 0%, #0f6e5c 70%, #0b5b4b 100%); border-radius: 36px; padding: 22px 40px; color: #fff; box-shadow: 0 46px 90px -40px rgba(6,60,48,.75); }
+.call .lbl { font-size: 27px; font-weight: 700; color: #c9f5e8; }
+.call .name { font-size: 52px; font-weight: 900; line-height: 1.15; margin-top: 2px; }
+.call .num { text-align: left; }
+.call .num span { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 24px; font-weight: 700; color: #c9f5e8; }
+.call .num b { display: block; font-size: 44px; font-weight: 900; direction: ltr; margin-top: 4px; white-space: nowrap; }
+.foot { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 700; color: #33554d; }
+.foot .site { direction: ltr; font-weight: 800; color: #0f6e5c; font-size: 30px; }
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="icon.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="ribbon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>فرصة وكالة</div>
+  </div>
+  <div class="kicker">بدك تشتغل معنا وتربح؟</div>
+  <h1>مطلوب وكلاء <span class="hl">بمحافظتك</span></h1>
+  <p class="lead">كل محافظة <b>صفرا</b> عالخريطة لسا ما فيها وكيل وزن. كون أول وكيل فيها.</p>
+  <div class="mid">
+    {{MAP}}
+    <div class="side"><h3>مطلوب وكيل بـ:</h3><ul>{{LIST}}</ul></div>
+    <div class="legend"><span><i style="background:#e2ac45"></i>مطلوب وكيل</span><span><i style="background:#9fd9c6"></i>فيها وكيل</span></div>
+  </div>
+  <div class="perks">
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f7a65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>رصيد بسعر الوكيل</div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f7a65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>لوحة وكيل خاصة</div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f7a65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>الدعم علينا</div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f7a65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.78-.42L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>تدريب ببلاش</div>
+  </div>
+  <div class="call">
+    <div><div class="lbl">قدّم طلبك هلق</div><div class="name">تواصل معنا</div></div>
+    <div class="num"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c9f5e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>واتساب واتصال</span><b>0968 037 609</b><b>0980 072 891</b></div>
+  </div>
+  <div class="foot"><span>وزن… حساباتك صارت بوزنها</span><span class="site">waznsy.com</span></div>
+</div>
+</body>
+</html>
