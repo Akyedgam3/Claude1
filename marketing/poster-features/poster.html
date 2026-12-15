@@ -1,0 +1,210 @@
+<!doctype html>
+<html dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- بوسترات الميزات الجديدة. منشور: node shot.mjs "poster.html?f=topups" out/Wazn-Topups.png 2
+     ستوري: node shot.mjs "poster.html?f=topups&story" out/Wazn-Topups-Story.png 2 1920 · الكل: bash build.sh
+     اللقطات (shots/) من capture.mts على نسخة الجوال. -->
+<style>
+@font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+html.story, html.story body { height: 1920px; }
+body { font-family: Alexandria, sans-serif; color: #0b2a24; background: linear-gradient(158deg, #fbfdfb 0%, #eef5f0 52%, #e2f0e9 100%); position: relative; }
+.orb { position: absolute; border-radius: 50%; }
+.o1 { width: 1100px; height: 1100px; right: -380px; top: -420px; background: radial-gradient(closest-side, var(--glow, rgba(95,224,191,.55)), rgba(255,255,255,0)); }
+.o2 { width: 900px; height: 900px; left: -380px; top: 380px; background: radial-gradient(closest-side, rgba(255,216,134,.45), rgba(255,255,255,0)); }
+.o3 { width: 1000px; height: 1000px; right: -300px; bottom: -520px; background: radial-gradient(closest-side, rgba(20,149,124,.22), rgba(255,255,255,0)); }
+.wrap { position: relative; padding: 54px 70px 0; height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 18px; }
+.brand img { width: 86px; height: 86px; border-radius: 22px; box-shadow: 0 18px 36px -14px rgba(6,60,48,.45); }
+.brand b { font-size: 46px; font-weight: 900; }
+.brand small { display: block; font-size: 22px; font-weight: 600; color: #14957c; margin-top: 2px; }
+.ribbon { font-size: 26px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #e7b75a, #c48a22); padding: 12px 30px; border-radius: 999px; box-shadow: 0 16px 30px -12px rgba(196,138,34,.6); }
+.kicker { margin-top: 26px; font-size: 32px; font-weight: 700; color: #14957c; }
+h1 { font-size: 100px; font-weight: 900; line-height: 1.14; letter-spacing: -0.015em; margin-top: 4px; white-space: nowrap; }
+h1 .hl { position: relative; display: inline-block; padding: 0 .16em; color: #fff; }
+h1 .hl::before { content: ''; position: absolute; inset: .14em 0 -.1em; border-radius: .22em; background: linear-gradient(135deg, #16a283, #0f6e5c); box-shadow: 0 .12em .3em -.08em rgba(15,110,92,.5); z-index: -1; }
+.lead { margin-top: 12px; font-size: 29px; font-weight: 600; color: #3b5c54; line-height: 1.5; }
+.devs { position: relative; height: 360px; margin-top: 22px; }
+.laptop { position: absolute; right: 40px; top: 0; width: 600px; }
+.laptop .scr { background: #0b2a24; border-radius: 22px 22px 6px 6px; padding: 13px; box-shadow: 0 40px 80px -40px rgba(6,50,40,.7); }
+.laptop .scr div { height: 352px; border-radius: 8px; overflow: hidden; }
+.laptop .scr img { display: block; width: 100%; }
+.laptop .base { height: 22px; margin: 0 -44px; background: linear-gradient(#d9e4df, #aebdb7); border-radius: 0 0 26px 26px; box-shadow: 0 24px 40px -20px rgba(6,50,40,.55); }
+.phone { position: absolute; left: 70px; top: 10px; width: 176px; border-radius: 32px; padding: 9px; background: #0b2a24; box-shadow: 0 40px 70px -30px rgba(6,50,40,.75); }
+.phone div { height: 366px; border-radius: 24px; overflow: hidden; }
+.phone img { display: block; width: 100%; }
+.devs .tag { position: absolute; left: 0; bottom: 6px; background: #fff; border-radius: 18px; padding: 12px 18px; font-size: 22px; font-weight: 800; color: #0f6e5c; box-shadow: 0 20px 40px -22px rgba(6,50,40,.5); }
+.feats { margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ft { display: flex; gap: 16px; align-items: flex-start; background: #fff; border-radius: 24px; padding: 18px 20px; box-shadow: 0 30px 60px -36px rgba(6,50,40,.42), 0 10px 22px -16px rgba(6,50,40,.2); }
+.ft i { flex: none; width: 56px; height: 56px; border-radius: 17px; background: #e3f5ef; display: grid; place-items: center; }
+.ft i svg { width: 30px; height: 30px; stroke: #0f7a65; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ft b { display: block; font-size: 27px; font-weight: 800; line-height: 1.3; }
+.ft small { display: block; font-size: 20px; font-weight: 600; color: #4f6f67; line-height: 1.45; margin-top: 3px; }
+.wrap > * { flex-shrink: 0; }
+.spacer { flex: 1 1 0; min-height: 0; }
+.call { display: flex; align-items: center; justify-content: space-between; gap: 24px; background: linear-gradient(135deg, #16a283 0%, #0f6e5c 70%, #0b5b4b 100%); border-radius: 34px; padding: 20px 38px; color: #fff; box-shadow: 0 46px 90px -40px rgba(6,60,48,.75); }
+.call .lbl { font-size: 25px; font-weight: 700; color: #c9f5e8; }
+.call .name { font-size: 44px; font-weight: 900; line-height: 1.15; margin-top: 2px; }
+.call .num { text-align: left; }
+.call .num span { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 23px; font-weight: 700; color: #c9f5e8; }
+.call .num b { display: block; font-size: 36px; font-weight: 900; direction: ltr; white-space: nowrap; margin-top: 2px; }
+.foot { margin: 14px 0 34px; display: flex; justify-content: space-between; align-items: center; font-size: 25px; font-weight: 700; color: #33554d; }
+.foot .site { direction: ltr; font-weight: 800; color: #0f6e5c; font-size: 30px; }
+
+/* المنشور: الأجهزة بمكانها والميزات 3 أعمدة */
+html:not(.story) .devs { height: 392px; margin-top: 18px; }
+html:not(.story) .laptop { width: 560px; right: 60px; }
+html:not(.story) .laptop .scr div { height: 330px; }
+html:not(.story) .phone { width: 168px; left: 110px; top: 30px; }
+html:not(.story) .phone div { height: 340px; }
+html:not(.story) .devs .tag { left: 20px; bottom: 30px; }
+html:not(.story) .feats { grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+html:not(.story) .ft { align-items: center; gap: 12px; padding: 14px 16px; min-height: 84px; }
+html:not(.story) .ft small { display: none; }
+html:not(.story) .ft i { width: 48px; height: 48px; border-radius: 14px; }
+html:not(.story) .ft i svg { width: 26px; height: 26px; }
+html:not(.story) .ft b { font-size: 24px; }
+html:not(.story) .call { margin-top: 16px; }
+/* ستوري 1080×1920 */
+html.story .wrap { padding-top: 110px; }
+html.story .kicker { margin-top: 60px; font-size: 38px; }
+html.story h1 { font-size: 116px; }
+html.story .lead { font-size: 33px; margin-top: 18px; }
+html.story .devs { height: 420px; margin-top: 40px; }
+html.story .laptop { width: 700px; right: 10px; }
+html.story .laptop .scr div { height: 380px; }
+html.story .phone { width: 210px; left: 40px; }
+html.story .phone div { height: 400px; }
+html.story .feats { margin-top: 40px; gap: 18px; }
+html.story .ft { padding: 24px 22px; }
+html.story .ft b { font-size: 30px; }
+html.story .ft small { font-size: 22px; }
+html.story .call { margin-top: 24px; padding: 30px 40px; }
+html.story .foot { margin: 28px 0 90px; }
+</style>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.has('story')) document.documentElement.classList.add('story');
+const I = {
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  game: '<path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.7 6.6A3 3 0 0 0 7.2 17l1.7-1.7a2 2 0 0 1 1.4-.6h3.4a2 2 0 0 1 1.4.6l1.7 1.7a3 3 0 0 0 5.2-1.8l-.7-6.6A4 4 0 0 0 17.3 5Z"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/><path d="M6 15h4"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M9 8h4.5a2 2 0 0 1 0 4H9V8Zm0 4h5a2 2 0 0 1 0 4H9v-4Z"/><path d="M11 6v2M11 16v2"/>',
+  user: '<circle cx="12" cy="8" r="4.5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  swap: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9Z"/>',
+  barcode: '<path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  wa: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  board: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 21V9"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5M9 13h6M9 17h6"/>',
+};
+const P = {
+  topups: {
+    ribbon: 'جديد بوزن', kicker: 'لمحلات الموبايلات وبيع الرصيد', h1: 'قسم <span class="hl">الشحن</span>',
+    lead: 'رصيد وألعاب وبطاقات وعملات رقمية بشاشة وحدة،<br>وكل شحنة بتنسجّل برقمها وربحها.',
+    laptop: 'topups-desk', phone: 'topups-phone', tag: 'عالكمبيوتر والجوال',
+    feats: [
+      ['phone', 'رصيد الخطوط', 'سيريتل وMTN بالمبلغ اللي بدو ياه الزبون'],
+      ['game', 'شدّات وألعاب', 'ببجي وفري فاير، كل باقة بسعرها'],
+      ['card', 'بطاقات التطبيقات', 'غوغل بلاي وآيتونز وغيرها'],
+      ['coin', 'عملات رقمية', 'USDT بالمبلغ مع عنوان المحفظة'],
+      ['user', 'الرقم أو ID اللاعب', 'بينحفظ مع كل عملية، وفيك تحطها دين'],
+      ['chart', 'ربح اليوم لحالو', 'عدد العمليات والمبيع والربح والرصيد الباقي'],
+    ],
+  },
+  mobile: {
+    ribbon: 'كلو ببرنامج واحد', kicker: 'عندك محل موبايلات؟', h1: 'محلك <span class="hl">كامل</span> بوزن',
+    lead: 'البيع والشحن والصرافة والصيانة،<br>بلا دفاتر وبلا كذا برنامج.',
+    laptop: 'fx-desk', phone: 'topups-phone', tag: 'عالكمبيوتر والجوال',
+    feats: [
+      ['phone', 'الشحن والرصيد', 'رصيد، شدّات ألعاب، بطاقات، عملات رقمية'],
+      ['swap', 'الصرافة', 'نشرة شراء ومبيع، وربح فرق السعر'],
+      ['send', 'الحوالات', 'صادرة وواردة برمز، والعمولة لحالها'],
+      ['wrench', 'الصيانة', 'أوامر إصلاح، قطع، وتسليم للزبون'],
+      ['barcode', 'IMEI والسيريال', 'كل جهاز برقمو من الشراء للبيع'],
+      ['cal', 'التقسيط والاستبدال', 'أقساط بمواعيدها، وبيع جهاز مع استبدال'],
+    ],
+  },
+  exchange: {
+    ribbon: 'جديد بوزن', kicker: 'لمكاتب الصرافة ومحلات الموبايلات', h1: 'الصرافة <span class="hl">والحوالات</span>',
+    lead: 'نشرة أسعارك، تصريف بكبسة، وحوالات بأرقامها،<br>وكل عملة بصندوقها.',
+    laptop: 'fx-desk', phone: 'remit-phone', tag: 'دولار، يورو، تركي، سعودي...',
+    feats: [
+      ['board', 'نشرة الأسعار', 'سعر شراء ومبيع لكل عملة، وتعدّلها بأي وقت'],
+      ['swap', 'تصريف بكبسة', 'الزبون بيعطي وبياخد، والحساب لحالو'],
+      ['chart', 'ربح فرق السعر', 'ربح اليوم من التصريف بيطلع جاهز'],
+      ['send', 'حوالات صادرة وواردة', 'رمز لكل حوالة، والعمولة بتنحسب'],
+      ['box', 'صندوق لكل عملة', 'بتعرف قديش عندك من كل عملة هلق'],
+      ['wa', 'النشرة عالواتساب', 'ابعت أسعار اليوم لزباينك بكبسة'],
+    ],
+  },
+  pharma: {
+    ribbon: 'نشاط جديد', kicker: 'لمستودعات الأدوية والتوزيع', h1: 'مستودع <span class="hl">أدوية</span>',
+    lead: 'بيع للصيدليات بالدين، دفعات وصلاحية،<br>ومندوبين، كلو مرتّب.',
+    laptop: 'pharma-desk', phone: 'pharma-phone', tag: 'عالكمبيوتر والجوال',
+    feats: [
+      ['file', 'فواتير للصيدليات', 'بالدين مع مهلة دفع وتاريخ استحقاق'],
+      ['pill', 'الدفعات والصلاحية', 'كل دفعة بتاريخ انتهائها'],
+      ['bell', 'تنبيه قبل الانتهاء', 'الأدوية القريبة والديون المتأخرة'],
+      ['tag', 'سعر العموم بالفاتورة', 'جنب سعر الصيدلي، وبينطبع'],
+      ['truck', 'المندوبين', 'مبيعات كل مندوب وعمولته'],
+      ['user', 'حساب كل صيدلية', 'كشف حساب، دفعات، وشو باقي عليها'],
+    ],
+  },
+};
+const d = P[q.get('f') || 'topups'];
+addEventListener('DOMContentLoaded', () => {
+  const $ = (s) => document.querySelector(s);
+  $('.ribbon').textContent = d.ribbon;
+  $('.kicker').textContent = d.kicker;
+  $('h1').innerHTML = d.h1;
+  $('.lead').innerHTML = d.lead;
+  $('.laptop img').src = `shots/${d.laptop}.jpg`;
+  $('.phone img').src = `shots/${d.phone}.jpg`;
+  $('.devs .tag').textContent = d.tag;
+  const h = $('h1');
+  const fit = () => { h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize); const r = document.createRange(); r.selectNodeContents(h);
+    while (r.getBoundingClientRect().width > h.clientWidth && fs > 50) { fs -= 2; h.style.fontSize = fs + 'px'; } };
+  fit(); document.fonts.ready.then(fit);
+  $('.feats').innerHTML = d.feats.map(([i, b, s]) => `<div class="ft"><i><svg viewBox="0 0 24 24">${I[i]}</svg></i><div><b>${b}</b><small>${s}</small></div></div>`).join('');
+});
+</script>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="icon.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="ribbon"></div>
+  </div>
+  <div class="kicker"></div>
+  <h1></h1>
+  <p class="lead"></p>
+  <div class="devs">
+    <div class="laptop"><div class="scr"><div><img alt=""></div></div><div class="base"></div></div>
+    <div class="phone"><div><img alt=""></div></div>
+    <div class="tag"></div>
+  </div>
+  <div class="feats"></div>
+  <div class="spacer"></div>
+  <div class="call">
+    <div><div class="lbl">جرّبه 7 أيام ببلاش</div><div class="name">تواصل معنا</div></div>
+    <div class="num"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c9f5e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>واتساب واتصال</span><b>0968 037 609</b><b>0980 072 891</b></div>
+  </div>
+  <div class="foot"><span>وزن… حساباتك صارت بوزنها</span><span class="site">waznsy.com</span></div>
+</div>
+</body>
+</html>
