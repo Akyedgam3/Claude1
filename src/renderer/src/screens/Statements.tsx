@@ -1,7 +1,7 @@
 // كشف الحساب: لأي زبون أو مورد أو حساب (صندوق، بنك، مصاريف...)، بأي فترة، كل عملة لحالها،
 // مع نوع كل حركة ورقمها والرصيد بعدها، والفاتورة بتنفتح بكبسة. طباعة A4 أو حراري، وتصدير Excel.
 import { useMemo, useState } from 'react';
-import { fullStatement, INVOICE_KIND_NAMES, lineAmount, partyDebts, type StatementTarget } from '../../../core';
+import { invoiceNo, fullStatement, INVOICE_KIND_NAMES, lineAmount, partyDebts, type StatementTarget } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -59,7 +59,7 @@ export function Statements({ initial }: { initial?: string } = {}) {
           return {
             entryId: o.entryId,
             date: o.date,
-            doc: inv ? `${INVOICE_KIND_NAMES[inv.kind]} #${inv.number}${inv.ref ? ` (${inv.ref})` : ''}` : o.memo,
+            doc: inv ? `${INVOICE_KIND_NAMES[inv.kind]} #${invoiceNo(inv)}` : o.memo,
             amount: Math.abs(o.amount),
             paid: Math.abs(o.amount) - Math.abs(o.remaining),
             remaining: Math.abs(o.remaining),

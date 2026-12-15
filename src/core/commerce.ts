@@ -14,6 +14,11 @@ function fail(message: string): never {
 }
 
 /** المسوّق: إلو نسبة، أو مبلغ ثابت على كل فاتورة */
+/** رقم الفاتورة يلي بينعرض: الرقم اليدوي (رقم الورقة أو فاتورة المورد) إذا انكتب، وإلا رقم البرنامج. */
+export function invoiceNo(inv: Pick<Invoice, 'number' | 'ref'>): string {
+  return inv.ref?.trim() || String(inv.number);
+}
+
 export function isMarketer(p: Party | undefined | null): p is Party {
   if (!p) return false;
   return p.commissionMode === 'fixed' ? (p.commissionFixed ?? 0) > 0 : (p.marketerRate ?? 0) > 0;

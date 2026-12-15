@@ -1,3 +1,4 @@
+import { invoiceNo } from './commerce';
 // مراقبة المواد: لكل مادة كل حركاتها (فواتير، جرد، تالف، إنتاج) بالتاريخ مع الرصيد بعد كل حركة،
 // وكم انباع منها وكم ربحت أو خسرت فيها (البيع بعد الخصومات ناقص تكلفة البضاعة)، بفترة.
 import { ADJUSTMENT_NAMES } from './operations';
@@ -104,7 +105,7 @@ function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
           type: INVOICE_LABEL[inv.kind],
           kind: inv.kind,
           invoiceId: inv.id,
-          ref: `#${inv.number}`,
+          ref: `#${invoiceNo(inv)}`,
           party,
           qty: state.items[l.itemId]?.kind === 'stock' ? dir * qty : 0,
           sold: isSale ? round3(-dir * qty) : 0,
@@ -116,7 +117,7 @@ function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
       }
       // المادة مكوّن بصنف مركّب (وجبة مثلاً): بتطلع من المخزون بدون مبيع مباشر
       for (const c of l.components ?? []) {
-        push(c.itemId, { date: inv.date, at: inv.createdAt, type: `مكوّن بـ ${state.items[l.itemId ?? '']?.name ?? 'صنف'}`, kind: inv.kind, invoiceId: inv.id, ref: `#${inv.number}`, party, qty: dir * c.qty, sold: 0, unitPrice: 0, revenue: 0, cost: -dir * c.cost, profit: 0 });
+        push(c.itemId, { date: inv.date, at: inv.createdAt, type: `مكوّن بـ ${state.items[l.itemId ?? '']?.name ?? 'صنف'}`, kind: inv.kind, invoiceId: inv.id, ref: `#${invoiceNo(inv)}`, party, qty: dir * c.qty, sold: 0, unitPrice: 0, revenue: 0, cost: -dir * c.cost, profit: 0 });
       }
     }
   }

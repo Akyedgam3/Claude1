@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
 import { confirmCashOut } from '../components/cashGuard';
 import { reminderText, sendWhatsApp } from '../components/whatsapp';
-import { findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
+import { invoiceNo, findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
 import { addDays, cleanNumber, dateText, inputToRate, major, money, parseAmount, rateToInput, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, SearchBox, matches } from '../components/ui';
@@ -264,7 +264,7 @@ export function Debts() {
 function docLabel(m: DebtItem, invoices: Record<string, Invoice>): { label: string; invoice?: Invoice } {
   const t = m.source?.type;
   const inv = t === 'invoice' && m.source ? invoices[m.source.id] : undefined;
-  if (inv) return { label: `${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number}`, invoice: inv };
+  if (inv) return { label: `${INVOICE_KIND_NAMES[inv.kind]} ${invoiceNo(inv)}`, invoice: inv };
   if (t === 'debt') return { label: m.memo.replace(/^دين (إلنا على|لنا على|علينا لـ) ?[^—]*— /, 'دين مباشر — ') };
   if (t === 'receipt') return { label: 'قبض' + (m.memo.includes(':') ? ` — ${m.memo.split(':').slice(1).join(':').trim()}` : '') };
   if (t === 'payment') return { label: 'دفع' + (m.memo.includes(':') ? ` — ${m.memo.split(':').slice(1).join(':').trim()}` : '') };
@@ -402,7 +402,6 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
                       <td>{dateText(m.date)}</td>
                       <td>
                         {doc.label}
-                        {doc.invoice && <small className="muted block">إجمالي الفاتورة {money(state, doc.invoice.total, doc.invoice.currency)} · دُفع عند البيع {money(state, doc.invoice.paid, doc.invoice.currency)}</small>}
                       </td>
                       <td className="num">{money(state, Math.abs(m.amount), sel.currency)}</td>
                       <td className="num muted">{money(state, Math.abs(m.amount) - Math.abs(m.remaining), sel.currency)}</td>
@@ -664,7 +663,7 @@ function DebtForm({ direction: initial, partyId: presetParty, onClose, edit }: {
   );
 }
 
-export function PayForm({ party, direction, onClose, invoice }: { party: Party; direction: 'in' | 'out'; onClose: () => void; invoice?: { entryId: string; currency: string; number: number } }) {
+export function PayForm({ party, direction, onClose, invoice }: { party: Party; direction: 'in' | 'out'; onClose: () => void; invoice?: { entryId: string; currency: string; number: number | string } }) {
   const { state, call, notify, can } = useCompany();
   const base = state.info!.baseCurrency;
   const bal = partyBalance(state, party.id);

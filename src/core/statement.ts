@@ -1,3 +1,4 @@
+import { invoiceNo } from './commerce';
 // كشف الحساب الكامل لزبون/مورد أو لأي حساب: رصيد أول المدة، كل حركة بنوعها ورقمها (فاتورة، سند، قيد)
 // مع الرصيد بعدها، ومجموع المدين والدائن. كل عملة لحالها (كشف الدولار بالدولار والليرة بالليرة)،
 // ومع خيار إخفاء الحركات الملغاة (الفاتورة الملغاة وقيد إلغائها بيلغوا بعض).
@@ -125,7 +126,7 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
     totalDebit += debit;
     totalCredit += credit;
     const inv = byEntry.get(e.id) ?? (e.voidOf ? byEntry.get(e.voidOf) : undefined);
-    const type = e.voidOf ? 'إلغاء' : inv ? `${INVOICE_NAMES[inv.kind] ?? 'فاتورة'} #${inv.number}${inv.ref ? ` (${inv.ref})` : ''}` : (SOURCE_NAMES[e.source?.type ?? ''] ?? 'قيد');
+    const type = e.voidOf ? 'إلغاء' : inv ? `${INVOICE_NAMES[inv.kind] ?? 'فاتورة'} #${invoiceNo(inv)}` : (SOURCE_NAMES[e.source?.type ?? ''] ?? 'قيد');
     rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}) });
   }
   return { currencies, currency: inBase ? base : currency, opening, rows, closing: rows.length ? running : opening, totalDebit, totalCredit };

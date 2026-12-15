@@ -1,3 +1,4 @@
+import { invoiceNo } from './commerce';
 // «التنبيهات» (2.0.1): كل شي بدو انتباه اليوم بمكان واحد — نواقص، صلاحية، ديون وأقساط متأخرة، مصاريف ثابتة، بيع تحت الكلفة، سعر صرف قديم، مسودات.
 // قراءة بس من الحالة. كل تنبيه إلو الصلاحية اللي لازم تكون مع المستخدم حتى يشوفه، والشاشة اللي بتنفتح منه.
 import { installmentState } from './electronics';
@@ -73,7 +74,7 @@ export function alertsFor(state: CompanyState, today: string): AppAlert[] {
   const dueInv = dueInvoices(state, today).filter((d) => d.late > 0);
   const lateSales = dueInv.filter((d) => d.invoice.kind === 'sale');
   const latePurch = dueInv.filter((d) => d.invoice.kind === 'purchase');
-  const dueLine = (d: (typeof dueInv)[number]) => `فاتورة ${d.invoice.number} · ${state.parties[d.invoice.partyId ?? '']?.name ?? '—'}: ${fmt(d.remaining, d.currency)} (من ${d.late} يوم)`;
+  const dueLine = (d: (typeof dueInv)[number]) => `فاتورة ${invoiceNo(d.invoice)} · ${state.parties[d.invoice.partyId ?? '']?.name ?? '—'}: ${fmt(d.remaining, d.currency)} (من ${d.late} يوم)`;
   if (lateSales.length) out.push({ id: 'invoices-due', level: 'bad', title: `${lateSales.length} فاتورة مبيع فات تاريخ استحقاقها`, ...take(lateSales, dueLine), screen: 'invoices', action: 'سجل الفواتير', perm: 'balances.view' });
   if (latePurch.length) out.push({ id: 'purchases-due', level: 'warn', title: `${latePurch.length} فاتورة شراء مستحقة للموردين`, ...take(latePurch, dueLine), screen: 'invoices', action: 'سجل الفواتير', perm: 'purchases.view' });
   if (soonDebts.length)

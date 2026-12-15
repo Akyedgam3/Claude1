@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
-import { INVOICE_KIND_NAMES, invoiceProfit, openInvoiceAmounts, type Invoice, type InvoiceKind } from '../../../core';
+import { invoiceNo, INVOICE_KIND_NAMES, invoiceProfit, openInvoiceAmounts, type Invoice, type InvoiceKind } from '../../../core';
 import { dateText, major, money, today, useCompany } from '../api';
 import { ExportButtons } from '../components/print';
 import { ConfirmButton, Empty, Field, matches, PageHeader, SearchBox } from '../components/ui';
@@ -208,8 +208,8 @@ export function Invoices({ initial }: { initial?: string } = {}) {
               >
                 <td>{INVOICE_KIND_NAMES[i.kind]}</td>
                 <td className="mono">
-                  {i.number}
-                  {i.ref && <small className="muted"> ({i.ref})</small>}
+                  {invoiceNo(i)}
+                  {i.ref?.trim() && <small className="muted"> ({i.number})</small>}
                 </td>
                 <td>
                   {dateText(i.date)}
@@ -247,7 +247,7 @@ export function Invoices({ initial }: { initial?: string } = {}) {
         <div className="ctx-backdrop" onClick={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
           <div className="ctx-menu" style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 160) }} onClick={(e) => e.stopPropagation()}>
             <b>
-              {INVOICE_KIND_NAMES[menu.inv.kind]} رقم {menu.inv.number}
+              {INVOICE_KIND_NAMES[menu.inv.kind]} رقم {invoiceNo(menu.inv)}
             </b>
             <button onClick={() => (setMenu(null), navigate('invoice', menu.inv.id))}>
               <Icon name="file" size={16} /> فتح الفاتورة

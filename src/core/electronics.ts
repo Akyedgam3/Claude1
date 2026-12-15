@@ -1,4 +1,4 @@
-import { INVOICE_KIND_NAMES } from './commerce';
+import { INVOICE_KIND_NAMES, invoiceNo } from './commerce';
 import type { CompanyState, InstallmentPlan, Item } from './types';
 
 // ───────────── سجل الجهاز (IMEI / الرقم التسلسلي) ─────────────
@@ -47,7 +47,7 @@ export function serialHistory(state: CompanyState, serial: string, today: string
       events.push({
         date: inv.date,
         kind: inbound ? 'in' : 'out',
-        label: `${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number}`,
+        label: `${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`,
         partyId: inv.partyId,
         price: l.qty ? Math.round((l.qty * l.price - l.discount) / l.qty) : l.price,
         currency: inv.currency,

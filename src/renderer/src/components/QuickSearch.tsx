@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { INVOICE_KIND_NAMES } from '../../../core';
+import { invoiceNo, INVOICE_KIND_NAMES } from '../../../core';
 import { dateText, money, useCompany } from '../api';
 import { Icon } from './icons';
 import { matches } from './ui';
@@ -44,7 +44,7 @@ export function QuickSearch({ screens, onClose }: { screens: { key: string; labe
       out.push({
         key: `v:${inv.id}`,
         icon: 'receipt',
-        label: `${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number}`,
+        label: `${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`,
         hint: `${dateText(inv.date)} · ${money(state, inv.total, inv.currency)}${inv.voidEntryId ? ' · ملغاة' : ''}`,
         go: go('invoice', inv.id),
       });

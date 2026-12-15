@@ -1,4 +1,4 @@
-import { PRICE_SCALE, roundPrice, type InvoiceLine, amountInWords, displayDecimals, attributesText, partyBalance, partyDebts, findRate, INVOICE_KIND_NAMES, invoicePartyBalance, invoiceProfit, lineAmount, weighingText, type CompanyState, type Invoice } from '../../../core';
+import { invoiceNo, PRICE_SCALE, roundPrice, type InvoiceLine, amountInWords, displayDecimals, attributesText, partyBalance, partyDebts, findRate, INVOICE_KIND_NAMES, invoicePartyBalance, invoiceProfit, lineAmount, weighingText, type CompanyState, type Invoice } from '../../../core';
 import { sendWhatsApp } from '../components/whatsapp';
 import { api, convertPrice, dateText, fxRates, IS_MOBILE, money, parsePrice, plainMoney, qtyText, qtyTotalText, rateLine, today, useCompany } from '../api';
 import { itemPrice } from './InvoiceEditor';
@@ -55,8 +55,8 @@ export function InvoiceView({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <PageHeader title={`${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number}`}>
-        <PrintButtons kind={inv.kind === 'sale' || inv.kind === 'sale_return' ? 'invoice' : 'report'} name={`${INVOICE_KIND_NAMES[inv.kind]} ${inv.number}`} />
+      <PageHeader title={`${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`}>
+        <PrintButtons kind={inv.kind === 'sale' || inv.kind === 'sale_return' ? 'invoice' : 'report'} name={`${INVOICE_KIND_NAMES[inv.kind]} ${invoiceNo(inv)}`} />
         <ConsumerToggle inv={inv} />
         {canEditInvoice(inv, can as never) && <button onClick={() => navigate(inv.kind, inv.id)}>تعديل</button>}
         {!inv.voidEntryId && can('sales.void') && (
@@ -245,7 +245,7 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
           </button>
         </span>
       </div>
-      {paying && party && <PayForm party={party} direction={saleSide ? 'in' : 'out'} invoice={{ entryId: inv.entryId, currency: inv.currency, number: inv.number }} onClose={() => setPaying(false)} />}
+      {paying && party && <PayForm party={party} direction={saleSide ? 'in' : 'out'} invoice={{ entryId: inv.entryId, currency: inv.currency, number: invoiceNo(inv) }} onClose={() => setPaying(false)} />}
     </section>
   );
 }
@@ -268,7 +268,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
   const remaining = invoiceRemaining(state, inv);
   const stampNow = invoiceStamp(state, inv);
   const status = inv.voidEntryId ? { t: inv.deleted ? 'محذوفة' : 'ملغاة', c: 'void' } : stampNow === 'paid' ? { t: 'مدفوعة', c: 'paid' } : stampNow === 'partial' ? { t: 'مدفوعة جزئياً', c: 'credit' } : { t: 'آجل', c: 'credit' };
-  const name = `${INVOICE_KIND_NAMES[inv.kind]} ${inv.number}`;
+  const name = `${INVOICE_KIND_NAMES[inv.kind]} ${invoiceNo(inv)}`;
   const doPrint = (pdf: boolean) => {
     setPreview(false);
     // نسكّر المعاينة أول (الورقة بترجع لمكانها) وبعدين منطبع
@@ -297,7 +297,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
           <span className={`m-inv-chip ${status.c}`}>{status.t}</span>
         </div>
         <div className="m-inv-num">
-          رقم <b className="ltr">{inv.number}</b> · <span className="ltr">{dateText(inv.date)}</span>
+          رقم <b className="ltr">{invoiceNo(inv)}</b> · <span className="ltr">{dateText(inv.date)}</span>
         </div>
         <div className="m-inv-total ltr">{m(inv.total)}</div>
         <div className="m-inv-party">{party?.name ?? (saleSide ? 'زبون نقدي' : 'مورد نقدي')}</div>
@@ -313,7 +313,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
           </button>
         </div>
       )}
-      {paying && party && <PayForm party={party} direction={moneyIn ? 'in' : 'out'} invoice={{ entryId: inv.entryId, currency: inv.currency, number: inv.number }} onClose={() => setPaying(false)} />}
+      {paying && party && <PayForm party={party} direction={moneyIn ? 'in' : 'out'} invoice={{ entryId: inv.entryId, currency: inv.currency, number: invoiceNo(inv) }} onClose={() => setPaying(false)} />}
 
       {inv.voidEntryId && next && (
         <div className="banner bad">
@@ -444,7 +444,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
           </button>
         ))}
         {inv.dueDate && !inv.voidEntryId && <DueLine inv={inv} />}
-        {inv.ref && <p className="muted">{inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة'}: <b className="ltr">{inv.ref}</b></p>}
+        {inv.ref?.trim() && <p className="muted">رقم البرنامج: <b className="ltr">{inv.number}</b></p>}
         {inv.notes && <p className="muted">{inv.notes}</p>}
         {inv.extras && inv.extras.length > 0 && (
           <div className="extra-sum">
@@ -578,11 +578,10 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
 
   const model: DocModel = {
     title: docTitle(state, inv),
-    number: inv.number,
+    number: invoiceNo(inv),
     meta: [
       { label: 'التاريخ', value: <span className="ltr">{dateText(inv.date)}</span> },
       ...(inv.salesman ? [{ label: 'المندوب', value: inv.salesman }] : []),
-      ...(inv.ref ? [{ label: inv.kind === 'purchase' || inv.kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة', value: <span className="ltr">{inv.ref}</span> }] : []),
       ...(inv.dueDate ? [{ label: 'تاريخ الاستحقاق', value: <span className="ltr">{dateText(inv.dueDate)}</span> }] : []),
       ...(inv.currency !== company.baseCurrency ? [{ label: 'العملة', value: state.currencies[inv.currency]?.nameAr ?? inv.currency }] : []),
     ],
@@ -654,14 +653,14 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     ...(inv.notes && !shipment ? { notes: inv.notes } : shipment?.notes ? { notes: shipment.notes } : {}),
     // الختم حسب الوضع هلق: إذا انقبض الباقي بعدين بيصير «مدفوعة»
     stamp: inv.voidEntryId ? 'void' : viaMarketer ? null : invoiceStamp(state, inv),
-    qrText: [company.name, `${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number}`, dateText(inv.date), `الإجمالي: ${m(inv.total)}`, party ? party.name : ''].filter(Boolean).join('\n'),
+    qrText: [company.name, `${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`, dateText(inv.date), `الإجمالي: ${m(inv.total)}`, party ? party.name : ''].filter(Boolean).join('\n'),
   };
   // نسخة الطابعة الحرارية: أرقام بدون رمز العملة حتى تساع الأعمدة، وتفاصيل الطلب (طاولة، كابتن...) إذا الفاتورة من مطعم
   const plain = (v: number) => plainMoney(state, v, inv.currency);
   const created = new Date(inv.createdAt);
   const receipt: ReceiptData = {
     title: docTitle(state, inv),
-    number: inv.number,
+    number: invoiceNo(inv),
     date: dateText(inv.date),
     time: Number.isNaN(created.getTime()) ? '' : created.toLocaleString('en-GB'),
     ...(table ? { table: table.name } : {}),
@@ -677,7 +676,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     totals: model.totals,
     grand: { label: 'الصافي', value: m(inv.total) },
     after: model.after!,
-    ...(inv.notes || inv.ref || inv.dueDate ? { note: [inv.ref ? `رقم الورقة: ${inv.ref}` : '', inv.dueDate ? `الاستحقاق: ${dateText(inv.dueDate)}` : '', !order ? inv.notes ?? '' : ''].filter(Boolean).join(' — ') } : {}),
+    ...(inv.notes || inv.dueDate ? { note: [inv.dueDate ? `الاستحقاق: ${dateText(inv.dueDate)}` : '', !order ? inv.notes ?? '' : ''].filter(Boolean).join(' — ') } : {}),
     ...(model.words ? { words: model.words } : {}),
     qrText: model.qrText!,
   };
@@ -752,7 +751,7 @@ export function invoiceText(state: CompanyState, inv: Invoice): string {
   const lines = inv.lines.map((l) => `• ${l.description} × ${qtyText(l.qty)} = ${m(lineAmount(l))}`);
   return [
     `*${state.info!.name}*`,
-    `${INVOICE_KIND_NAMES[inv.kind]} رقم ${inv.number} — ${dateText(inv.date)}`,
+    `${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)} — ${dateText(inv.date)}`,
     party ? `السيد/ة: ${party.name}` : '',
     '',
     ...lines,

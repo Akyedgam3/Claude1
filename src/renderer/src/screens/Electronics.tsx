@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { sendWhatsApp } from '../components/whatsapp';
-import { installmentState, serialHistory, serialsInStock, type InstallmentPlan, type Invoice, type Item } from '../../../core';
+import { invoiceNo, installmentState, serialHistory, serialsInStock, type InstallmentPlan, type Invoice, type Item } from '../../../core';
 import { addDays, dateText, money, parseAmount, toInput, today, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { DocHeader, usePrinter } from '../components/print';
@@ -305,7 +305,7 @@ function NewPlan({ onClose, onCreated }: { onClose: () => void; onCreated: (id: 
             <option value="">بدون فاتورة (مبلغ دين مباشر)</option>
             {invoices.map((i) => (
               <option key={i.id} value={i.id}>
-                فاتورة {i.number} · {dateText(i.date)} · باقي {money(state, i.total - i.paid, i.currency)}
+                فاتورة {invoiceNo(i)} · {dateText(i.date)} · باقي {money(state, i.total - i.paid, i.currency)}
               </option>
             ))}
           </select>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { invoiceProfit, isMarketer, marketerTerms, partyBalance, type Invoice, type Party } from '../../../core';
+import { invoiceNo, invoiceProfit, isMarketer, marketerTerms, partyBalance, type Invoice, type Party } from '../../../core';
 import { dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
 import { askConfirm, Empty, Field, Modal, PageHeader, Picker, Stat } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -206,7 +206,7 @@ export function Marketers() {
                         {invoices.map(({ inv, com, profit: p }) => (
                           <tr key={inv.id} className="clickable" onClick={() => navigate('invoice', inv.id)}>
                             <td>{dateText(inv.date)}</td>
-                            <td className="mono">#{inv.number}</td>
+                            <td className="mono">#{invoiceNo(inv)}</td>
                             <td>{inv.partyId ? state.parties[inv.partyId]?.name : 'زبون نقدي'}</td>
                             <td className="num">{money(state, inv.total, inv.currency)}</td>
                             {can('profits.view') && <td className={`num ${p < 0 ? 'bad' : ''}`}>{money(state, p)}</td>}
