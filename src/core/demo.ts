@@ -1054,6 +1054,34 @@ function solar(l: Ledger): void {
   postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 's-p550', qty: 2, price: P(9000) }] });
 }
 
+/** صرافة وحوالات: نشرة أسعار يومين، عمليات تصريف شراء ومبيع، وحوالات صادرة وواردة (بدون مواد ولا فواتير بيع). */
+function exchange(l: Ledger): void {
+  // رأس مال بالصناديق: ليرة ودولار
+  const usdBox = l.currencyBox('USD');
+  l.postEntry({ date: day(-2), memo: 'رأس مال الصندوق (تجريبي)', lines: [{ accountId: '1101', debit: P(800000) }, { accountId: '3101', credit: P(800000) }] });
+  l.postEntry({ date: day(-2), memo: 'رأس مال صندوق الدولار (تجريبي)', lines: [{ accountId: usdBox, debit: U(6000), currency: 'USD', rate: rate(120) }, { accountId: '3101', credit: U(6000), currency: 'USD', rate: rate(120) }] });
+  l.saveParty({ id: 'x-office', kind: 'both', name: 'مكتب الهرم للحوالات — حلب', phone: '0944 300 400' });
+  l.saveParty({ id: 'x-office2', kind: 'both', name: 'مكتب الفؤاد — دمشق', phone: '0933 500 600' });
+  l.saveParty({ id: 'x-trader', kind: 'customer', name: 'أبو سامر (تاجر)', phone: '0955 123 456' });
+  // مبارح
+  l.saveFxBoard([{ currency: 'USD', buy: rate(119), sell: rate(121) }], day(-1));
+  l.postFx({ date: day(-1), give: { currency: 'USD', amount: U(300) }, take: { currency: CUR, amount: P(35700) }, customer: 'محمد العلي' });
+  l.postFx({ date: day(-1), give: { currency: CUR, amount: P(24200) }, take: { currency: 'USD', amount: U(200) }, partyId: 'x-trader' });
+  l.postFx({ date: day(-1), give: { currency: 'USD', amount: U(100) }, take: { currency: CUR, amount: P(11900) }, customer: 'أم أحمد' });
+  // اليوم
+  l.saveFxBoard([{ currency: 'USD', buy: rate(120), sell: rate(122) }], day());
+  l.postFx({ date: day(), give: { currency: 'USD', amount: U(500) }, take: { currency: CUR, amount: P(60000) }, customer: 'خالد الحسن' });
+  l.postFx({ date: day(), give: { currency: CUR, amount: P(36600) }, take: { currency: 'USD', amount: U(300) }, partyId: 'x-trader' });
+  l.postFx({ date: day(), give: { currency: CUR, amount: P(12200) }, take: { currency: 'USD', amount: U(100) }, customer: 'سامي' });
+  // حوالات: صادرة سلّمها المكتب، صادرة لسا، واردة استلمها صاحبها، وواردة بتستنى
+  const o1 = l.saveRemittance({ direction: 'out', date: day(-1), sender: 'أحمد الخطيب', receiver: 'خالد الخطيب', receiverPhone: '0944 777 888', destination: 'حلب', correspondentId: 'x-office', amount: P(25000), currency: CUR, fee: P(250) });
+  l.deliverRemittance(o1.id, day());
+  l.saveRemittance({ direction: 'out', date: day(), sender: 'رامي', receiver: 'وسيم', receiverPhone: '0933 222 111', destination: 'دمشق', correspondentId: 'x-office2', amount: P(15000), currency: CUR, fee: P(150) });
+  const i1 = l.saveRemittance({ direction: 'in', date: day(-1), sender: 'سامر (ألمانيا)', receiver: 'أم سامر', receiverPhone: '0955 444 333', correspondentId: 'x-office', amount: U(200), currency: 'USD', fee: U(2) });
+  l.deliverRemittance(i1.id, day());
+  l.saveRemittance({ direction: 'in', date: day(), sender: 'ماهر (تركيا)', receiver: 'أبو ماهر', receiverPhone: '0944 999 000', correspondentId: 'x-office2', amount: U(150), currency: 'USD', fee: U(1.5) });
+}
+
 export function loadDemo(l: Ledger): void {
   const s = l.state;
   if (s.invoices.length > 0 || Object.keys(s.items).length > 0 || Object.keys(s.parties).length > 0) throw new Error('البيانات التجريبية بتنضاف لشركة فاضية بس');
@@ -1082,5 +1110,6 @@ export function loadDemo(l: Ledger): void {
   else if (activity === 'mobile') mobile(l);
   else if (activity === 'sweets') sweets(l);
   else if (activity === 'supermarket') supermarket(l);
+  else if (activity === 'exchange' && CUR !== 'USD') exchange(l);
   else general(l);
 }
