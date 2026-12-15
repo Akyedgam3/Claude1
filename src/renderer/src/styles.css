@@ -1450,7 +1450,7 @@ input.mono:placeholder-shown,
 /* سطر السلة على الكمبيوتر بسطرين: الاسم والمجموع فوق، والسعر والكمية والحذف تحت */
 body:not(.mobile) .pos-line.cart-line {
   grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: 'name total total' 'meta qty close' 'serial serial serial';
+  grid-template-areas: 'name total total' 'meta qty close' 'cost cost cost' 'serial serial serial';
   gap: 2px 6px;
   padding: 6px 0 2px;
 }
@@ -1464,6 +1464,10 @@ body:not(.mobile) .pos-line.cart-line .item-name {
 body:not(.mobile) .pos-line.cart-line small {
   grid-area: meta;
   align-self: center;
+}
+/* رأس المال والربح بسطر لحالو تحت السعر (كانوا فوق بعض بنفس الخانة) */
+body:not(.mobile) .pos-line.cart-line small.pos-line-cost {
+  grid-area: cost;
 }
 body:not(.mobile) .pos-line.cart-line > div:first-child > input {
   grid-area: serial;
