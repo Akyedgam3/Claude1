@@ -1063,13 +1063,42 @@ function exchange(l: Ledger): void {
   l.saveParty({ id: 'x-office', kind: 'both', name: 'مكتب الهرم للحوالات — حلب', phone: '0944 300 400' });
   l.saveParty({ id: 'x-office2', kind: 'both', name: 'مكتب الفؤاد — دمشق', phone: '0933 500 600' });
   l.saveParty({ id: 'x-trader', kind: 'customer', name: 'أبو سامر (تاجر)', phone: '0955 123 456' });
+  // عملات تانية متل أي مكتب: يورو، تركي، سعودي، إماراتي (برأس مال بصندوق كل عملة)
+  const others = ['EUR', 'TRY', 'SAR', 'AED'].filter((c) => c !== CUR).map((c) => currencyInfo(c)!);
+  const cap: Record<string, number> = { EUR: 2000, TRY: 60000, SAR: 8000, AED: 8000 };
+  for (const c of others) {
+    l.saveCurrency({ code: c.code, nameAr: c.nameAr, symbol: c.symbol, decimals: c.decimals });
+    const box = l.currencyBox(c.code);
+    const r = rate(120 / c.perUsd);
+    l.postEntry({ date: day(-2), memo: `رأس مال صندوق ${c.nameAr} (تجريبي)`, lines: [{ accountId: box, debit: U(cap[c.code]), currency: c.code, rate: r }, { accountId: '3101', credit: U(cap[c.code]), currency: c.code, rate: r }] });
+  }
+  /** سعر العملة بعملة الشركة (شراء/مبيع حوالي ±0.8% عن الوسط). */
+  const fxRate = (c: { perUsd: number }, k: number) => Math.round((120 / c.perUsd) * k * K * 1e4) / 1e4;
+  const board = (usdBuy: number, usdSell: number) => [
+    { currency: 'USD', buy: rate(usdBuy), sell: rate(usdSell) },
+    ...others.map((c) => ({ currency: c.code, buy: fxRate(c, 0.992), sell: fxRate(c, 1.008) })),
+  ];
+  /** مبلغ بعملة الشركة = كمية العملة × السعر. */
+  const at = (qty: number, r: number) => Math.round(qty * r * 10 ** DEC);
   // مبارح
-  l.saveFxBoard([{ currency: 'USD', buy: rate(119), sell: rate(121) }], day(-1));
+  l.saveFxBoard(board(119, 121), day(-1));
   l.postFx({ date: day(-1), give: { currency: 'USD', amount: U(300) }, take: { currency: CUR, amount: P(35700) }, customer: 'محمد العلي' });
   l.postFx({ date: day(-1), give: { currency: CUR, amount: P(24200) }, take: { currency: 'USD', amount: U(200) }, partyId: 'x-trader' });
   l.postFx({ date: day(-1), give: { currency: 'USD', amount: U(100) }, take: { currency: CUR, amount: P(11900) }, customer: 'أم أحمد' });
   // اليوم
-  l.saveFxBoard([{ currency: 'USD', buy: rate(120), sell: rate(122) }], day());
+  l.saveFxBoard(board(120, 122), day());
+  // اليوم بالعملات التانية
+  const deal = (code: string, qty: number, buy: boolean, who: { customer?: string; partyId?: string }) => {
+    const c = others.find((x) => x.code === code);
+    if (!c) return;
+    if (buy) l.postFx({ date: day(), give: { currency: code, amount: U(qty) }, take: { currency: CUR, amount: at(qty, fxRate(c, 0.992)) }, ...who });
+    else l.postFx({ date: day(), give: { currency: CUR, amount: at(qty, fxRate(c, 1.008)) }, take: { currency: code, amount: U(qty) }, ...who });
+  };
+  deal('EUR', 200, true, { customer: 'نور (ألمانيا)' });
+  deal('TRY', 10000, false, { customer: 'سائق شاحنة' });
+  deal('SAR', 1500, true, { customer: 'أبو عبدو (السعودية)' });
+  deal('AED', 1000, true, { partyId: 'x-trader' });
+  deal('EUR', 100, false, { customer: 'طالب مسافر' });
   l.postFx({ date: day(), give: { currency: 'USD', amount: U(500) }, take: { currency: CUR, amount: P(60000) }, customer: 'خالد الحسن' });
   l.postFx({ date: day(), give: { currency: CUR, amount: P(36600) }, take: { currency: 'USD', amount: U(300) }, partyId: 'x-trader' });
   l.postFx({ date: day(), give: { currency: CUR, amount: P(12200) }, take: { currency: 'USD', amount: U(100) }, customer: 'سامي' });

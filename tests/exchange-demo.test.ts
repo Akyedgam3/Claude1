@@ -12,7 +12,8 @@ it('exchange demo has fx deals and remittances, no goods or sales invoices', () 
     expect(healthCheck(l.state).issues.filter((i) => i.level === 'error')).toEqual([]);
     expect(l.state.invoices).toHaveLength(0);
     expect(Object.keys(l.state.items)).toHaveLength(0);
-    expect(Object.keys(l.state.fxDeals ?? {}).length).toBe(6);
+    expect(Object.keys(l.state.fxDeals ?? {}).length).toBeGreaterThanOrEqual(10);
+    expect(l.state.fxBoard?.rates.length).toBeGreaterThanOrEqual(4);
     expect(Object.values(l.state.remittances ?? {}).map((r) => r.status).sort()).toEqual(['delivered', 'delivered', 'pending', 'pending']);
   }
 });

@@ -9,7 +9,7 @@ test('exchange company demo shows fx deals and remittances', async () => {
     await createCompany(page, { name: 'صرافة التجربة', activity: 'صرافة', demo: true });
     const st = (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state;
     expect(st.invoices.length).toBe(0);
-    expect(Object.keys(st.fxDeals).length).toBe(6);
+    expect(Object.keys(st.fxDeals).length).toBe(11);
     await nav(page, 'الصرافة');
     await expect(page.locator('.content')).toContainText('خالد الحسن');
     await page.screenshot({ path: 'test-results/screens/exchange-demo.png' });
