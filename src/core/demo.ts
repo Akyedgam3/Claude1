@@ -1,4 +1,5 @@
 import { newId } from './ids';
+import { cashAccountFor } from './chart-templates';
 import { currencyInfo } from './money';
 import type { Ledger } from './ledger';
 import type { Item, PrintJobLine } from './types';
@@ -775,6 +776,63 @@ function pharmacyDealers(l: Ledger): void {
   postInvoice(l, { kind: 'sale', date: day(), lines: [{ itemId: 'm-augmentin', qty: 1, price: P(8500) }, { itemId: 'm-brufen', qty: 3, price: P(1700) }] });
 }
 
+function pharmaWarehouse(l: Ledger): void {
+  const capBox = cashAccountFor(l.state, CUR);
+  const capCur = l.state.accounts[capBox]?.currency ? { currency: CUR, rate: 1 } : {};
+  l.postEntry({ date: day(-30), memo: 'رأس مال المستودع (تجريبي)', lines: [{ accountId: capBox, debit: P(3000000), ...capCur }, { accountId: '3101', credit: P(3000000), ...capCur }] });
+  // صيدليات (زباين بالجملة ومهلة دفع) والشركات المصنّعة (موردين)
+  l.saveParty({ id: 'c-ph-shifa', kind: 'customer', name: 'صيدلية الشفاء', phone: '0944 210 330', priceTier: 'wholesale', payDays: 30 });
+  l.saveParty({ id: 'c-ph-amal', kind: 'customer', name: 'صيدلية الأمل', phone: '0933 418 205', priceTier: 'wholesale', payDays: 30 });
+  l.saveParty({ id: 'c-ph-noor', kind: 'customer', name: 'صيدلية النور', phone: '0955 702 118', priceTier: 'wholesale', payDays: 15 });
+  l.saveParty({ id: 'c-ph-rahma', kind: 'customer', name: 'صيدلية الرحمة', phone: '0988 330 641', priceTier: 'wholesale', payDays: 30 });
+  l.saveParty({ id: 's-ibn', kind: 'supplier', name: 'معامل ابن حيان للأدوية', phone: '0944 600 100', payDays: 60 });
+  l.saveParty({ id: 's-asia', kind: 'supplier', name: 'آسيا للصناعات الدوائية', phone: '0933 600 200', payDays: 60 });
+  // [id، الاسم، الاسم العلمي، الشكل، التصنيف، الشركة، الكلفة، سعر الصيدلي، سعر العموم، الكمية، الحد الأدنى، كرتونة، المورد]
+  const meds: [string, string, string, string, string, string, number, number, number, number, number, number, string][] = [
+    ['w-para', 'باراسيتامول 500 ملغ', 'باراسيتامول', 'مضغوطات', 'مسكنات', 'ابن حيان', 900, 1100, 1500, 600, 100, 50, 's-ibn'],
+    ['w-ibu', 'إيبوبروفين 400 ملغ', 'إيبوبروفين', 'مضغوطات', 'مسكنات', 'آسيا', 1100, 1350, 1800, 400, 80, 50, 's-asia'],
+    ['w-amox', 'أموكسيسيلين 500 ملغ', 'أموكسيسيلين', 'كبسولات', 'مضادات حيوية', 'ابن حيان', 2600, 3100, 4000, 300, 60, 40, 's-ibn'],
+    ['w-augm', 'أموكسي كلاف 1 غ', 'أموكسيسيلين + كلافولانيك', 'مضغوطات', 'مضادات حيوية', 'آسيا', 5800, 6900, 8500, 200, 40, 20, 's-asia'],
+    ['w-azith', 'أزيترومايسين 500 ملغ', 'أزيترومايسين', 'مضغوطات', 'مضادات حيوية', 'ابن حيان', 3900, 4600, 5800, 150, 30, 30, 's-ibn'],
+    ['w-metf', 'ميتفورمين 850 ملغ', 'ميتفورمين', 'مضغوطات', 'أمراض مزمنة', 'آسيا', 1400, 1700, 2200, 350, 60, 40, 's-asia'],
+    ['w-amlo', 'أملوديبين 5 ملغ', 'أملوديبين', 'مضغوطات', 'أمراض مزمنة', 'ابن حيان', 1600, 1900, 2500, 250, 50, 40, 's-ibn'],
+    ['w-omep', 'أوميبرازول 20 ملغ', 'أوميبرازول', 'كبسولات', 'أدوية', 'آسيا', 1800, 2150, 2800, 300, 50, 40, 's-asia'],
+    ['w-cetsy', 'سيتريزين شراب 100 مل', 'سيتريزين', 'شراب', 'شرابات أطفال', 'ابن حيان', 2100, 2500, 3300, 120, 30, 24, 's-ibn'],
+    ['w-parasy', 'باراسيتامول شراب أطفال', 'باراسيتامول', 'شراب', 'شرابات أطفال', 'آسيا', 1500, 1800, 2400, 180, 36, 24, 's-asia'],
+    ['w-vitc', 'فيتامين C فوار', 'حمض الأسكوربيك', 'فوار', 'مكملات غذائية', 'آسيا', 1600, 1950, 2600, 160, 30, 20, 's-asia'],
+    ['w-syringe', 'سيرنغ 5 مل (علبة 100)', '', '', 'مستلزمات طبية', 'مستورد', 6000, 7200, 9000, 40, 10, 10, 's-ibn'],
+  ];
+  for (const [id, name, sci, form, category, maker, , pharm, pub, , min, carton] of meds) {
+    item(l, {
+      id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'علبة', price: P(pharm), wholesalePrice: P(pharm), consumerPrice: P(pub), category, minStock: min,
+      units: [{ name: `كرتونة ${carton}`, factor: carton }], trackExpiry: category !== 'مستلزمات طبية',
+      attributes: { ...(sci ? { 'الاسم العلمي': sci } : {}), ...(form ? { 'الشكل الصيدلاني': form } : {}), 'الشركة المصنعة': maker },
+    });
+  }
+  l.updateCompany({ print: { ...(l.state.info?.print ?? {}), showConsumerPrice: true } });
+  // شراء من الشركات بدفعات وصلاحيات (دفعة قريبة الانتهاء لبعض الأدوية حتى يبيّن التنبيه)
+  for (const sup of ['s-ibn', 's-asia']) {
+    postInvoice(l, {
+      kind: 'purchase', date: day(-25), partyId: sup, ref: sup === 's-ibn' ? 'IH-4471' : 'AS-1180',
+      lines: meds.filter((m) => m[12] === sup).map(([id, , , , category, , cost, , , qty], i) => ({
+        itemId: id, qty, price: P(cost), ...(category !== 'مستلزمات طبية' ? { batch: `${id.slice(2).toUpperCase()}-${24 + i}`, expiry: day(i % 4 === 0 ? 45 : 420 + i * 30) } : {}),
+      })),
+      paid: P(sup === 's-ibn' ? 1500000 : 1000000),
+    });
+  }
+  // مبيعات للصيدليات (بالدين أغلبها، بمندوبين)
+  const sale = (date: number, partyId: string, salesman: string, lines: [string, number][], paid?: number) =>
+    postInvoice(l, { kind: 'sale', date: day(date), partyId, salesman, lines: lines.map(([itemId, qty]) => ({ itemId, qty, price: P(meds.find((m) => m[0] === itemId)![7]) })), ...(paid !== undefined ? { paid: P(paid) } : {}) });
+  sale(-20, 'c-ph-shifa', 'مازن', [['w-para', 100], ['w-amox', 40], ['w-cetsy', 24], ['w-vitc', 20]], 100000);
+  sale(-14, 'c-ph-amal', 'مازن', [['w-augm', 20], ['w-metf', 40], ['w-amlo', 40], ['w-omep', 30]]);
+  sale(-9, 'c-ph-noor', 'حسان', [['w-ibu', 50], ['w-parasy', 24], ['w-azith', 15]], 60000);
+  sale(-4, 'c-ph-rahma', 'حسان', [['w-para', 50], ['w-metf', 40], ['w-syringe', 3]]);
+  sale(-1, 'c-ph-shifa', 'مازن', [['w-augm', 10], ['w-omep', 20], ['w-parasy', 24]]);
+  sale(0, 'c-ph-amal', 'مازن', [['w-amox', 20], ['w-cetsy', 12]], 50000);
+  // دفعة من صيدلية
+  l.postVoucher({ kind: 'receipt', date: day(-2), partyId: 'c-ph-shifa', amount: P(150000), memo: 'دفعة على الحساب' });
+}
+
 function weddingHall(l: Ledger): void {
   l.updateCompany({ halls: ['الصالة الكبرى', 'صالة الحديقة'] });
   l.saveParty({ id: 'c-ahmad', kind: 'customer', name: 'أحمد الخطيب', phone: '0944 512 300' });
@@ -1130,6 +1188,7 @@ export function loadDemo(l: Ledger): void {
   else if (activity === 'poultry') poultry(l);
   else if (activity === 'printshop') printshop(l);
   else if (activity === 'pharmacydealers') pharmacyDealers(l);
+  else if (activity === 'pharmawarehouse') pharmaWarehouse(l);
   else if (activity === 'weddinghall') weddingHall(l);
   else if (activity === 'solar') solar(l);
   else if (activity === 'foodstuff') foodstuff(l);

@@ -856,7 +856,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     noSale: !!item?.noSale,
     image: item?.image as string | undefined,
     minStock: item?.minStock !== undefined ? String(item.minStock) : '',
-    trackExpiry: item?.trackExpiry ?? (feature('batches') && (profile.id === 'pharmacy' || profile.id === 'pharmacydealers')),
+    trackExpiry: item?.trackExpiry ?? (feature('batches') && (profile.id === 'pharmacy' || profile.id === 'pharmacydealers' || profile.id === 'pharmawarehouse')),
     trackSerial: item?.trackSerial ?? false,
     weighed: item?.weighed ?? false,
     warrantyMonths: item?.warrantyMonths ? String(item.warrantyMonths) : '',

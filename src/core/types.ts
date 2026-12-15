@@ -88,6 +88,7 @@ export type Activity =
   | 'poultry'
   | 'printshop'
   | 'pharmacydealers'
+  | 'pharmawarehouse'
   | 'weddinghall'
   | 'solar'
   | 'foodstuff'
