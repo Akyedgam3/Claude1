@@ -35,6 +35,7 @@ export * from './health';
 export * from './analytics';
 export * from './recurring';
 export * from './netsubs';
+export * from './topups';
 export * from './netsub-import';
 export * from './fx';
 export * from './stone-measure';

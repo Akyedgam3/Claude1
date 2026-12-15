@@ -220,14 +220,14 @@ export const MORE_ACTIVITIES: Record<MoreActivity, ActivityProfile> = {
   recharge: {
     id: "recharge",
     name: "رصيد وخطوط وتحويل",
-    description: "بيع رصيد وخطوط وبطاقات، وكاشير سريع",
+    description: "تحويل رصيد، شدّات وباقات ألعاب، بطاقات تطبيقات، عملات رقمية، وخطوط، مع شاشة شحن سريعة",
     icon: "smartphone",
     color: "#15803d",
-    features: ["pos", "units", "priceTiers"],
+    features: ["pos", "units", "priceTiers", "topups"],
     itemLabel: "مادة",
     itemsLabel: "المواد",
     units: ["قطعة", "وحدة"],
-    categories: ["رصيد", "خطوط", "بطاقات", "إكسسوارات"],
+    categories: ["رصيد", "ألعاب", "تطبيقات", "عملات رقمية", "خطوط", "بطاقات", "إكسسوارات"],
     accountNames: { "4101": "مبيعات الرصيد والخطوط" },
   },
   shawarma: {

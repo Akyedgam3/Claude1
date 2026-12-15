@@ -27,6 +27,7 @@ export const NAV: (NavItem | string)[] = [
   { key: 'remittances', label: 'الحوالات', icon: 'wallet', feature: 'remittances', perm: 'fx.manage' },
   'الأجهزة والإلكترونيات',
   { key: 'devices', label: 'سجل الأجهزة (السيريال)', icon: 'laptop', feature: 'serials' },
+  { key: 'topups', label: 'الشحن', icon: 'smartphone', feature: 'topups', perm: 'sales.create' },
   { key: 'netsubs', label: 'الاشتراكات', icon: 'wifi', feature: 'netsubs', perms: ['netsubs.manage', 'sales.create'] },
   { key: 'installments', label: 'التقسيط', icon: 'calendar', feature: 'installments', perms: ['sales.create', 'vouchers.create'] },
   { key: 'trade-in', label: 'بيع مع استبدال', icon: 'transfer', feature: 'tradeIn', perm: 'sales.create' },

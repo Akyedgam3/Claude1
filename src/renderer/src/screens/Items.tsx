@@ -39,7 +39,7 @@ function showMatches(show: ItemShow, i: Item, qty: number): boolean {
 }
 import { useSticky } from '../components/sticky';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, warehouseLabel } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel } from '../../../core';
 import { api, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
@@ -854,6 +854,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     dealerId: item?.dealerId ?? '',
     hidden: !!item?.hidden,
     noSale: !!item?.noSale,
+    topup: (item?.topup ?? '') as TopupKind | '',
     image: item?.image as string | undefined,
     minStock: item?.minStock !== undefined ? String(item.minStock) : '',
     trackExpiry: item?.trackExpiry ?? (feature('batches') && (profile.id === 'pharmacy' || profile.id === 'pharmacydealers' || profile.id === 'pharmawarehouse')),
@@ -986,6 +987,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
         ...(f.dealerId ? { dealerId: f.dealerId } : {}),
         ...(f.hidden ? { hidden: true } : {}),
         ...(f.noSale ? { noSale: true } : {}),
+        ...(f.topup ? { topup: f.topup } : {}),
         ...(f.image ? { image: f.image } : {}),
         ...(f.minStock ? { minStock: Number(f.minStock) } : {}),
         ...(unitList.length ? { units: unitList } : {}),
@@ -1150,6 +1152,18 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
                 </button>
               </div>
             </Field>
+            {feature('topups') && (
+              <Field label="نوع الشحن (قسم «الشحن»)">
+                <select value={f.topup} onChange={(e) => setF({ ...f, topup: e.target.value as TopupKind | '' })}>
+                  <option value="">مش مادة شحن</option>
+                  {TOPUP_KIND_LIST.map((k) => (
+                    <option key={k} value={k}>
+                      {TOPUP_KINDS[k].name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <label className="check wide">
               <input type="checkbox" checked={f.noSale} onChange={(e) => setF({ ...f, noSale: e.target.checked })} />
               مش للبيع (مواد أولية): ما بتطلع بفاتورة المبيع ونقطة البيع. بتنشرى وبتدخل بالإنتاج عادي، وفيك تلغي الإشارة أي وقت

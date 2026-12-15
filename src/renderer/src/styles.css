@@ -5409,3 +5409,15 @@ body.tkb-open #root { padding-bottom: 290px; }
 .referral-card .referral-code strong { font-size: 1.8em; letter-spacing: .18em; padding: 6px 16px; border-radius: 12px; background: var(--accent-soft, #e3f5ef); color: var(--accent, #0f7a65); }
 .referral-card .referral-count { font-weight: 700; color: var(--accent, #0f7a65); }
 .ref-field small { display: block; margin-top: 4px; font-size: .85em; }
+
+/* ───────────── الشحن ───────────── */
+.topups .topup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.topups .topup-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-height: 86px; }
+.topups .topup-tile strong { font-size: 15px; line-height: 1.35; }
+.topups .topup-tile span { color: var(--primary); font-weight: 700; }
+.topups .topup-tile small.bad { color: var(--danger); }
+.topups .topup-tile.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px var(--primary-soft); }
+.topups .topup-total { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--primary-soft); }
+.topups .topup-total strong { font-size: 22px; color: var(--primary); }
+.topups button.big { width: 100%; justify-content: center; }
+.topups .topup-examples { margin: 12px 0 0; padding-inline-start: 18px; line-height: 1.9; }

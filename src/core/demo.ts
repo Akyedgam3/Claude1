@@ -337,6 +337,43 @@ function mobile(l: Ledger): void {
     tradeIn: [{ itemId: 'p-used', description: 'iPhone 11 64GB مستعمل', qty: 1, price: P(230 * 121), serials: ['353999000011122'], note: 'بطارية 84% — نظيف' }],
     received: P(290 * 121),
   });
+  topupDemo(l);
+}
+
+/** قسم «الشحن»: رصيد بالمبلغ، باقات ألعاب، بطاقات تطبيقات، وUSDT. */
+function topupDemo(l: Ledger): void {
+  l.saveParty({ id: 's-topup', kind: 'supplier', name: 'موزّع الرصيد والبطاقات', phone: '0944 700 800' });
+  // [id، الاسم، النوع، التصنيف، الوحدة، سعر المبيع، الكلفة، الكمية المشتراة، بالدولار؟]
+  const list: [string, string, 'balance' | 'game' | 'app' | 'crypto', string, string, number, number, number, boolean][] = [
+    ['t-syr', 'رصيد سيريتل', 'balance', 'رصيد وخطوط', 'ليرة رصيد', 1.05, 0.97, 60000, false],
+    ['t-mtn', 'رصيد MTN', 'balance', 'رصيد وخطوط', 'ليرة رصيد', 1.05, 0.97, 40000, false],
+    ['t-pubg60', 'شدّات ببجي 60 UC', 'game', 'ألعاب', 'باقة', 1.2, 0.9, 20, true],
+    ['t-pubg325', 'شدّات ببجي 325 UC', 'game', 'ألعاب', 'باقة', 5.5, 4.6, 10, true],
+    ['t-ff100', 'جواهر فري فاير 100', 'game', 'ألعاب', 'باقة', 1.3, 1, 20, true],
+    ['t-gplay10', 'بطاقة Google Play 10$', 'app', 'تطبيقات', 'بطاقة', 11, 10.2, 10, true],
+    ['t-itunes25', 'بطاقة iTunes 25$', 'app', 'تطبيقات', 'بطاقة', 27, 25.3, 5, true],
+    ['t-usdt', 'USDT (TRC20)', 'crypto', 'عملات رقمية', 'USDT', 1.03, 1, 500, true],
+  ];
+  const usd = CUR !== 'USD';
+  for (const [id, name, topup, category, unit, price, , , dollar] of list)
+    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit, price: dollar ? U(price) : P(price), ...(dollar && usd ? { priceCurrency: 'USD' } : {}), category, topup, minStock: topup === 'balance' ? 5000 : topup === 'crypto' ? 100 : 3 });
+  const buy = (dollar: boolean) => {
+    const lines = list.filter((x) => x[8] === dollar).map(([id, , , , , , cost, qty]) => ({ itemId: id, qty, price: dollar ? U(cost) : P(cost) }));
+    postInvoice(l, { kind: 'purchase', date: day(-6), partyId: 's-topup', ...(dollar && usd ? { currency: 'USD' } : {}), lines });
+  };
+  buy(false);
+  buy(true);
+  const sell = (date: number, itemId: string, qty: number, target: string, label: string, partyId?: string) => {
+    const it = list.find((x) => x[0] === itemId)!;
+    postInvoice(l, { kind: 'sale', date: day(date), ...(partyId ? { partyId, paid: 0 } : {}), ...(it[8] && usd ? { currency: 'USD' } : {}), notes: 'شحن', lines: [{ itemId, qty, price: it[8] ? U(it[5]) : P(it[5]), note: `${label}: ${target}` }] });
+  };
+  sell(-2, 't-syr', 5000, '0933 112 233', 'رقم الخط');
+  sell(-1, 't-pubg325', 1, '5123456789', 'ID اللاعب');
+  sell(-1, 't-usdt', 50, 'TQ7w…k9Fz', 'عنوان المحفظة / المعرّف');
+  sell(0, 't-mtn', 3000, '0944 556 677', 'رقم الخط');
+  sell(0, 't-syr', 10000, '0988 765 432', 'رقم الخط', 'c-rana');
+  sell(0, 't-ff100', 2, '889900112', 'ID اللاعب');
+  sell(0, 't-gplay10', 1, 'sami@gmail.com', 'الإيميل / الحساب');
 }
 
 function general(l: Ledger): void {

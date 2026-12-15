@@ -51,6 +51,7 @@ import { ListPrices } from './screens/ListPrices';
 import { Dealers } from './screens/Dealers';
 import { HallBookings } from './screens/HallBookings';
 import { NetSubs } from './screens/NetSubs';
+import { Topups } from './screens/Topups';
 import { FxDesk } from './screens/FxDesk';
 import { Remittances } from './screens/Remittances';
 import { QuoteEditor, Quotes } from './screens/Quotes';
@@ -610,6 +611,8 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
       return <HallBookings />;
     case 'netsubs':
       return <NetSubs />;
+    case 'topups':
+      return <Topups />;
     case 'fx':
       return <FxDesk />;
     case 'remittances':

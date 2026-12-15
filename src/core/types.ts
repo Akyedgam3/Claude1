@@ -67,6 +67,9 @@ export interface JournalEntry {
 import type { MoreActivity } from './activity-ids';
 
 /** نوع النشاط يحدد الوحدات الظاهرة في البرنامج وقالب دليل الحسابات. */
+/** أنواع مواد الشحن. */
+export type TopupKind = 'balance' | 'game' | 'app' | 'crypto';
+
 export type Activity =
   | 'general'
   | 'auto'
@@ -431,6 +434,8 @@ export interface Item {
   buyDiscount?: number;
   /** سعر المورّد المستقل (صيدلية مع موردين): المورّد بيبيع فيه، والصيدلية بتحاسبه بـ price. */
   dealerPrice?: number;
+  /** مادة شحن (قسم «الشحن»): رصيد بالمبلغ، باقة ألعاب، بطاقة تطبيقات، أو عملة رقمية بالكمية. */
+  topup?: TopupKind;
   /** سعر المستهلك (المطبوع عالعلبة / المقترح للبيع للناس)، بعملة السعر. بيطلع بالفاتورة إذا تفعّل «إظهار سعر المستهلك». */
   consumerPrice?: number;
   /** مادة خاصة بمورّد مستقل (مش من بضاعة الصيدلية): مخزونها وربحها إلو. */
