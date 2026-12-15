@@ -231,7 +231,8 @@ export function Pos() {
   // الصندوق الأساسي للبيع (نفس executor): العملة اللي إلها صندوق خاص بتنزل فيه، وإلا صندوق المستخدم
   const curBox = cur !== base ? cashAccountFor(state, cur) : '';
   const mainBox = curBox && curBox !== '1101' ? curBox : user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur);
-  const otherBoxes = user.role === 'owner' ? cashAccounts(state, cur).filter((b) => b.id !== mainBox) : [];
+  // المالك: كل الصناديق؛ الكاشير: بس اللي سمحلو فيها المالك (شام كاش...)
+  const otherBoxes = cashAccounts(state, cur).filter((b) => b.id !== mainBox && (user.role === 'owner' || (user.payBoxes ?? []).includes(b.id)));
   // «كامل من البنك/شام كاش» = all:<الصندوق> (كل المبلغ من هالصندوق، بدون كاش)
   const splitAll = splitBox.startsWith('all:');
   const splitId = splitAll ? splitBox.slice(4) : splitBox;
@@ -811,7 +812,19 @@ function PriceBox({ price, qty, format, onPick, onReset }: { price: number; qty:
         <option value="unit">سعر القطعة</option>
         <option value="total">المجموع كله</option>
       </select>
-      <input autoFocus inputMode="decimal" value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onPick(text, mode)} />
+      <input
+        autoFocus
+        inputMode="decimal"
+        value={text}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && onPick(text, mode)}
+        // السعر الجديد بيتطبّق حتى لو ما انكبس «تم» (الزبون كتب 5 وكبس «دفع» على طول فانباعت بالسعر القديم)
+        onBlur={(e) => {
+          if (e.relatedTarget && e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) return;
+          if (text.trim() && text !== format(mode === 'total' ? Math.round(price * qty) : price)) onPick(text, mode);
+        }}
+      />
       <button className="primary" onClick={() => onPick(text, mode)}>
         تم
       </button>

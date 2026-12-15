@@ -96,6 +96,7 @@ function UserForm({ user, onClose }: { user: User | null; onClose: () => void })
     password: '',
     extra: new Set(user?.extra ?? []),
     denied: new Set(user?.denied ?? []),
+    payBoxes: new Set(user?.payBoxes ?? []),
   });
   const draft: User = { id: user?.id ?? '', username: f.username, displayName: f.displayName, role: f.role, active: f.active, extra: [...f.extra], denied: [...f.denied], ...(f.cashAccountId ? { cashAccountId: f.cashAccountId } : {}) };
   const effective = permissionsOf({ ...draft, active: true });
@@ -127,6 +128,7 @@ function UserForm({ user, onClose }: { user: User | null; onClose: () => void })
             ...(f.extra.size ? { extra: [...f.extra] } : {}),
             ...(f.denied.size ? { denied: [...f.denied] } : {}),
             ...(f.cashAccountId ? { cashAccountId: f.cashAccountId } : {}),
+            ...(f.role !== 'owner' && f.payBoxes.size ? { payBoxes: [...f.payBoxes].filter((b) => b !== f.cashAccountId && state.accounts[b]) } : {}),
             ...(f.role !== 'owner' && hidden.size ? { hiddenScreens: [...hidden] } : {}),
           };
           if (!user && f.password.length < 6) return notify('كلمة السر 6 أحرف على الأقل', 'error');
@@ -164,6 +166,30 @@ function UserForm({ user, onClose }: { user: User | null; onClose: () => void })
           </select>
           <small className="muted">{f.role === 'owner' ? 'مبيعاتك بتنزل فيه افتراضياً (وفيك تغيّر بالفاتورة).' : 'كل مبيعاته وسنداته بتنزل فيه، وما بيقدر يغيّره.'}</small>
         </Field>
+        {f.role !== 'owner' && f.cashAccountId && boxes.filter((b) => b.id !== f.cashAccountId && !b.hidden).length > 0 && (
+          <Field label="صناديق تانية بيقبض عليها (شام كاش، بنك...)" wide>
+            <div className="chip-checks">
+              {boxes
+                .filter((b) => b.id !== f.cashAccountId && !b.hidden)
+                .map((b) => (
+                  <label key={b.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={f.payBoxes.has(b.id)}
+                      onChange={(e) => {
+                        const next = new Set(f.payBoxes);
+                        if (e.target.checked) next.add(b.id);
+                        else next.delete(b.id);
+                        setF({ ...f, payBoxes: next });
+                      }}
+                    />
+                    {b.name}
+                  </label>
+                ))}
+            </div>
+            <small className="muted">بنقطة البيع بيقدر يقبض المبلغ كلو أو جزء منو على هالصناديق، والباقي بصندوقه.</small>
+          </Field>
+        )}
         <Field label={user ? 'كلمة سر جديدة (اتركها فارغة لعدم التغيير)' : 'كلمة السر'}>
           <input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         </Field>

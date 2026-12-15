@@ -498,7 +498,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       {items.length === 0 ? (
         <Empty>{query ? 'لا توجد نتائج' : showDeleted ? 'ما في مواد محذوفة' : 'لم تُضف أي مادة بعد'}</Empty>
       ) : (
-        <table className="table">
+        <div style={{ overflowX: 'auto' }}><table className="table">
           <thead>
             <tr>
               <th>الرمز</th>
@@ -612,7 +612,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
               </tr>
             </tfoot>
           )}
-        </table>
+        </table></div>
       )}
       {items.length > shown && (
         <div className="button-row" style={{ justifyContent: 'center', margin: '12px 0' }}>

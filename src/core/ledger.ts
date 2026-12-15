@@ -1287,7 +1287,34 @@ export class Ledger {
     return b;
   }
 
+  /** حساب «رصيد الشحن» (المصاري اللي عند الموزّعين كرصيد): بينعمل أول مرة بينطلب. */
+  topupAccount(): string {
+    const found = Object.values(this.state.accounts).find((a) => (a.topup || a.name.startsWith('رصيد الشحن')) && !a.archived && !a.isGroup);
+    if (found) return found.id;
+    let n = 1109;
+    while (this.state.accounts[String(n)]) n++;
+    if (n > 1199) fail('ما في رقم فاضي لحساب «رصيد الشحن» بدليل الحسابات');
+    this.saveAccount({ id: String(n), name: 'رصيد الشحن (عند الموزّعين)', type: 'asset', parentId: this.state.accounts['11'] ? '11' : null, isGroup: false, currency: null, topup: true });
+    return String(n);
+  }
+
+  /** رأس المال اليدوي: «topup» = حساب رصيد الشحن، وغير هيك لازم يكون صندوق. */
+  private outsideFrom(draft: InvoiceDraft): InvoiceDraft {
+    if (!draft.lines.some((l) => l.outCost)) return draft;
+    return {
+      ...draft,
+      lines: draft.lines.map((l) => {
+        if (!l.outCost) return l;
+        if (l.outFrom === 'topup') return { ...l, outFrom: this.topupAccount() };
+        const a = l.outFrom ? this.state.accounts[l.outFrom] : undefined;
+        if (!a || !(isCashBox(a) || a.topup)) fail('رأس المال لازم يطلع من صندوق أو من «رصيد الشحن»');
+        return l;
+      }),
+    };
+  }
+
   postInvoice(draft: InvoiceDraft, opts: { number?: number; replaces?: string } = {}): Invoice {
+    draft = this.outsideFrom(draft);
     const { invoice, entry } = buildInvoice(
       {
         state: this.state,
@@ -1941,6 +1968,7 @@ export class Ledger {
   }
 
   postVoucher(v: VoucherDraft): JournalEntry {
+    if (v.accountId === 'topup') v = { ...v, accountId: this.topupAccount() };
     if (!(v.amount > 0) || !Number.isSafeInteger(v.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
     const party = v.partyId ? (this.state.parties[v.partyId] ?? fail('الطرف غير موجود')) : null;
     const counter =
@@ -2337,7 +2365,8 @@ export class Ledger {
       kind: 'sale',
       partyId: repair.partyId,
       currency: repair.currency,
-      lines: repairToInvoiceLines(this.state, repair),
+      // رأس مال القطع من برّا بيطلع من نفس الصندوق اللي بتنزل فيه المصاري
+      lines: repairToInvoiceLines(this.state, repair, opts.cashAccountId ?? cashAccountFor(this.state, repair.currency)),
       notes: `أمر صيانة رقم ${repair.number} — ${v.make} ${v.model}${v.plate ? ` (${v.plate})` : ''}`,
       source: { type: 'repair', id: repair.id },
     });

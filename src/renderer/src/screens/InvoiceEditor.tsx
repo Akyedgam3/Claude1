@@ -18,6 +18,8 @@ import { DiscountPair } from '../components/DiscountMode';
 
 interface LineState {
   key: string;
+  /** رأس مال يدوي لسطر خدمة (شحن بالمبلغ، قطعة صيانة من برّا): بيضل متل ما هو بالتعديل */
+  out?: { cost: number; from: string };
   itemId: string | null;
   description: string;
   unit: string; // '' = الوحدة الأساسية
@@ -170,6 +172,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             ...(l.note?.trim() ? { note: l.note.trim() } : {}),
             ...(l.attributes ? { attrs: { ...l.attributes } } : {}),
             ...(l.weighing ? { weighing: l.weighing } : {}),
+            ...(l.outFrom && l.outCost ? { out: { cost: l.outCost, from: l.outFrom } } : {}),
             ...(l.costParts ? { parts: { factory: editInput(l.costParts.factory), shipping: editInput(l.costParts.shipping), tax: editInput(l.costParts.tax), customs: editInput(l.costParts.customs), other: l.costParts.other ? editInput(l.costParts.other) : '' } } : {}),
           })),
           emptyLine(),
@@ -751,6 +754,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           ...(l.note?.trim() ? { note: l.note.trim() } : {}),
           ...(l.attrs ? { attributes: l.attrs } : {}),
           ...(l.weighing ? { weighing: l.weighing } : {}),
+          ...(l.out && !l.itemId && kind === 'sale' ? { outCost: l.out.cost, outFrom: l.out.from } : {}),
           ...(kind === 'purchase' && breakdown && l.parts && Object.values(l.parts).some((v) => v.trim())
             ? { costParts: { factory: parsePrice(state, l.parts.factory || '0', currency), shipping: parsePrice(state, l.parts.shipping || '0', currency), tax: parsePrice(state, l.parts.tax || '0', currency), customs: parsePrice(state, l.parts.customs || '0', currency), ...(l.parts.other?.trim() ? { other: parsePrice(state, l.parts.other, currency) } : {}) } }
             : {}),

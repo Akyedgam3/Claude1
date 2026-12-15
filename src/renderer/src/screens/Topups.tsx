@@ -1,27 +1,40 @@
 // «الشحن»: رصيد بالمبلغ، باقات ألعاب، بطاقات تطبيقات، عملات رقمية. كل عملية = فاتورة مبيع عادية
 // (المخزون = الرصيد الموجود، والربح من كلفة الشراء)، والرقم/الـID ملاحظة عالسطر.
+// «مبلغ حر»: بدون مادة، رأس المال والسعر باليد، ورأس المال بيطلع من حساب «رصيد الشحن» (بيزيد بـ«شراء رصيد بالمبلغ»).
 import { useMemo, useState } from 'react';
-import { topupInvoices, topupItems, topupSummary, TOPUP_KIND_LIST, TOPUP_KINDS, type Item, type TopupKind } from '../../../core';
-import { money, parsePrice, qtyText, toInput, today, useCompany } from '../api';
+import { accountBalance, isFreeTopupLine, topupAccountId, topupInvoices, topupItems, topupSummary, TOPUP_KIND_LIST, TOPUP_KINDS, type Item, type TopupKind } from '../../../core';
+import { money, parseAmount, parsePrice, qtyText, toInput, today, useCompany } from '../api';
 import { Icon } from '../components/icons';
-import { Empty, Field, PageHeader, partyOptions, Picker, Stat, Tabs } from '../components/ui';
+import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, Stat, Tabs } from '../components/ui';
+import { cashAccounts } from './InvoiceEditor';
+
+const FREE = '__free';
 
 export function Topups() {
   const { state, can, call, notify, navigate } = useCompany();
   const d = today();
   const base = state.info!.baseCurrency;
   const [kind, setKind] = useState<TopupKind>('balance');
-  const [itemId, setItemId] = useState<string | null>(null);
+  const [itemId, setItemId] = useState<string | null>(FREE);
   const [amount, setAmount] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
   const [target, setTarget] = useState('');
   const [partyId, setPartyId] = useState<string | null>(null);
   const [onAccount, setOnAccount] = useState(false);
   const [busy, setBusy] = useState(false);
+  // مبلغ حر
+  const [freeName, setFreeName] = useState('');
+  const [freeCur, setFreeCur] = useState(base);
+  const [freeCost, setFreeCost] = useState('');
+  const [freePrice, setFreePrice] = useState('');
+  const [buying, setBuying] = useState(false);
+  const free = itemId === FREE;
   const info = TOPUP_KINDS[kind];
   const items = useMemo(() => topupItems(state, kind), [state, kind]);
   const all = useMemo(() => topupItems(state), [state]);
-  const item: Item | undefined = itemId ? state.items[itemId] : undefined;
+  const item: Item | undefined = itemId && !free ? state.items[itemId] : undefined;
+  const topupAcc = topupAccountId(state);
+  const topupLeft = topupAcc ? accountBalance(state, topupAcc).balance : 0;
   const sum = topupSummary(state, d);
   const recent = useMemo(() => topupInvoices(state).slice(0, 30), [state]);
   const stockOf = (i: Item) => state.stock[i.id]?.totalQty ?? 0;
@@ -36,7 +49,42 @@ export function Topups() {
   const price = item ? parsePrice(state, unitPrice || '0', item.priceCurrency) : 0;
   const total = Math.round(qty * price);
 
+  const amountOf = (t: string, cur: string) => {
+    try {
+      return t.trim() ? parseAmount(state, t, cur) : 0;
+    } catch {
+      return -1;
+    }
+  };
+  const fCost = amountOf(freeCost, freeCur);
+  const fPrice = amountOf(freePrice, freeCur);
+
+  const submitFree = async () => {
+    if (!(fPrice > 0)) return notify('اكتب قديش على الزبون', 'error');
+    if (fCost < 0) return notify('رأس المال مش رقم صحيح', 'error');
+    if (!target.trim() && kind !== 'app') return notify(`اكتب ${info.target}`, 'error');
+    if (onAccount && !partyId) return notify('اختار الزبون لتسجّلها على حسابه', 'error');
+    const name = freeName.trim() || info.name;
+    setBusy(true);
+    const res = await call<{ id: string }>('postInvoice', {
+      kind: 'sale',
+      date: d,
+      partyId: partyId || null,
+      currency: freeCur,
+      lines: [{ itemId: null, description: `شحن ${name}`, qty: 1, price: fPrice, ...(fCost > 0 ? { outCost: fCost, outFrom: 'topup' } : {}), ...(target.trim() ? { note: `${info.target}: ${target.trim()}` } : {}) }],
+      ...(onAccount ? { paid: 0 } : {}),
+      notes: 'شحن',
+    });
+    setBusy(false);
+    if (!res) return;
+    notify(`تم الشحن: ${name}${target.trim() ? ` ← ${target.trim()}` : ''}`);
+    setTarget('');
+    setFreeCost('');
+    setFreePrice('');
+  };
+
   const submit = async () => {
+    if (free) return submitFree();
     if (!item) return notify('اختار شو بدك تشحن', 'error');
     if (!(qty > 0)) return notify(info.byAmount ? 'اكتب المبلغ' : 'اكتب العدد', 'error');
     if (!target.trim() && kind !== 'app') return notify(`اكتب ${info.target}`, 'error');
@@ -58,38 +106,17 @@ export function Topups() {
     if (info.byAmount) setAmount('');
   };
 
-  if (!all.length)
-    return (
-      <div className="page topups">
-        <PageHeader title="الشحن" />
-        <section className="card">
-          <h3>ما في مواد شحن لسا</h3>
-          <p className="muted">
-            افتح المواد ← مادة جديدة (أو عدّل مادة)، واختار من «نوع الشحن»: رصيد، ألعاب، تطبيقات، أو عملات رقمية. بعدها اشتري الرصيد أو الباقات بفاتورة شراء متل أي بضاعة، وبتطلع هون.
-          </p>
-          <div className="button-row">
-            {can('items.manage') && (
-              <button className="primary" onClick={() => navigate('items')}>
-                <Icon name="plus" size={16} /> إضافة مواد شحن
-              </button>
-            )}
-          </div>
-          <ul className="muted topup-examples">
-            <li>رصيد سيريتل / MTN: الوحدة «ليرة رصيد»، سعر المبيع لكل وحدة (مثلاً 1.05)، والشراء من الموزّع بكلفته</li>
-            <li>شدّات ببجي 60 UC، جواهر فري فاير 100: باقة بسعر ثابت</li>
-            <li>Google Play 10$، iTunes 25$: بطاقة بسعر ثابت</li>
-            <li>USDT: الوحدة «USDT» وسعرها بالدولار</li>
-          </ul>
-        </section>
-      </div>
-    );
-
   return (
     <div className="page topups">
       <PageHeader title="الشحن">
+        {can('vouchers.create') && (
+          <button onClick={() => setBuying(true)}>
+            <Icon name="plus" size={16} /> شراء رصيد بالمبلغ
+          </button>
+        )}
         {can('purchases.create') && (
           <button onClick={() => navigate('purchase')}>
-            <Icon name="purchase" size={16} /> شراء رصيد / باقات
+            <Icon name="purchase" size={16} /> شراء باقات (مواد)
           </button>
         )}
       </PageHeader>
@@ -97,6 +124,7 @@ export function Topups() {
         <Stat label="عمليات اليوم" value={String(sum.count)} />
         <Stat label="مبيع اليوم" value={money(state, sum.revenue, base)} />
         {can('profits.view') && <Stat label="ربح اليوم" value={money(state, sum.profit, base)} tone={sum.profit >= 0 ? 'good' : 'bad'} />}
+        {topupAcc && can('balances.view') && <Stat label="رصيد الشحن (عند الموزّعين)" value={money(state, topupLeft, base)} tone={topupLeft >= 0 ? undefined : 'bad'} />}
       </div>
       <Tabs
         tabs={TOPUP_KIND_LIST.map((k) => ({ key: k, label: `${TOPUP_KINDS[k].name} (${all.filter((i) => i.topup === k).length})` }))}
@@ -110,6 +138,13 @@ export function Topups() {
       <div className="two-col">
         <section className="card">
           <h3>اختار</h3>
+          <div className="topup-grid">
+            <button className={`topup-tile free ${free ? 'active' : ''}`} onClick={() => setItemId(FREE)}>
+              <strong>مبلغ حر</strong>
+              <span>رأس المال والسعر باليد</span>
+              <small className="muted">بدون باقات ولا مواد</small>
+            </button>
+          </div>
           {items.length ? (
             <div className="topup-grid">
               {items.map((i) => (
@@ -128,11 +163,33 @@ export function Topups() {
               ))}
             </div>
           ) : (
-            <Empty>ما في مواد «{info.name}». ضيفها من المواد واختار نوع الشحن</Empty>
+            <p className="muted">إذا بتبيع باقات بسعر ثابت: ضيفها من المواد واختار إلها «نوع الشحن».</p>
           )}
         </section>
         <section className="card">
-          <h3>{item ? item.name : 'الشحن'}</h3>
+          <h3>{free ? `${info.name}: مبلغ حر` : item ? item.name : 'الشحن'}</h3>
+          {free ? (
+            <div className="form-grid">
+              <Field label={info.target}>
+                <input value={target} onChange={(e) => setTarget(e.target.value)} dir="ltr" inputMode={kind === 'balance' ? 'tel' : 'text'} placeholder={kind === 'balance' ? '09xx xxx xxx' : ''} />
+              </Field>
+              <Field label="شو (اختياري)">
+                <input value={freeName} onChange={(e) => setFreeName(e.target.value)} placeholder={kind === 'balance' ? 'سيريتل 100' : kind === 'game' ? 'ببجي 60 UC' : info.name} />
+              </Field>
+              <Field label="العملة">
+                <CurrencySelect value={freeCur} onChange={setFreeCur} />
+              </Field>
+              <Field label="رأس المال">
+                <input value={freeCost} onChange={(e) => setFreeCost(e.target.value)} inputMode="decimal" />
+              </Field>
+              <Field label="على الزبون (سعر البيع)">
+                <input value={freePrice} onChange={(e) => setFreePrice(e.target.value)} inputMode="decimal" />
+              </Field>
+              <Field label="الزبون (اختياري)">
+                <Picker options={partyOptions(state, 'customer')} value={partyId} onChange={setPartyId} placeholder="زبون نقدي" />
+              </Field>
+            </div>
+          ) : (
           <div className="form-grid">
             <Field label={info.target}>
               <input value={target} onChange={(e) => setTarget(e.target.value)} dir="ltr" inputMode={kind === 'balance' ? 'tel' : 'text'} placeholder={kind === 'balance' ? '09xx xxx xxx' : ''} />
@@ -147,6 +204,7 @@ export function Topups() {
               <Picker options={partyOptions(state, 'customer')} value={partyId} onChange={setPartyId} placeholder="زبون نقدي" />
             </Field>
           </div>
+          )}
           {partyId && can('sales.credit') && (
             <label className="check">
               <input type="checkbox" checked={onAccount} onChange={(e) => setOnAccount(e.target.checked)} /> على حسابه (دين)
@@ -154,9 +212,14 @@ export function Topups() {
           )}
           <div className="topup-total">
             <span>المطلوب من الزبون</span>
-            <strong>{item ? money(state, total, item.priceCurrency) : '—'}</strong>
+            <strong>{free ? (fPrice > 0 ? money(state, fPrice, freeCur) : '—') : item ? money(state, total, item.priceCurrency) : '—'}</strong>
           </div>
-          <button className="primary big" disabled={busy || !item} onClick={submit}>
+          {free && fPrice > 0 && fCost >= 0 && can('profits.view') && (
+            <p className="muted">
+              الربح: <b className={fPrice - fCost >= 0 ? 'good' : 'bad'}>{money(state, fPrice - fCost, freeCur)}</b>
+            </p>
+          )}
+          <button className="primary big" disabled={busy || (!item && !free)} onClick={submit}>
             <Icon name="check" size={18} /> شحن
           </button>
         </section>
@@ -177,12 +240,12 @@ export function Topups() {
             <tbody>
               {recent.map((inv) => {
                 const l = inv.lines[0]!;
-                const it = state.items[l.itemId!];
+                const it = l.itemId ? state.items[l.itemId] : undefined;
                 return (
                   <tr key={inv.id} className="clickable" onClick={() => navigate('invoice', inv.id)}>
                     <td>{inv.date}</td>
                     <td>
-                      {it?.name}
+                      {it?.name ?? (isFreeTopupLine(state, l) ? l.description : '')}
                       {it && TOPUP_KINDS[it.topup!].byAmount ? ` × ${qtyText(l.qty)}` : l.qty !== 1 ? ` × ${qtyText(l.qty)}` : ''}
                     </td>
                     <td dir="ltr">{(l.note ?? '').replace(/^[^:]*:\s*/, '')}</td>
@@ -197,6 +260,68 @@ export function Topups() {
           <Empty>ما في عمليات شحن لسا</Empty>
         )}
       </section>
+      {buying && <BuyBalance onClose={() => setBuying(false)} />}
     </div>
+  );
+}
+
+/** «شراء رصيد بالمبلغ»: دفعت للموزّع من الصندوق، فبيزيد «رصيد الشحن» (ورأس مال كل شحنة حرة بينقص منه). */
+function BuyBalance({ onClose }: { onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const base = state.info!.baseCurrency;
+  const [cur, setCur] = useState(base);
+  const [amount, setAmount] = useState('');
+  const [memo, setMemo] = useState('');
+  const boxes = cashAccounts(state, cur);
+  const [box, setBox] = useState('');
+  const boxId = boxes.some((b) => b.id === box) ? box : (boxes.find((b) => b.currency === cur) ?? boxes[0])?.id ?? '';
+  return (
+    <Modal title="شراء رصيد بالمبلغ" onClose={onClose}>
+      <form
+        className="form-grid"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          let v = 0;
+          try {
+            v = parseAmount(state, amount, cur);
+          } catch {
+            v = 0;
+          }
+          if (!(v > 0)) return notify('اكتب المبلغ اللي دفعتو', 'error');
+          const res = await call('postVoucher', { kind: 'payment', date: today(), amount: v, currency: cur, accountId: 'topup', cashAccountId: boxId, memo: memo.trim() || 'شراء رصيد شحن' });
+          if (!res) return;
+          notify('انضاف عرصيد الشحن');
+          onClose();
+        }}
+      >
+        <p className="muted wide">المبلغ اللي دفعتو للموزّع. بيطلع من الصندوق وبيزيد «رصيد الشحن»، وكل شحنة بمبلغ حر بتنقص منو برأس مالها.</p>
+        <Field label="المبلغ">
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus />
+        </Field>
+        <Field label="العملة">
+          <CurrencySelect value={cur} onChange={setCur} />
+        </Field>
+        <Field label="من الصندوق">
+          <select value={boxId} onChange={(e) => setBox(e.target.value)}>
+            {boxes.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="ملاحظة (الموزّع، الشريحة...)">
+          <input value={memo} onChange={(e) => setMemo(e.target.value)} />
+        </Field>
+        <div className="button-row wide">
+          <button className="primary" type="submit">
+            تسجيل
+          </button>
+          <button type="button" onClick={onClose}>
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

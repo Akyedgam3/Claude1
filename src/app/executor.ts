@@ -157,8 +157,14 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
       const cur = (draft as { currency?: string }).currency;
       const own = user.role === 'owner' && cur && cur !== store.ledger.state.info?.baseCurrency ? cashAccountFor(store.ledger.state, cur) : undefined;
       if (user.role !== 'owner' || !draft.cashAccountId) draft.cashAccountId = own && own !== SYSTEM_ACCOUNTS.cash ? own : box;
-      // تقسيم الدفع على صندوق تاني: للمالك بس (الكاشير مقيّد بصندوقه)
-      if (user.role !== 'owner') delete (draft as { split?: unknown }).split;
+      // تقسيم الدفع على صندوق تاني: للمالك، وللكاشير بس على الصناديق اللي سمحلو فيها المالك (شام كاش...)
+      if (user.role !== 'owner') {
+        const sp = (draft as { split?: { cashAccountId?: string }[] }).split;
+        if (Array.isArray(sp) && !sp.every((x) => x && typeof x.cashAccountId === 'string' && (user.payBoxes ?? []).includes(x.cashAccountId))) delete (draft as { split?: unknown }).split;
+      }
+      // رأس مال قطعة/شحنة طالع من صندوق: لغير المالك من صندوقه هو
+      const dl = (draft as { lines?: { outFrom?: string }[] }).lines;
+      if (user.role !== 'owner' && Array.isArray(dl)) for (const l of dl) if (l && l.outFrom && l.outFrom !== 'topup' && !store.ledger.state.accounts[l.outFrom]?.topup) l.outFrom = box;
     }
     // التكاليف الإضافية المدفوعة من صندوق: لغير المالك من صندوقه هو
     const extras = (draft as { extras?: { pay?: string; cashAccountId?: string }[] } | undefined)?.extras;

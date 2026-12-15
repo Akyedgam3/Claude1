@@ -18,9 +18,19 @@ export function topupItems(state: CompanyState, kind?: TopupKind): Item[] {
     .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '', 'ar') || a.name.localeCompare(b.name, 'ar'));
 }
 
-/** فاتورة شحن = فاتورة مبيع كل سطورها مواد شحن. */
+/** حساب «رصيد الشحن» (إذا انعمل): المصاري اللي عند الموزّعين. */
+export function topupAccountId(state: CompanyState): string | undefined {
+  return Object.values(state.accounts).find((a) => (a.topup || a.name.startsWith('رصيد الشحن')) && !a.archived && !a.isGroup)?.id;
+}
+
+/** شحنة بمبلغ حر: سطر خدمة برأس مال يدوي طالع من «رصيد الشحن». */
+export function isFreeTopupLine(state: CompanyState, l: Invoice['lines'][number]): boolean {
+  return !l.itemId && !!l.outFrom && !!state.accounts[l.outFrom] && (!!state.accounts[l.outFrom]!.topup || l.outFrom === topupAccountId(state));
+}
+
+/** فاتورة شحن = فاتورة مبيع كل سطورها مواد شحن (أو شحن بمبلغ حر). */
 export function isTopupInvoice(state: CompanyState, inv: Invoice): boolean {
-  return inv.kind === 'sale' && inv.lines.length > 0 && inv.lines.every((l) => !!l.itemId && !!state.items[l.itemId]?.topup);
+  return inv.kind === 'sale' && inv.lines.length > 0 && inv.lines.every((l) => (!!l.itemId && !!state.items[l.itemId]?.topup) || isFreeTopupLine(state, l));
 }
 
 /** عمليات الشحن (الأحدث أول)، بتاريخ معيّن إذا انبعت. الملغاة بتنشال. */

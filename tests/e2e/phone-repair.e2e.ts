@@ -59,7 +59,7 @@ test('phone repair shop: repairs section shows and a repair can be invoiced', as
     await page.getByRole('button', { name: '+ أضف عملاً' }).click();
     const labor = page.locator('section', { hasText: 'أجور اليد' }).locator('tbody tr').first();
     await labor.locator('input').nth(0).fill('أجور تركيب');
-    await labor.locator('input').nth(1).fill('50000');
+    await labor.locator('input').nth(2).fill('50000');
     await page.locator('.page-header').getByRole('button', { name: 'حفظ' }).click();
     await toast(page, 'تم حفظ أمر الإصلاح رقم 1');
 

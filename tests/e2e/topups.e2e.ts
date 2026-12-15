@@ -9,7 +9,7 @@ test('topups screen sells balance to a line number', async () => {
     await createCompany(page, { name: 'موبايلات الشحن', activity: 'موبايلات', demo: true });
     await nav(page, 'الشحن');
     const content = page.locator('.content');
-    await expect(content.locator('.topup-tile')).toHaveCount(2);
+    await expect(content.locator('.topup-tile')).toHaveCount(3);
     await expect(content).toContainText('0988 765 432');
     await content.locator('.topup-tile', { hasText: 'رصيد سيريتل' }).click();
     const fields = content.locator('.form-grid input');
@@ -20,7 +20,7 @@ test('topups screen sells balance to a line number', async () => {
     const st = (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state;
     expect(st.stock['t-syr'].totalQty).toBe(60000 - 15000 - 2000);
     await content.locator('.segmented button', { hasText: 'ألعاب' }).click();
-    await expect(content.locator('.topup-tile')).toHaveCount(3);
+    await expect(content.locator('.topup-tile')).toHaveCount(4);
     await page.screenshot({ path: 'test-results/screens/topups.png' });
   } finally {
     await close();

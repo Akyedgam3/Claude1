@@ -18,6 +18,8 @@ interface LaborRow {
   key: string;
   description: string;
   amount: string;
+  /** رأس مال قطعة من برّا ('' = أجرة يد بس) */
+  cost: string;
 }
 
 export function RepairEditor({ id }: { id?: string }) {
@@ -40,7 +42,7 @@ export function RepairEditor({ id }: { id?: string }) {
     existing?.parts.map((p) => ({ key: uid(), itemId: p.itemId, qty: String(p.qty), price: toInput(state, p.price, existing.currency) })) ?? [],
   );
   const [labor, setLabor] = useState<LaborRow[]>(
-    existing?.labor.map((l) => ({ key: uid(), description: l.description, amount: toInput(state, l.amount, existing.currency) })) ?? [],
+    existing?.labor.map((l) => ({ key: uid(), description: l.description, amount: toInput(state, l.amount, existing.currency), cost: l.cost ? toInput(state, l.cost, existing.currency) : '' })) ?? [],
   );
   const [newVehicle, setNewVehicle] = useState(false);
   const [invoicing, setInvoicing] = useState(false);
@@ -73,7 +75,12 @@ export function RepairEditor({ id }: { id?: string }) {
         complaint: complaint.trim(),
         currency,
         parts: parts.map((p) => ({ itemId: p.itemId, qty: Number(p.qty), price: parseAmount(state, p.price, currency) })),
-        labor: labor.filter((l) => l.description.trim()).map((l) => ({ description: l.description.trim(), amount: parseAmount(state, l.amount, currency) })),
+        labor: labor
+          .filter((l) => l.description.trim())
+          .map((l) => {
+            const cost = l.cost.trim() ? parseAmount(state, l.cost, currency) : 0;
+            return { description: l.description.trim(), amount: parseAmount(state, l.amount, currency), ...(cost > 0 ? { cost } : {}) };
+          }),
         ...(odometer ? { odometer: Number(odometer) } : {}),
         ...(diagnosis.trim() ? { diagnosis: diagnosis.trim() } : {}),
         ...(technician.trim() ? { technician: technician.trim() } : {}),
@@ -128,6 +135,9 @@ export function RepairEditor({ id }: { id?: string }) {
         )}
       </PageHeader>
       {locked && <div className="banner">هذا الأمر مفوتر. لتعديله ألغِ الفاتورة (يعود الأمر قابلاً للتعديل).</div>}
+      {!locked && existing && status !== 'cancelled' && total > 0 && (
+        <div className="banner">المصاري بتنزل بالصندوق لما تكبس «تسليم وفوترة» (تغيير الحالة لحالو ما بيسجّل قبض).</div>
+      )}
 
       <fieldset disabled={locked} className="plain">
         <section className="card form-grid four">
@@ -239,12 +249,13 @@ export function RepairEditor({ id }: { id?: string }) {
           </section>
 
           <section className="card">
-            <h3>أجور اليد</h3>
+            <h3>أجور اليد وقطع من برّا</h3>
             <table className="table lines">
               <thead>
                 <tr>
-                  <th>العمل</th>
-                  <th>الأجرة</th>
+                  <th>العمل / القطعة</th>
+                  <th title="قطعة اشتريتها من برّا: قديش كلّفتك (بتطلع من الصندوق وقت التسليم)">رأس المال</th>
+                  <th>على الزبون</th>
                   <th />
                 </tr>
               </thead>
@@ -253,6 +264,9 @@ export function RepairEditor({ id }: { id?: string }) {
                   <tr key={l.key}>
                     <td>
                       <input value={l.description} onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, description: e.target.value } : x)))} />
+                    </td>
+                    <td>
+                      <input className="num-input" value={l.cost} placeholder="—" onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, cost: e.target.value } : x)))} />
                     </td>
                     <td>
                       <input className="num-input" value={l.amount} onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, amount: e.target.value } : x)))} />
@@ -266,9 +280,15 @@ export function RepairEditor({ id }: { id?: string }) {
                 ))}
               </tbody>
             </table>
-            <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: '', amount: '' }])}>
-              + أضف عملاً
-            </button>
+            <div className="button-row">
+              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: '', amount: '', cost: '' }])}>
+                + أضف عملاً
+              </button>
+              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: 'قطعة: ', amount: '', cost: '' }])}>
+                + قطعة من برّا
+              </button>
+            </div>
+            <small className="muted">القطعة اللي ما بتدخل المخزون: اكتب رأس مالها وقديش على الزبون. وقت «تسليم وفوترة» المبلغ بينزل بالصندوق ورأس مالها بيطلع منه، والربح بيتحسب لحالو.</small>
           </section>
         </div>
       </fieldset>

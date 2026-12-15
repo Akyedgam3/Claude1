@@ -123,6 +123,7 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
         if (!state.items[p.itemId]) fail('قطعة غير موجودة في أمر الإصلاح');
         if (!(p.qty > 0)) fail('كمية القطعة يجب أن تكون أكبر من صفر');
       }
+      for (const l of r.labor) if (l.cost !== undefined && (!Number.isSafeInteger(l.cost) || l.cost < 0)) fail('رأس مال القطعة غير صالح');
       const existing = state.repairs[r.id];
       if (existing?.status === 'invoiced' && r.status !== 'invoiced' && !invoiceVoided(state, existing.invoiceId)) {
         fail('أمر الإصلاح مفوتر ولا يمكن تعديل حالته');
@@ -969,6 +970,9 @@ export interface InvoiceLineDraft {
   attributes?: Record<string, string>;
   weighing?: Weighing;
   costParts?: CostParts;
+  /** مبيع خدمة برأس مال يدوي (بعملة الفاتورة) طالع من حساب outFrom (صندوق أو «رصيد الشحن»): بدون مادة. */
+  outCost?: number;
+  outFrom?: string;
 }
 
 export interface InvoiceDraft {
@@ -1101,6 +1105,15 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
       })(),
       ...(weighing ? { weighing } : {}),
       ...(d.costParts && (draft.kind === 'purchase') ? { costParts: cleanCostParts(d.costParts, n) } : {}),
+      ...(() => {
+        if (!d.outCost) return {};
+        if (draft.kind !== 'sale' || item) fail(`السطر ${n}: رأس المال اليدوي بس لسطر خدمة بفاتورة مبيع`);
+        if (!Number.isSafeInteger(d.outCost) || d.outCost < 0) fail(`السطر ${n}: رأس مال غير صالح`);
+        const from = d.outFrom ? state.accounts[d.outFrom] : undefined;
+        if (!from || from.isGroup || from.archived) fail(`السطر ${n}: الحساب اللي طالع منه رأس المال غير موجود`);
+        if (from.currency && from.currency !== (draft.currency ?? baseCode)) fail(`السطر ${n}: "${from.name}" بعملة تانية غير عملة الفاتورة`);
+        return { outCost: d.outCost, outFrom: from.id };
+      })(),
     };
   });
 
@@ -1206,6 +1219,16 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     }
   });
 
+  // رأس المال اليدوي لسطر خدمة: بالعملة الأساسية، وبيطلع من حسابه (مش من المخزون)
+  const outside = new Map<string, number>(); // بعملة الفاتورة
+  let outsideCost = 0;
+  for (const l of lines) {
+    if (!l.outFrom || !l.outCost) continue;
+    l.cost = toBase(l.outCost);
+    outsideCost += l.cost;
+    outside.set(l.outFrom, (outside.get(l.outFrom) ?? 0) + l.outCost);
+  }
+
   const id = newId();
   const number = opts.number ?? (state.counters[kind] ?? 0) + 1;
   const partySide = isSaleSide ? SYSTEM_ACCOUNTS.customers : SYSTEM_ACCOUNTS.suppliers;
@@ -1250,7 +1273,9 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     // المبيع: من حـ/ تكلفة البضاعة إلى حـ/ المخزون، والمرتجع بالعكس
     const out = kind === 'sale';
     push({ accountId: SYSTEM_ACCOUNTS.cogs, ...(out ? dr(cost) : cr(cost)), ...base });
-    push({ accountId: SYSTEM_ACCOUNTS.inventory, ...(out ? cr(cost) : dr(cost)), ...base });
+    push({ accountId: SYSTEM_ACCOUNTS.inventory, ...(out ? cr(cost - outsideCost) : dr(cost - outsideCost)), ...base });
+    for (const [acc, c] of outside) push({ accountId: acc, credit: c, ...fx });
+    // فرق تقريب التحويل بين رأس المال بعملة الفاتورة ومجموع التكلفة بالأساسية بيضل على التكلفة نفسها
   } else {
     push({ accountId: SYSTEM_ACCOUNTS.inventory, ...against(cost), ...base });
     // شراء مادة انباعت قبل بالسالب: تكلفة اللي انباع بتنتقل من المخزون لتكلفة البضاعة المباعة
@@ -1314,10 +1339,10 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
 }
 
 /** يحوّل أمر إصلاح إلى بنود فاتورة مبيع: القطع كمواد، وأجور اليد كخدمات. */
-export function repairToInvoiceLines(state: CompanyState, repair: RepairOrder): InvoiceLineDraft[] {
+export function repairToInvoiceLines(state: CompanyState, repair: RepairOrder, box?: string): InvoiceLineDraft[] {
   return [
     ...repair.parts.map((p) => ({ itemId: p.itemId, description: state.items[p.itemId]?.name ?? '', qty: p.qty, price: p.price })),
-    ...repair.labor.map((l) => ({ itemId: null, description: l.description, qty: 1, price: l.amount })),
+    ...repair.labor.map((l) => ({ itemId: null, description: l.description, qty: 1, price: l.amount, ...(l.cost && box ? { outCost: l.cost, outFrom: box } : {}) })),
   ];
 }
 

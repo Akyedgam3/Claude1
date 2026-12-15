@@ -12,6 +12,8 @@ export interface Account {
   archived?: boolean;
   /** حساب خاص (صندوق المورد): ما بيبين إلا للي معه صلاحية «المواد المخفية». */
   hidden?: boolean;
+  /** «رصيد الشحن»: المصاري اللي عند موزّعين الرصيد (بيزيد بالشراء وبينقص برأس مال كل شحنة بالمبلغ) */
+  topup?: boolean;
 }
 
 export type RateKind = 'official' | 'market';
@@ -348,6 +350,8 @@ export interface User {
   active: boolean;
   /** صندوق المستخدم: مبيعاته وسنداته بتنزل فيه لحالها (ولغير المالك ما بيقدر يغيّره). */
   cashAccountId?: string;
+  /** صناديق تانية بيقدر يقبض عليها الكاشير جنب صندوقه (شام كاش، بنك...)، بيحددها المالك. */
+  payBoxes?: string[];
 }
 
 // ───────────── التجارة: العملاء والموردون، المواد، المستودعات، الفواتير ─────────────
@@ -528,6 +532,13 @@ export interface InvoiceLine {
   costParts?: CostParts;
   /** حصة السطر من التكاليف الإضافية بفاتورة الشراء (بالعملة الأساسية)، وهي ضمن cost */
   extra?: number;
+  /**
+   * سطر خدمة بالمبيع إلو رأس مال مكتوب باليد (قطعة صيانة من برّا، شحن رصيد بالمبلغ): cost = رأس المال بالعملة الأساسية،
+   * وهاد الحساب اللي طلع منه (صندوق، أو «رصيد الشحن») دائن فيه بدل المخزون.
+   */
+  outFrom?: string;
+  /** رأس المال متل ما انكتب بعملة الفاتورة (للتعديل) */
+  outCost?: number;
 }
 
 /**
@@ -738,7 +749,8 @@ export interface RepairOrder {
   technician?: string;
   currency: string;
   parts: { itemId: string; qty: number; price: number }[];
-  labor: { description: string; amount: number }[];
+  /** أجور اليد وقطع من برّا: cost = رأس مال القطعة (بعملة الأمر) بيطلع من الصندوق وقت التسليم، والربح = الأجرة − رأس المال */
+  labor: { description: string; amount: number; cost?: number }[];
   invoiceId?: string;
 }
 
