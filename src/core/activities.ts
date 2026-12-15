@@ -251,10 +251,10 @@ export const ACTIVITIES: Record<Activity, ActivityProfile> = {
   mobile: {
     id: 'mobile',
     name: 'موبايلات وكمبيوتر وإلكترونيات',
-    description: 'موبايلات ولابتوبات وكمبيوترات: IMEI والرقم التسلسلي، كفالات، تقسيط، شراء مستعمل واستبدال، تجميعات كمبيوتر، صيانة',
+    description: 'موبايلات ولابتوبات وكمبيوترات: IMEI والرقم التسلسلي، كفالات، تقسيط، شراء مستعمل واستبدال، تجميعات كمبيوتر، صيانة، رصيد وخطوط، صرافة وحوالات',
     icon: 'laptop',
     color: '#3a4fb8',
-    features: ['serials', 'tradeIn', 'installments', 'pcBuild', 'repairs', 'devices', 'pos', 'priceTiers', 'netsubs'],
+    features: ['serials', 'tradeIn', 'installments', 'pcBuild', 'repairs', 'devices', 'pos', 'priceTiers', 'netsubs', 'fxdesk', 'remittances'],
     itemLabel: 'صنف',
     itemsLabel: 'الأجهزة والإكسسوارات',
     units: ['قطعة', 'علبة'],
@@ -283,6 +283,7 @@ export const ACTIVITIES: Record<Activity, ActivityProfile> = {
       'شواحن',
       'سماعات',
       'قطع صيانة',
+      'رصيد وخطوط',
     ],
     attributes: ['الحالة', 'اللون'],
     attributeSets: [
@@ -292,7 +293,7 @@ export const ACTIVITIES: Record<Activity, ActivityProfile> = {
       { match: /راوتر|شبكات|أكسس|فضائي/, attributes: ['الموديل', 'السرعة', 'المدى / الهوائي', 'الحالة'] },
       { match: /معالجات|رامات|هاردات|كروت شاشة|مازربورد|باور/, attributes: ['الموديل', 'السعة / السرعة', 'المقبس / النوع', 'الحالة'] },
     ],
-    accountNames: { '4101': 'مبيعات الأجهزة', '4201': 'إيرادات الصيانة' },
+    accountNames: { '4101': 'مبيعات الأجهزة', '4201': 'إيرادات الصيانة والخدمات' },
   },
   building: {
     id: 'building',

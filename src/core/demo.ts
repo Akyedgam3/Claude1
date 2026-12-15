@@ -1070,7 +1070,7 @@ function exchange(l: Ledger): void {
     l.saveCurrency({ code: c.code, nameAr: c.nameAr, symbol: c.symbol, decimals: c.decimals });
     const box = l.currencyBox(c.code);
     const r = rate(120 / c.perUsd);
-    l.postEntry({ date: day(-2), memo: `رأس مال صندوق ${c.nameAr} (تجريبي)`, lines: [{ accountId: box, debit: U(cap[c.code]), currency: c.code, rate: r }, { accountId: '3101', credit: U(cap[c.code]), currency: c.code, rate: r }] });
+    l.postEntry({ date: day(-2), memo: `رأس مال صندوق ${c.nameAr} (تجريبي)`, lines: [{ accountId: box, debit: U(cap[c.code] ?? 0), currency: c.code, rate: r }, { accountId: '3101', credit: U(cap[c.code] ?? 0), currency: c.code, rate: r }] });
   }
   /** سعر العملة بعملة الشركة (شراء/مبيع حوالي ±0.8% عن الوسط). */
   const fxRate = (c: { perUsd: number }, k: number) => Math.round((120 / c.perUsd) * k * K * 1e4) / 1e4;
