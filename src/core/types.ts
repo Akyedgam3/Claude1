@@ -603,7 +603,7 @@ export interface Invoice {
   paid: number; // المدفوع نقداً عند الفاتورة
   cashAccountId: string;
   /** أجزاء من المدفوع من صناديق تانية (شام كاش...)؛ الباقي من cashAccountId */
-  split?: { cashAccountId: string; amount: number }[];
+  split?: { cashAccountId: string; amount: number; boxCurrency?: string; boxAmount?: number; boxRate?: number }[]; // amount بعملة الفاتورة، وboxAmount بعملة الصندوق إذا غير
   salesman?: string;
   /** الرقم الضريبي للزبون/المورد على هالفاتورة (بينكتب بالفاتورة، وبيتعبّى من بطاقته) */
   vatNumber?: string;

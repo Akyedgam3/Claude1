@@ -144,6 +144,11 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
     if (['deleteItem', 'archiveItem', 'restoreItem', 'revalueItem'].includes(method) && hidden(method === 'revalueItem' ? (args[0] as { itemId?: unknown } | undefined)?.itemId : args[0])) fail('المادة غير موجودة');
     if ((method === 'saveItem' && (args[0] as { hidden?: unknown } | undefined)?.hidden) || args.some((a) => lines(a).some((l) => hidden(l.itemId)))) fail('المادة غير موجودة');
   }
+  // فوترة الصيانة: الكاشير بيقسّم الدفع بس على صندوقه أو اللي سمحلو فيها المالك
+  if (method === 'invoiceRepair' && user.role !== 'owner') {
+    const o = args[1] as { split?: { cashAccountId?: string }[] } | undefined;
+    if (o && Array.isArray(o.split) && !o.split.every((x) => x && typeof x.cashAccountId === 'string' && (x.cashAccountId === user.cashAccountId || (user.payBoxes ?? []).includes(x.cashAccountId)))) delete o.split;
+  }
   // صندوق المستخدم: مبيعاته وسنداته بتنزل فيه (لغير المالك إجباري، وللمالك افتراضي)
   const box = user.cashAccountId && store.ledger.state.accounts[user.cashAccountId] ? user.cashAccountId : undefined;
   if (box && method === 'postVouchers' && Array.isArray(args[0])) {

@@ -73,6 +73,18 @@ export function cashAccounts(state: CompanyState, currency?: string) {
   );
 }
 
+/** الصناديق اللي بيقبض عليها المستخدم (كل العملات): المالك كلها، والكاشير صندوقه + اللي سمحلو فيها المالك (شام كاش...). */
+export function userPayBoxes(state: CompanyState, user: { role: string; cashAccountId?: string; payBoxes?: string[] }) {
+  const all = cashAccounts(state);
+  if (user.role === 'owner') return all;
+  return all.filter((b) => b.id === user.cashAccountId || (user.payBoxes ?? []).includes(b.id));
+}
+
+/** اسم الصندوق، ومعه عملته إذا غير عملة الفاتورة. */
+export function boxLabel(state: CompanyState, b: { name: string; currency?: string | null }, currency: string): string {
+  return b.currency && b.currency !== currency && !b.name.includes(state.currencies[b.currency]?.nameAr ?? b.currency) ? `${b.name} (${state.currencies[b.currency]?.nameAr ?? b.currency})` : b.name;
+}
+
 /** سعر المادة حسب شريحة العميل والوحدة، محوّلاً لعملة الفاتورة. */
 export function itemPrice(state: CompanyState, item: Item, opts: { party?: Party | null; unit?: string; currency: string; date: string; purchase?: boolean; rates?: Record<string, number>; dealer?: boolean; whole?: boolean; list?: string }): string {
   const rates = opts.rates ?? fxRates(state, opts.date);

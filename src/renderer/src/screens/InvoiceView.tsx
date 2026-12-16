@@ -422,8 +422,11 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
           <div>
             <span>طريقة الدفع</span>
             <b>
-              {state.accounts[inv.cashAccountId]?.name ?? 'الصندوق'} {m(inv.paid - inv.split.reduce((t, x) => t + x.amount, 0))}
-              {inv.split.map((x) => ` + ${state.accounts[x.cashAccountId]?.name ?? 'صندوق'} ${m(x.amount)}`).join('')}
+              {[
+                ...(inv.paid - inv.split.reduce((t, x) => t + x.amount, 0) > 0 ? [`${state.accounts[inv.cashAccountId]?.name ?? 'الصندوق'} ${m(inv.paid - inv.split.reduce((t, x) => t + x.amount, 0))}`] : []),
+                // صندوق بعملة تانية: المبلغ اللي دخلو بعملته
+                ...inv.split.map((x) => `${state.accounts[x.cashAccountId]?.name ?? 'صندوق'} ${x.boxCurrency && x.boxAmount ? money(state, x.boxAmount, x.boxCurrency) : m(x.amount)}`),
+              ].join(' + ')}
             </b>
           </div>
         ) : null}

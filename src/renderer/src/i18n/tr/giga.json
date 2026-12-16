@@ -65,5 +65,10 @@
 "الخصم المكتسب بفاتورة الشراء بس": "Kazanılan indirim yalnızca alış faturasında",
 "حساب الخصم المكتسب غير موجود": "Kazanılan indirim hesabı bulunamadı",
 "حساب الخصم المكتسب لازم يكون حساب إيراد": "Kazanılan indirim hesabı bir gelir hesabı olmalı",
-"ما في رقم فاضي لحساب «الخصم المكتسب» بدليل الحسابات": "Hesap planında «Kazanılan indirim» için boş numara yok"
+"ما في رقم فاضي لحساب «الخصم المكتسب» بدليل الحسابات": "Hesap planında «Kazanılan indirim» için boş numara yok",
+"القبض على": "Tahsilat yeri",
+"المقبوض بيتحوّل لعملة {0} بسعر صرف اليوم.": "Tahsil edilen tutar bugünkü kurla {0} para birimine çevrilir.",
+"عملة الصندوق \"{0}\" غير معرّفة": "\"{0}\" kasasının para birimi tanımlı değil",
+"سجّل سعر {0} لهاليوم أول": "Önce bugün için {0} kurunu kaydedin",
+"المبلغ على \"{0}\" صغير كتير": "\"{0}\" üzerindeki tutar çok küçük"
 }

@@ -6,12 +6,12 @@ import { accountBalance, isFreeTopupLine, topupAccountId, topupInvoices, topupIt
 import { money, parseAmount, parsePrice, qtyText, toInput, today, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, Stat, Tabs } from '../components/ui';
-import { cashAccounts } from './InvoiceEditor';
+import { boxLabel, cashAccounts, userPayBoxes } from './InvoiceEditor';
 
 const FREE = '__free';
 
 export function Topups() {
-  const { state, can, call, notify, navigate } = useCompany();
+  const { state, can, call, notify, navigate, user } = useCompany();
   const d = today();
   const base = state.info!.baseCurrency;
   const [kind, setKind] = useState<TopupKind>('balance');
@@ -28,6 +28,9 @@ export function Topups() {
   const [freeCost, setFreeCost] = useState('');
   const [freePrice, setFreePrice] = useState('');
   const [buying, setBuying] = useState(false);
+  // القبض على صندوق تاني (شام كاش، بنك...) بأي عملة: '' = الصندوق العادي
+  const [payBox, setPayBox] = useState('');
+  const payBoxes = userPayBoxes(state, user).filter((b) => b.id !== user.cashAccountId);
   const free = itemId === FREE;
   const info = TOPUP_KINDS[kind];
   const items = useMemo(() => topupItems(state, kind), [state, kind]);
@@ -58,6 +61,13 @@ export function Topups() {
   };
   const fCost = amountOf(freeCost, freeCur);
   const fPrice = amountOf(freePrice, freeCur);
+  /** الصندوق اللي بينقبض عليه: الكاشير (وأي عملة تانية) = كل المبلغ جزء على هالصندوق، والمالك بنفس العملة = صندوق الفاتورة. */
+  const payArgs = (amount: number, currency: string) => {
+    const b = payBoxes.find((x) => x.id === payBox);
+    if (!b || onAccount || !(amount > 0)) return {};
+    if (user.role === 'owner' && (!b.currency || b.currency === currency)) return { cashAccountId: b.id };
+    return { split: [{ cashAccountId: b.id, amount }] };
+  };
 
   const submitFree = async () => {
     if (!(fPrice > 0)) return notify('اكتب قديش على الزبون', 'error');
@@ -73,6 +83,7 @@ export function Topups() {
       currency: freeCur,
       lines: [{ itemId: null, description: `شحن ${name}`, qty: 1, price: fPrice, ...(fCost > 0 ? { outCost: fCost, outFrom: 'topup' } : {}), ...(target.trim() ? { note: `${info.target}: ${target.trim()}` } : {}) }],
       ...(onAccount ? { paid: 0 } : {}),
+      ...payArgs(fPrice, freeCur),
       notes: 'شحن',
     });
     setBusy(false);
@@ -97,6 +108,7 @@ export function Topups() {
       currency: item.priceCurrency,
       lines: [{ itemId: item.id, qty, price, ...(target.trim() ? { note: `${info.target}: ${target.trim()}` } : {}) }],
       ...(onAccount ? { paid: 0 } : {}),
+      ...payArgs(total, item.priceCurrency),
       notes: 'شحن',
     });
     setBusy(false);
@@ -210,6 +222,18 @@ export function Topups() {
               <input type="checkbox" checked={onAccount} onChange={(e) => setOnAccount(e.target.checked)} /> على حسابه (دين)
             </label>
           )}
+          {payBoxes.length > 0 && !onAccount && (
+            <Field label="القبض على">
+              <select value={payBox} onChange={(e) => setPayBox(e.target.value)}>
+                <option value="">الصندوق</option>
+                {payBoxes.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {boxLabel(state, b, free ? freeCur : (item?.priceCurrency ?? base))}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <div className="topup-total">
             <span>المطلوب من الزبون</span>
             <strong>{free ? (fPrice > 0 ? money(state, fPrice, freeCur) : '—') : item ? money(state, total, item.priceCurrency) : '—'}</strong>
@@ -267,14 +291,16 @@ export function Topups() {
 
 /** «شراء رصيد بالمبلغ»: دفعت للموزّع من الصندوق، فبيزيد «رصيد الشحن» (ورأس مال كل شحنة حرة بينقص منه). */
 function BuyBalance({ onClose }: { onClose: () => void }) {
-  const { state, call, notify } = useCompany();
+  const { state, call, notify, user } = useCompany();
   const base = state.info!.baseCurrency;
   const [cur, setCur] = useState(base);
   const [amount, setAmount] = useState('');
   const [memo, setMemo] = useState('');
-  const boxes = cashAccounts(state, cur);
+  // كل الصناديق (شام كاش بالدولار كمان): اختيار صندوق إلو عملة بيغيّر عملة المبلغ
+  const boxes = user.role === 'owner' ? cashAccounts(state) : cashAccounts(state, cur);
   const [box, setBox] = useState('');
-  const boxId = boxes.some((b) => b.id === box) ? box : (boxes.find((b) => b.currency === cur) ?? boxes[0])?.id ?? '';
+  const fits = (b: { currency?: string | null }) => !b.currency || b.currency === cur;
+  const boxId = boxes.some((b) => b.id === box && fits(b)) ? box : (boxes.find((b) => b.currency === cur) ?? boxes.find(fits) ?? boxes[0])?.id ?? '';
   return (
     <Modal title="شراء رصيد بالمبلغ" onClose={onClose}>
       <form
@@ -302,10 +328,17 @@ function BuyBalance({ onClose }: { onClose: () => void }) {
           <CurrencySelect value={cur} onChange={setCur} />
         </Field>
         <Field label="من الصندوق">
-          <select value={boxId} onChange={(e) => setBox(e.target.value)}>
+          <select
+            value={boxId}
+            onChange={(e) => {
+              setBox(e.target.value);
+              const c = state.accounts[e.target.value]?.currency;
+              if (c && c !== cur) setCur(c);
+            }}
+          >
             {boxes.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.name}
+                {boxLabel(state, b, cur)}
               </option>
             ))}
           </select>

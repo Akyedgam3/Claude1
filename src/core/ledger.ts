@@ -2371,7 +2371,7 @@ export class Ledger {
   /** يحوّل أمر الإصلاح إلى فاتورة مبيع (قطع + أجور يد) ويعلّمه كمفوتر. */
   invoiceRepair(
     repairId: string,
-    opts: Pick<InvoiceDraft, 'date' | 'paid' | 'cashAccountId' | 'taxIds' | 'discount' | 'rate' | 'warehouseId'>,
+    opts: Pick<InvoiceDraft, 'date' | 'paid' | 'cashAccountId' | 'taxIds' | 'discount' | 'rate' | 'warehouseId' | 'split'>,
   ): Invoice {
     const repair = this.state.repairs[repairId] ?? fail('أمر الإصلاح غير موجود');
     if (repair.status === 'invoiced') fail('أمر الإصلاح مفوتر مسبقاً');

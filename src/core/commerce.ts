@@ -990,7 +990,7 @@ export interface InvoiceDraft {
   paid?: number; // الافتراضي: كامل المبلغ للزبون النقدي، وصفر لغيره
   cashAccountId?: string;
   /** جزء من المدفوع من صندوق تاني (كاش + شام كاش...): الباقي (paid - مجموعهم) من cashAccountId */
-  split?: { cashAccountId: string; amount: number }[];
+  split?: { cashAccountId: string; amount: number }[]; // amount بعملة الفاتورة، حتى لو الصندوق بعملة تانية
   salesman?: string;
   vatNumber?: string;
   marketerId?: string;
@@ -1143,13 +1143,22 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   const cashAccountId = draft.cashAccountId ?? cashAccountFor(state, currency);
   const cashAccount = state.accounts[cashAccountId] ?? fail('الصندوق غير موجود');
   if (cashAccount.currency && cashAccount.currency !== currency && paid > 0) fail(`الصندوق "${cashAccount.name}" يقبل ${cashAccount.currency} فقط`);
-  const split: { cashAccountId: string; amount: number }[] = [];
+  const split: { cashAccountId: string; amount: number; boxCurrency?: string; boxAmount?: number; boxRate?: number }[] = [];
   for (const sp of draft.split ?? []) {
     if (!sp || !(sp.amount > 0)) continue;
     if (!Number.isSafeInteger(sp.amount)) fail('مبلغ الدفع المقسّم غير صالح');
     const box = state.accounts[sp.cashAccountId] ?? fail('الصندوق غير موجود');
     if (sp.cashAccountId === cashAccountId || split.some((x) => x.cashAccountId === sp.cashAccountId)) fail(`الصندوق "${box.name}" مكرر بتقسيم الدفع`);
-    if (box.currency && box.currency !== currency) fail(`الصندوق "${box.name}" يقبل ${box.currency} فقط`);
+    // صندوق بعملة تانية (شام كاش بالدولار والفاتورة بالليرة): المبلغ بيتحوّل لعملته بسعر اليوم
+    if (box.currency && box.currency !== currency) {
+      if (!state.currencies[box.currency]) fail(`عملة الصندوق "${box.name}" غير معرّفة`);
+      const boxRate = box.currency === baseCode ? 1 : (ctx.resolveRate(box.currency, draft.date) ?? fail(`سجّل سعر ${state.currencies[box.currency]!.nameAr} لهاليوم أول`));
+      const inBase = convertMinor(sp.amount, state.currencies[currency]!, state.currencies[baseCode]!, rate);
+      const boxAmount = Math.round((inBase / boxRate) * 10 ** (state.currencies[box.currency]!.decimals - state.currencies[baseCode]!.decimals));
+      if (!(boxAmount > 0)) fail(`المبلغ على "${box.name}" صغير كتير`);
+      split.push({ cashAccountId: sp.cashAccountId, amount: sp.amount, boxCurrency: box.currency, boxAmount, boxRate });
+      continue;
+    }
     split.push({ cashAccountId: sp.cashAccountId, amount: sp.amount });
   }
   const splitTotal = split.reduce((t, x) => t + x.amount, 0);
@@ -1265,7 +1274,17 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     if ((fixed.debit ?? 0) > 0 || (fixed.credit ?? 0) > 0) entryLines.push(fixed);
   };
   push({ accountId: cashAccountId, ...money(paid - splitTotal), ...fx });
-  for (const sp of split) push({ accountId: sp.cashAccountId, ...money(sp.amount), ...fx });
+  for (const sp of split) {
+    if (!sp.boxCurrency) {
+      push({ accountId: sp.cashAccountId, ...money(sp.amount), ...fx });
+      continue;
+    }
+    // الصندوق بعملته، وفرق التقريب عن قيمة الجزء بالأساسية على فروقات الصرف
+    push({ accountId: sp.cashAccountId, ...money(sp.boxAmount!), currency: sp.boxCurrency, rate: sp.boxRate! });
+    const diff = convertMinor(sp.amount, state.currencies[currency]!, state.currencies[baseCode]!, rate) - convertMinor(sp.boxAmount!, state.currencies[sp.boxCurrency]!, state.currencies[baseCode]!, sp.boxRate!);
+    // المبيع: الصندوق مدين، فإذا وصل أقل من قيمة الجزء الفرق خسارة (مدين)، وأكتر ربح
+    if (diff) push({ accountId: (diff > 0) === moneyIn ? SYSTEM_ACCOUNTS.fxLoss : SYSTEM_ACCOUNTS.fxGain, ...(diff > 0 ? money(diff) : against(-diff)), ...base });
+  }
   if (partyId) push({ accountId: partySide, ...money(total - paid), ...fx, partyId });
   // التكاليف الإضافية: من الصندوق، أو على المورد، أو على جهة تانية (والمخزون مدين فيها ضمن التكلفة)
   for (const x of extras) {

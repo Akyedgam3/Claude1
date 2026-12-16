@@ -9,7 +9,7 @@ import { usePrinter } from '../components/print';
 import { DiscountPair } from '../components/DiscountMode';
 import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
-import { cashAccounts, itemPrice } from './InvoiceEditor';
+import { boxLabel, cashAccounts, itemPrice, userPayBoxes } from './InvoiceEditor';
 import { Icon } from '../components/icons';
 import { curLabel, RateNote } from '../components/CurrencySwitch';
 import { CartBar, CartTabs, useCartTab } from '../components/MobileCart';
@@ -232,7 +232,7 @@ export function Pos() {
   const curBox = cur !== base ? cashAccountFor(state, cur) : '';
   const mainBox = curBox && curBox !== '1101' ? curBox : user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur);
   // المالك: كل الصناديق؛ الكاشير: بس اللي سمحلو فيها المالك (شام كاش...)
-  const otherBoxes = cashAccounts(state, cur).filter((b) => b.id !== mainBox && (user.role === 'owner' || (user.payBoxes ?? []).includes(b.id)));
+  const otherBoxes = userPayBoxes(state, user).filter((b) => b.id !== mainBox && (user.role === 'owner' || (user.payBoxes ?? []).includes(b.id))); // بأي عملة: بيتحوّل بسعر اليوم
   // «كامل من البنك/شام كاش» = all:<الصندوق> (كل المبلغ من هالصندوق، بدون كاش)
   const splitAll = splitBox.startsWith('all:');
   const splitId = splitAll ? splitBox.slice(4) : splitBox;
@@ -709,12 +709,12 @@ export function Pos() {
                 <option value="">دفع كاش كامل</option>
                 {otherBoxes.map((b) => (
                   <option key={'all' + b.id} value={'all:' + b.id}>
-                    كامل من {b.name}
+                    كامل من {boxLabel(state, b, cur)}
                   </option>
                 ))}
                 {otherBoxes.map((b) => (
                   <option key={b.id} value={b.id}>
-                    جزء من {b.name}
+                    جزء من {boxLabel(state, b, cur)}
                   </option>
                 ))}
               </select>

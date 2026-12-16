@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { computeTaxes, type Invoice, type RepairOrder, type RepairStatus } from '../../../core';
 import { money, parseAmount, toInput, today, uid, useCompany, dateText } from '../api';
 import { CurrencySelect, Field, itemMatches, itemOptions, Modal, PageHeader, Picker } from '../components/ui';
-import { cashAccounts } from './InvoiceEditor';
+import { boxLabel, cashAccounts, userPayBoxes } from './InvoiceEditor';
 import { repairTotal, STATUS_NAMES } from './Repairs';
 import { assetLabel, useAssetKind, VehicleForm } from './Vehicles';
 import { DocHeader, PrintButtons } from '../components/print';
@@ -329,18 +329,24 @@ function InvoiceRepairDialog({
   total: number;
   currency: string;
   onClose: () => void;
-  onConfirm: (opts: { paid: number; cashAccountId: string; taxIds: string[] }) => Promise<void>;
+  onConfirm: (opts: { paid: number; cashAccountId: string; taxIds: string[]; split?: { cashAccountId: string; amount: number }[] }) => Promise<void>;
 }) {
   const asset = useAssetKind();
-  const { state, notify } = useCompany();
+  const { state, notify, user } = useCompany();
   const [taxIds, setTaxIds] = useState(Object.values(state.taxes).filter((t) => t.active && t.percent > 0).map((t) => t.id));
   // المطلوب مع الضرائب المختارة؛ المقبوض الافتراضي = كامل المطلوب ما لم يعدّله المستخدم
   const grand = computeTaxes(total, taxIds.map((id) => ({ ...state.taxes[id]!, active: true }))).total;
   const [paidText, setPaidText] = useState<string | null>(null);
   const paid = paidText ?? toInput(state, grand, currency);
-  const boxes = cashAccounts(state, currency);
+  // كل الصناديق اللي بيقبض عليها (حتى شام كاش بالدولار والأمر بالليرة: بيتحوّل بسعر اليوم)
+  const sameCur = cashAccounts(state, currency);
+  const allowed = userPayBoxes(state, user);
+  const boxes = allowed.length ? allowed : sameCur;
   const [cashChoice, setCash] = useState('');
-  const cash = boxes.some((b) => b.id === cashChoice) ? cashChoice : (boxes.find((b) => b.currency === currency) ?? boxes[0])?.id ?? '1101';
+  const cash = boxes.some((b) => b.id === cashChoice) ? cashChoice : (boxes.find((b) => b.currency === currency) ?? boxes.find((b) => !b.currency) ?? boxes[0])?.id ?? '1101';
+  const cashBox = state.accounts[cash];
+  const foreign = !!cashBox?.currency && cashBox.currency !== currency;
+  const plainBox = (sameCur.find((b) => b.id === user.cashAccountId) ?? sameCur.find((b) => b.currency === currency) ?? sameCur[0])?.id ?? '1101';
   return (
     <Modal title={`تسليم ${asset.kind === 'vehicle' ? 'السيارة' : 'الجهاز'} وإصدار الفاتورة`} onClose={onClose}>
       <form
@@ -348,7 +354,9 @@ function InvoiceRepairDialog({
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            await onConfirm({ paid: parseAmount(state, paid, currency), cashAccountId: cash, taxIds });
+            const amount = parseAmount(state, paid, currency);
+            // صندوق بعملة تانية: كل المقبوض عليه (جزء من الدفع)، والفاتورة بتضل بعملة الأمر
+            await onConfirm(foreign && amount > 0 ? { paid: amount, cashAccountId: plainBox, taxIds, split: [{ cashAccountId: cash, amount }] } : { paid: amount, cashAccountId: cash, taxIds });
           } catch (err) {
             notify((err as Error).message, 'error');
           }
@@ -365,11 +373,12 @@ function InvoiceRepairDialog({
           <select value={cash} onChange={(e) => setCash(e.target.value)}>
             {boxes.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name}
+                {boxLabel(state, a, currency)}
               </option>
             ))}
           </select>
         </Field>
+        {foreign && <p className="muted wide">{`المقبوض بيتحوّل لعملة ${cashBox!.name} بسعر صرف اليوم.`}</p>}
         {Object.values(state.taxes)
           .filter((t) => t.percent > 0)
           .map((t) => (
