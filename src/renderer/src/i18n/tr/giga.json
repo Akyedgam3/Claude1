@@ -52,5 +52,10 @@
 "ما في رقم فاضي لحساب «رصيد الشحن» بدليل الحسابات": "Hesap planında «Yükleme bakiyesi» için boş numara yok",
 "رأس المال لازم يطلع من صندوق أو من «رصيد الشحن»": "Maliyet bir kasadan veya «Yükleme bakiyesi»nden çıkmalı",
 "مجموع المبالغ الموزّعة على الفواتير أكبر من مبلغ السند": "Faturalara dağıtılan tutarların toplamı makbuz tutarından büyük",
-"الحساب {0} تجميعي: اعمل تحته حساب للشريك {1}": "{0} hesabı bir grup hesabı: altında {1} ortağı için bir hesap açın"
+"الحساب {0} تجميعي: اعمل تحته حساب للشريك {1}": "{0} hesabı bir grup hesabı: altında {1} ortağı için bir hesap açın",
+"شكل السطور": "Satır görünümü",
+"جدول": "Tablo",
+"سطور الفاتورة عالجوال (لهالجهاز)": "Telefonda fatura satırları (bu cihaz)",
+"بطاقات (كل مادة لحالها)": "Kartlar (her ürün ayrı)",
+"جدول (المادة، الوحدة، الكمية، السعر بسطر واحد)": "Tablo (ürün, birim, miktar, fiyat tek satırda)"
 }

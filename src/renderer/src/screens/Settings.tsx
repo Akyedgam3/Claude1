@@ -5,6 +5,7 @@ import { Icon } from '../components/icons';
 import { ActivityPicker } from '../components/ActivityPicker';
 import { startTour } from '../components/Tour';
 import { CommercialDoc, QrImage, sampleModel } from '../components/CommercialDoc';
+import { useLinesAsTable } from '../mobileLines';
 import { api, currencyName, dateText, IS_MOBILE, today, useCompany, type BackupLocation, type LanStatus } from '../api';
 import { PAPER_NAMES } from '../components/print';
 import { sampleReceipt, ThermalReceipt } from '../components/ThermalReceipt';
@@ -665,6 +666,7 @@ function PrintTab() {
         <Field label="نص أسفل الفاتورة">
           <input value={p.footer ?? ''} onChange={(e) => setP({ ...p, footer: e.target.value })} placeholder="البضاعة المباعة لا ترد بعد 7 أيام" />
         </Field>
+        {IS_MOBILE && <MobileLinesField />}
         <Field label="ورق الفاتورة الافتراضي">
           <select value={p.invoicePaper ?? 'a4'} onChange={(e) => setP({ ...p, invoicePaper: e.target.value as Paper })}>
             {papers.map((x) => (
@@ -1590,5 +1592,18 @@ function ResetTab() {
         </div>
       </form>
     </section>
+  );
+}
+
+/** شكل سطور الفاتورة عالجوال (لهالجهاز بس، بينحفظ فوراً) */
+function MobileLinesField() {
+  const [table, setTable] = useLinesAsTable();
+  return (
+    <Field label="سطور الفاتورة عالجوال (لهالجهاز)">
+      <select value={table ? 'table' : 'cards'} onChange={(e) => setTable(e.target.value === 'table')}>
+        <option value="cards">بطاقات (كل مادة لحالها)</option>
+        <option value="table">جدول (المادة، الوحدة، الكمية، السعر بسطر واحد)</option>
+      </select>
+    </Field>
   );
 }

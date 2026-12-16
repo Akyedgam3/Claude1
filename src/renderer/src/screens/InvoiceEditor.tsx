@@ -15,6 +15,7 @@ import { WeighingModal, weightsFromQty } from '../components/Weighing';
 import { StoneMeasureModal } from '../components/StoneMeasure';
 import { PlaceInput } from '../components/PlaceInput';
 import { DiscountPair } from '../components/DiscountMode';
+import { useLinesAsTable } from '../mobileLines';
 
 interface LineState {
   key: string;
@@ -153,6 +154,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const [rateText, setRateText] = useState(() => (editing && editing.currency !== base ? String(rateToInput(state, editing.currency, editing.rate)) : (d?.rateText ?? '')));
   const [placeEdits, setPlaceEdits] = useState<Record<string, string>>({});
   const [warehouseId, setWarehouseId] = useState(editing?.warehouseId ?? (d && state.warehouses[d.warehouseId] ? d.warehouseId : undefined) ?? Object.keys(state.warehouses)[0] ?? 'main');
+  const [linesTable, setLinesTable] = useLinesAsTable();
   const [lines, setLines] = useState<LineState[]>(() =>
     editing
       ? [
@@ -1071,6 +1073,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             )}
           </div>
         )}
+        <div className="lines-mode button-row" role="group" aria-label="شكل السطور">
+          <button type="button" className={`small ${linesTable ? '' : 'primary'}`} onClick={() => setLinesTable(false)}>
+            بطاقات
+          </button>
+          <button type="button" className={`small ${linesTable ? 'primary' : ''}`} onClick={() => setLinesTable(true)}>
+            جدول
+          </button>
+        </div>
         <table className="table lines">
           <thead>
             <tr>

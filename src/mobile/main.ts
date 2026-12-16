@@ -14,6 +14,7 @@ async function boot() {
     await import('../renderer/src/main');
     const { startTableCards, startImeCommit, startPlainKeyboard, startMobileSuggestions } = await import('../renderer/src/mobile-tables');
     startTableCards();
+    (await import('../renderer/src/mobileLines')).applyLinesMode();
     startImeCommit();
     startPlainKeyboard();
     startMobileSuggestions();

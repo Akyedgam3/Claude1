@@ -994,18 +994,18 @@ body.mobile .welcome-tabs button:nth-child(even) { border-inline-start: 1px soli
 
 /* سطور الفاتورة عالجوال: كل سطر بطاقة، والبحث عن المادة بعرض البطاقة كامل (كانت الخانة صغيرة كتير) */
 @media (max-width: 699px) {
-  body.mobile .content table.table.lines {
+  body.mobile:not(.m-lines-table) .content table.table.lines {
     display: block;
     overflow: visible;
     border: 0;
   }
-  body.mobile .content table.lines thead {
+  body.mobile:not(.m-lines-table) .content table.lines thead {
     display: none;
   }
-  body.mobile .content table.lines tbody {
+  body.mobile:not(.m-lines-table) .content table.lines tbody {
     display: block;
   }
-  body.mobile .content table.lines tr {
+  body.mobile:not(.m-lines-table) .content table.lines tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 10px;
@@ -1016,7 +1016,7 @@ body.mobile .welcome-tabs button:nth-child(even) { border-inline-start: 1px soli
     border-radius: 14px;
     background: var(--surface, #fff);
   }
-  body.mobile .content table.lines td {
+  body.mobile:not(.m-lines-table) .content table.lines td {
     display: block;
     padding: 0;
     border: 0;
@@ -1024,54 +1024,54 @@ body.mobile .welcome-tabs button:nth-child(even) { border-inline-start: 1px soli
     white-space: normal !important;
     text-align: start;
   }
-  body.mobile .content table.lines td:first-child {
+  body.mobile:not(.m-lines-table) .content table.lines td:first-child {
     grid-column: 1 / -1;
     padding-inline-end: 36px;
   }
-  body.mobile .content table.lines td[data-label]::before {
+  body.mobile:not(.m-lines-table) .content table.lines td[data-label]::before {
     content: attr(data-label);
     display: block;
     font-size: 12px;
     color: var(--muted, #6b7a76);
     margin-bottom: 3px;
   }
-  body.mobile .content table.lines td.num {
+  body.mobile:not(.m-lines-table) .content table.lines td.num {
     align-self: end;
     font-weight: 700;
     font-size: 16px;
   }
-  body.mobile .content table.lines td:last-child:not([data-label]) {
+  body.mobile:not(.m-lines-table) .content table.lines td:last-child:not([data-label]) {
     position: absolute;
     top: 8px;
     inset-inline-end: 6px;
   }
-  body.mobile .content table.lines td:last-child:not([data-label]):empty {
+  body.mobile:not(.m-lines-table) .content table.lines td:last-child:not([data-label]):empty {
     display: none;
   }
-  body.mobile .content table.lines input,
-  body.mobile .content table.lines select,
-  body.mobile .content table.lines .num-input {
+  body.mobile:not(.m-lines-table) .content table.lines input,
+  body.mobile:not(.m-lines-table) .content table.lines select,
+  body.mobile:not(.m-lines-table) .content table.lines .num-input {
     width: 100%;
     min-height: 46px;
     font-size: 16px;
   }
-  body.mobile .content table.lines .with-button {
+  body.mobile:not(.m-lines-table) .content table.lines .with-button {
     display: flex;
     gap: 6px;
   }
-  body.mobile .content table.lines .with-button > :first-child {
+  body.mobile:not(.m-lines-table) .content table.lines .with-button > :first-child {
     flex: 1;
     min-width: 0;
   }
-  body.mobile .content table.lines .with-button input {
+  body.mobile:not(.m-lines-table) .content table.lines .with-button input {
     font-size: 17px;
   }
-  body.mobile .content table.lines .line-desc {
+  body.mobile:not(.m-lines-table) .content table.lines .line-desc {
     margin-top: 6px;
     font-size: 14px !important;
     min-height: 40px !important;
   }
-  body.mobile .content table.lines .qty-cell {
+  body.mobile:not(.m-lines-table) .content table.lines .qty-cell {
     display: flex;
     gap: 4px;
   }
@@ -1273,3 +1273,36 @@ body.mobile table.m-cards tr.st-items td::before {
 /* سند قبض من الفاتورة عالجوال */
 body.mobile .m-inv-pay { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); }
 body.mobile .m-inv-pay button { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+
+/* سطور الفاتورة «جدول» (الإعدادات ← الطباعة والفواتير، أو زر «جدول» فوق السطور): سطر لكل مادة متل الكمبيوتر، بيتمرّر بالعرض */
+body.mobile.m-lines-table .content table.table.lines { display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; }
+body.mobile.m-lines-table .content table.lines th,
+body.mobile.m-lines-table .content table.lines td { padding: 3px 4px; vertical-align: top; white-space: nowrap; }
+body.mobile.m-lines-table .content table.lines th { font-size: 12px; position: sticky; top: 0; z-index: 1; }
+body.mobile.m-lines-table .content table.lines td:first-child { min-width: 128px; max-width: 150px; white-space: normal; }
+body.mobile.m-lines-table .content table.lines .line-item strong { font-size: 13.5px; line-height: 1.35; display: block; }
+body.mobile.m-lines-table .content table.lines .line-item small { font-size: 11px; line-height: 1.3; }
+body.mobile.m-lines-table .content table.lines .line-note-add { display: none; }
+body.mobile.m-lines-table .content table.lines td:nth-child(2) { font-size: 13px; }
+body.mobile.m-lines-table .content table.lines .qty-cell { display: flex; gap: 2px; }
+body.mobile.m-lines-table .content table.lines td .num-input,
+body.mobile.m-lines-table .content table.lines .qty-cell .num-input { width: 60px !important; min-width: 0 !important; max-width: 60px; flex: none; }
+body.mobile.m-lines-table .content table.lines .qty-cell { width: auto !important; }
+body.mobile.m-lines-table .content table.lines .last-price { font-size: 10.5px; display: block; max-width: 90px; white-space: normal; }
+body.mobile.m-lines-table .content table.lines input,
+body.mobile.m-lines-table .content table.lines select,
+body.mobile.m-lines-table .content table.lines .num-input { min-height: 38px; font-size: 15px; padding: 4px 6px; }
+body.mobile.m-lines-table .content table.lines td:nth-child(2) select { min-width: 64px; }
+body.mobile.m-lines-table .content table.lines .line-desc { font-size: 13px !important; min-height: 32px !important; margin-top: 4px; }
+body.mobile.m-lines-table .content table.lines tbody tr:nth-child(even) td { background: var(--surface-2, rgba(0,0,0,.025)); }
+.lines-mode { display: none; }
+body.mobile .lines-mode { display: inline-flex; gap: 4px; margin-bottom: 6px; }
+body.mobile.m-lines-table .content table.lines .disc-pair { flex-direction: row !important; align-items: center; }
+body.mobile.m-lines-table .content table.lines .disc-pair .num-input { width: 56px !important; min-width: 0 !important; }
+body.mobile.m-lines-table .content table.lines td:first-child { min-width: 112px; max-width: 128px; }
+body.mobile.m-lines-table .content table.lines td:nth-child(2) { white-space: normal; max-width: 56px; }
+/* الأعمدة على قد محتواها، والمادة بتاخد الباقي */
+body.mobile.m-lines-table .content table.lines th:not(:first-child),
+body.mobile.m-lines-table .content table.lines td:not(:first-child) { width: 1%; min-width: 0 !important; }
+body.mobile.m-lines-table .content table.lines th:first-child { width: auto !important; }
+body.mobile.m-lines-table .content table.lines td:first-child { max-width: none; min-width: 120px !important; }
