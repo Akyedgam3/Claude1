@@ -984,6 +984,8 @@ export interface InvoiceDraft {
   warehouseId?: string;
   lines: InvoiceLineDraft[];
   discount?: number;
+  /** فاتورة شراء: خصم آخر الفاتورة على هالحساب (إيراد «الخصم المكتسب») بدل كلفة المواد */
+  discountTo?: string;
   taxIds?: string[];
   paid?: number; // الافتراضي: كامل المبلغ للزبون النقدي، وصفر لغيره
   cashAccountId?: string;
@@ -1125,6 +1127,16 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   const taxResult = computeTaxes(subtotal - discount, taxes.map((t) => ({ ...t, active: true })));
   const taxTotal = taxResult.total - taxResult.net;
   const total = taxResult.total;
+  // خصم الشراء كربح: الكلفة من المبلغ قبل خصم آخر الفاتورة، والفرق إيراد
+  let earned = 0;
+  let discountTo: string | undefined;
+  if (draft.discountTo && discount > 0) {
+    if (kind !== 'purchase') fail('الخصم المكتسب بفاتورة الشراء بس');
+    const acc = state.accounts[draft.discountTo] ?? fail('حساب الخصم المكتسب غير موجود');
+    if (acc.type !== 'revenue' || acc.isGroup || acc.archived) fail('حساب الخصم المكتسب لازم يكون حساب إيراد');
+    earned = computeTaxes(subtotal, taxes.map((t) => ({ ...t, active: true }))).total - total;
+    discountTo = acc.id;
+  }
   const paid = draft.paid ?? (partyId ? 0 : total);
   if (!Number.isSafeInteger(paid) || paid < 0 || paid > total) fail('المبلغ المدفوع غير صالح');
   if (!partyId && paid !== total) fail('الفاتورة النقدية بدون اسم يجب أن تُدفع كاملة؛ اختر عميلاً/مورداً للبيع بالدين');
@@ -1174,7 +1186,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
 
   // التكلفة والدفعات والأرقام لكل سطر
   const planner = new StockPlanner(state);
-  const shares = allocate(total, amounts);
+  const shares = allocate(total + earned, amounts);
   let returnVariance = 0;
   lines.forEach((l, i) => {
     if (!l.itemId) return;
@@ -1287,6 +1299,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
       push({ accountId: SYSTEM_ACCOUNTS.inventory, debit: -shortfall, ...base });
       push({ accountId: SYSTEM_ACCOUNTS.cogs, credit: -shortfall, ...base });
     }
+    if (earned > 0) push({ accountId: discountTo!, credit: earned, ...fx });
     // ربح (موجب) أو خسارة (سالب) فرق سعر مرتجع الشراء عن التكلفة
     if (returnVariance > 0) push({ accountId: SYSTEM_ACCOUNTS.countDifferences, credit: returnVariance, ...base });
     if (returnVariance < 0) push({ accountId: SYSTEM_ACCOUNTS.countDifferences, debit: -returnVariance, ...base });
@@ -1314,6 +1327,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     warehouseId,
     lines,
     discount,
+    ...(discountTo && earned > 0 ? { discountTo } : {}),
     taxIds: taxes.map((t) => t.id),
     taxLines: taxResult.taxes.map((t) => ({ taxId: t.tax.id, amount: t.amount })),
     subtotal,

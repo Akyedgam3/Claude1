@@ -177,7 +177,7 @@ export function CashBox() {
             <Stat label="آخر المدة" value={mc(st.closing)} />
           </div>
           <div className="toolbar">
-            <PrintButtons kind="report" name={`حركة ${box.name}`} papers={['a4', '80mm']} />
+            <PrintButtons kind="report" name={`حركة ${box.name}`} papers={['a4', 'a6', '80mm']} />
             <ExportButtons
               name={`حركة ${box.name}`}
               sheets={() => [

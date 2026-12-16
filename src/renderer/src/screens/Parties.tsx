@@ -176,7 +176,7 @@ export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => voi
       <header className="panel-header">
         <h3>{party.name}</h3>
         <span className="button-row">
-          {can('balances.view') && <PrintButtons kind="report" name={`كشف حساب ${party.name}`} papers={['a4', '80mm']} />}
+          {can('balances.view') && <PrintButtons kind="report" name={`كشف حساب ${party.name}`} papers={['a4', 'a6', '80mm']} />}
           {can('balances.view') && balance.base > 0 && (
             <button
               className="whatsapp"

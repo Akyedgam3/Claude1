@@ -272,7 +272,7 @@ export function SiteJobEditor({ id }: { id?: string }) {
   return (
     <div className="page site-job">
       <PageHeader title={existing ? `مشروع رقم ${existing.number}${existing.title ? ` — ${existing.title}` : ''}` : 'كشف جديد'}>
-        {existing && <PrintButtons kind="invoice" name={`كشف ${existing.number} ${party?.name ?? ''}`} papers={['a4', 'a5', '80mm']} />}
+        {existing && <PrintButtons kind="invoice" name={`كشف ${existing.number} ${party?.name ?? ''}`} papers={['a4', 'a5', 'a6', '80mm']} />}
         {existing && party && totals && (
           <button
             title="نص الكشف جاهز لإرساله للزبون عبر واتساب"

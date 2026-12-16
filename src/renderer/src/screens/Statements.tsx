@@ -8,9 +8,10 @@ import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, Field, PageHeader, Picker, Stat } from '../components/ui';
 import { asPeriod, PeriodPicker, usePeriod } from '../components/PeriodPicker';
 import { isReturnTo, useSticky } from '../components/sticky';
+import { sendWhatsApp } from '../components/whatsapp';
 
 export function Statements({ initial }: { initial?: string } = {}) {
-  const { state, navigate, can } = useCompany();
+  const { state, navigate, can, notify } = useCompany();
   // initial: «party:<id>» أو «account:<id>»
   const [kind0, id0] = (initial ?? '').split(':');
   // الاختيار بيضل محفوظ: بتفتح فاتورة من الكشف وبترجع، بتلاقي نفس الزبون والفترة
@@ -67,6 +68,34 @@ export function Statements({ initial }: { initial?: string } = {}) {
         }),
       }));
   }, [openMode, target, state, currency]);
+
+  /** نص الكشف للواتساب: آخر الحركات والرصيد، أو الفواتير اللي لسا عليها باقي */
+  const statementText = (): string => {
+    if (!st) return '';
+    const shop = state.info?.name ?? '';
+    const range = p.from || p.to ? `من ${p.from ? dateText(p.from) : 'البداية'} لـ ${p.to ? dateText(p.to) : 'اليوم'}` : '';
+    const out: string[] = [`*${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'}: ${name}*`, shop, range].filter(Boolean);
+    if (openMode) {
+      for (const d of openDebts) {
+        const dm = (v: number) => money(state, v, d.currency);
+        out.push('');
+        for (const r of d.rows) out.push(`${dateText(r.date)} · ${r.doc} · الباقي ${dm(r.remaining)}`);
+        out.push(`*المجموع الباقي: ${dm(Math.abs(d.balance))}*`);
+      }
+      return out.join('\n');
+    }
+    const supplier = target?.kind === 'party' && state.parties[target.id]?.kind === 'supplier';
+    const MAX = 40;
+    const rows = st.rows.slice(-MAX);
+    out.push('', `رصيد أول المدة: ${m(st.opening)}`);
+    if (st.rows.length > MAX) out.push(`(آخر ${MAX} حركة من ${st.rows.length})`);
+    for (const r of rows) {
+      const amt = supplier ? (r.debit ? `دفعنا ${m(r.debit)}` : `إلو ${m(r.credit)}`) : r.debit ? `عليه ${m(r.debit)}` : `دفع ${m(r.credit)}`;
+      out.push(`${dateText(r.date)} · ${[r.type, r.memo].filter(Boolean).join(' ')} · ${amt} · الرصيد ${m(r.running)}`);
+    }
+    out.push('', `*الرصيد: ${m(Math.abs(st.closing))}${balanceText(st.closing) ? ` (${balanceText(st.closing)})` : ''}*`);
+    return out.join('\n');
+  };
 
   return (
     <div className="page">
@@ -139,7 +168,12 @@ export function Statements({ initial }: { initial?: string } = {}) {
               <input type="checkbox" checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
             </label>
             </>}
-            <PrintButtons kind="report" name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`} papers={['a4', '80mm']} />
+            <PrintButtons kind="report" name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`} papers={['a4', 'a6', '80mm']} />
+            {isParty && (
+              <button type="button" className="whatsapp" title="ابعت الكشف كرسالة للزبون" onClick={() => void sendWhatsApp(state.parties[target.id]?.phone, statementText(), notify)}>
+                واتساب
+              </button>
+            )}
             <ExportButtons
               name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`}
               sheets={() => openMode ? openDebts.map((d) => ({

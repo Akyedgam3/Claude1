@@ -66,7 +66,7 @@ export function PriceList() {
             ]}
           />
         )}
-        <PrintButtons kind="report" name={`نشرة الأسعار ${dateText(today())}`} papers={['a4']} />
+        <PrintButtons kind="report" name={`نشرة الأسعار ${dateText(today())}`} papers={['a4', 'a6']} />
       </PageHeader>
       <div className="toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="ابحث عن صنف..." />

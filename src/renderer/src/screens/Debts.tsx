@@ -339,7 +339,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
               </>
             )}
             <ReminderButton state={state} party={party} list={owed} />
-            <PrintButtons kind="report" name={`كشف ديون ${party.name}`} papers={['a4', '80mm']} />
+            <PrintButtons kind="report" name={`كشف ديون ${party.name}`} papers={['a4', 'a6', '80mm']} />
           </div>
         </div>
 

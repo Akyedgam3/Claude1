@@ -176,7 +176,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod }: { itemId: string; onB
       </div>
       {showCost && s?.noCost && <p className="bad-note">في مبيعات لهالمادة بدون تكلفة (ما إلها سعر شراء)، فالربح طالع أكبر من الحقيقي. حط سعر الشراء بفاتورة شراء أو «إضافة بضاعة».</p>}
       <div className="toolbar">
-        <PrintButtons kind="report" name={`مراقبة ${item.name}`} papers={['a4']} />
+        <PrintButtons kind="report" name={`مراقبة ${item.name}`} papers={['a4', 'a6']} />
         <ExportButtons
           name={`مراقبة ${item.name}`}
           sheets={() => [

@@ -707,7 +707,7 @@ function ProjectForm({ project: initial, onClose }: { project: SolarProject | nu
               <Icon name="message" size={16} /> عرض السعر بالواتساب
             </button>
           )}
-          {project && <PrintButtons kind="report" name={`عرض سعر منظومة ${project.number}`} papers={['a4']} />}
+          {project && <PrintButtons kind="report" name={`عرض سعر منظومة ${project.number}`} papers={['a4', 'a6']} />}
           {project?.invoiceId ? (
             <button type="button" className="primary" onClick={() => navigate('invoice', project.invoiceId)}>
               عرض الفاتورة

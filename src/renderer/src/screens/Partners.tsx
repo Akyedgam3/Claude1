@@ -474,7 +474,7 @@ function PartnerDetails({ partner, row, onClose, onEdit, onVoid }: { partner: Pa
     <Modal title={partner.name} onClose={onClose} width={820}>
       <div className="toolbar no-print">
         {can('partners.manage') && <button onClick={onEdit}>تعديل البيانات</button>}
-        <PrintButtons kind="report" name={`كشف الشريك ${partner.name}`} papers={['a4', 'a5']} />
+        <PrintButtons kind="report" name={`كشف الشريك ${partner.name}`} papers={['a4', 'a5', 'a6']} />
       </div>
       <div className="print-area">
         <DocHeader title={`كشف حساب الشريك: ${partner.name}`}>{partner.phone && <div className="ltr">{partner.phone}</div>}</DocHeader>

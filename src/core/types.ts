@@ -140,6 +140,8 @@ export type Activity =
 export type Paper = 'a4' | 'a5' | 'a6' | '80mm' | '58mm';
 
 export interface PrintSettings {
+  /** فاتورة الشراء: خصم آخر الفاتورة = ربح («الخصم المكتسب») بدل ما ينزل من كلفة المواد؛ خصم السطر بيضل على المادة */
+  purchaseDiscountIncome?: boolean;
   logo?: string; // data URL (صغير)
   /** ما تطبع خيارات الصنف (اللون، الحجم، الوزن...) تحت اسمه بالفاتورة */
   hideAttributes?: boolean;
@@ -582,6 +584,8 @@ export interface PriceBoard {
 
 export interface Invoice {
   id: string;
+  /** فاتورة شراء: خصم آخر الفاتورة راح لهالحساب (إيراد) بدل كلفة المواد */
+  discountTo?: string;
   kind: InvoiceKind;
   number: number;
   date: string;

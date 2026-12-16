@@ -728,6 +728,10 @@ function PrintTab() {
           <input type="checkbox" checked={!!p.lastPricePurchase} onChange={(e) => setP({ ...p, lastPricePurchase: e.target.checked })} />
           بفاتورة الشراء: السعر = آخر سعر اشتريت فيه هالمادة من نفس المورد (إذا ما في، آخر سعر شراء)
         </label>
+        <label className="check" title="مثلاً فاتورة 137.50 وخصم آخرها 27.50: المواد بتدخل بكلفة 137.50 والـ27.50 بتنحسب ربح عـ«الخصم المكتسب». خصم كل سطر بيضل ينزل من كلفة مادتو.">
+          <input type="checkbox" checked={!!p.purchaseDiscountIncome} onChange={(e) => setP({ ...p, purchaseDiscountIncome: e.target.checked })} />
+          بفاتورة الشراء: خصم آخر الفاتورة بيروح عالربح («الخصم المكتسب»)، وخصم السطر بس بينزل من كلفة المادة
+        </label>
         <label className="check">
           <input type="checkbox" checked={!!p.autoWhatsApp} onChange={(e) => setP({ ...p, autoWhatsApp: e.target.checked })} />
           بعد حفظ فاتورة المبيع، افتح الواتساب للزبون برسالة الفاتورة (المبلغ والمدفوع والباقي عليه) — إذا إلو رقم

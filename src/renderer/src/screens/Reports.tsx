@@ -57,7 +57,7 @@ export function Reports({ tab: initial }: { tab?: string }) {
   return (
     <div className="page">
       <PageHeader title="التقارير">
-        <PrintButtons kind="report" name={TITLES[tab]} papers={['a4', 'a5', '80mm']} />
+        <PrintButtons kind="report" name={TITLES[tab]} papers={['a4', 'a5', 'a6', '80mm']} />
         {sheet && <ExportButtons name={TITLES[tab]} sheets={() => [sheet]} />}
       </PageHeader>
       <Tabs<Tab>

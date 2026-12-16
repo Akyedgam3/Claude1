@@ -1298,6 +1298,24 @@ export class Ledger {
     return String(n);
   }
 
+  /** حساب «الخصم المكتسب» (إيراد)، بينعمل لحالو أول مرة جنب «الخصم المسموح به». */
+  earnedDiscountAccount(): string {
+    const found = Object.values(this.state.accounts).find((a) => a.type === 'revenue' && !a.isGroup && !a.archived && a.name.startsWith('الخصم المكتسب'));
+    if (found) return found.id;
+    let n = 4104;
+    while (this.state.accounts[String(n)]) n++;
+    if (n > 4199) fail('ما في رقم فاضي لحساب «الخصم المكتسب» بدليل الحسابات');
+    const parent = this.state.accounts['4103']?.parentId ?? (this.state.accounts['41'] ? '41' : null);
+    this.saveAccount({ id: String(n), name: 'الخصم المكتسب', type: 'revenue', parentId: parent, isGroup: false, currency: null });
+    return String(n);
+  }
+
+  /** فاتورة شراء بخصم، والإعداد «خصم الشراء ربح» شغّال: الخصم على «الخصم المكتسب». */
+  private discountIncome(draft: InvoiceDraft): InvoiceDraft {
+    if (draft.kind !== 'purchase' || !draft.discount || draft.discountTo || !this.state.info?.print?.purchaseDiscountIncome) return draft;
+    return { ...draft, discountTo: this.earnedDiscountAccount() };
+  }
+
   /** رأس المال اليدوي: «topup» = حساب رصيد الشحن، وغير هيك لازم يكون صندوق. */
   private outsideFrom(draft: InvoiceDraft): InvoiceDraft {
     if (!draft.lines.some((l) => l.outCost)) return draft;
@@ -1314,7 +1332,7 @@ export class Ledger {
   }
 
   postInvoice(draft: InvoiceDraft, opts: { number?: number; replaces?: string } = {}): Invoice {
-    draft = this.outsideFrom(draft);
+    draft = this.discountIncome(this.outsideFrom(draft));
     const { invoice, entry } = buildInvoice(
       {
         state: this.state,
@@ -1595,7 +1613,7 @@ export class Ledger {
     if (old.source) fail('هالفاتورة طالعة من طلب أو مشروع أو أمر صيانة؛ عدّلها من هناك (ألغِ الفاتورة وعدّل المستند)');
     if (draft.kind !== old.kind) fail('ما بيصير تغيّر نوع الفاتورة');
     if (this.state.invoices.some((i) => i.replaces === old.id)) fail('هالفاتورة معدّلة من قبل');
-    const next: InvoiceDraft = { ...draft };
+    const next: InvoiceDraft = this.discountIncome({ ...draft });
     delete next.source;
     // فاتورة شراء نفس البضاعة والكميات (تعديل سعر أو مورد أو ملاحظات): ما منحرّك المخزون، لأنو ممكن انباع منها أو انتقلت لمستودع تاني
     if (old.kind === 'purchase' && this.sameStock(old, next)) return this.repriceInvoice(old, next);

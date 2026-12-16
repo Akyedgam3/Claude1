@@ -293,7 +293,7 @@ export function TailorEditor({ id }: { id?: string }) {
   return (
     <div className="page">
       <PageHeader title={existing ? `طلب تفصيل رقم ${existing.number}` : 'طلب تفصيل جديد'}>
-        {existing && <PrintButtons kind="receipt" name={`طلب تفصيل ${existing.number}`} papers={['80mm', 'a5', 'a4', '58mm']} />}
+        {existing && <PrintButtons kind="receipt" name={`طلب تفصيل ${existing.number}`} papers={['80mm', 'a5', 'a6', 'a4', '58mm']} />}
         {existing && party && (status === 'ready' || status === 'fitting') && (
           <button
             title="نص جاهز لإرساله للزبون عبر واتساب أو رسالة"

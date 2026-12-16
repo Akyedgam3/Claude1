@@ -57,5 +57,13 @@
 "جدول": "Tablo",
 "سطور الفاتورة عالجوال (لهالجهاز)": "Telefonda fatura satırları (bu cihaz)",
 "بطاقات (كل مادة لحالها)": "Kartlar (her ürün ayrı)",
-"جدول (المادة، الوحدة، الكمية، السعر بسطر واحد)": "Tablo (ürün, birim, miktar, fiyat tek satırda)"
+"جدول (المادة، الوحدة، الكمية، السعر بسطر واحد)": "Tablo (ürün, birim, miktar, fiyat tek satırda)",
+"ابعت الكشف كرسالة للزبون": "Ekstreyi müşteriye mesaj olarak gönder",
+"بفاتورة الشراء: خصم آخر الفاتورة بيروح عالربح («الخصم المكتسب»)، وخصم السطر بس بينزل من كلفة المادة": "Alış faturasında: fatura altı indirim kâra yazılır («Kazanılan indirim»), yalnızca satır indirimi ürün maliyetinden düşer",
+"مثلاً فاتورة 137.50 وخصم آخرها 27.50: المواد بتدخل بكلفة 137.50 والـ27.50 بتنحسب ربح عـ«الخصم المكتسب». خصم كل سطر بيضل ينزل من كلفة مادتو.": "Örneğin 137.50 fatura ve altında 27.50 indirim: ürünler 137.50 maliyetle girer, 27.50 «Kazanılan indirim» olarak kâra yazılır. Her satırın indirimi kendi ürününün maliyetinden düşmeye devam eder.",
+"الخصم المكتسب": "Kazanılan indirim",
+"الخصم المكتسب بفاتورة الشراء بس": "Kazanılan indirim yalnızca alış faturasında",
+"حساب الخصم المكتسب غير موجود": "Kazanılan indirim hesabı bulunamadı",
+"حساب الخصم المكتسب لازم يكون حساب إيراد": "Kazanılan indirim hesabı bir gelir hesabı olmalı",
+"ما في رقم فاضي لحساب «الخصم المكتسب» بدليل الحسابات": "Hesap planında «Kazanılan indirim» için boş numara yok"
 }

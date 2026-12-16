@@ -79,7 +79,7 @@ export function DraftsList({ query }: { query: string }) {
       {printing && (
         <Modal title={`مسودة رقم ${printing.number}`} onClose={() => setPrinting(null)} width={820}>
           <div className="modal-actions no-print">
-            <PrintButtons kind="invoice" name={`مسودة ${printing.number}`} papers={['a4', 'a5', '80mm']} />
+            <PrintButtons kind="invoice" name={`مسودة ${printing.number}`} papers={['a4', 'a5', 'a6', '80mm']} />
           </div>
           <DraftDocument draft={printing} />
         </Modal>

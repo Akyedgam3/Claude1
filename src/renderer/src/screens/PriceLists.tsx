@@ -117,7 +117,7 @@ export function PriceLists() {
         <div className="toolbar no-print">
           <h3>أسعار «{current.name}»</h3>
           <SearchBox value={query} onChange={setQuery} placeholder="ابحث عن مادة..." />
-          <PrintButtons kind="report" name={`قائمة أسعار ${current.name}`} papers={['a4']} />
+          <PrintButtons kind="report" name={`قائمة أسعار ${current.name}`} papers={['a4', 'a6']} />
         </div>
         {rows.length === 0 ? (
           <Empty>ما في مواد</Empty>

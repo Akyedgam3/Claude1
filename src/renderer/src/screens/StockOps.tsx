@@ -504,7 +504,7 @@ function Count({ initialWarehouse }: { initialWarehouse?: string }) {
             }}
           />
         )}
-        <PrintButtons kind="report" name="ورقة جرد" papers={['a4']} />
+        <PrintButtons kind="report" name="ورقة جرد" papers={['a4', 'a6']} />
       </div>
       {many && onlyHere && !query && items.length === 0 && <p className="muted">ما في مواد إلها رصيد أو مكان بهالمستودع. شيل علامة «بس مواد هالمستودع» لتشوف كل المواد.</p>}
       <div className="count-summary no-print">
@@ -1092,7 +1092,7 @@ function History() {
       {open && (
         <Modal title={`${open.type} رقم ${open.number}`} onClose={() => setOpen(null)} width={760}>
           <div className="toolbar no-print">
-            <PrintButtons kind="report" name={`${open.type} ${open.number}`} papers={['a4', 'a5', '80mm']} />
+            <PrintButtons kind="report" name={`${open.type} ${open.number}`} papers={['a4', 'a5', 'a6', '80mm']} />
             {open.kind === 'adjust' && !open.voided && !open.isVoid && can('stock.adjust') && ['opening', 'damage', 'consumption'].includes(state.adjustments.find((a) => a.id === open.id)?.kind ?? '') && (
               <button onClick={() => setEditingAdj(open.id)}>تعديل</button>
             )}

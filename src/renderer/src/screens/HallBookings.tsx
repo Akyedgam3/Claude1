@@ -255,7 +255,7 @@ function BookingList({ onOpen }: { onOpen: (b: HallBooking) => void }) {
         </label>
         <div className="spacer" />
         {rows.length > 0 && <ShareTableButton rows={rows} title={`جدول الحجوزات ${range}${hall ? ` · ${hall}` : ''}`} />}
-        <PrintButtons kind="report" name={`جدول الحجوزات ${range}`} papers={['a4']} />
+        <PrintButtons kind="report" name={`جدول الحجوزات ${range}`} papers={['a4', 'a6']} />
         <ExportButtons
           name="جدول الحجوزات"
           sheets={() => [
@@ -894,7 +894,7 @@ function HallExpenses() {
         </strong>
         <input type="month" style={{ width: 200 }} value={ym} onChange={(e) => e.target.value && setYm(e.target.value)} />
         <div className="spacer" />
-        <PrintButtons kind="report" name={`مصاريف وربح ${MONTHS[m - 1]} ${y}`} papers={['a4']} />
+        <PrintButtons kind="report" name={`مصاريف وربح ${MONTHS[m - 1]} ${y}`} papers={['a4', 'a6']} />
       </div>
       <div className="print-area">
         <div className="print-only">

@@ -455,7 +455,7 @@ function EmployeeDetails({ emp, onClose, onEdit, onMove, onVoid }: { emp: Employ
             </button>
           </>
         )}
-        <PrintButtons kind="report" name={`كشف الموظف ${emp.name}`} papers={['a4', 'a5']} />
+        <PrintButtons kind="report" name={`كشف الموظف ${emp.name}`} papers={['a4', 'a5', 'a6']} />
       </div>
       <div className="print-area">
         <DocHeader title={`كشف حساب الموظف: ${emp.name}`}>{emp.jobTitle && <div>{emp.jobTitle}</div>}</DocHeader>

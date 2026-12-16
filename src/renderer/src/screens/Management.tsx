@@ -110,7 +110,7 @@ export function Management() {
   return (
     <div className="page mgmt">
       <PageHeader title="لوحة الإدارة">
-        <PrintButtons kind="report" name={`لوحة الإدارة ${dateText(range.from)} - ${dateText(range.to)}`} papers={['a4']} />
+        <PrintButtons kind="report" name={`لوحة الإدارة ${dateText(range.from)} - ${dateText(range.to)}`} papers={['a4', 'a6']} />
       </PageHeader>
 
       <section className="card mgmt-bar no-print">

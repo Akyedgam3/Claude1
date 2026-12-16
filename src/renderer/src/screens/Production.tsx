@@ -247,7 +247,7 @@ function ProductionView({ p, showCost, onClose }: { p: ProductionRec; showCost: 
   return (
     <Modal title={`عملية الإنتاج رقم ${p.number}`} onClose={onClose} width={760}>
       <div className="toolbar no-print">
-        <PrintButtons kind="report" name={`عملية إنتاج ${p.number}`} papers={['a4', 'a5', '80mm']} />
+        <PrintButtons kind="report" name={`عملية إنتاج ${p.number}`} papers={['a4', 'a5', 'a6', '80mm']} />
       </div>
       <div className="print-area">
         <DocHeader title={`عملية إنتاج رقم ${p.number}`}>

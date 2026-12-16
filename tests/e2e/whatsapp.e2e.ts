@@ -55,6 +55,19 @@ test('debt reminder and invoice sharing open WhatsApp with the customer and the 
     u = (await opened())[2]!;
     expect(u).toContain('فاتورة مبيع رقم 2');
     expect(u).toMatch(/الحساب السابق|حساب سابق/);
+
+    // كشف الحساب: زر واتساب بيبعت الحركات والرصيد
+    await nav(page, 'كشف الحساب');
+    const who = page.locator('.statement-target .picker input').first();
+    await who.click();
+    await who.fill('أبو خالد');
+    await page.locator('.picker-list li').first().click();
+    await page.locator('.toolbar').getByRole('button', { name: 'واتساب', exact: true }).click();
+    await expect.poll(async () => (await opened()).length).toBe(4);
+    u = (await opened())[3]!;
+    expect(u).toContain('wa.me/963944123456');
+    expect(u).toContain('كشف حساب: أبو خالد');
+    expect(u).toContain('الرصيد:');
   } finally {
     await close();
   }
