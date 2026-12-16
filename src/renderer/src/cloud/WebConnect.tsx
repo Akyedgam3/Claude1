@@ -24,7 +24,7 @@ export function WebConnect({ notify, onConnected, onStandalone }: { notify: (m: 
       </section>
       <section className="card web-standalone">
         <h3>بدك وزن لحالو على هالجوال؟</h3>
-        <p className="muted">بيانات المحل كلها على الآيفون نفسه (بدون كمبيوتر)، متل تطبيق أندرويد. بيحتاج كود تفعيل من البائع.</p>
+        <p className="muted">بيانات المحل كلها على الآيفون نفسه (بدون كمبيوتر)، متل تطبيق أندرويد. جرّبو 7 أيام ببلاش، أو فعّلو بكود من البائع.</p>
         <button type="button" className="primary" onClick={onStandalone}>
           استعمل وزن على هالجوال
         </button>

@@ -61,6 +61,11 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
         notify('اكتب اسمك أو اسم محلك', 'error');
         return;
       }
+      // الآيفون (ويب): الرقم إجباري، لأن بصمة المتصفح بتنمسح إذا انمسحت بيانات سفاري
+      if (IS_WEB && trialPhone.replace(/\D/g, '').length < 8) {
+        notify('اكتب رقم موبايلك (واتساب)', 'error');
+        return;
+      }
       const s = await api.startTrial({ name: trialName.trim(), phone: trialPhone.trim(), ...(ref.trim() ? { ref: ref.trim() } : {}) });
       // تجربة خلصت من قبل (نفس الجهاز): الشاشة نفسها بتشرح وبتعطي الأرقام
       if (!s.locked) notify('أهلاً فيك! عندك 7 أيام تجرّب فيهن وزن ببلاش');
@@ -85,7 +90,7 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
               : 'جدّد الترخيص أو تحقّق من جديد لترجع تشتغل.'}
         </p>
       </div>
-      {lic.reason === 'none' && !IS_WEB && (
+      {lic.reason === 'none' && (
         <section className="card lock-card trial-card">
           <h3>جرّب وزن 7 أيام ببلاش</h3>
           <p className="muted">كل الميزات مفتوحة، وبدون أي دفع. بدها نت لحظة التفعيل بس. ولما تشترك بيضل كل شي سجّلتو.</p>
@@ -102,10 +107,10 @@ export function LockScreen({ info, onChanged, notify }: { info: AppInfo; onChang
             </label>
             <label className="field">
               <span>رقم الموبايل (واتساب)</span>
-              <input value={trialPhone} onChange={(e) => setTrialPhone(e.target.value)} dir="ltr" inputMode="tel" maxLength={30} placeholder="09..." aria-label="رقم الموبايل" />
+              <input value={trialPhone} onChange={(e) => setTrialPhone(e.target.value)} dir="ltr" inputMode="tel" maxLength={30} placeholder="09..." aria-label="رقم الموبايل" required={IS_WEB} />
             </label>
             {refField}
-            <button className="primary big" disabled={busy || !trialName.trim()}>
+            <button className="primary big" disabled={busy || !trialName.trim() || (IS_WEB && !trialPhone.trim())}>
               ابدأ التجربة المجانية
             </button>
           </form>
