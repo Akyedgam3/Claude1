@@ -1,0 +1,34 @@
+#!/bin/sh
+# تحديث نظام وزن من جوّا البرنامج (بدون ISO جديد): wazn-os-update <WaznOS-update.tar.gz>
+# فيه app.asar (البرنامج) واختياري files/ (ملفات النظام) وskel/ (إعدادات المستخدم) وpost.sh.
+# بيشتغل root عبر sudoers.d/wazn-update. كل ملف بينكتب بجنبو وبعدين mv (حتى هالسكربت نفسو ما يخرب وهو شغّال).
+main() {
+  set -e
+  f="$1"
+  [ -f "$f" ] || { echo "ما في ملف" >&2; return 1; }
+  d=$(mktemp -d)
+  tar -xzf "$f" -C "$d" --no-same-owner
+  [ -s "$d/app.asar" ] || { rm -rf "$d"; echo "ملف التحديث ناقص" >&2; return 2; }
+  R=/opt/wazn/resources
+  cp "$R/app.asar" "$R/app.asar.old" 2>/dev/null || true
+  cp "$d/app.asar" "$R/app.asar.new" && mv -f "$R/app.asar.new" "$R/app.asar"
+  if [ -d "$d/app.asar.unpacked" ]; then rm -rf "$R/app.asar.unpacked"; cp -a "$d/app.asar.unpacked" "$R/"; fi
+  if [ -d "$d/files" ]; then
+    (cd "$d/files" && find . -type f) | while read -r p; do
+      p=${p#./}
+      mkdir -p "/$(dirname "$p")"
+      cp -p "$d/files/$p" "/$p.wazn-new" && mv -f "/$p.wazn-new" "/$p"
+    done
+    chmod 755 /usr/local/bin/* 2>/dev/null || true
+    chmod 440 /etc/sudoers.d/wazn-update 2>/dev/null || true
+  fi
+  if [ -d "$d/skel" ]; then
+    cp -a "$d/skel/." /etc/skel/
+    for h in /home/*; do [ -d "$h" ] && cp -a "$d/skel/." "$h/" && chown -R "$(stat -c %U "$h")": "$h"; done
+  fi
+  [ -f "$d/version" ] && cp "$d/version" /etc/wazn-os-version
+  [ -f "$d/post.sh" ] && sh "$d/post.sh" || true
+  rm -rf "$d"
+  rm -f "$f"
+}
+main "$@"; exit $?

@@ -25,8 +25,13 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<'permission' | 'installing' | 'error' | null>(null);
+  // نظام وزن (شاشات الكاشير): التحديث بينزل وبيتركّب من جوّا البرنامج
+  const [wos, setWos] = useState(false);
   useEffect(() => {
-    if (!IS_MOBILE) return;
+    if (!IS_MOBILE) api.os.info().then((i) => setWos(i.on), () => undefined);
+  }, []);
+  useEffect(() => {
+    // الجوال ونظام وزن بينزّلوا التحديث بحالهن
     const off = api.on('update:progress', (p) => setProgress(p as { done: number; total: number } | null));
     return () => void off();
   }, []);
@@ -40,7 +45,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
       if (r === 'permission' || r === 'installing') setState(r);
     } catch (e) {
       notify((e as Error).message, 'error');
-      if (IS_MOBILE) setState('error');
+      if (IS_MOBILE || wos) setState('error');
     } finally {
       setBusy(false);
       setProgress(null);
@@ -85,7 +90,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
               </>
             )}
             {update.mandatory && <div className="banner bad">هالنسخة صارت قديمة وما بتشتغل. نزّل التحديث ونصّبه، وبياناتك بتضل محفوظة متل ما هي.</div>}
-            {IS_MOBILE ? (
+            {IS_MOBILE || wos ? (
               <>
                 {progress ? (
                   <div className="update-progress">
@@ -100,7 +105,9 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
                 ) : state === 'permission' ? (
                   <div className="banner">أول مرة بس: فعّل «السماح من هذا المصدر» لوزن، وارجع اضغط «تنصيب التحديث».</div>
                 ) : state === 'installing' ? (
-                  <p className="muted">اضغط «تحديث» أو «تثبيت» بالشاشة اللي طلعت. بياناتك بتضل متل ما هي.</p>
+                  <p className="muted">{wos ? 'تركّب التحديث، ووزن رح يرجع يفتح لحالو هلق.' : 'اضغط «تحديث» أو «تثبيت» بالشاشة اللي طلعت. بياناتك بتضل متل ما هي.'}</p>
+                ) : wos ? (
+                  <p className="muted">وزن بينزّل التحديث وبيركّبو لحالو، بدون ما تحمّل النظام من جديد. بياناتك ما بتتأثر.</p>
                 ) : IS_PLAY ? (
                   <p className="muted">التحديث من Google Play، وبياناتك ما بتتأثر.</p>
                 ) : (
@@ -112,7 +119,7 @@ export function UpdateNotice({ update, current, notify, floating }: { update: Up
             )}
             <div className="actions">
               <button className="primary" onClick={() => void download()} disabled={busy}>
-                <Icon name="download" size={16} /> {IS_WEB ? 'تحديث الآن' : IS_PLAY ? 'تحديث من Google Play' : IS_MOBILE && (state === 'permission' || state === 'installing') ? 'تنصيب التحديث' : busy ? 'عم ينزل…' : 'تحميل التحديث'}
+                <Icon name="download" size={16} /> {wos ? (busy ? 'عم ينزل…' : state === 'installing' ? 'عم يتركّب…' : 'تحديث الآن') : IS_WEB ? 'تحديث الآن' : IS_PLAY ? 'تحديث من Google Play' : IS_MOBILE && (state === 'permission' || state === 'installing') ? 'تنصيب التحديث' : busy ? 'عم ينزل…' : 'تحميل التحديث'}
               </button>
               {IS_MOBILE && !IS_PLAY && state === 'error' && (
                 <button className="ghost" onClick={() => void api.openUpdatePage().catch(() => undefined)}>

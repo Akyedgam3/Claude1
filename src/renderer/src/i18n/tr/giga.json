@@ -173,5 +173,9 @@
 "رجّع اللمس متل ما كان": "Dokunmatiği eski haline getir",
 "اللمسات مش واضحة، جرّب كمان مرة": "Dokunuşlar net değil, tekrar deneyin",
 "ما لقينا شاشة لمس": "Dokunmatik ekran bulunamadı",
-"عم نحفظ...": "Kaydediliyor..."
+"عم نحفظ...": "Kaydediliyor...",
+"تركّب التحديث، ووزن رح يرجع يفتح لحالو هلق.": "Güncelleme kuruldu, Wazn şimdi kendiliğinden yeniden açılacak.",
+"وزن بينزّل التحديث وبيركّبو لحالو، بدون ما تحمّل النظام من جديد. بياناتك ما بتتأثر.": "Wazn güncellemeyi kendisi indirip kurar, sistemi yeniden yüklemenize gerek yok. Verileriniz etkilenmez.",
+"عم يتركّب…": "Kuruluyor…",
+"ما قدرنا ننزّل التحديث، تأكد من النت": "Güncelleme indirilemedi, internet bağlantınızı kontrol edin"
 }

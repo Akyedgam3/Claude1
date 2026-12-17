@@ -21,7 +21,7 @@ import { CompanyStore, peekCompany, type Credentials } from '../storage/company-
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
 import { readCsv } from '../app/csv-read';
-import { calibrateTouch, hasMouse, isWaznOs, resetTouch, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
+import { calibrateTouch, hasMouse, isWaznOs, osUpdate, resetTouch, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -618,6 +618,12 @@ function registerIpc(): void {
   handle('app:openUpdate', async () => {
     const u = (lastLicense ?? licenseStatus()).update;
     if (!u) throw new Error('لا يوجد تحديث');
+    // نظام وزن: بينزّل ملف التحديث وبيركّبو، والبرنامج بيرجع يفتح لحالو (wazn-loop)
+    if (isWaznOs()) {
+      await osUpdate(u.url, (done, total) => win?.webContents.send('update:progress', { done, total }));
+      setTimeout(() => app.exit(0), 1500);
+      return 'installing';
+    }
     // نسخة 32 بت: نفس الرابط بس لملف 32 بت (Wazn-Setup.exe ← Wazn-Setup-32bit.exe)
     const url = process.arch === 'ia32' ? u.url.replace(/(Wazn|Mizan|Miyar)-Setup\.exe/i, 'Wazn-Setup-32bit.exe') : u.url;
     await shell.openExternal(url);

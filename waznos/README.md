@@ -19,3 +19,7 @@
   لكل جهاز لمس (pointer بوضع Absolute) عبر xinput، وبينحفظ بـ `~/.wazn-touch.sh` وبينطبق كل إقلاع من `autostart` (بدها «persistent»).
   السهم: `os:mouse` (`hasMouse`: pointer نسبي مش كيبورد) كل 4 ثواني، وبلا ماوس `body.wos-nocursor` بيخفيه.
   نافذة الطابعات إلها زر تسكير (`titleLayout` LC) وما بتنفتح مرتين.
+- التحديث بدون ISO جديد: كل Release فيه `WaznOS-update.tar.gz` (`scripts/waznos-update-bundle.sh` من `publish-release.sh`:
+  app.asar لينكس + `files/` + `skel/`، حوالي 16 ميغا، وعلى waznsy.com/dl). زر التحديث بوزن (`app:openUpdate` ← `osUpdate`)
+  بينزّلو من نفس مكان ملف التنصيب بالقائمة الموقّعة (وإلا GitHub) وبيشغّل `sudo -n wazn-os-update` (`sudoers.d/wazn-update`)،
+  وبعدين البرنامج بيطلع وwazn-loop بيفتحو بالنسخة الجديدة. بدها «persistent» (صار بالخيار الأساسي بـ grub). الـISO لازم بس للمرة الأولى.

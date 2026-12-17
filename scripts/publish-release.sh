@@ -25,6 +25,8 @@ ls -la dist/Wazn-Setup.exe
 rm -rf dist32
 CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/eb-nowine.cjs --win nsis --ia32 --publish never -c.directories.output=dist32 '-c.nsis.artifactName=Wazn-Setup-32bit.${ext}' >/dev/null
 ls -la dist32/Wazn-Setup-32bit.exe
+# تحديث نظام وزن (شاشات الكاشير): بيتركّب من جوّا البرنامج بدل ISO جديد
+scripts/waznos-update-bundle.sh dist/WaznOS-update.tar.gz
 
 # فرع مؤقت فوق main فيه الملف؛ الـ workflow بالمستودع العام بينشره وبيحذف الفرع
 [ -d "$UPDATES/.git" ] || git clone --depth 1 https://github.com/Akyedgam3/mizan-updates "$UPDATES"
@@ -33,6 +35,7 @@ git fetch -q --depth 1 origin main && git checkout -q -B upload-tmp FETCH_HEAD
 mkdir -p release
 cp "$OLDPWD/dist/Wazn-Setup.exe" release/
 cp "$OLDPWD/dist32/Wazn-Setup-32bit.exe" release/
+cp "$OLDPWD/dist/WaznOS-update.tar.gz" release/
 # تطبيق أندرويد موقّع لنفس النسخة (اختياري): WAZN_APK=/path/Wazn.apk — كل Release لازم يكون فيه Wazn.apk وإلا رابط الجوال بيخرب
 [ -n "${WAZN_APK:-}" ] && cp "$WAZN_APK" release/Wazn.apk
 # نسخ بالأسماء القديمة: روابط ميزان (1.2.4–1.2.8) ومعيار (1.2.3) بتضل شغالة

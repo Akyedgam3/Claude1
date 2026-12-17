@@ -245,6 +245,51 @@ export async function resetTouch(): Promise<boolean> {
   return true;
 }
 
+/** رابط ملف تحديث النظام: نفس مكان ملف التنصيب اللي بالقائمة الموقّعة (waznsy.com/dl أو GitHub). */
+export function osUpdateUrl(setupUrl: string): string {
+  return setupUrl.replace(/[^/]+$/, 'WaznOS-update.tar.gz');
+}
+
+/** تحديث نظام وزن من جوّا البرنامج: ملف صغير (البرنامج + ملفات النظام) بدل ISO جديد. */
+export async function osUpdate(setupUrl: string, progress: (done: number, total: number) => void): Promise<void> {
+  need();
+  const urls = [osUpdateUrl(setupUrl), 'https://github.com/Akyedgam3/mizan-updates/releases/latest/download/WaznOS-update.tar.gz'];
+  const file = `/tmp/wazn-update-${Date.now()}.tar.gz`;
+  let ok = false;
+  for (const url of [...new Set(urls)]) {
+    if (!/^https:\/\//.test(url)) continue;
+    try {
+      const res = await fetch(url);
+      if (!res.ok || !res.body) continue;
+      const total = Number(res.headers.get('content-length')) || 0;
+      const out = fs.createWriteStream(file);
+      let done = 0;
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (end) break;
+        done += value.length;
+        if (!out.write(value)) await new Promise<void>((r) => out.once('drain', () => r()));
+        progress(done, total);
+      }
+      await new Promise<void>((r, j) => out.end((e?: Error | null) => (e ? j(e) : r())));
+      if (done > 1_000_000) {
+        ok = true;
+        break;
+      }
+    } catch {
+      /* الرابط التاني */
+    }
+  }
+  if (!ok) throw new Error('ما قدرنا ننزّل التحديث، تأكد من النت');
+  try {
+    await run('sudo', ['-n', '/usr/local/bin/wazn-os-update', file], 180_000);
+  } catch (e) {
+    fs.rmSync(file, { force: true });
+    throw new Error('ما قدرنا نركّب التحديث: ' + (e instanceof Error ? e.message : ''));
+  }
+}
+
 export async function power(what: unknown): Promise<boolean> {
   need();
   if (what !== 'off' && what !== 'reboot') throw new Error('أمر غير معروف');

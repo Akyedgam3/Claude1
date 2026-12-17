@@ -55,6 +55,7 @@ ln -sf /opt/wazn/wazn chroot/usr/local/bin/wazn
 cp -a "$HERE/files"/. chroot/
 mkdir -p chroot/etc/skel && cp -a "$HERE/skel"/. chroot/etc/skel/
 chmod +x chroot/etc/skel/.xinitrc chroot/usr/local/bin/* 2>/dev/null || true
+chown root:root chroot/etc/sudoers.d/wazn-update && chmod 440 chroot/etc/sudoers.d/wazn-update
 echo "$VER" > chroot/etc/wazn-os-version
 chroot chroot systemctl enable wazn-machine-id.service >/dev/null
 chroot chroot systemctl enable NetworkManager >/dev/null 2>&1 || true
