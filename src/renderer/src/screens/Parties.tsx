@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../components/sticky';
-import { reminderText, sendWhatsApp } from '../components/whatsapp';
-import { COST_LIST, FREE_LIST, customPriceLists, isBuiltinList, partyPriceList, priceListName, priceListRule, PRICE_TIERS, type PriceListDef, lineAmount, partyBalance, partyStatement, siteJobRooms, siteJobTotals, type Invoice, type Party } from '../../../core';
-import { cleanNumber, major, money, parseAmount, qtyText, toInput, today, uid, useCompany, dateText } from '../api';
+import { reminderText, remindParty } from '../components/whatsapp';
+import { whatsappGroupLink, COST_LIST, FREE_LIST, customPriceLists, isBuiltinList, partyPriceList, priceListName, priceListRule, PRICE_TIERS, type PriceListDef, lineAmount, partyBalance, partyStatement, siteJobRooms, siteJobTotals, type Invoice, type Party } from '../../../core';
+import { api, cleanNumber, major, money, parseAmount, qtyText, toInput, today, uid, useCompany, dateText } from '../api';
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { Icon } from '../components/icons';
 import { PriceListForm } from '../components/PriceLists';
@@ -160,7 +160,7 @@ export function BalanceText({ value, currency }: { value: number; currency?: str
 }
 
 export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => void }) {
-  const { state, navigate, feature, can, notify } = useCompany();
+  const { state, navigate, feature, can, notify, call } = useCompany();
   const [currency, setCurrency] = useState<string>('');
   const [details, setDetails] = useState(false);
   const jobs = feature('sitejobs') ? Object.values(state.siteJobs).filter((j) => j.partyId === party.id).sort((a, b) => b.date.localeCompare(a.date)) : [];
@@ -184,7 +184,8 @@ export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => voi
               onClick={() => {
                 const parts = Object.entries(balance.byCurrency).filter(([, v]) => v > 0).map(([c, v]) => money(state, v, c));
                 const text = reminderText(state, party.name, parts.join(' + '), party.debtDue ? dateText(party.debtDue) : undefined);
-                void sendWhatsApp(party.phone, text, notify);
+                void remindParty(party, text, notify);
+                void call('markReminded', party.id, new Date().toISOString());
               }}
             >
               تذكير بالدين
@@ -196,6 +197,16 @@ export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => voi
       <div className="kv">
         <span>الهاتف</span>
         <strong dir="ltr">{party.phone || '—'}</strong>
+        {party.waGroup && (
+          <>
+            <span>مجموعة واتساب</span>
+            <strong>
+              <a href={party.waGroup} onClick={(e) => (e.preventDefault(), void api.openGroup(party.waGroup!, ''))} dir="ltr">
+                فتح المجموعة
+              </a>
+            </strong>
+          </>
+        )}
         <span>العنوان</span>
         <strong>{party.address || '—'}</strong>
         {can('balances.view') && Object.entries(balance.byCurrency).map(([c, v]) => (
@@ -378,6 +389,7 @@ export function PartyForm({
     name: party?.name ?? defaultName,
     kind: party?.kind ?? defaultKind,
     phone: party?.phone ?? '',
+    waGroup: party?.waGroup ?? '',
     address: party?.address ?? '',
     vatNumber: party?.vatNumber ?? '',
     notes: party?.notes ?? '',
@@ -417,6 +429,7 @@ export function PartyForm({
             ...(party?.commissionFixed ? { commissionFixed: party.commissionFixed } : {}),
             ...(feature('listPricing') && f.listDiscount.trim() !== '' && Number.isFinite(Number(f.listDiscount)) ? { listDiscount: Number(f.listDiscount) } : {}),
             ...(f.phone.trim() ? { phone: f.phone.trim() } : {}),
+            ...(f.waGroup.trim() ? { waGroup: whatsappGroupLink(f.waGroup) ?? f.waGroup.trim() } : {}),
             ...(f.address.trim() ? { address: f.address.trim() } : {}),
             ...(f.vatNumber.trim() ? { vatNumber: f.vatNumber.trim() } : {}),
             ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),
@@ -447,6 +460,9 @@ export function PartyForm({
         </Field>
         <Field label="الهاتف">
           <input value={f.phone} onChange={set('phone')} dir="ltr" />
+        </Field>
+        <Field label="رابط مجموعة واتساب (اختياري، التذكير بالدين بيروح عليها)">
+          <input value={f.waGroup} onChange={set('waGroup')} dir="ltr" placeholder="https://chat.whatsapp.com/..." />
         </Field>
         <Field label="العنوان" wide>
           <input value={f.address} onChange={set('address')} />

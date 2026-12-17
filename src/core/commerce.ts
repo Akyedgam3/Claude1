@@ -7,6 +7,7 @@ import { adjustmentMoves, applyMove, assertMovesPossible, invoiceMoves, negate, 
 import { bookingConflicts } from './halls';
 import { cleanWeighing, weighingNet } from './poultry';
 import { computeTaxes } from './tax';
+import { whatsappGroupLink } from './whatsapp';
 import type { CompanyEvent, CostParts, CompanyState, ExtraCost, FabricRoll, Invoice, InvoiceKind, InvoiceLine, JournalEntry, LengthUnit, Order, Quote, RepairOrder, Shipment, ShipmentStatus, SiteJob, SiteJobLine, StoneBlock, TailorOrder, Weighing, WorkOrder, WorkStage , Party } from './types';
 
 function fail(message: string): never {
@@ -59,6 +60,7 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
       if (event.party.commissionFixed !== undefined && !(Number.isSafeInteger(event.party.commissionFixed) && event.party.commissionFixed >= 0)) fail('مبلغ العمولة غير صالح');
       if (event.party.marketerBasis !== undefined && event.party.marketerBasis !== 'sales' && event.party.marketerBasis !== 'profit') fail('أساس عمولة المسوّق غير معروف');
       if (event.party.priceTier !== undefined && !['retail', 'wholesale', 'bulk', 'agent', 'special'].includes(event.party.priceTier)) fail('نوع الزبون غير معروف');
+      if (event.party.waGroup !== undefined && !whatsappGroupLink(event.party.waGroup)) fail('رابط مجموعة الواتساب غير صالح (لازم يبلّش بـ chat.whatsapp.com)');
       if (event.party.priceList !== undefined && event.party.priceList !== 'cost' && event.party.priceList !== 'free' && !state.info?.priceLists?.some((l) => l.id === event.party.priceList)) fail('قائمة الأسعار غير موجودة');
       return;
     case 'warehouse.saved':
@@ -176,6 +178,8 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
       return;
     case 'party.reminded':
       if (!state.parties[event.partyId]) fail('الشخص غير موجود');
+      return;
+    case 'collect.ran':
       return;
     case 'commission.toggled': {
       const inv = state.invoices.find((i) => i.id === event.invoiceId);
@@ -747,6 +751,9 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
       return;
     case 'party.reminded':
       (state.reminded ??= {})[event.partyId] = { at: event.at, by: event.by };
+      return;
+    case 'collect.ran':
+      state.collectRanAt = event.at;
       return;
     case 'commission.toggled':
       if (event.off) (state.commissionOff ??= {})[event.invoiceId] = true;

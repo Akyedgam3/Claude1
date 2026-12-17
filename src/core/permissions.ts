@@ -128,6 +128,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   recalcCommissions: 'vouchers.create',
   setInvoiceCommission: 'vouchers.create',
   markReminded: 'balances.view',
+  markCollectRan: 'balances.view',
   resyncMarketer: 'vouchers.create',
   syncPaidCommissions: 'vouchers.create',
   writeOffMarketerOver: 'vouchers.create',

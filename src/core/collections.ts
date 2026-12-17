@@ -1,7 +1,7 @@
 // «المطالبة الجماعية» بقسم الديون: مين لازم نطالبو بالدين عالواتساب، ومين انطالب قريب.
 // قراءة بس من الحالة؛ تسجيل المطالبة نفسه = `markReminded` بـ ledger.ts (حدث party.reminded).
 import { dueInvoices, partyBalance } from './reports';
-import type { CompanyState, Party } from './types';
+import type { CollectPlan, CompanyState, Party } from './types';
 
 export type CollectFilter = 'late' | 'all';
 
@@ -63,5 +63,36 @@ export function remindedWithin(row: CollectRow, today: string, days = REMIND_EVE
 
 /** المتأخرين اللي إلهن رقم وما انطالبوا من أسبوع: «صار وقت مطالبتهن». */
 export function dueForReminder(state: CompanyState, today: string): CollectRow[] {
-  return collectionList(state, today).filter((r) => r.late && r.hasPhone && !remindedWithin(r, today));
+  return collectionList(state, today).filter((r) => r.late && (r.hasPhone || !!r.party.waGroup) && !remindedWithin(r, today));
+}
+
+/**
+ * آخر موعد مجدول فات (يوم من `plan.days` الساعة `plan.time`) خلال آخر 7 أيام، أو null.
+ * `now` بتوقيت الجهاز. المطالبة بتشتغل إذا هالموعد بعد آخر تشغيل (`lastRun`).
+ */
+export function lastCollectSlot(plan: CollectPlan, now: Date): Date | null {
+  const [h, m] = plan.time.split(':').map(Number);
+  if (!plan.days.length || !Number.isFinite(h) || !Number.isFinite(m)) return null;
+  for (let back = 0; back < 7; back++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, h, m, 0, 0);
+    if (d <= now && plan.days.includes(d.getDay())) return d;
+  }
+  return null;
+}
+
+export function collectDue(plan: CollectPlan | undefined, lastRun: string | undefined, now: Date): boolean {
+  if (!plan) return false;
+  const slot = lastCollectSlot(plan, now);
+  // ما منشغّل موعد فات من أكتر من يوم (الجهاز كان مطفي): بيستنى الموعد الجاي
+  if (!slot || now.getTime() - slot.getTime() > 86_400_000) return false;
+  return !lastRun || Date.parse(lastRun) < slot.getTime();
+}
+
+/** قائمة المطالبة المجدولة: حسب فلتر الخطة، وما انطالبوا خلال `gapDays`. */
+export function scheduledCollectRows(state: CompanyState, plan: CollectPlan, today: string): CollectRow[] {
+  return collectionList(state, today).filter((r) => (plan.filter === 'late' ? r.late : true) && (r.hasPhone || !!r.party.waGroup) && !remindedWithin(r, today, Math.max(1, plan.gapDays)));
+}
+
+export function validCollectPlan(plan: CollectPlan): boolean {
+  return Array.isArray(plan.days) && plan.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) && /^([01]\d|2[0-3]):[0-5]\d$/.test(plan.time) && (plan.filter === 'late' || plan.filter === 'all') && Number.isInteger(plan.gapDays) && plan.gapDays >= 1 && plan.gapDays <= 30;
 }

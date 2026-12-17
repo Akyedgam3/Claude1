@@ -1,5 +1,6 @@
 import { newId } from './ids';
 import { recurringPayments } from './recurring';
+import { validCollectPlan } from './collections';
 import { applyCommerceEvent, buildInvoice, isMarketer, marketerTerms, convertOrder, orderTotals, piecesTotal, repairToInvoiceLines, rollRemaining, siteJobDeposits, siteJobToInvoiceLines, siteJobTotals, stoneBlockUsage, shipmentSummary, UNIT_NAMES, tailorDeposits, tailorToInvoiceLines, validateCommerceEvent, workOrderProgress, type InvoiceDraft, type InvoiceLineDraft } from './commerce';
 import { ACTIVITIES } from './activities';
 import { PARTNER_MOVE_NAMES, partnerSourceId, type PartnerMoveKind } from './partners';
@@ -247,6 +248,7 @@ export function validateEvent(state: CompanyState, event: CompanyEvent): void {
       if ('lockedUntil' in event.info) fail('استخدم إقفال الفترة لتغيير تاريخ الإقفال');
       if (event.info.print?.logo && event.info.print.logo.length > 400_000) fail('حجم الشعار كبير، اختر صورة أصغر من 300 كيلوبايت');
       if (event.info.print?.color && !/^#[0-9a-fA-F]{6}$/.test(event.info.print.color)) fail('لون غير صالح');
+      if (event.info.collectPlan && !validCollectPlan(event.info.collectPlan)) fail('موعد المطالبة غير صالح');
       if (event.info.print?.terms && event.info.print.terms.length > 2000) fail('نص الشروط طويل جداً');
       if (event.info.activity !== undefined && !(event.info.activity in ACTIVITIES)) fail('نوع نشاط غير معروف');
       if (event.info.priceLists) {
@@ -1515,6 +1517,12 @@ export class Ledger {
     if (!this.state.parties[partyId]) fail('الشخص غير موجود');
     if (!/^\d{4}-\d{2}-\d{2}T/.test(at)) fail('وقت غير صالح');
     this.emit({ type: 'party.reminded', partyId, at, by: this.actor });
+  }
+
+  /** المطالبة المجدولة اشتغلت (حتى ما تنعاد من جهاز تاني لنفس الموعد). */
+  markCollectRan(at: string): void {
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(at)) fail('وقت غير صالح');
+    this.emit({ type: 'collect.ran', at });
   }
 
   /** «بدون عمولة» / «رجّع العمولة» لفاتورة مبيع وحدة من فواتير المسوّق. */

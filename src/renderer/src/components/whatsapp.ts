@@ -43,3 +43,20 @@ export function reminderText(state: CompanyState, name: string, amount: string, 
     .replace(/\{المحل\}/g, state.info?.name ?? '')
     .replace(/\{الموعد\}/g, due ? `\nموعد السداد المتفق عليه: ${due}.` : '');
 }
+
+/**
+ * تذكير شخص بالدين: إذا إلو مجموعة واتساب (طلب زبون: «كل شغلنا مجموعات») بننسخ الرسالة وبنفتح المجموعة،
+ * وإلا محادثة رقمه والرسالة جاهزة.
+ */
+export async function remindParty(party: { phone?: string; waGroup?: string }, text: string, notify: (m: string, kind?: 'ok' | 'error') => void): Promise<void> {
+  if (party.waGroup) {
+    try {
+      await api.openGroup(party.waGroup, text);
+      notify('نسخنا الرسالة وفتحنا المجموعة: الصقها وابعت');
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+    return;
+  }
+  await sendWhatsApp(party.phone, text, notify);
+}

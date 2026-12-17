@@ -33,3 +33,9 @@ export function qrLinkTarget(value: string | undefined): string | null {
   if (/^(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v)) return `https://${v}`;
   return v;
 }
+
+/** رابط مجموعة واتساب صالح (https://chat.whatsapp.com/<رمز>) بشكل نظيف، أو null. */
+export function whatsappGroupLink(link: string): string | null {
+  const m = link.trim().match(/^(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{10,40})\/?(?:\?.*)?$/);
+  return m ? `https://chat.whatsapp.com/${m[1]}` : null;
+}

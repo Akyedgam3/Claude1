@@ -5445,3 +5445,11 @@ body.tkb-open #root { padding-bottom: 290px; }
 .collect-next button.big { font-size: 16px; padding: 10px 18px; }
 .collect-table tr.collect-sent td { opacity: 0.6; }
 .collect-table tr.collect-current td { background: rgba(37, 211, 102, 0.08); }
+.collect-auto h4 { margin: 18px 0 6px; }
+.collect-plan { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.day-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-pick button { padding: 6px 12px; border-radius: 999px; }
+.day-pick button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.wa-steps { margin: 8px 0; }
+.wa-steps summary { cursor: pointer; font-weight: 600; }
+.wa-steps ol { margin: 6px 0; padding-inline-start: 20px; }

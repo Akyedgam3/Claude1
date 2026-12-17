@@ -4,7 +4,8 @@
 import { loadChunk } from './chunk-reload';
 import { Buffer } from 'buffer';
 import path from 'path-browserify';
-import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappUrl, type Activity, type CompanyEvent, type Permission, type User } from '../core';
+import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type CompanyEvent, type Permission, type User } from '../core';
+import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { execute } from '../app/executor';
 import { OFFLINE, type CloudClient } from '../cloud/client';
@@ -437,6 +438,41 @@ function registerHandlers(): void {
   handle('app:whatsapp', async (phone: unknown, text: unknown) => {
     await native.openUrl(whatsappUrl(String(phone ?? ''), String(text ?? '')));
     return true;
+  });
+
+  // مجموعة واتساب: منسخ الرسالة ومنفتح المجموعة (الرابط ما بياخد نص)
+  handle('app:openGroup', async (link: unknown, text: unknown) => {
+    const url = whatsappGroupLink(String(link ?? ''));
+    if (!url) throw new Error('رابط مجموعة الواتساب غير صالح');
+    if (text) await navigator.clipboard.writeText(String(text).slice(0, 6000)).catch(() => {});
+    await native.openUrl(url);
+    return true;
+  });
+
+  // المطالبة التلقائية (WhatsApp Cloud API): على هالجهاز بس، بملفات التطبيق المشفّرة
+  const waFile = `${USER_DATA}/wa-cloud.json`;
+  const readWa = (): WaCloudConfig | null => {
+    try {
+      return JSON.parse(String(fs.readFileSync(waFile, 'utf8'))) as WaCloudConfig;
+    } catch {
+      return null;
+    }
+  };
+  handle('wa:get', () => publicWaConfig(readWa()));
+  handle('wa:set', (cfg: unknown) => {
+    if (cfg === null) {
+      fs.rmSync(waFile, { force: true });
+      return null;
+    }
+    const next = cleanWaConfig((cfg ?? {}) as Partial<WaCloudConfig>, readWa());
+    fs.writeFileSync(waFile, JSON.stringify(next));
+    return publicWaConfig(next);
+  });
+  handle('wa:send', async (to: unknown, params: unknown) => {
+    const cfg = readWa();
+    if (!cfg) return { ok: false, error: 'المطالبة التلقائية مش مربوطة على هالجهاز' };
+    if (!Array.isArray(params) || params.length > 10) throw new Error('بيانات غير صالحة');
+    return waCloudSend(fetch as never, cfg, String(to ?? ''), params.map(String));
   });
 
   // صورة للواتساب: قائمة المشاركة (بتختار واتساب وبعدين المحادثة)، وبالويب مشاركة المتصفح أو تنزيل

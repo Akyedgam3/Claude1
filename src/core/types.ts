@@ -252,6 +252,8 @@ export interface CompanyInfo {
   name: string;
   /** نص رسالة تذكير الدين عالواتساب (فيه {الاسم} {المبلغ} {المحل} {الموعد})؛ فاضي = النص الافتراضي */
   reminderText?: string;
+  /** المطالبة التلقائية بالديون: أيام الأسبوع (0 = الأحد) والساعة */
+  collectPlan?: CollectPlan;
   activity?: Activity;
   baseCurrency: string;
   fiscalYearStart: string; // MM-DD
@@ -362,11 +364,22 @@ export type PartyKind = 'customer' | 'supplier' | 'both';
 /** نوع الزبون (شريحة السعر): مفرق، جملة، جملة الجملة، وكيل. special = «سعر خاص» القديم. */
 export type PriceTier = 'retail' | 'wholesale' | 'bulk' | 'agent' | 'special';
 
+export interface CollectPlan {
+  days: number[];
+  /** HH:MM بتوقيت الجهاز */
+  time: string;
+  filter: 'late' | 'all';
+  /** ما منرجع نطالب نفس الشخص قبل هالعدد من الأيام */
+  gapDays: number;
+}
+
 export interface Party {
   id: string;
   kind: PartyKind;
   name: string;
   phone?: string;
+  /** رابط مجموعة واتساب (chat.whatsapp.com/…): المطالبة بتروح عالمجموعة بدل الرقم */
+  waGroup?: string;
   address?: string;
   /** الرقم الضريبي للزبون أو المورد: بينطبع على فاتورته */
   vatNumber?: string;
@@ -1480,6 +1493,8 @@ export interface CompanyState {
   commissionOff?: Record<string, true>;
   /** آخر مطالبة بالدين عالواتساب لكل زبون/مورد (المطالبة الجماعية بقسم الديون) */
   reminded?: Record<string, { at: string; by: string }>;
+  /** آخر مرة اشتغلت المطالبة المجدولة (ISO) */
+  collectRanAt?: string;
   rolls: Record<string, FabricRoll>;
   workOrders: Record<string, WorkOrder>;
   installments: Record<string, InstallmentPlan>;
@@ -1555,6 +1570,7 @@ export type CompanyEvent =
   | { type: 'draft.deleted'; id: string; invoiceId?: string }
   | { type: 'commission.toggled'; invoiceId: string; off: boolean }
   | { type: 'party.reminded'; partyId: string; at: string; by: string }
+  | { type: 'collect.ran'; at: string }
   | { type: 'rolls.saved'; rolls: FabricRoll[] }
   | { type: 'workorder.saved'; order: WorkOrder }
   | { type: 'installment.saved'; plan: InstallmentPlan };

@@ -12,6 +12,7 @@ import { sampleReceipt, ThermalReceipt } from '../components/ThermalReceipt';
 import { askConfirm, Field, Modal, PageHeader, Tabs } from '../components/ui';
 import { CloudTab } from '../cloud/CloudTab';
 import { DEFAULT_REMINDER, reminderText } from '../components/whatsapp';
+import { CollectAutoCard } from '../components/CollectAuto';
 import { KeyboardCheck } from '../components/KeyboardCheck';
 import { ReferralCard } from '../components/Referral';
 
@@ -783,6 +784,7 @@ function PrintTab() {
       </form>
     </section>
     <ReminderCard />
+    <CollectAutoCard />
     </>
   );
 }

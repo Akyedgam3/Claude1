@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
 import { confirmCashOut } from '../components/cashGuard';
-import { reminderText, sendWhatsApp } from '../components/whatsapp';
+import { reminderText, remindParty } from '../components/whatsapp';
 import { collectionList, remindedWithin, REMIND_EVERY_DAYS, type CollectRow, invoiceNo, findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
 import { addDays, cleanNumber, dateText, inputToRate, major, money, parseAmount, rateToInput, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -504,7 +504,7 @@ function ReminderButton({ state, party, list }: { state: CompanyState; party: Pa
       title={party.phone ? `تذكير بالدين عالواتساب لـ ${party.phone}` : 'تذكير بالدين عالواتساب (ما في رقم للزبون: بتختار المحادثة)'}
       onClick={() => {
         const text = reminderText(state, party.name, amountsText(state, list, 1), party.debtDue ? dateText(party.debtDue) : undefined);
-        void sendWhatsApp(party.phone, text, notify);
+        void remindParty(party, text, notify);
         void call('markReminded', party.id, new Date().toISOString());
       }}
     >
@@ -911,15 +911,16 @@ function CollectDialog({ onClose }: { onClose: () => void }) {
   const all = useMemo(() => collectionList(state, d), [state, d]);
   const lateCount = all.filter((r) => r.late).length;
   const rows = all.filter((r) => (filter === 'late' ? r.late : true)).filter((r) => sent.has(r.party.id) || !hideRecent || !remindedWithin(r, d));
-  const queue = rows.filter((r) => r.hasPhone && !sent.has(r.party.id));
+  const reach = (r: CollectRow) => r.hasPhone || !!r.party.waGroup;
+  const queue = rows.filter((r) => reach(r) && !sent.has(r.party.id));
   const next = queue[0];
   const done = rows.filter((r) => sent.has(r.party.id)).length;
-  const total = rows.filter((r) => r.hasPhone).length;
-  const noPhone = rows.filter((r) => !r.hasPhone).length;
+  const total = rows.filter(reach).length;
+  const noPhone = rows.filter((r) => !reach(r)).length;
 
   const send = (r: CollectRow) => {
     const text = reminderText(state, r.party.name, amountsText(state, r.amounts, 1), r.party.debtDue ? dateText(r.party.debtDue) : undefined);
-    void sendWhatsApp(r.party.phone, text, notify);
+    void remindParty(r.party, text, notify);
     setSent((x) => new Set(x).add(r.party.id));
     void call('markReminded', r.party.id, new Date().toISOString());
   };
@@ -973,7 +974,9 @@ function CollectDialog({ onClose }: { onClose: () => void }) {
                   <tr key={r.party.id} className={`${isSent ? 'collect-sent' : ''}${next?.party.id === r.party.id ? ' collect-current' : ''}`}>
                     <td>
                       <strong>{r.party.name}</strong>
-                      {r.party.phone ? (
+                      {r.party.waGroup ? (
+                        <small className="muted block">مجموعة واتساب</small>
+                      ) : r.party.phone ? (
                         <small className="muted block" dir="ltr">
                           {r.party.phone}
                         </small>
@@ -989,7 +992,7 @@ function CollectDialog({ onClose }: { onClose: () => void }) {
                     <td>
                       {isSent ? (
                         <span className="good">✓ انبعت</span>
-                      ) : r.hasPhone ? (
+                      ) : reach(r) ? (
                         <button className="ghost small" onClick={() => send(r)}>
                           ابعت
                         </button>
@@ -1001,7 +1004,7 @@ function CollectDialog({ onClose }: { onClose: () => void }) {
             </tbody>
           </table>
         )}
-        {noPhone > 0 && <small className="muted">{`${noPhone} زبون ما إلهن رقم: ضيف رقمهن ببطاقة العميل حتى تقدر تبعتلهن.`}</small>}
+        {noPhone > 0 && <small className="muted">{`${noPhone} زبون ما إلهن رقم: ضيف رقمهن أو رابط مجموعتهن ببطاقة العميل حتى تقدر تبعتلهن.`}</small>}
       </div>
     </Modal>
   );

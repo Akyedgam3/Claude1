@@ -61,6 +61,7 @@ import { Workshop, WorkOrderEditor } from './screens/Workshop';
 import { DeviceLookup, Installments, PcBuild, TradeIn } from './screens/Electronics';
 import { Vehicles } from './screens/Vehicles';
 import { Debts } from './screens/Debts';
+import { useCollectScheduler } from './components/CollectAuto';
 import { Marketers } from './screens/Marketers';
 import { Tour } from './components/Tour';
 import { Vouchers } from './screens/Vouchers';
@@ -239,6 +240,8 @@ export function App() {
 
   // الاتصال عن بعد (خدمة إضافية): بس إذا مفعّلة بالترخيص والشركة مفتوحة على هالجهاز
   useCloudHost(info?.session?.kind === 'local' && !!info.license.cloud && !!state, state?.info?.name ?? '', notify);
+  // المطالبة المجدولة بالديون: على الجهاز اللي عليه البيانات بس
+  useCollectScheduler(ctx, info?.session?.kind === 'local' && !!state);
 
   const [searching, setSearching] = useState(false);
   // الموبايل: القائمة الجانبية درج بينفتح من زر ☰

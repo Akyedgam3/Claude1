@@ -1,9 +1,10 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, screen, session as electronSession, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, safeStorage, screen, session as electronSession, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappUrl, type Activity, type Permission } from '../core';
+import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
+import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { BACKUP_FILES, unpackBackup } from '../app/backup-pack';
 import { driveDownload, driveLink, driveList, driveState, driveStatus, driveUnlink, driveUploadNow, periodicDrive } from './gdrive-desktop';
@@ -50,6 +51,24 @@ const cloudSessions = new CloudSessions(() => localStore(), () => Math.max(CLOUD
 // ───────────── الإعدادات المحلية ─────────────
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+
+// إعدادات WhatsApp Cloud API (فيها الرمز): ملف بهالجهاز، مشفّر بـ safeStorage إذا متاح
+const waFile = () => path.join(app.getPath('userData'), 'wa-cloud.json');
+function readWaConfig(): WaCloudConfig | null {
+  try {
+    const raw = JSON.parse(fs.readFileSync(waFile(), 'utf8')) as { enc?: boolean; data: string };
+    const text = raw.enc ? safeStorage.decryptString(Buffer.from(raw.data, 'base64')) : raw.data;
+    return JSON.parse(text) as WaCloudConfig;
+  } catch {
+    return null;
+  }
+}
+function writeWaConfig(cfg: WaCloudConfig | null): void {
+  if (!cfg) return void fs.rmSync(waFile(), { force: true });
+  const text = JSON.stringify(cfg);
+  const enc = safeStorage.isEncryptionAvailable();
+  fs.writeFileSync(waFile(), JSON.stringify({ enc, data: enc ? safeStorage.encryptString(text).toString('base64') : text }));
+}
 
 function readSettings(): Settings {
   let s: Partial<Settings> = {};
@@ -615,6 +634,30 @@ function registerIpc(): void {
   handle('app:whatsapp', async (phone: unknown, text: unknown) => {
     await shell.openExternal(whatsappUrl(String(phone ?? ''), String(text ?? '')));
     return true;
+  });
+
+  // مجموعة واتساب: الرابط ما بياخد نص، فمننسخ الرسالة ومنفتح المجموعة والمستخدم بيلصقها
+  handle('app:openGroup', async (link: unknown, text: unknown) => {
+    const url = whatsappGroupLink(String(link ?? ''));
+    if (!url) throw new Error('رابط مجموعة الواتساب غير صالح');
+    if (text) clipboard.writeText(String(text).slice(0, 6000));
+    await shell.openExternal(url);
+    return true;
+  });
+
+  // المطالبة التلقائية (WhatsApp Cloud API): الإعدادات والرمز على هالجهاز بس، مشفّرين بـ safeStorage
+  handle('wa:get', () => publicWaConfig(readWaConfig()));
+  handle('wa:set', (cfg: unknown) => {
+    if (cfg === null) return (writeWaConfig(null), null);
+    const next = cleanWaConfig((cfg ?? {}) as Partial<WaCloudConfig>, readWaConfig());
+    writeWaConfig(next);
+    return publicWaConfig(next);
+  });
+  handle('wa:send', async (to: unknown, params: unknown) => {
+    const cfg = readWaConfig();
+    if (!cfg) return { ok: false, error: 'المطالبة التلقائية مش مربوطة على هالجهاز' };
+    if (!Array.isArray(params) || params.length > 10) throw new Error('بيانات غير صالحة');
+    return waCloudSend(fetch as never, cfg, String(to ?? ''), params.map(String));
   });
 
   // صورة للواتساب: الواتساب ما بيقبل صورة من رابط، فمننسخها للحافظة ومنفتح المحادثة والمستخدم بيلصقها

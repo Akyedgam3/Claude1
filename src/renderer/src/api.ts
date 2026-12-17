@@ -1,3 +1,4 @@
+import type { WaCloudConfig, WaCloudPublic, WaSendResult } from '../../app/wa-cloud';
 import * as React from 'react';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { can as canDo, DEALER_BOX_ID, effectiveProfile, pharmacyValue, displayDecimals, oldLiraOn, findRate, formatMinor, niceUnitCost, toMinor, toUnitPrice, type ActivityProfile, type CompanyState, type Currency, type Feature, type Permission, type User } from '../../core';
@@ -137,6 +138,13 @@ export const api = {
     power: (what: 'off' | 'reboot') => inv<boolean>('os:power', what),
   },
   whatsapp: (phone: string, text: string) => inv<boolean>('app:whatsapp', phone, text),
+  /** مجموعة واتساب: بينسخ الرسالة وبيفتح المجموعة */
+  openGroup: (link: string, text: string) => inv<boolean>('app:openGroup', link, text),
+  wa: {
+    get: () => inv<WaCloudPublic | null>('wa:get'),
+    set: (cfg: Partial<WaCloudConfig> | null) => inv<WaCloudPublic | null>('wa:set', cfg),
+    send: (to: string, params: string[]) => inv<WaSendResult>('wa:send', to, params),
+  },
   /** صورة للواتساب: بالكمبيوتر بتنتسخ وبتنفتح المحادثة ('clipboard')، وبالجوال قائمة المشاركة ('shared'). */
   whatsappImage: (phone: string, png: Uint8Array, name: string, caption = '') => inv<'clipboard' | 'shared' | null>('app:whatsappImage', phone, png, name, caption),
   createCompany: (o: Record<string, string>) => inv<{ dir: string; recoveryCode: string }>('company:create', o),
