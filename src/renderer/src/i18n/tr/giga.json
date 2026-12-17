@@ -146,7 +146,7 @@
 "مجموعة واتساب": "WhatsApp grubu",
 "{0} زبون ما إلهن رقم: ضيف رقمهن أو رابط مجموعتهن ببطاقة العميل حتى تقدر تبعتلهن.": "{0} müşterinin numarası yok: gönderebilmek için müşteri kartına numaralarını veya grup bağlantılarını ekleyin.",
 "فتح المجموعة": "Grubu aç",
-"رابط مجموعة واتساب (اختياري، التذكير بالدين بيروح عليها)": "WhatsApp grup bağlantısı (isteğe bağlı, borç hatırlatması gruba gider)",
+"رابط مجموعة واتساب (اختياري، الفواتير والكشوف والتذكير بيروحوا عليها)": "WhatsApp grup bağlantısı (isteğe bağlı, faturalar, ekstreler ve hatırlatmalar gruba gider)",
 "Phone number ID لازم يكون أرقام (من WhatsApp Manager)": "Phone number ID rakamlardan oluşmalı (WhatsApp Manager'dan)",
 "رمز الوصول (Access token) غير صالح": "Erişim anahtarı (Access token) geçersiz",
 "اسم القالب: حروف إنكليزية صغيرة وأرقام و _ بس": "Şablon adı: yalnızca küçük İngilizce harfler, rakamlar ve _",
@@ -164,5 +164,6 @@
 "رابط مجموعة الواتساب غير صالح (لازم يبلّش بـ chat.whatsapp.com)": "WhatsApp grup bağlantısı geçersiz (chat.whatsapp.com ile başlamalı)",
 "رابط مجموعة الواتساب غير صالح": "WhatsApp grup bağlantısı geçersiz",
 "موعد المطالبة غير صالح": "Hatırlatma zamanı geçersiz",
-"المطالبة التلقائية مش مربوطة على هالجهاز": "Otomatik hatırlatma bu cihazda bağlı değil"
+"المطالبة التلقائية مش مربوطة على هالجهاز": "Otomatik hatırlatma bu cihazda bağlı değil",
+"ابعت الفاتورة عمجموعة الواتساب": "Faturayı WhatsApp grubuna gönder"
 }

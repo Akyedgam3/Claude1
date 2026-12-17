@@ -21,14 +21,15 @@ export async function sendWhatsApp(phone: string | undefined, text: string, noti
 /** بعد حفظ فاتورة المبيع: إذا مفعّل «إرسال الفاتورة عالواتساب» والزبون إلو رقم */
 export function autoSendInvoice(state: CompanyState, inv: Invoice, text: (s: CompanyState, i: Invoice) => string, notify: (m: string, kind?: 'ok' | 'error') => void): void {
   if (!state.info?.print?.autoWhatsApp || inv.kind !== 'sale' || !inv.partyId) return;
-  const phone = state.parties[inv.partyId]?.phone;
-  if (!phone || !whatsappNumber(phone)) return;
+  const party = state.parties[inv.partyId];
+  const phone = party?.phone;
+  if (!party?.waGroup && (!phone || !whatsappNumber(phone))) return;
   // الحالة اللي بالشاشة لسا ما فيها الفاتورة: منجيب الأحدث حتى الحساب السابق والباقي يطلعوا صح
   void api
     .state()
     .then((r) => r.state)
     .catch(() => state)
-    .then((fresh) => sendWhatsApp(phone, text(fresh, fresh.invoices.find((i) => i.id === inv.id) ?? inv), notify));
+    .then((fresh) => remindParty(party, text(fresh, fresh.invoices.find((i) => i.id === inv.id) ?? inv), notify));
 }
 
 /** النص الافتراضي لتذكير الدين (بيتغيّر من الإعدادات ← الطباعة والفواتير ← «رسالة تذكير الدين») */
@@ -48,8 +49,8 @@ export function reminderText(state: CompanyState, name: string, amount: string, 
  * تذكير شخص بالدين: إذا إلو مجموعة واتساب (طلب زبون: «كل شغلنا مجموعات») بننسخ الرسالة وبنفتح المجموعة،
  * وإلا محادثة رقمه والرسالة جاهزة.
  */
-export async function remindParty(party: { phone?: string; waGroup?: string }, text: string, notify: (m: string, kind?: 'ok' | 'error') => void): Promise<void> {
-  if (party.waGroup) {
+export async function remindParty(party: { phone?: string; waGroup?: string } | null | undefined, text: string, notify: (m: string, kind?: 'ok' | 'error') => void): Promise<void> {
+  if (party?.waGroup) {
     try {
       await api.openGroup(party.waGroup, text);
       notify('نسخنا الرسالة وفتحنا المجموعة: الصقها وابعت');
@@ -58,5 +59,8 @@ export async function remindParty(party: { phone?: string; waGroup?: string }, t
     }
     return;
   }
-  await sendWhatsApp(party.phone, text, notify);
+  await sendWhatsApp(party?.phone, text, notify);
 }
+
+/** أي رسالة لزبون/مورد (فاتورة، كشف، سند): عالمجموعة إذا إلو مجموعة، وإلا رقمه. */
+export const sendToParty = remindParty;

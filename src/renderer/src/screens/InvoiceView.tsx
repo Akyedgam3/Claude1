@@ -1,5 +1,5 @@
 import { invoiceNo, PRICE_SCALE, roundPrice, type InvoiceLine, amountInWords, displayDecimals, attributesText, partyBalance, partyDebts, findRate, INVOICE_KIND_NAMES, invoicePartyBalance, invoiceProfit, lineAmount, weighingText, type CompanyState, type Invoice } from '../../../core';
-import { sendWhatsApp } from '../components/whatsapp';
+import { sendToParty } from '../components/whatsapp';
 import { api, convertPrice, dateText, fxRates, IS_MOBILE, money, parsePrice, plainMoney, qtyText, qtyTotalText, rateLine, today, useCompany } from '../api';
 import { itemPrice } from './InvoiceEditor';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -71,7 +71,7 @@ export function InvoiceView({ id }: { id: string }) {
             }}
           />
         )}
-        <button className="whatsapp" title={party0?.phone ? `ابعت الفاتورة لـ ${party0.phone}` : 'ابعت الفاتورة عالواتساب (بتختار المحادثة)'} onClick={() => void sendWhatsApp(party0?.phone, invoiceText(state, inv), notify)}>
+        <button className="whatsapp" title={party0?.waGroup ? 'ابعت الفاتورة عمجموعة الواتساب' : party0?.phone ? `ابعت الفاتورة لـ ${party0.phone}` : 'ابعت الفاتورة عالواتساب (بتختار المحادثة)'} onClick={() => void sendToParty(party0, invoiceText(state, inv), notify)}>
           واتساب
         </button>
         <button title="نص جاهز للإرسال عبر واتساب" onClick={() => void navigator.clipboard.writeText(invoiceText(state, inv)).then(() => notify('تم نسخ نص الفاتورة، الصقه في واتساب'))}>
@@ -343,7 +343,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
             ))}
           </select>
           <button onClick={() => doPrint(true)}>PDF / مشاركة</button>
-          <button className="whatsapp" onClick={() => void sendWhatsApp(party?.phone, invoiceText(state, inv), notify)}>
+          <button className="whatsapp" onClick={() => void sendToParty(party, invoiceText(state, inv), notify)}>
             واتساب
           </button>
           <ConsumerToggle inv={inv} />

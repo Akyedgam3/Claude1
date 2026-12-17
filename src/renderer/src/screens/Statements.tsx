@@ -8,7 +8,7 @@ import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, Field, PageHeader, Picker, Stat } from '../components/ui';
 import { asPeriod, PeriodPicker, usePeriod } from '../components/PeriodPicker';
 import { isReturnTo, useSticky } from '../components/sticky';
-import { sendWhatsApp } from '../components/whatsapp';
+import { sendToParty } from '../components/whatsapp';
 
 export function Statements({ initial }: { initial?: string } = {}) {
   const { state, navigate, can, notify } = useCompany();
@@ -170,7 +170,7 @@ export function Statements({ initial }: { initial?: string } = {}) {
             </>}
             <PrintButtons kind="report" name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`} papers={['a4', 'a6', '80mm']} />
             {isParty && (
-              <button type="button" className="whatsapp" title="ابعت الكشف كرسالة للزبون" onClick={() => void sendWhatsApp(state.parties[target.id]?.phone, statementText(), notify)}>
+              <button type="button" className="whatsapp" title="ابعت الكشف كرسالة للزبون" onClick={() => void sendToParty(state.parties[target.id], statementText(), notify)}>
                 واتساب
               </button>
             )}

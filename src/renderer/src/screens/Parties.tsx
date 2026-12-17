@@ -461,7 +461,7 @@ export function PartyForm({
         <Field label="الهاتف">
           <input value={f.phone} onChange={set('phone')} dir="ltr" />
         </Field>
-        <Field label="رابط مجموعة واتساب (اختياري، التذكير بالدين بيروح عليها)">
+        <Field label="رابط مجموعة واتساب (اختياري، الفواتير والكشوف والتذكير بيروحوا عليها)">
           <input value={f.waGroup} onChange={set('waGroup')} dir="ltr" placeholder="https://chat.whatsapp.com/..." />
         </Field>
         <Field label="العنوان" wide>
