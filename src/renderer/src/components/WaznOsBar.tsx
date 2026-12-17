@@ -123,6 +123,21 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard }: { info: Info; onC
           <button type="button" className="secondary" onClick={() => void api.os.printers().catch(() => undefined)}>
             <Icon name="printer" /> إعداد الطابعات
           </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setMsg('المس النقاط اللي رح تطلع عالشاشة وحدة ورا التانية (4 نقاط).');
+              api.os.calibrate().then(
+                () => setMsg('تمّت معايرة اللمس، وبتنحفظ لكل مرة.'),
+                (e) => setMsg(String(e?.message ?? e)),
+              ).finally(() => setBusy(false));
+            }}
+          >
+            <Icon name="settings" /> معايرة اللمس
+          </button>
           <button type="button" className="secondary" onClick={() => setAsk('reboot')}>
             <Icon name="restart" /> إعادة تشغيل
           </button>

@@ -14,3 +14,7 @@
 - بصمة الترخيص: خدمة `wazn-machine-id` بتكتب `/etc/wazn-machine-id` من رقم اللوحة الأم (product_uuid)،
   فالبصمة ثابتة بين الإقلاعات (`/etc/machine-id` بالـlive بيتغيّر كل مرة). `license.ts` بيقراها أول شي.
 - الملفات: `skel/` = إعدادات المستخدم (openbox، startx)، `files/` = ملفات النظام.
+- اللمس: شاشات اللمس بدرايفر evdev (`files/etc/X11/xorg.conf.d/99-wazn-touch.conf`، كمان اللي بتتعرّف tablet متل eGalax)،
+  وزر «معايرة اللمس» بلوحة النظام ← `os:calibrate` ← `wazn-touch-calibrate` (xinput_calibrator، 4 نقاط) بيحفظ
+  `~/.wazn-touch.sh` وبينطبق كل إقلاع من `autostart` (بدها «persistent» لتنحفظ). السهم بيختفي وقت اللمس (`unclutter --hide-on-touch`).
+  نافذة الطابعات إلها زر تسكير (`titleLayout` LC) وما بتنفتح مرتين.

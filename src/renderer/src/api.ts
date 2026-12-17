@@ -135,6 +135,7 @@ export const api = {
     wifiConnect: (ssid: string, password: string) => inv<boolean>('os:wifiConnect', ssid, password),
     key: (key: string) => inv<boolean>('os:key', key),
     printers: () => inv<boolean>('os:printers'),
+    calibrate: () => inv<boolean>('os:calibrate'),
     power: (what: 'off' | 'reboot') => inv<boolean>('os:power', what),
   },
   whatsapp: (phone: string, text: string) => inv<boolean>('app:whatsapp', phone, text),

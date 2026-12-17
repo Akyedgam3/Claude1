@@ -121,9 +121,26 @@ export function typeKey(wc: { sendInputEvent: (e: Electron.KeyboardInputEvent) =
   return true;
 }
 
+let printers: ReturnType<typeof spawn> | null = null;
+
 export function openPrinters(): boolean {
   need();
-  spawn('system-config-printer', [], { stdio: 'ignore', detached: true }).unref();
+  // كبستين ورا بعض كانوا يفتحوا نافذتين
+  if (printers && printers.exitCode === null && !printers.killed) return true;
+  printers = spawn('system-config-printer', [], { stdio: 'ignore', detached: true });
+  printers.on('exit', () => (printers = null));
+  printers.unref();
+  return true;
+}
+
+/** معايرة اللمس: 4 نقاط عالشاشة (xinput_calibrator)، والنتيجة بتنحفظ وبتنطبق كل إقلاع. */
+export async function calibrateTouch(): Promise<boolean> {
+  need();
+  try {
+    await run('/usr/local/bin/wazn-touch-calibrate', [], 120_000);
+  } catch {
+    throw new Error('ما قدرنا نعاير اللمس: ما لقينا شاشة لمس بتنعاير، أو ما انلمست النقاط بالوقت');
+  }
   return true;
 }
 

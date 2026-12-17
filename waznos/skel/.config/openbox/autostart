@@ -1,4 +1,7 @@
 # ما في غير وزن: لا شريط ولا قوائم. النت والكيبورد والإطفاء من جوّا البرنامج.
 udiskie --no-notify --no-tray --automount &
 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
+# معايرة اللمس المحفوظة (من زر «معايرة اللمس» بوزن)، وسهم الماوس بيختفي وقت اللمس
+[ -f "$HOME/.wazn-touch.sh" ] && sh "$HOME/.wazn-touch.sh"
+unclutter --hide-on-touch --start-hidden --timeout 5 &
 /usr/local/bin/wazn-loop &
