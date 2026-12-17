@@ -104,12 +104,47 @@ async function send(c: PoleConfig, data: Buffer): Promise<void> {
     configured = key;
   }
   const target = process.platform === 'win32' ? `\\\\.\\${c.port}` : c.port;
-  const fd = await fs.promises.open(target, 'w');
+  // لينكس: بدون ما نستنى إشارة الجهاز (منفذ فاضي كان يعلّق)
+  const flags = process.platform === 'win32' ? 'w' : fs.constants.O_WRONLY | fs.constants.O_NOCTTY | fs.constants.O_NONBLOCK;
+  const fd = await fs.promises.open(target, flags);
   try {
-    await fd.write(data);
+    await withTimeout(fd.write(data), 2000);
   } finally {
-    await fd.close();
+    await fd.close().catch(() => undefined);
   }
+}
+
+const withTimeout = <T>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+
+/** كل التركيبات اللي منجرّبها بالبحث التلقائي، بالترتيب (الأشهر أول). */
+export function scanCombos(ports: string[]): PoleConfig[] {
+  const out: PoleConfig[] = [];
+  for (const kind of ['led', 'vfd'] as const) for (const baud of [2400, 9600]) for (const port of ports) out.push({ port, baud, kind });
+  return out;
+}
+
+/**
+ * البحث التلقائي: كل تركيبة (منفذ × سرعة × نوع) بتنبعتلها رقم مختلف (1، 2، 3...).
+ * الرقم اللي بيضل طالع عالشاشة = التركيبة الصح، والزبون بيكتبه.
+ */
+export async function poleScan(ports: string[]): Promise<{ n: number; config: PoleConfig }[]> {
+  const done: { n: number; config: PoleConfig }[] = [];
+  const combos = scanCombos(ports);
+  for (let i = 0; i < combos.length; i++) {
+    const c = combos[i]!;
+    configured = '';
+    const run = queue.then(() => send(c, poleBytes(c.kind, { grand: String(i + 1) })));
+    queue = run.catch(() => undefined);
+    try {
+      await run;
+      done.push({ n: i + 1, config: c });
+    } catch {
+      /* المنفذ مش موجود أو مسكّر */
+    }
+  }
+  configured = '';
+  return done;
 }
 
 /** بيعرض على الشاشة (بالترتيب، وأي خطأ بيرجع للي طلب التجربة بس). */

@@ -207,6 +207,7 @@ export const api = {
     get: () => inv<{ config: { port: string; baud: number; kind: 'led' | 'vfd' } | null; ports: string[] }>('pole:get'),
     set: (c: { port: string; baud: number; kind: 'led' | 'vfd' } | null) => inv<unknown>('pole:set', c),
     test: (c: { port: string; baud: number; kind: 'led' | 'vfd' }) => inv<boolean>('pole:test', c),
+    scan: () => inv<{ n: number; config: { port: string; baud: number; kind: 'led' | 'vfd' } }[]>('pole:scan'),
   },
   displayUpdate: (payload: CustomerDisplayData | null) => inv<void>('display:update', payload),
   /** الجوال بس: قراءة باركود بالكاميرا. null إذا تراجع المستخدم. */

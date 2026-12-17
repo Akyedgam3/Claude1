@@ -16,6 +16,8 @@ export function PoleDisplayCard() {
   const [baud, setBaud] = useState(2400);
   const [kind, setKind] = useState<Kind>('led');
   const [busy, setBusy] = useState(false);
+  const [found, setFound] = useState<{ n: number; config: { port: string; baud: number; kind: Kind } }[] | null>(null);
+  const [seen, setSeen] = useState('');
 
   useEffect(() => {
     if (IS_MOBILE) return;
@@ -46,6 +48,37 @@ export function PoleDisplayCard() {
       setBusy(false);
     }
   };
+  const scan = async () => {
+    setBusy(true);
+    setFound(null);
+    setSeen('');
+    try {
+      setFound(await api.pole.scan());
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pick = async () => {
+    const hit = found?.find((f) => String(f.n) === seen.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+    if (!hit) {
+      notify('هالرقم مش من الأرقام اللي بعتناها. اكتب الرقم اللي طالع عالشاشة متل ما هو.', 'error');
+      return;
+    }
+    setOn(true);
+    setPort(hit.config.port);
+    setBaud(hit.config.baud);
+    setKind(hit.config.kind);
+    try {
+      await api.pole.set(hit.config);
+      await api.pole.test(hit.config);
+      setFound(null);
+      notify(`لقيناها: ${hit.config.port} · ${hit.config.baud}. الشاشة صارت شغّالة وطلع عليها 1234.50`);
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
   const save = async () => {
     try {
       await api.pole.set(on ? cfg : null);
@@ -58,7 +91,7 @@ export function PoleDisplayCard() {
   return (
     <section className="card pole-display">
       <h3>الشاشة الرقمية للزبون</h3>
-      <p className="muted">إذا جهاز الكاشير فيه شاشة أرقام صغيرة للزبون، بتعرض المبلغ وقت البيع والباقي بعد الدفع. غالباً بتكون على منفذ COM جوّا الجهاز: جرّب المنافذ لحتى يطلع الرقم.</p>
+      <p className="muted">إذا جهاز الكاشير فيه شاشة أرقام صغيرة للزبون، بتعرض المبلغ وقت البيع والباقي بعد الدفع. غالباً بتكون على منفذ COM جوّا الجهاز: كبوس «بحث تلقائي» وقلنا شو الرقم اللي طلع عليها.</p>
       <label className="check">
         <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> شغّل الشاشة الرقمية
       </label>
@@ -91,7 +124,24 @@ export function PoleDisplayCard() {
           </Field>
         </div>
       )}
+      {found && (
+        <div className="pole-scan">
+          <p>{`بعتنا أرقام من 1 لـ ${found[found.length - 1]?.n ?? 0} على كل المنافذ. شو الرقم اللي طالع هلق عالشاشة الرقمية؟`}</p>
+          <div className="button-row">
+            <input inputMode="numeric" value={seen} onChange={(e) => setSeen(e.target.value)} placeholder="الرقم" style={{ width: 90 }} />
+            <button type="button" className="primary" disabled={!seen.trim()} onClick={() => void pick()}>
+              اعتمد
+            </button>
+            <button type="button" onClick={() => setFound(null)}>
+              ما طلع شي
+            </button>
+          </div>
+        </div>
+      )}
       <div className="form-actions">
+        <button type="button" disabled={busy} onClick={() => void scan()}>
+          {busy ? 'عم نجرّب...' : 'بحث تلقائي'}
+        </button>
         {on && (
           <button type="button" disabled={busy || !port} onClick={() => void test()}>
             تجربة

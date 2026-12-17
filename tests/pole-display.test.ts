@@ -35,3 +35,14 @@ describe('pole display', () => {
     expect(cleanPoleConfig({ port: '../../x' })).toBeNull();
   });
 });
+
+describe('pole scan', () => {
+  it('tries LED first at 2400 then 9600, then VFD, numbering each combo', async () => {
+    const { scanCombos } = await import('../src/main/pole-display');
+    const c = scanCombos(['COM1', 'COM2']);
+    expect(c).toHaveLength(8);
+    expect(c[0]).toEqual({ port: 'COM1', baud: 2400, kind: 'led' });
+    expect(c[2]).toEqual({ port: 'COM1', baud: 9600, kind: 'led' });
+    expect(c[4]?.kind).toBe('vfd');
+  });
+});

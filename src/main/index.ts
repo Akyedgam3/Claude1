@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
-import { cleanPoleConfig, polePorts, poleShow, readPole, writePole } from './pole-display';
+import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
 import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { BACKUP_FILES, unpackBackup } from '../app/backup-pack';
@@ -592,6 +592,11 @@ function registerIpc(): void {
       throw new Error(`ما قدرنا نبعت على ${cfg.port}: جرّب منفذ تاني`);
     }
     return true;
+  });
+  handle('pole:scan', async () => {
+    const found = await poleScan(polePorts());
+    if (!found.length) throw new Error('ما قدرنا نفتح ولا منفذ: تأكد إن الشاشة موصولة وإن البرنامج محدّث');
+    return found;
   });
   handle('display:status', () => !!custWin && !custWin.isDestroyed(), { allowLocked: true });
   handle('display:update', (payload: unknown) => {
