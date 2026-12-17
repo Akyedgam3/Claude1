@@ -1,0 +1,100 @@
+<!doctype html>
+<html dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- بوستر جهاز الكاشير. الصور من compose.py (out/front.png، back.png، side.png).
+     منشور: node ../poster-features/shot.mjs poster.html out/Wazn-POS.png 2 · ستوري: "poster.html?story" ... 2 1920 -->
+<style>
+@font-face { font-family: Alexandria; src: url(../poster-features/alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(../poster-features/alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+html.story, html.story body { height: 1920px; }
+body { font-family: Alexandria, sans-serif; color: #fff; position: relative;
+  background: radial-gradient(ellipse 900px 700px at 50% 46%, #1b5a4b 0%, #0c3229 45%, #061612 100%); }
+.frame { position: absolute; inset: 26px; border-radius: 44px; border: 2px solid rgba(231,183,90,.75); box-shadow: inset 0 0 0 10px rgba(231,183,90,.07), 0 0 60px rgba(231,183,90,.08); pointer-events: none; }
+.frame::before, .frame::after { content: ''; position: absolute; width: 120px; height: 120px; border: 6px solid #e7b75a; }
+.frame::before { top: -4px; right: -4px; border-left: 0; border-bottom: 0; border-top-right-radius: 46px; }
+.frame::after { bottom: -4px; left: -4px; border-right: 0; border-top: 0; border-bottom-left-radius: 46px; }
+.wrap { position: relative; height: 100%; padding: 62px 76px 0; display: flex; flex-direction: column; }
+.wrap > * { flex-shrink: 0; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 900; }
+.brand img { width: 62px; height: 62px; border-radius: 17px; }
+.ribbon { font-size: 24px; font-weight: 800; color: #2a1a00; background: linear-gradient(135deg, #f3cf7f, #c48a22); padding: 10px 28px; border-radius: 999px; }
+h1 { margin-top: 26px; font-size: 84px; font-weight: 900; line-height: 1.12; text-align: center; }
+h1 span { color: #f3cf7f; }
+.lead { margin-top: 10px; text-align: center; font-size: 27px; font-weight: 600; color: #b9e6d9; }
+.hero { position: relative; height: 560px; margin-top: 10px; }
+.hero .glow { position: absolute; left: 50%; top: 46%; width: 760px; height: 520px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(95,224,191,.28), rgba(95,224,191,0)); }
+.hero .floor { position: absolute; left: 50%; bottom: 10px; width: 560px; height: 46px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(0,0,0,.65), rgba(0,0,0,0)); }
+.hero .front { position: absolute; left: 50%; bottom: 30px; height: 480px; transform: translateX(-50%); filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
+.mini { position: absolute; bottom: 20px; text-align: center; }
+.mini img { height: 215px; filter: drop-shadow(0 18px 24px rgba(0,0,0,.5)); }
+.mini b { display: block; margin-top: 6px; font-size: 19px; font-weight: 800; color: #f3cf7f; }
+.mini.r { right: -44px; } .mini.l { left: -40px; }
+.specs { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.sp { text-align: center; border-radius: 26px; padding: 18px 10px 16px; background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); border: 1.5px solid rgba(243,207,127,.45); }
+.sp b { display: block; direction: ltr; font-size: 48px; font-weight: 900; line-height: 1.05; color: #fff; }
+.sp b small { font-size: 26px; color: #f3cf7f; margin-left: 4px; }
+.sp span { display: block; margin-top: 6px; font-size: 22px; font-weight: 700; color: #b9e6d9; }
+.feats { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+.feats div { display: flex; align-items: center; gap: 12px; font-size: 23px; font-weight: 700; color: #e6f6f1; }
+.feats div::before { content: ''; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #16a283 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat; }
+.spacer { flex: 1 1 0; min-height: 0; }
+.call { display: flex; justify-content: space-between; align-items: center; border-radius: 30px; padding: 18px 34px; background: linear-gradient(135deg, #16a283, #0f6e5c 70%); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); }
+.call .name { font-size: 38px; font-weight: 900; }
+.call .lbl { font-size: 21px; font-weight: 700; color: #c9f5e8; }
+.call .num { text-align: left; }
+.call .num b { display: block; direction: ltr; font-size: 33px; font-weight: 900; white-space: nowrap; }
+.foot { margin: 12px 0 52px; display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; color: #9fcfc1; }
+.foot .site { direction: ltr; color: #f3cf7f; font-weight: 800; font-size: 26px; }
+/* ستوري */
+html.story .wrap { padding-top: 110px; }
+html.story h1 { font-size: 92px; margin-top: 60px; white-space: nowrap; }
+html.story .lead { font-size: 31px; }
+html.story .hero { height: 760px; margin-top: 40px; }
+html.story .hero .front { height: 560px; bottom: 60px; }
+html.story .mini img { height: 270px; }
+html.story .specs { margin-top: 40px; }
+html.story .feats { margin-top: 30px; gap: 18px 22px; }
+html.story .feats div { font-size: 25px; white-space: nowrap; }
+html.story .foot { margin-bottom: 90px; }
+</style>
+</head>
+<body>
+<script>if (location.search.includes('story')) document.documentElement.classList.add('story');</script>
+<div class="frame"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="../poster-features/icon.png" alt="">وزن</div>
+    <div class="ribbon">متوفر هلق</div>
+  </div>
+  <h1>جهاز كاشير <span>متكامل</span></h1>
+  <div class="lead">شاشة لمس · شاشة للزبون · طابعة فواتير مدمجة</div>
+  <div class="hero">
+    <div class="glow"></div><div class="floor"></div>
+    <div class="mini r"><img src="out/side.png" alt=""><b>شاشتين</b></div>
+    <div class="mini l"><img src="out/back.png" alt=""><b>شاشة السعر للزبون</b></div>
+    <img class="front" src="out/front.png" alt="">
+  </div>
+  <div class="specs">
+    <div class="sp"><b>Core i5</b><span>معالج Intel</span></div>
+    <div class="sp"><b>8<small>GB</small></b><span>رام</span></div>
+    <div class="sp"><b>120<small>GB</small></b><span>تخزين</span></div>
+  </div>
+  <div class="feats">
+    <div>شاشة لمس كبيرة</div>
+    <div>طابعة فواتير حرارية جوّا الجهاز</div>
+    <div>شاشة بتبيّن المبلغ للزبون</div>
+    <div>منافذ USB 3.0 وشبكة ودرج نقود</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="call">
+    <div><div class="lbl">جاهز مع برنامج وزن</div><div class="name">اطلبه هلق</div></div>
+    <div class="num"><b>0968 037 609</b><b>0980 072 891</b></div>
+  </div>
+  <div class="foot"><span>بيع أسرع، وحساباتك بوزنها</span><span class="site">waznsy.com</span></div>
+</div>
+</body>
+</html>
