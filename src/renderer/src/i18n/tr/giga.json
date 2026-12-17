@@ -166,8 +166,12 @@
 "موعد المطالبة غير صالح": "Hatırlatma zamanı geçersiz",
 "المطالبة التلقائية مش مربوطة على هالجهاز": "Otomatik hatırlatma bu cihazda bağlı değil",
 "ابعت الفاتورة عمجموعة الواتساب": "Faturayı WhatsApp grubuna gönder",
-"المس النقاط اللي رح تطلع عالشاشة وحدة ورا التانية (4 نقاط).": "Ekranda çıkan noktalara sırayla dokunun (4 nokta).",
 "تمّت معايرة اللمس، وبتنحفظ لكل مرة.": "Dokunmatik ekran kalibre edildi ve kaydedildi.",
 "معايرة اللمس": "Dokunmatik kalibrasyonu",
-"ما قدرنا نعاير اللمس: ما لقينا شاشة لمس بتنعاير، أو ما انلمست النقاط بالوقت": "Dokunmatik kalibre edilemedi: kalibre edilebilir ekran bulunamadı veya noktalara zamanında dokunulmadı"
+"المس النقطة الحمرا بنصها تماماً ({0} من {1})": "Kırmızı noktanın tam ortasına dokunun ({0} / {1})",
+"عيد المعايرة": "Yeniden kalibre et",
+"رجّع اللمس متل ما كان": "Dokunmatiği eski haline getir",
+"اللمسات مش واضحة، جرّب كمان مرة": "Dokunuşlar net değil, tekrar deneyin",
+"ما لقينا شاشة لمس": "Dokunmatik ekran bulunamadı",
+"عم نحفظ...": "Kaydediliyor..."
 }

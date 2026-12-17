@@ -133,14 +133,115 @@ export function openPrinters(): boolean {
   return true;
 }
 
-/** معايرة اللمس: 4 نقاط عالشاشة (xinput_calibrator)، والنتيجة بتنحفظ وبتنطبق كل إقلاع. */
-export async function calibrateTouch(): Promise<boolean> {
+// ───── اللمس والماوس (xinput) ─────
+export interface XPointer {
+  id: number;
+  name: string;
+}
+
+/** «xinput list --short»: الأجهزة اللي بتحرّك السهم (slave pointer). */
+export function parseXPointers(text: string): XPointer[] {
+  const out: XPointer[] = [];
+  for (const line of text.split('\n')) {
+    const m = /↳\s+(.+?)\s+id=(\d+)\s+\[slave\s+pointer/.exec(line);
+    if (m && !/XTEST/i.test(m[1]!)) out.push({ id: Number(m[2]), name: m[1]!.trim() });
+  }
+  return out;
+}
+
+/** أجهزة بتنعدّ «pointer» وهي مش ماوس (كبسات الصوت بالكيبورد، زر الطاقة...). */
+const NOT_MOUSE = /keyboard|consumer control|system control|button|video bus|hotkey|wmi|accel/i;
+
+/** المصفوفة 3×3 (صف ورا صف) من «xinput list-props». */
+export function parseMatrix(props: string): number[] | null {
+  const m = /Coordinate Transformation Matrix \(\d+\):\s*([-\d.,\se]+)/.exec(props);
+  const v = m?.[1]?.split(',').map((x) => Number(x.trim()));
+  return v && v.length === 9 && v.every(Number.isFinite) ? v : null;
+}
+
+export interface CalPoint {
+  /** وين إجت اللمسة (0..1 من عرض/طول الشاشة) */
+  ox: number;
+  oy: number;
+  /** وين كان لازم تجي */
+  ex: number;
+  ey: number;
+}
+
+function solve3(m: number[][], r: number[]): number[] | null {
+  const det = (a: number[][]) => a[0]![0]! * (a[1]![1]! * a[2]![2]! - a[1]![2]! * a[2]![1]!) - a[0]![1]! * (a[1]![0]! * a[2]![2]! - a[1]![2]! * a[2]![0]!) + a[0]![2]! * (a[1]![0]! * a[2]![1]! - a[1]![1]! * a[2]![0]!);
+  const d = det(m);
+  if (Math.abs(d) < 1e-9) return null;
+  return [0, 1, 2].map((c) => det(m.map((row, i) => row.map((v, j) => (j === c ? r[i]! : v)))) / d);
+}
+
+/** التصحيح (affine) اللي بيوصّل اللمسات لمكانها، بالمربعات الصغرى. بيقبل الشاشة المقلوبة والمبدّلة. */
+export function correction(points: CalPoint[]): number[] | null {
+  if (points.length < 3) return null;
+  const n: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const rx = [0, 0, 0];
+  const ry = [0, 0, 0];
+  for (const p of points) {
+    const v = [p.ox, p.oy, 1];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) n[i]![j]! += v[i]! * v[j]!;
+      rx[i]! += v[i]! * p.ex;
+      ry[i]! += v[i]! * p.ey;
+    }
+  }
+  const a = solve3(n, rx);
+  const b = solve3(n, ry);
+  return a && b ? [...a, ...b, 0, 0, 1] : null;
+}
+
+export function mul3(a: number[], b: number[]): number[] {
+  const r: number[] = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(a[i * 3]! * b[j]! + a[i * 3 + 1]! * b[3 + j]! + a[i * 3 + 2]! * b[6 + j]!);
+  return r;
+}
+
+async function pointers(): Promise<(XPointer & { abs: boolean })[]> {
+  const list = parseXPointers(await run('xinput', ['list', '--short'], 5000));
+  return Promise.all(list.map(async (p) => ({ ...p, abs: /mode=absolute/i.test(await run('xinput', ['query-state', String(p.id)], 5000).catch(() => '')) })));
+}
+
+/** في ماوس موصول؟ (السهم بيطلع بس وقتها) */
+export async function hasMouse(): Promise<boolean> {
   need();
   try {
-    await run('/usr/local/bin/wazn-touch-calibrate', [], 120_000);
+    return (await pointers()).some((p) => !p.abs && !NOT_MOUSE.test(p.name));
   } catch {
-    throw new Error('ما قدرنا نعاير اللمس: ما لقينا شاشة لمس بتنعاير، أو ما انلمست النقاط بالوقت');
+    return true;
   }
+}
+
+const CTM = 'Coordinate Transformation Matrix';
+const TOUCH_FILE = () => `${process.env.HOME || '/home/wazn'}/.wazn-touch.sh`;
+
+/** معايرة اللمس من جوّا وزن: 4 لمسات ← تصحيح ← مصفوفة كل شاشة لمس، ومحفوظة لكل إقلاع (autostart). */
+export async function calibrateTouch(points: unknown): Promise<number> {
+  need();
+  const pts = Array.isArray(points) ? (points as CalPoint[]).filter((p) => [p?.ox, p?.oy, p?.ex, p?.ey].every((v) => typeof v === 'number' && Number.isFinite(v) && v > -2 && v < 3)) : [];
+  const fix = pts.length >= 4 ? correction(pts) : null;
+  if (!fix) throw new Error('اللمسات مش واضحة، جرّب كمان مرة');
+  const touch = (await pointers()).filter((p) => p.abs);
+  if (!touch.length) throw new Error('ما لقينا شاشة لمس');
+  const lines: string[] = ['#!/bin/sh'];
+  for (const t of touch) {
+    const cur = parseMatrix(await run('xinput', ['list-props', String(t.id)], 5000)) ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const next = mul3(fix, cur).map((v) => String(Math.round(v * 1e6) / 1e6));
+    await run('xinput', ['set-prop', String(t.id), CTM, ...next], 5000);
+    lines.push(`xinput set-prop "${t.name.replace(/["$`\\]/g, '')}" "${CTM}" ${next.join(' ')} 2>/dev/null`);
+  }
+  fs.writeFileSync(TOUCH_FILE(), lines.join('\n') + '\n');
+  return touch.length;
+}
+
+/** رجّع اللمس متل ما كان (قبل المعايرة). */
+export async function resetTouch(): Promise<boolean> {
+  need();
+  for (const t of (await pointers()).filter((p) => p.abs)) await run('xinput', ['set-prop', String(t.id), CTM, '1', '0', '0', '0', '1', '0', '0', '0', '1'], 5000);
+  fs.rmSync(TOUCH_FILE(), { force: true });
   return true;
 }
 

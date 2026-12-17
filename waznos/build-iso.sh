@@ -31,7 +31,7 @@ apt-get install -y -qq --no-install-recommends \
   systemd-sysv dbus dbus-x11 sudo locales tzdata ca-certificates kmod udev \
   linux-image-generic linux-firmware intel-microcode amd64-microcode casper initramfs-tools zstd \
   network-manager wpasupplicant iw wireless-regdb modemmanager \
-  xserver-xorg-core xserver-xorg-legacy xserver-xorg-video-all xserver-xorg-input-all xserver-xorg-input-evdev xinput xinput-calibrator unclutter-xfixes xinit x11-xserver-utils x11-xkb-utils \
+  xserver-xorg-core xserver-xorg-legacy xserver-xorg-video-all xserver-xorg-input-all xinput unclutter-xfixes xinit x11-xserver-utils x11-xkb-utils \
   openbox udiskie feh plymouth plymouth-themes at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
   fonts-noto-core fonts-dejavu-core \
   cups cups-filters printer-driver-all system-config-printer \

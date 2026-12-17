@@ -21,7 +21,7 @@ import { CompanyStore, peekCompany, type Credentials } from '../storage/company-
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
 import { readCsv } from '../app/csv-read';
-import { calibrateTouch, isWaznOs, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
+import { calibrateTouch, hasMouse, isWaznOs, resetTouch, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -675,7 +675,9 @@ function registerIpc(): void {
   handle('os:wifiConnect', (ssid: unknown, pass: unknown) => wifiConnect(ssid, pass), { allowLocked: true });
   handle('os:key', (key: unknown) => typeKey(win!.webContents, key), { allowLocked: true });
   handle('os:printers', () => openPrinters(), { allowLocked: true });
-  handle('os:calibrate', () => calibrateTouch(), { allowLocked: true });
+  handle('os:calibrate', (points: unknown) => calibrateTouch(points), { allowLocked: true });
+  handle('os:touchReset', () => resetTouch(), { allowLocked: true });
+  handle('os:mouse', () => hasMouse(), { allowLocked: true });
   handle('os:power', (what: unknown) => power(what), { allowLocked: true });
 
   // شبكة أمان: الواجهة بتطلبها إذا انكبس على الصفحة وهي مش مستلمة الكيبورد

@@ -5388,6 +5388,14 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .wos-bar { position: fixed; left: 10px; bottom: 10px; z-index: 900; display: flex; gap: 6px; opacity: 0.88; }
 .wos-bar button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.25); background: #0b4f43; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; }
 .wos-bar button:hover { opacity: 1; filter: brightness(1.1); }
+/* نظام وزن: بلا ماوس = بلا سهم */
+body.wos-nocursor, body.wos-nocursor * { cursor: none !important; }
+.wos-cal { position: fixed; inset: 0; z-index: 3000; background: #f4f7f6; touch-action: none; user-select: none; }
+.wos-cal-dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #c0392b; background: radial-gradient(circle, #c0392b 0 5px, transparent 6px); animation: wos-cal-pulse 1.2s ease-in-out infinite; }
+@keyframes wos-cal-pulse { 50% { transform: scale(1.25); } }
+.wos-cal-box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, 80vw); text-align: center; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); }
+.wos-cal-box p { margin: 10px 0 16px; font-size: 18px; }
+.wos-cal-box .button-row { justify-content: center; flex-wrap: wrap; }
 .wos-panel h4 { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
 .wos-status { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0; }
 .wos-nets { display: grid; gap: 6px; max-height: 240px; overflow: auto; }

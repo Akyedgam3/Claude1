@@ -15,6 +15,8 @@ export function WaznOsBar() {
   const [info, setInfo] = useState<Info | null>(null);
   const [open, setOpen] = useState(false);
   const [kb, setKb] = useState(false);
+  const [cal, setCal] = useState(false);
+  const [mouse, setMouse] = useState(true);
 
   useEffect(() => {
     if (IS_MOBILE) return;
@@ -27,6 +29,22 @@ export function WaznOsBar() {
       clearInterval(t);
     };
   }, []);
+
+  // السهم بيطلع بس إذا في ماوس موصول (شاشة لمس لحالها = بلا سهم)
+  useEffect(() => {
+    if (!info?.on) return;
+    let alive = true;
+    const check = () => api.os.mouse().then((m) => alive && setMouse(m), () => undefined);
+    void check();
+    const t = setInterval(check, 4000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [info?.on]);
+  useEffect(() => {
+    document.body.classList.toggle('wos-nocursor', !!info?.on && !mouse);
+  }, [info?.on, mouse]);
 
   if (!info?.on) return null;
   return (
@@ -41,12 +59,13 @@ export function WaznOsBar() {
         </button>
       </div>
       {kb && <TouchKeyboard onClose={() => setKb(false)} />}
-      {open && <SystemPanel info={info} onClose={() => setOpen(false)} onKeyboard={() => (setKb(true), setOpen(false))} onChanged={() => void api.os.info().then(setInfo, () => undefined)} />}
+      {cal && <TouchCalibrate onClose={() => setCal(false)} />}
+      {open && <SystemPanel info={info} onClose={() => setOpen(false)} onKeyboard={() => (setKb(true), setOpen(false))} onCalibrate={() => (setCal(true), setOpen(false))} onChanged={() => void api.os.info().then(setInfo, () => undefined)} />}
     </>
   );
 }
 
-function SystemPanel({ info, onClose, onChanged, onKeyboard }: { info: Info; onClose: () => void; onChanged: () => void; onKeyboard: () => void }) {
+function SystemPanel({ info, onClose, onChanged, onKeyboard, onCalibrate }: { info: Info; onClose: () => void; onChanged: () => void; onKeyboard: () => void; onCalibrate: () => void }) {
   const [nets, setNets] = useState<Net[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [pick, setPick] = useState<Net | null>(null);
@@ -123,19 +142,7 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard }: { info: Info; onC
           <button type="button" className="secondary" onClick={() => void api.os.printers().catch(() => undefined)}>
             <Icon name="printer" /> إعداد الطابعات
           </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              setMsg('المس النقاط اللي رح تطلع عالشاشة وحدة ورا التانية (4 نقاط).');
-              api.os.calibrate().then(
-                () => setMsg('تمّت معايرة اللمس، وبتنحفظ لكل مرة.'),
-                (e) => setMsg(String(e?.message ?? e)),
-              ).finally(() => setBusy(false));
-            }}
-          >
+          <button type="button" className="secondary" onClick={onCalibrate}>
             <Icon name="settings" /> معايرة اللمس
           </button>
           <button type="button" className="secondary" onClick={() => setAsk('reboot')}>
@@ -159,5 +166,67 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard }: { info: Info; onC
         {info.version && <p className="muted wos-ver">نظام وزن {info.version}</p>}
       </div>
     </Modal>
+  );
+}
+
+/** النقاط اللي بيلمسها (نسبة من الشاشة). */
+const TARGETS: [number, number][] = [
+  [0.1, 0.1],
+  [0.9, 0.1],
+  [0.9, 0.9],
+  [0.1, 0.9],
+];
+
+/** معايرة اللمس: 4 نقاط، وكل لمسة منسجّل وين إجت، والتصحيح بيتحسب بالبرنامج وبينطبق على شاشة اللمس. */
+function TouchCalibrate({ onClose }: { onClose: () => void }) {
+  const [pts, setPts] = useState<{ ox: number; oy: number; ex: number; ey: number }[]>([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const step = pts.length;
+  const done = step >= TARGETS.length;
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!done || busy || msg) return;
+    setBusy(true);
+    api.os.calibrate(pts).then(
+      () => setMsg('تمّت معايرة اللمس، وبتنحفظ لكل مرة.'),
+      (e) => setMsg(String(e?.message ?? e)),
+    ).finally(() => setBusy(false));
+  }, [done, busy, msg, pts]);
+
+  const tap = (e: React.PointerEvent) => {
+    e.preventDefault();
+    if (done) return;
+    const t = TARGETS[step]!;
+    setPts([...pts, { ox: e.clientX / innerWidth, oy: e.clientY / innerHeight, ex: t[0], ey: t[1] }]);
+  };
+  const t = TARGETS[Math.min(step, TARGETS.length - 1)]!;
+  return (
+    <div className="wos-cal" onPointerDown={tap} data-no-print>
+      {!done && <span className="wos-cal-dot" style={{ left: `${t[0] * 100}%`, top: `${t[1] * 100}%` }} />}
+      <div className="wos-cal-box" onPointerDown={(e) => e.stopPropagation()}>
+        <strong>معايرة اللمس</strong>
+        <p>{done ? (busy ? 'عم نحفظ...' : msg) : `المس النقطة الحمرا بنصها تماماً (${step + 1} من ${TARGETS.length})`}</p>
+        <div className="button-row">
+          {done && !busy && (
+            <button type="button" onClick={() => (setPts([]), setMsg(''))}>
+              عيد المعايرة
+            </button>
+          )}
+          <button type="button" className="secondary" onClick={() => void api.os.touchReset().then(() => (setPts([]), setMsg('')), () => undefined)}>
+            رجّع اللمس متل ما كان
+          </button>
+          <button type="button" className="secondary" onClick={onClose}>
+            {done && !busy ? 'تم' : 'إلغاء'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
