@@ -3,7 +3,7 @@ import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../component
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
-import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany } from '../api';
+import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany, IS_MOBILE } from '../api';
 import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
 import { ItemForm } from './Items';
@@ -544,6 +544,49 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
 
   const used = useMemo(() => lines.filter((l) => l.itemId || l.description.trim()), [lines]);
 
+  // الأرقام التسلسلية اللي مش مطابقة (طلب زبون: «ما عم يأشّرلو بأي بند»): لكل سطر شو الغلط فيه،
+  // فالسطر بيصير أحمر وفوق الجدول زر «روح للبند». العدد الناقص (خانة فاضية) بيتأشّر بس بعد محاولة الحفظ.
+  const [serialCheck, setSerialCheck] = useState(false);
+  const serialIssues = useMemo(() => {
+    const out = new Map<string, { missing: string[]; other: { s: string; name: string }[]; dups: boolean; count: boolean }>();
+    for (const l of used) {
+      const item = l.itemId ? state.items[l.itemId] : null;
+      if (!item?.trackSerial) continue;
+      const list = serialTokens(l.serials);
+      const factor = item.units?.find((u) => u.name === l.unit)?.factor ?? 1;
+      const need = Number(l.qty) * factor;
+      const count = list.length !== need && (serialCheck || list.length > 0);
+      const dups = new Set(list).size !== list.length;
+      const missing: string[] = [];
+      const other: { s: string; name: string }[] = [];
+      if (!stockIn) {
+        const have = state.stock[item.id]?.serials ?? {};
+        const back = new Set(editing && editing.warehouseId === warehouseId ? editing.lines.filter((x) => x.itemId === item.id).flatMap((x) => x.serials ?? []) : []);
+        for (const s of new Set(list)) {
+          if (have[s] === warehouseId || back.has(s)) continue;
+          const owner = Object.values(state.items).find((it) => it.id !== item.id && it.trackSerial && state.stock[it.id]?.serials?.[s]);
+          if (owner) other.push({ s, name: itemTitle(owner) });
+          else missing.push(s);
+        }
+      }
+      if (count || dups || missing.length || other.length) out.set(l.key, { missing, other, dups, count });
+    }
+    return out;
+  }, [used, state, stockIn, editing, warehouseId, serialCheck]);
+  const badSerialAt = useRef(0);
+  const goToBadSerial = () => {
+    const keys = lines.filter((l) => serialIssues.has(l.key)).map((l) => l.key);
+    if (!keys.length) return;
+    const key = keys[badSerialAt.current++ % keys.length]!;
+    const row = document.querySelector<HTMLElement>(`tr[data-line="${key}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.remove('line-flash');
+    void row.offsetWidth;
+    row.classList.add('line-flash');
+    row.querySelector<HTMLTextAreaElement>('textarea[data-serials]')?.focus({ preventScroll: true });
+  };
+
   // آخر سعر دفعه هالزبون (أو آخر سعر من هالمورد) لكل مادة، وآخر فاتورة إلو من نفس النوع
   const partyHistory = useMemo(() => {
     const last = new Map<string, { price: number; currency: string; date: string; unit: string }>();
@@ -579,12 +622,16 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   // بالشاشات الصغيرة الأسطر بتنزّل خانة «أضف مادة» لتحت: منجيبها لنص الشاشة لحالها (مع مطرح لقائمة الاقتراحات) بدل ما يعمل سكرول
   const bringUp = (el: HTMLElement | null | undefined) => {
     if (!el) return;
+    // عالكمبيوتر سطر «أضف مادة» ثابت تحت الشاشة: ما في داعي نحرّك الصفحة
+    if (!IS_MOBILE && el.closest('tr.line-new')) return;
     const r = el.getBoundingClientRect();
     if (r.top < 80 || r.bottom > window.innerHeight * 0.6) el.scrollIntoView({ block: 'center' });
   };
   const focusQty = (key: string) =>
     setTimeout(() => {
       const input = document.querySelector<HTMLInputElement>(`tr[data-line="${key}"] .qty-cell input`);
+      // المادة الجديدة بتنزل فوق سطر الإضافة الثابت: منخليها باينة
+      if (!IS_MOBILE) input?.closest('tr')?.scrollIntoView({ block: 'nearest' });
       // السطر الفاضي اللي بعده (لإضافة المادة الجاية) لازم يضل باين
       bringUp(input?.closest('tr')?.nextElementSibling as HTMLElement | null);
       input?.select();
@@ -708,6 +755,12 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     }
   };
   const doSave = async (): Promise<boolean | void> => {
+    if (serialIssues.size || used.some((l) => l.itemId && state.items[l.itemId]?.trackSerial && serialTokens(l.serials).length !== Number(l.qty) * (state.items[l.itemId]?.units?.find((u) => u.name === l.unit)?.factor ?? 1))) {
+      setSerialCheck(true);
+      badSerialAt.current = 0;
+      setTimeout(goToBadSerial, 60);
+      return notify('في أرقام تسلسلية مش مطابقة: البند صار بالأحمر', 'error');
+    }
     if (preview.error) return notify(preview.error, 'error');
     if (currency !== base && !rate) return notify('أدخل سعر الصرف', 'error');
     if (splitOn && splitAmount > paid) return notify('الجزء من الصندوق التاني أكبر من المبلغ المدفوع', 'error');
@@ -1093,6 +1146,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             جدول
           </button>
         </div>
+        {serialIssues.size > 0 && (
+          <div className="serial-alert" role="alert">
+            <span>{serialIssues.size === 1 ? 'في بند أرقامه التسلسلية مش مطابقة (صار بالأحمر)' : `في ${serialIssues.size} بنود أرقامهن التسلسلية مش مطابقة (صاروا بالأحمر)`}</span>
+            <button type="button" className="small" onClick={goToBadSerial}>
+              {serialIssues.size === 1 ? 'روح للبند' : 'روح للبند الجاي'}
+            </button>
+          </div>
+        )}
         <table className="table lines">
           <thead>
             <tr>
@@ -1119,6 +1180,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                 <tr
                   key={l.key}
                   data-line={l.key}
+                  className={[!l.itemId && !l.description ? 'line-new' : '', serialIssues.has(l.key) ? 'line-bad' : ''].filter(Boolean).join(' ') || undefined}
                   onContextMenu={(e) => {
                     if (!l.itemId || (e.target as HTMLElement).closest('input, textarea, select')) return;
                     e.preventDefault();
@@ -1269,6 +1331,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             need={Number(l.qty) * factor}
                             placeholder={`الأرقام التسلسلية / IMEI (${Number(l.qty) * factor}) مفصولة بمسافة`}
                             onChange={(v) => setLine(l.key, { serials: v })}
+                            issue={serialIssues.get(l.key)}
                           />
                         )}
                         {/* ملاحظة على السطر: رقم اشتراك، لون، مقاس... بتنطبع تحت اسم المادة */}
@@ -1861,7 +1924,7 @@ function PaySwitch({ kind, mode, onChange, cashOnly }: { kind: InvoiceKind; mode
  * خانة الأرقام التسلسلية: المكرر عليه نقطة حمرا مكانه بالخانة نفسها (طبقة ورا الخانة بنفس الخط والقياس)،
  * وتحت: العدد وعدد المكرر و«شيل المكرر». ما في شي بيتحرّك لحالو.
  */
-function SerialsBox({ lineKey, value, need, placeholder, onChange }: { lineKey: string; value: string; need: number; placeholder: string; onChange: (v: string) => void }) {
+function SerialsBox({ lineKey, value, need, placeholder, onChange, issue }: { lineKey: string; value: string; need: number; placeholder: string; onChange: (v: string) => void; issue?: { missing: string[]; other: { s: string; name: string }[] } }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const back = useRef<HTMLDivElement>(null);
   const tokens = [...value.matchAll(/[^\s,،؛;·]+/g)].map((m) => ({ raw: m[0], at: m.index ?? 0, v: cleanSerial(m[0]) }));
@@ -1869,13 +1932,15 @@ function SerialsBox({ lineKey, value, need, placeholder, onChange }: { lineKey: 
   const count = new Map<string, number>();
   for (const v of list) count.set(v, (count.get(v) ?? 0) + 1);
   const dups = [...count.entries()].filter(([, n]) => n > 1);
-  const bad = list.length !== need;
+  const wrong = new Set([...(issue?.missing ?? []), ...(issue?.other ?? []).map((o) => o.s)]);
+  const bad = list.length !== need || wrong.size > 0;
   // الطبقة اللي ورا: نفس النص، والمكرر بـ <mark> عليه النقطة الحمرا
   const parts: React.ReactNode[] = [];
   let pos = 0;
   tokens.forEach((t, i) => {
-    if (!t.v || (count.get(t.v) ?? 0) < 2) return;
-    parts.push(value.slice(pos, t.at), <mark key={i} className="dup">{t.raw}</mark>);
+    const isDup = (count.get(t.v) ?? 0) > 1;
+    if (!t.v || (!isDup && !wrong.has(t.v))) return;
+    parts.push(value.slice(pos, t.at), <mark key={i} className={isDup ? 'dup' : 'miss'}>{t.raw}</mark>);
     pos = t.at + t.raw.length;
   });
   parts.push(value.slice(pos) + '\n');
@@ -1903,17 +1968,28 @@ function SerialsBox({ lineKey, value, need, placeholder, onChange }: { lineKey: 
   }, []);
   return (
     <>
-      <div className={`serials-box${dups.length ? ' has-dups' : ''}`}>
-        {dups.length > 0 && (
+      <div className={`serials-box${dups.length || wrong.size ? ' has-dups' : ''}`}>
+        {(dups.length > 0 || wrong.size > 0) && (
           <div ref={back} className="serials-back mono" aria-hidden="true">
             {parts}
           </div>
         )}
         <textarea ref={area} className="line-extra mono" rows={1} placeholder={placeholder} value={value} data-serials={lineKey} onChange={(e) => onChange(e.target.value)} onScroll={sync} />
       </div>
-      {value.trim() && (
+      {(value.trim() || bad) && (
         <div className={`serials-hint${bad ? ' bad' : ''}`}>
           الأرقام: {list.length} من {need}
+          {(issue?.missing.length ?? 0) > 0 && (
+            <>
+              {' · '}مش موجود بالمستودع: <span className="mono">{issue!.missing.join(' ، ')}</span>
+            </>
+          )}
+          {issue?.other.map((o) => (
+            <span key={o.s}>
+              {' · '}
+              <span className="mono">{o.s}</span> لمادة تانية: {o.name}
+            </span>
+          ))}
           {dups.length > 0 && (
             <>
               {' · '}

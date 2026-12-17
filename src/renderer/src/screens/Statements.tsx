@@ -1,7 +1,7 @@
 // كشف الحساب: لأي زبون أو مورد أو حساب (صندوق، بنك، مصاريف...)، بأي فترة، كل عملة لحالها،
 // مع نوع كل حركة ورقمها والرصيد بعدها، والفاتورة بتنفتح بكبسة. طباعة A4 أو حراري، وتصدير Excel.
 import { useMemo, useState } from 'react';
-import { invoiceNo, fullStatement, INVOICE_KIND_NAMES, lineAmount, partyDebts, type StatementTarget } from '../../../core';
+import { invoiceNo, fullStatement, INVOICE_KIND_NAMES, invoiceProfit, lineAmount, partyDebts, type StatementTarget } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -26,6 +26,8 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const [hideVoided, setHideVoided] = useSticky('statements.hideVoided', true);
   // تفاصيل المواد: تحت كل فاتورة شو أخد الزبون وبأي سعر (طلب زبون: الكشف كان بيبيّن المبلغ بس)
   const [showItems, setShowItems] = useSticky('statements.showItems', false);
+  // ربح كل فاتورة مبيع بكشف الزبون (طلب زبون: «لنعرف شو عم نربح من كل زبون»)، بس لصاحب صلاحية الأرباح
+  const [profitOn, setProfitOn] = useSticky('statements.showProfit', false);
   // «الفواتير غير المسددة بس»: بدل كل الحركات، الفواتير والديون اللي لسا عليها باقي (طلب زبون: يبعت للزبون شو ضايل)
   const [onlyOpen, setOnlyOpen] = useSticky('statements.onlyOpen', false);
   const invoiceById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices]);
@@ -44,6 +46,16 @@ export function Statements({ initial }: { initial?: string } = {}) {
   const cur = st?.currency ?? state.info!.baseCurrency;
   const m = (v: number) => money(state, v, cur);
   const isParty = target?.kind === 'party';
+  const canProfit = isParty && can('profits.view') && state.parties[target.id]?.kind !== 'supplier';
+  const showProfit = canProfit && profitOn;
+  /** ربح الفاتورة بالعملة الأساسية: المبيع موجب والمرتجع سالب؛ غيرها ما إلها ربح. */
+  const rowProfit = (invoiceId?: string, type?: string, voided?: boolean): number | null => {
+    if (!invoiceId || voided || type?.startsWith('إلغاء')) return null;
+    const inv = invoiceById.get(invoiceId);
+    if (!inv || inv.voidEntryId || (inv.kind !== 'sale' && inv.kind !== 'sale_return')) return null;
+    const p = invoiceProfit(state, inv).profit;
+    return inv.kind === 'sale' ? p : -p;
+  };
   // للزبون: موجب = إلنا عليه، سالب = إلو علينا
   const balanceText = (v: number) => (isParty ? (v > 0 ? 'إلنا عليه' : v < 0 ? 'إلو علينا' : 'مسدّد') : '');
   const openMode = isParty && onlyOpen;
@@ -167,6 +179,11 @@ export function Statements({ initial }: { initial?: string } = {}) {
             <label className="check">
               <input type="checkbox" checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
             </label>
+            {canProfit && (
+              <label className="check">
+                <input type="checkbox" checked={profitOn} onChange={(e) => setProfitOn(e.target.checked)} /> إظهار ربح الفواتير
+              </label>
+            )}
             </>}
             <PrintButtons kind="report" name={`${openMode ? 'الفواتير غير المسددة' : 'كشف حساب'} ${name}`} papers={['a4', 'a6', '80mm']} />
             {isParty && (
@@ -278,12 +295,14 @@ export function Statements({ initial }: { initial?: string } = {}) {
                     <th className="num">مدين</th>
                     <th className="num">دائن</th>
                     <th className="num">الرصيد</th>
+                    {showProfit && <th className="num">الربح</th>}
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="group-row">
                     <td colSpan={5}>رصيد أول المدة</td>
                     <td className="num">{m(st.opening)}</td>
+                    {showProfit && <td />}
                   </tr>
                   {st.rows.map((r) => {
                     const inv = showItems && r.invoiceId && !r.type.startsWith('إلغاء') ? invoiceById.get(r.invoiceId) : undefined;
@@ -302,11 +321,19 @@ export function Statements({ initial }: { initial?: string } = {}) {
                       <td className="num">
                         <b>{m(r.running)}</b>
                       </td>
+                      {showProfit && (
+                        <td className="num">
+                          {(() => {
+                            const p = rowProfit(r.invoiceId, r.type, r.voided);
+                            return p === null ? '' : <span className={p < 0 ? 'bad' : 'good'}>{money(state, p)}</span>;
+                          })()}
+                        </td>
+                      )}
                     </tr>,
                     inv && inv.lines.length > 0 && (
                       <tr key={`${r.entryId}-items`} className={`st-items ${r.voided ? 'voided' : ''}`}>
                         <td colSpan={2} />
-                        <td colSpan={4}>
+                        <td colSpan={showProfit ? 5 : 4}>
                           <ul>
                             {inv.lines.map((l, i) => {
                               const unit = l.unit ?? (l.itemId ? state.items[l.itemId]?.unit : '') ?? '';
@@ -333,6 +360,14 @@ export function Statements({ initial }: { initial?: string } = {}) {
                     <td className="num">
                       <b>{m(st.closing)}</b> {balanceText(st.closing)}
                     </td>
+                    {showProfit && (
+                      <td className="num">
+                        {(() => {
+                          const total = st.rows.reduce((s, r) => s + (rowProfit(r.invoiceId, r.type, r.voided) ?? 0), 0);
+                          return <b className={total < 0 ? 'bad' : 'good'} title="ربحك من هالزبون بالفترة">{money(state, total)}</b>;
+                        })()}
+                      </td>
+                    )}
                   </tr>
                 </tfoot>
               </table>

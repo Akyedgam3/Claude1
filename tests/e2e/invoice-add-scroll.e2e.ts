@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { activate, createCompany, launch, nav } from './helpers';
 
 // شكوى زبون (لابتوب شاشته صغيرة): كل ما يضيف مادة خانة «ابحث عن مادة» بتنزل لتحت وبيضطر يعمل سكرول.
-// هلق بعد كل مادة الخانة الفاضية بتضل باينة (مع مطرح للاقتراحات) بدون سكرول بالإيد.
+// هلق سطر الإضافة ثابت تحت الشاشة (والاقتراحات بتطلع لفوق)، فبعد كل مادة بيضل باين بدون سكرول بالإيد.
 test('the empty "add item" row stays on screen while adding item after item', async () => {
   const { page, close } = await launch();
   try {
@@ -17,7 +17,7 @@ test('the empty "add item" row stays on screen while adding item after item', as
       page.evaluate(() => {
         const all = document.querySelectorAll<HTMLElement>('table.lines tbody tr');
         const r = all[all.length - 1]!.querySelector('.with-button input')!.getBoundingClientRect();
-        return r.top >= 0 && r.bottom <= window.innerHeight * 0.75;
+        return r.top >= 0 && r.bottom <= window.innerHeight;
       });
     for (let i = 0; i < 10; i++) {
       // بالكيبورد: اكتب، Enter، الكمية، Enter ← المؤشر بخانة المادة الجاية
@@ -25,6 +25,9 @@ test('the empty "add item" row stays on screen while adding item after item', as
       await expect(input).toBeFocused({ timeout: 3000 }).catch(() => input.click());
       await page.keyboard.type(String(100 + i));
       await page.locator('.picker-list li').first().waitFor();
+      const list = await page.locator('.picker-list').boundingBox();
+      expect(list!.y, 'suggestions fully on screen').toBeGreaterThanOrEqual(0);
+      expect(list!.y + list!.height).toBeLessThanOrEqual(620);
       await page.keyboard.press('Enter');
       await page.waitForTimeout(120);
       expect(await inView(), `after choosing item ${i + 1} the next empty row is visible`).toBe(true);

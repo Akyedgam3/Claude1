@@ -214,5 +214,14 @@
 "وبعدين «إرسال».": "sonra «Gönder».",
 "فهمت، ما عاد تفرجيني": "Anladım, bir daha gösterme",
 "انتسخت ✓": "Kopyalandı ✓",
-"انسخ الرسالة مرة تانية": "Mesajı tekrar kopyala"
+"انسخ الرسالة مرة تانية": "Mesajı tekrar kopyala",
+  "في أرقام تسلسلية مش مطابقة: البند صار بالأحمر": "Eşleşmeyen seri numaraları var: satır kırmızıya boyandı",
+  "في بند أرقامه التسلسلية مش مطابقة (صار بالأحمر)": "Seri numaraları eşleşmeyen bir satır var (kırmızı)",
+  "في {0} بنود أرقامهن التسلسلية مش مطابقة (صاروا بالأحمر)": "Seri numaraları eşleşmeyen {0} satır var (kırmızı)",
+  "روح للبند": "Satıra git",
+  "روح للبند الجاي": "Sonraki satıra git",
+  "مش موجود بالمستودع:": "Depoda yok:",
+  "لمادة تانية:": "başka ürüne ait:",
+  "إظهار ربح الفواتير": "Fatura kârını göster",
+  "ربحك من هالزبون بالفترة": "Bu dönemde bu müşteriden kârınız"
 }

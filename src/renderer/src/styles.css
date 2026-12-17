@@ -5464,3 +5464,18 @@ body.tkb-open #root { padding-bottom: 290px; }
 
 /* سجل الفواتير: سهم بيفتح مواد الفاتورة تحتها */
 .table .row-expand { padding: 0 6px; min-height: 0; margin-inline-end: 4px; font-size: 0.9em; line-height: 1.4; }
+
+/* فاتورة المبيع/الشراء: سطر «أضف مادة» ثابت تحت الشاشة عالكمبيوتر، والمواد بتنزل فوقه بدون سكرول */
+:where(body:not(.mobile)) table.lines tr.line-new > td { position: sticky; bottom: 0; z-index: 3; background: var(--surface, #fff); box-shadow: 0 -6px 10px -6px rgba(0, 0, 0, 0.18); }
+:where(body:not(.mobile)) table.lines tr.line-new .picker-list { top: auto; bottom: calc(100% + 2px); }
+:where(body:not(.mobile)) table.lines tbody tr { scroll-margin-bottom: 110px; }
+/* الأرقام التسلسلية مش مطابقة: السطر أحمر وزر «روح للبند» */
+table.lines tr.line-bad > td { background: #fdecea; }
+table.lines tr.line-bad > td:first-child { box-shadow: inset -4px 0 0 #d32f2f; }
+:root[data-theme='dark'] table.lines tr.line-bad > td { background: rgba(211, 47, 47, 0.18); }
+table.lines tr.line-flash > td { animation: line-flash 1.2s ease 2; }
+@keyframes line-flash { 50% { background: #f8b4ae; } }
+.serial-alert { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; padding: 8px 12px; border-radius: 8px; background: #fdecea; color: #b71c1c; font-weight: 700; border: 1px solid #f1b0aa; }
+.serial-alert button { background: #c62828; color: #fff; border: 0; }
+.serial-alert { position: sticky; top: 0; z-index: 4; }
+.serials-back mark.miss { color: transparent; border-radius: 3px; background: rgba(211, 47, 47, 0.28); text-decoration: underline wavy #d32f2f; }
