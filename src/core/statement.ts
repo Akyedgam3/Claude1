@@ -21,6 +21,8 @@ export interface FullStatementRow {
   credit: number;
   running: number;
   voided?: boolean;
+  /** فاتورة مدفوعة نقداً كاملة: مدين = دائن وما غيّرت الرصيد */
+  cash?: boolean;
 }
 
 export interface FullStatement {
@@ -105,6 +107,7 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
         credit += l.credit;
       }
     }
+    let cash = false;
     if (debit === 0 && credit === 0) {
       const ci = cashInv.get(e.id);
       if (!ci) continue;
@@ -116,6 +119,7 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
       if (!amt) continue;
       if (period.from && e.date < period.from) continue;
       debit = credit = amt;
+      cash = true;
     }
     if (period.from && e.date < period.from) {
       opening += debit - credit;
@@ -127,7 +131,7 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
     totalCredit += credit;
     const inv = byEntry.get(e.id) ?? (e.voidOf ? byEntry.get(e.voidOf) : undefined);
     const type = e.voidOf ? 'إلغاء' : inv ? `${INVOICE_NAMES[inv.kind] ?? 'فاتورة'} #${invoiceNo(inv)}` : (SOURCE_NAMES[e.source?.type ?? ''] ?? 'قيد');
-    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}) });
+    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
   }
   return { currencies, currency: inBase ? base : currency, opening, rows, closing: rows.length ? running : opening, totalDebit, totalCredit };
 }

@@ -10,7 +10,8 @@ const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceSc
 const p = await ctx.newPage();
 const errs: string[] = [];
 p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-let sent: { machineIds: string[]; name?: string; phone?: string; platform?: string } | null = null;
+type Sent = { machineIds: string[]; name?: string; phone?: string; platform?: string };
+let sent = null as Sent | null;
 await p.route('**/api/trial', async (r) => {
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' } });
   sent = JSON.parse(r.request().postData() ?? '{}');
@@ -31,6 +32,7 @@ await card.locator('input[aria-label="رقم الموبايل"]').fill('09331234
 await card.getByRole('button', { name: 'ابدأ التجربة المجانية' }).click();
 await p.getByText('شركة جديدة').first().waitFor({ timeout: 20000 }).catch(async (e) => { await p.screenshot({ path: `${S}/web-trial-fail.png` }); console.log(errs, sent); throw e; });
 await p.screenshot({ path: `${S}/web-trial-2.png` });
-if (!sent || sent.phone !== '0933123456' || sent.name !== 'محل التجربة') throw new Error('الطلب ما وصل صح: ' + JSON.stringify(sent));
+const got = sent as Sent | null;
+if (!got || got.phone !== '0933123456' || got.name !== 'محل التجربة') throw new Error('الطلب ما وصل صح: ' + JSON.stringify(sent));
 console.log(JSON.stringify({ sent, errs }));
 await b.close();

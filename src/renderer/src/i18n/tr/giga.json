@@ -71,5 +71,11 @@
 "عملة الصندوق \"{0}\" غير معرّفة": "\"{0}\" kasasının para birimi tanımlı değil",
 "سجّل سعر {0} لهاليوم أول": "Önce bugün için {0} kurunu kaydedin",
 "المبلغ على \"{0}\" صغير كتير": "\"{0}\" üzerindeki tutar çok küçük",
-"اكتب رقم موبايلك (واتساب)": "Cep telefonu numaranızı yazın (WhatsApp)"
+"اكتب رقم موبايلك (واتساب)": "Cep telefonu numaranızı yazın (WhatsApp)",
+"فواتير مستحقة": "Vadesi geçmiş faturalar",
+"· مستحقة من {0}": "· {0} tarihinden beri vadesi geçmiş",
+"إخفاء كشف الحساب الكامل": "Tam hesap ekstresini gizle",
+"عرض كشف الحساب الكامل": "Tam hesap ekstresini göster",
+"· نقداً": "· nakit",
+"انقبضت/اندفعت نقداً كاملة، فما غيّرت الرصيد": "Tamamı nakit tahsil edildi/ödendi, bakiyeyi değiştirmedi"
 }

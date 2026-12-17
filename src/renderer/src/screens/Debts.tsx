@@ -296,6 +296,20 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
   const owed = Object.entries(balance.byCurrency).filter(([, v]) => v !== 0);
   const invoiceStats = (sel?.movements ?? []).filter((m) => m.source?.type === 'invoice');
   const oldestOpen = sel?.open[0];
+  const [showFull, setShowFull] = useState(false);
+  // مستحقة: فاتورة فات تاريخ استحقاقها، أو فات موعد السداد المتّفق عليه مع الشخص
+  const dueOf = (m: DebtItem): string | undefined => {
+    const inv = m.source?.type === 'invoice' ? invoices[m.source.id] : undefined;
+    if (inv?.dueDate) return inv.dueDate;
+    const due = state.parties[party.id]?.debtDue ?? party.debtDue;
+    // موعد السداد المتفق عليه ما بيشمل فواتير انعملت بعده
+    return due && m.date <= due ? due : undefined;
+  };
+  const isOverdue = (m: DebtItem) => {
+    const due = dueOf(m);
+    return !!due && due < d && m.remaining !== 0;
+  };
+  const overdue = (sel?.open ?? []).filter(isOverdue);
 
   let running = 0;
   const statement = (sel?.movements ?? []).map((m) => {
@@ -356,6 +370,10 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
             <span>أقدم دين غير مسدد</span>
             <strong>{oldestOpen ? ageText(oldestOpen.date, d) : '—'}</strong>
           </div>
+          <div className={`stat${overdue.length ? ' overdue-stat' : ''}`}>
+            <span>فواتير مستحقة</span>
+            <strong className={overdue.length ? 'bad' : ''}>{overdue.length}</strong>
+          </div>
           <div className="stat">
             <span>موعد السداد</span>
             <DueEditor party={party} />
@@ -398,10 +416,11 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
                 {sel.open.map((m) => {
                   const doc = docLabel(m, invoices);
                   return (
-                    <tr key={m.entryId} className={doc.invoice || (canEdit && ['debt', 'receipt', 'payment'].includes(m.source?.type ?? '')) ? 'clickable' : ''} title={doc.invoice ? 'فتح الفاتورة' : canEdit ? 'اكبس لتعدّل' : undefined} onClick={() => openMove(m, doc.invoice)}>
+                    <tr key={m.entryId} className={`${doc.invoice || (canEdit && ['debt', 'receipt', 'payment'].includes(m.source?.type ?? '')) ? 'clickable' : ''}${isOverdue(m) ? ' overdue-row' : ''}`} title={doc.invoice ? 'فتح الفاتورة' : canEdit ? 'اكبس لتعدّل' : undefined} onClick={() => openMove(m, doc.invoice)}>
                       <td>{dateText(m.date)}</td>
                       <td>
                         {doc.label}
+                        {isOverdue(m) && <small className="bad overdue-tag">{` · مستحقة من ${dateText(dueOf(m)!)}`}</small>}
                       </td>
                       <td className="num">{money(state, Math.abs(m.amount), sel.currency)}</td>
                       <td className="num muted">{money(state, Math.abs(m.amount) - Math.abs(m.remaining), sel.currency)}</td>
@@ -425,8 +444,13 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
             </table>
           )}
 
-          <h4>كشف الحساب الكامل</h4>
-          {!sel || sel.movements.length === 0 ? (
+          <div className="button-row no-print debt-full-toggle">
+            <button className="ghost" onClick={() => setShowFull((v) => !v)}>
+              {showFull ? 'إخفاء كشف الحساب الكامل' : 'عرض كشف الحساب الكامل'}
+            </button>
+          </div>
+          {showFull && <h4>كشف الحساب الكامل</h4>}
+          {!showFull ? null : !sel || sel.movements.length === 0 ? (
             <p className="muted">لا توجد حركات.</p>
           ) : (
             <table className="table compact">

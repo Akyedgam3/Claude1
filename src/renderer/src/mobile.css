@@ -1306,3 +1306,16 @@ body.mobile.m-lines-table .content table.lines th:not(:first-child),
 body.mobile.m-lines-table .content table.lines td:not(:first-child) { width: 1%; min-width: 0 !important; }
 body.mobile.m-lines-table .content table.lines th:first-child { width: auto !important; }
 body.mobile.m-lines-table .content table.lines td:first-child { max-width: none; min-width: 120px !important; }
+
+body.mobile .debt-detail table.m-cards tr.overdue-row { background: rgba(192, 57, 43, 0.06); border-color: rgba(192, 57, 43, 0.35); }
+body.mobile .debt-detail table.m-cards tr.overdue-row td { background: transparent; }
+/* الطباعة من الجوال: الجداول ترجع جداول (البطاقات للشاشة بس، وإلا الترويسة بتطلع بغير مكانها) */
+@media print {
+  body.mobile table.m-cards { display: table !important; width: 100% !important; }
+  body.mobile table.m-cards thead { display: table-header-group !important; }
+  body.mobile table.m-cards tbody { display: table-row-group !important; }
+  body.mobile table.m-cards tfoot { display: table-footer-group !important; }
+  body.mobile table.m-cards tr { display: table-row !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; }
+  body.mobile table.m-cards td { display: table-cell !important; padding: 4px 6px !important; border-bottom: 1px solid #ccc !important; font-size: inherit !important; font-weight: inherit; color: inherit; }
+  body.mobile table.m-cards td::before { content: none !important; display: none !important; }
+}

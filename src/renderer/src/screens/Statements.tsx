@@ -291,7 +291,11 @@ export function Statements({ initial }: { initial?: string } = {}) {
                     return [
                     <tr key={r.entryId} className={`clickable ${r.voided ? 'voided' : ''}`} title="اكبس لتفتح الحركة (وتعدّلها)" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
                       <td>{dateText(r.date)}</td>
-                      <td>{r.type}</td>
+                      <td>
+                        {r.type}
+                        {/* مدفوعة نقداً: مدين = دائن، فما بتغيّر الرصيد (إذا بدك تنخصم من حسابه عدّلها لـ«دون دفع») */}
+                        {r.cash && <small className="muted cash-tag" title="انقبضت/اندفعت نقداً كاملة، فما غيّرت الرصيد"> · نقداً</small>}
+                      </td>
                       <td>{r.memo}</td>
                       <td className="num">{r.debit ? m(r.debit) : ''}</td>
                       <td className="num">{r.credit ? m(r.credit) : ''}</td>

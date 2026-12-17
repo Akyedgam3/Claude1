@@ -3788,7 +3788,21 @@ button.danger-soft {
   margin-top: 4px;
 }
 .debt-mini {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
+}
+.debt-mini .overdue-stat {
+  border-color: var(--danger, #c0392b);
+  background: rgba(192, 57, 43, 0.07);
+}
+.debt-detail tr.overdue-row td {
+  color: var(--danger, #c0392b);
+  background: rgba(192, 57, 43, 0.06);
+}
+.debt-detail .overdue-tag {
+  font-weight: 600;
+}
+.debt-full-toggle {
+  margin-top: 14px;
 }
 .debt-mini .stat input {
   margin-top: 4px;
