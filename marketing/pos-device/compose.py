@@ -66,7 +66,7 @@ for ch in text:
     if ch == '.': digits[-1] = (digits[-1][0], True)
     else: digits.append((ch, False))
 digits = digits[-8:]
-green = (60, 255, 120)
+green = (255, 138, 20)  # برتقالي متل الجهاز الحقيقي
 dw, dh, gap, t = 118, 230, 22, 20
 x0 = (FW - (8 * dw + 7 * gap)) // 2; y0 = 250
 layer = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
