@@ -61,4 +61,25 @@ describe('item tracker', () => {
     l.postInvoice({ kind: 'sale', date: '2026-03-03', currency: 'USD', lines: [{ itemId: 'y', qty: 1, price: 500 }], paid: 500 });
     expect(itemsSummary(l.state).find((r) => r.item.id === 'y')!.noCost).toBe(true);
   });
+
+  it('one warehouse only: its own invoices and adjustments plus transfers in and out (customer: same item in several stores)', () => {
+    const l = shop();
+    l.saveWarehouse({ id: 'w2', name: 'المخزن التاني' });
+    l.adjustStock({ kind: 'opening', date: '2026-01-01', warehouseId: 'w2', lines: [{ itemId: 'x', qty: 5, unitCost: 1000 }] });
+    const t = l.transferStock({ date: '2026-03-01', from: 'main', to: 'w2', lines: [{ itemId: 'x', qty: 3 }] });
+    l.postInvoice({ kind: 'sale', date: '2026-03-02', currency: 'USD', warehouseId: 'w2', lines: [{ itemId: 'x', qty: 2, price: 1500 }], paid: 3000 });
+    l.postInvoice({ kind: 'sale', date: '2026-03-03', currency: 'USD', lines: [{ itemId: 'x', qty: 1, price: 1500 }], paid: 1500 });
+    l.voidTransfer(t.id, '2026-03-04');
+    const w2 = itemMovements(l.state, 'x', { warehouseId: 'w2' });
+    expect(w2.moves.map((m) => m.qty)).toEqual([5, 3, -2, -3]);
+    expect(w2.closing).toBe(3);
+    expect(w2.closing).toBe(l.state.stock.x!.qty.w2);
+    const main = itemMovements(l.state, 'x', { warehouseId: 'main' });
+    expect(main.closing).toBe(l.state.stock.x!.qty.main);
+    // كل المستودعات: التحويلات ما بتبيّن
+    expect(itemMovements(l.state, 'x').closing).toBe(l.state.stock.x!.totalQty);
+    const s2 = itemsSummary(l.state, { warehouseId: 'w2' }).find((r) => r.item.id === 'x')!;
+    expect(s2.soldQty).toBe(2);
+    expect(s2.revenue).toBe(3000);
+  });
 });

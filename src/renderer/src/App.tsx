@@ -28,6 +28,7 @@ import { Statements } from './screens/Statements';
 import { CashBox } from './screens/CashBox';
 import { Journal } from './screens/Journal';
 import { LockScreen } from './screens/LockScreen';
+import { GroupSendHint } from './components/GroupSendHint';
 import { Parties } from './screens/Parties';
 import { Pos } from './screens/Pos';
 import { Production } from './screens/Production';
@@ -359,6 +360,7 @@ export function App() {
   const toastEl = (
     <>
       <ConfirmHost />
+      <GroupSendHint />
       {toast && <div className={`toast ${toast.kind}`}>{toast.message}</div>}
     </>
   );

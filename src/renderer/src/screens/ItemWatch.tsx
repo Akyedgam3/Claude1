@@ -2,7 +2,7 @@
 // (فواتير بيع وشراء ومرتجعات وجرد وتالف) بالتاريخ مع الرصيد بعد كل حركة.
 import { useMemo } from 'react';
 import { useSticky } from '../components/sticky';
-import { itemMovements, itemsSummary, type ItemSummary } from '../../../core';
+import { itemMovements, itemsSummary, warehouseLabel, type ItemSummary } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { Empty, ItemName, itemMatches, PageHeader, SearchBox, Stat } from '../components/ui';
@@ -22,9 +22,11 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   const [sort, setSort] = useSticky<Sort>('itemwatch.sort', 'profit', undefined, false, true);
   const [show, setShow] = useSticky<Show>('itemwatch.show', 'all', undefined, false, true);
   const [open, setOpen] = useSticky<string | null>('itemwatch.open', null, initialItem && state.items[initialItem] ? initialItem : undefined, false, true);
+  const [warehouse, setWarehouse] = useSticky('itemwatch.warehouse', '', undefined, false, true);
   const showCost = can('costs.view');
-  const p = asPeriod(period);
-  const all = useMemo(() => itemsSummary(state, p), [state, p.from, p.to]);
+  const wh = warehouse && state.warehouses[warehouse] ? warehouse : '';
+  const p = { ...asPeriod(period), ...(wh ? { warehouseId: wh } : {}) };
+  const all = useMemo(() => itemsSummary(state, p), [state, p.from, p.to, wh]);
   const categories = useMemo(() => [...new Set(Object.values(state.items).map((i) => i.category).filter(Boolean) as string[])].sort(), [state.items]);
 
   const rows = useMemo(() => {
@@ -44,7 +46,7 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   const losing = all.filter((r) => r.profit < 0).length;
   const noCost = all.filter((r) => r.noCost).length;
 
-  if (open && state.items[open]) return <ItemDetail itemId={open} onBack={() => setOpen(null)} period={period} setPeriod={setPeriod} />;
+  if (open && state.items[open]) return <ItemDetail itemId={open} onBack={() => setOpen(null)} period={period} setPeriod={setPeriod} warehouse={wh} setWarehouse={setWarehouse} />;
 
   return (
     <div className="page">
@@ -60,6 +62,7 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
       </div>
       <div className="toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="ابحث عن مادة أو امسح الباركود..." />
+        <WarehousePick value={wh} onChange={setWarehouse} />
         {categories.length > 0 && (
           <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="التصنيف">
             <option value="">كل التصنيفات</option>
@@ -150,14 +153,33 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   );
 }
 
-function ItemDetail({ itemId, onBack, period, setPeriod }: { itemId: string; onBack: () => void; period: ReturnType<typeof usePeriod>[0]; setPeriod: ReturnType<typeof usePeriod>[1] }) {
+/** «كل المستودعات» أو مستودع واحد؛ بتطلع بس إذا في أكتر من مستودع */
+function WarehousePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { state } = useCompany();
+  const list = Object.values(state.warehouses);
+  if (list.length < 2 && !value) return null;
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="المستودع">
+      <option value="">كل المستودعات</option>
+      {list.map((w) => (
+        <option key={w.id} value={w.id}>
+          {warehouseLabel(w)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse }: { itemId: string; onBack: () => void; period: ReturnType<typeof usePeriod>[0]; setPeriod: ReturnType<typeof usePeriod>[1]; warehouse: string; setWarehouse: (v: string) => void }) {
   const { state, can, navigate } = useCompany();
   const item = state.items[itemId]!;
   const showCost = can('costs.view');
-  const p = asPeriod(period);
-  const { opening, moves, closing } = useMemo(() => itemMovements(state, itemId, p), [state, itemId, p.from, p.to]);
-  const s = useMemo(() => itemsSummary(state, p).find((r) => r.item.id === itemId), [state, itemId, p.from, p.to]);
-  const lvl = state.stock[itemId];
+  const p = { ...asPeriod(period), ...(warehouse ? { warehouseId: warehouse } : {}) };
+  const { opening, moves, closing } = useMemo(() => itemMovements(state, itemId, p), [state, itemId, p.from, p.to, warehouse]);
+  const s = useMemo(() => itemsSummary(state, p).find((r) => r.item.id === itemId), [state, itemId, p.from, p.to, warehouse]);
+  const lvl0 = state.stock[itemId];
+  // بمستودع واحد: رصيده هو بس، والتكلفة الوسطية نفسها
+  const lvl = lvl0 && warehouse ? { ...lvl0, totalQty: lvl0.qty[warehouse] ?? 0, value: lvl0.totalQty ? (lvl0.value * (lvl0.qty[warehouse] ?? 0)) / lvl0.totalQty : 0 } : lvl0;
   const avg = lvl && lvl.totalQty > 0 ? lvl.value / lvl.totalQty : (lvl?.lastCost ?? 0);
   return (
     <div className="page">
@@ -176,6 +198,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod }: { itemId: string; onB
       </div>
       {showCost && s?.noCost && <p className="bad-note">في مبيعات لهالمادة بدون تكلفة (ما إلها سعر شراء)، فالربح طالع أكبر من الحقيقي. حط سعر الشراء بفاتورة شراء أو «إضافة بضاعة».</p>}
       <div className="toolbar">
+        <WarehousePick value={warehouse} onChange={setWarehouse} />
         <PrintButtons kind="report" name={`مراقبة ${item.name}`} papers={['a4', 'a6']} />
         <ExportButtons
           name={`مراقبة ${item.name}`}
@@ -203,7 +226,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod }: { itemId: string; onB
       </div>
       <div className="print-area">
         <div className="print-only">
-          <DocHeader title={`حركة المادة: ${item.name}`}>{period.key !== 'all' && <div className="ltr">{`${dateText(period.from)} — ${dateText(period.to)}`}</div>}</DocHeader>
+          <DocHeader title={`حركة المادة: ${item.name}`}>{warehouse && state.warehouses[warehouse] && <div>{`المستودع: ${warehouseLabel(state.warehouses[warehouse]!)}`}</div>}{period.key !== 'all' && <div className="ltr">{`${dateText(period.from)} — ${dateText(period.to)}`}</div>}</DocHeader>
         </div>
         {!moves.length && opening === 0 ? (
           <Empty>ما في حركات لهالمادة بهالفترة.</Empty>

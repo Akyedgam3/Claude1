@@ -2,6 +2,7 @@
 // إذا ما انفتح (ما في واتساب) منسخ الرسالة للحافظة كحل بديل.
 import { whatsappNumber, type CompanyState, type Invoice } from '../../../core';
 import { api } from '../api';
+import { groupHintOff, showGroupHint } from './GroupSendHint';
 
 export async function sendWhatsApp(phone: string | undefined, text: string, notify: (m: string, kind?: 'ok' | 'error') => void): Promise<void> {
   const p = phone?.trim() && whatsappNumber(phone.trim()) ? phone.trim() : '';
@@ -53,7 +54,8 @@ export async function remindParty(party: { phone?: string; waGroup?: string } | 
   if (party?.waGroup) {
     try {
       await api.openGroup(party.waGroup, text);
-      notify('نسخنا الرسالة وفتحنا المجموعة: الصقها وابعت');
+      if (groupHintOff()) notify('نسخنا الرسالة وفتحنا المجموعة: الصقها وابعت');
+      else showGroupHint(text);
     } catch (e) {
       notify((e as Error).message, 'error');
     }

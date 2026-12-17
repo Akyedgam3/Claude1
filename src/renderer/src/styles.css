@@ -5461,3 +5461,6 @@ body.tkb-open #root { padding-bottom: 290px; }
 .wa-steps { margin: 8px 0; }
 .wa-steps summary { cursor: pointer; font-weight: 600; }
 .wa-steps ol { margin: 6px 0; padding-inline-start: 20px; }
+
+/* سجل الفواتير: سهم بيفتح مواد الفاتورة تحتها */
+.table .row-expand { padding: 0 6px; min-height: 0; margin-inline-end: 4px; font-size: 0.9em; line-height: 1.4; }

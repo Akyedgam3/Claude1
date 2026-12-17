@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
-import { invoiceNo, INVOICE_KIND_NAMES, invoiceProfit, openInvoiceAmounts, type Invoice, type InvoiceKind } from '../../../core';
-import { dateText, major, money, today, useCompany } from '../api';
+import { invoiceNo, INVOICE_KIND_NAMES, invoiceProfit, lineAmount, openInvoiceAmounts, type Invoice, type InvoiceKind } from '../../../core';
+import { dateText, major, money, qtyText, today, useCompany } from '../api';
 import { ExportButtons } from '../components/print';
 import { ConfirmButton, Empty, Field, matches, PageHeader, SearchBox } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -50,6 +50,30 @@ export function Invoices({ initial }: { initial?: string } = {}) {
   }, [state.invoices]);
   const [from, setFrom] = useSticky('invoices.from', '', undefined, false, true);
   const [to, setTo] = useSticky('invoices.to', '', undefined, false, true);
+  // طلب زبون: «يا الفواتير بتفاصيلها، يا بس العناوين»، وسهم لكل فاتورة بيفتح موادها لحالها
+  const [details, setDetailsState] = useState(() => {
+    try {
+      return localStorage.getItem('wazn.invoices.details') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setDetails = (v: boolean) => {
+    setDetailsState(v);
+    try {
+      localStorage.setItem('wazn.invoices.details', v ? '1' : '0');
+    } catch {
+      /* التخزين مسكّر */
+    }
+  };
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggleRow = (id: string) =>
+    setExpanded((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   const [showDeleted, setShowDeleted] = useState(false);
   const deletedCount = useMemo(() => state.invoices.filter((i) => i.deleted).length, [state.invoices]);
   // الملغاة (والنسخ القديمة من الفواتير المعدّلة) بقائمة لحالها، مش مخلوطة بالفواتير الشغّالة
@@ -167,6 +191,14 @@ export function Invoices({ initial }: { initial?: string } = {}) {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </Field>
         </div>
+        <div className="segmented" role="group" aria-label="طريقة العرض">
+          <button type="button" className={!details ? 'active' : ''} onClick={() => (setDetails(false), setExpanded(new Set()))}>
+            عناوين بس
+          </button>
+          <button type="button" className={details ? 'active' : ''} onClick={() => setDetails(true)}>
+            مع التفاصيل
+          </button>
+        </div>
         {(voidedCount > 0 || showVoided) && (
           <button type="button" className={showVoided ? 'primary' : 'ghost'} onClick={() => setShowVoided(!showVoided)}>
             {showVoided ? '← الفواتير الشغّالة' : `الملغاة (${voidedCount})`}
@@ -196,9 +228,12 @@ export function Invoices({ initial }: { initial?: string } = {}) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((i) => (
+            {rows.map((i) => {
+              const open = details || expanded.has(i.id);
+              const im = (v: number) => money(state, v, i.currency);
+              return (
+              <Fragment key={i.id}>
               <tr
-                key={i.id}
                 className={`clickable ${i.voidEntryId ? 'voided' : ''}`}
                 onClick={() => navigate('invoice', i.id)}
                 onContextMenu={(e) => {
@@ -206,7 +241,12 @@ export function Invoices({ initial }: { initial?: string } = {}) {
                   setMenu({ inv: i, x: e.clientX, y: e.clientY });
                 }}
               >
-                <td>{INVOICE_KIND_NAMES[i.kind]}</td>
+                <td>
+                  <button type="button" className="ghost row-expand" title={open ? 'خبّي المواد' : 'شوف المواد'} aria-expanded={open} onClick={(e) => (e.stopPropagation(), details ? setDetails(false) : toggleRow(i.id))}>
+                    {open ? '▾' : '◂'}
+                  </button>
+                  {INVOICE_KIND_NAMES[i.kind]}
+                </td>
                 <td className="mono">
                   {invoiceNo(i)}
                   {i.ref?.trim() && <small className="muted"> ({i.number})</small>}
@@ -239,7 +279,28 @@ export function Invoices({ initial }: { initial?: string } = {}) {
                   {i.replaces && <span className="tag">معدّلة</span>}
                 </td>
               </tr>
-            ))}
+              {open && i.lines.length > 0 && (
+                <tr className={`st-items ${i.voidEntryId ? 'voided' : ''}`} onClick={() => navigate('invoice', i.id)}>
+                  <td />
+                  <td colSpan={showProfit && side === 'sale' ? 8 : 7}>
+                    <ul>
+                      {i.lines.map((l, n) => {
+                        const unit = l.unit ?? (l.itemId ? state.items[l.itemId]?.unit : '') ?? '';
+                        return (
+                          <li key={n}>
+                            {l.description} <span>— {qtyText(l.qty)} {unit} × {im(l.price)}{l.discount > 0 ? ` (خصم ${im(l.discount)})` : ''} = {im(lineAmount(l))}</span>
+                          </li>
+                        );
+                      })}
+                      {i.discount > 0 && <li>خصم على الفاتورة: <span>{im(i.discount)}</span></li>}
+                      {i.notes?.trim() && <li>ملاحظات: <span>{i.notes}</span></li>}
+                    </ul>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
+              );
+            })}
           </tbody>
         </table>
       )}

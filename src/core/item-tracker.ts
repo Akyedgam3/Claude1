@@ -7,6 +7,8 @@ import type { CompanyState, Invoice, InvoiceKind, Item } from './types';
 export interface Period {
   from?: string;
   to?: string;
+  /** مستودع واحد بس (طلب زبون: «المادة عندي بأكتر من مخزن، بدي راقبها بمخزن محدد»)؛ بدونه كل المستودعات */
+  warehouseId?: string;
 }
 
 const INVOICE_LABEL: Record<InvoiceKind, string> = { sale: 'فاتورة مبيع', purchase: 'فاتورة شراء', sale_return: 'مرتجع مبيع', purchase_return: 'مرتجع شراء' };
@@ -74,7 +76,7 @@ type Raw = Omit<ItemMove, 'balance'>;
  * كل الحركات اللي بتأثر على كميات المواد (بدون الملغى)، مجمّعة لكل مادة ومرتّبة.
  * مرور واحد على الفواتير والعمليات لكل المواد (أو لمادة وحدة إذا انطلبت)، فبتضل سريعة مع آلاف المواد.
  */
-function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
+function collectMoves(state: CompanyState, only?: string, wh?: string): Map<string, Raw[]> {
   const map = new Map<string, Raw[]>();
   let n = 0;
   // وقت تسجيل المستندات اللي ما فيها وقت (القديمة): من قيدها إذا إلها قيد
@@ -88,7 +90,7 @@ function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
   };
   const partyName = (id?: string | null) => (id ? (state.parties[id]?.name ?? '') : '');
   for (const inv of state.invoices) {
-    if (inv.voidEntryId) continue;
+    if (inv.voidEntryId || (wh && inv.warehouseId !== wh)) continue;
     const dir = DIR[inv.kind];
     const isSale = inv.kind === 'sale' || inv.kind === 'sale_return';
     const isBuy = !isSale;
@@ -122,13 +124,29 @@ function collectMoves(state: CompanyState, only?: string): Map<string, Raw[]> {
     }
   }
   for (const a of state.adjustments) {
+    if (wh && a.warehouseId !== wh) continue;
     const at = a.createdAt ?? (a.entryId ? entryAt.get(a.entryId) : undefined);
     for (const l of a.lines) push(l.itemId, { date: a.date, ...(at ? { at } : {}), type: ADJUSTMENT_NAMES[a.kind] ?? 'تعديل مخزون', kind: 'adjust', ref: `#${a.number}`, party: a.memo ?? '', qty: l.qty, sold: 0, unitPrice: l.qty ? Math.round(l.cost / l.qty) : 0, revenue: 0, cost: l.cost, profit: 0 });
   }
   for (const p of state.productions ?? []) {
-    if (p.voided) continue;
+    if (p.voided || (wh && p.warehouseId !== wh)) continue;
     for (const i of p.inputs) push(i.itemId, { date: p.date, ...(p.createdAt ? { at: p.createdAt } : {}), type: 'إنتاج (مادة خام)', kind: 'production', ref: `#${p.number}`, party: p.memo ?? '', qty: -i.qty, sold: 0, unitPrice: 0, revenue: 0, cost: -i.cost, profit: 0 });
     for (const o of p.outputs) push(o.itemId, { date: p.date, ...(p.createdAt ? { at: p.createdAt } : {}), type: 'إنتاج', kind: 'production', ref: `#${p.number}`, party: p.memo ?? '', qty: o.qty, sold: 0, unitPrice: o.qty ? Math.round(o.cost / o.qty) : 0, revenue: 0, cost: o.cost, profit: 0 });
+  }
+  // التحويلات بين المستودعات: بكل المستودعات ما بتغيّر شي، بس بمستودع واحد هي داخل أو خارج
+  if (wh) {
+    const whName = (id: string) => state.warehouses[id]?.name ?? '';
+    for (const t of state.transfers ?? []) {
+      if (t.from !== wh && t.to !== wh) continue;
+      const out = t.from === wh;
+      const other = whName(out ? t.to : t.from);
+      for (const l of t.lines) {
+        const m = { kind: 'adjust' as const, ref: `#${t.number}`, sold: 0, unitPrice: 0, revenue: 0, cost: 0, profit: 0 };
+        push(l.itemId, { ...m, date: t.date, type: out ? `تحويل لـ ${other}` : `تحويل من ${other}`, party: t.memo ?? '', qty: out ? -l.qty : l.qty });
+        // التحويل الملغى: البضاعة رجعت لمكانها بتاريخ الإلغاء
+        if (t.voided) push(l.itemId, { ...m, date: t.voided.date, type: 'إلغاء تحويل', party: t.memo ?? '', qty: out ? l.qty : -l.qty });
+      }
+    }
   }
   // بنفس اليوم: حسب وقت التسجيل إذا معروف للتنين، وإلا الداخل قبل الخارج (حتى ما يطلع الرصيد سالب بالغلط)
   for (const list of map.values()) list.sort((x, y) => x.date.localeCompare(y.date) || (x.at && y.at ? x.at.localeCompare(y.at) : y.qty - x.qty) || x.order - y.order);
@@ -153,12 +171,12 @@ function withBalance(raw: Raw[], period: Period): { opening: number; moves: Item
 
 /** حركة مادة وحدة بالفترة: رصيد أول المدة، كل حركة مع الرصيد بعدها، ورصيد آخر المدة. */
 export function itemMovements(state: CompanyState, itemId: string, period: Period = {}): { opening: number; moves: ItemMove[]; closing: number } {
-  return withBalance(collectMoves(state, itemId).get(itemId) ?? [], period);
+  return withBalance(collectMoves(state, itemId, period.warehouseId).get(itemId) ?? [], period);
 }
 
 /** ملخص كل المواد بالفترة: المبيع والربح والكميات، للقائمة الرئيسية بمراقبة المواد. */
 export function itemsSummary(state: CompanyState, period: Period = {}): ItemSummary[] {
-  const all = collectMoves(state);
+  const all = collectMoves(state, undefined, period.warehouseId);
   return Object.values(state.items)
     .filter((i) => !i.archived)
     .map((item) => {
