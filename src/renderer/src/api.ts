@@ -16,6 +16,16 @@ export const IS_PLAY = (() => {
 export const IS_WEB = IS_MOBILE && typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
 
 /** مكان النسخ الاحتياطي التلقائي بالكمبيوتر. */
+/** طابعة على نظام وزن (wazn-printers list). */
+export interface OsPrinter {
+  name: string;
+  uri: string;
+  receipt: boolean;
+  isDefault: boolean;
+  width: 80 | 58 | null;
+  via: 'usb' | 'network' | 'other';
+}
+
 export interface BackupLocation {
   dir?: string;
   keep: number;
@@ -135,6 +145,11 @@ export const api = {
     wifiConnect: (ssid: string, password: string) => inv<boolean>('os:wifiConnect', ssid, password),
     key: (key: string) => inv<boolean>('os:key', key),
     printers: () => inv<boolean>('os:printers'),
+    printerList: () => inv<OsPrinter[]>('os:printerList'),
+    printerScan: () => inv<OsPrinter[]>('os:printerScan'),
+    printerAddIp: (ip: string, width: 80 | 58) => inv<OsPrinter[]>('os:printerAddIp', ip, width),
+    printerAction: (what: 'default' | 'remove' | 'width', name: string, value?: 80 | 58) => inv<OsPrinter[]>('os:printerAction', what, name, value),
+    printerTest: (name: string, width: 80 | 58 | null) => inv<boolean>('os:printerTest', name, width),
     calibrate: (points: { ox: number; oy: number; ex: number; ey: number }[]) => inv<number>('os:calibrate', points),
     touchReset: () => inv<boolean>('os:touchReset'),
     mouse: () => inv<boolean>('os:mouse'),

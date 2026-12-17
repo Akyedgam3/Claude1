@@ -5479,3 +5479,13 @@ table.lines tr.line-flash > td { animation: line-flash 1.2s ease 2; }
 .serial-alert button { background: #c62828; color: #fff; border: 0; }
 .serial-alert { position: sticky; top: 0; z-index: 4; }
 .serials-back mark.miss { color: transparent; border-radius: 3px; background: rgba(211, 47, 47, 0.28); text-decoration: underline wavy #d32f2f; }
+/* نظام وزن ← الطابعات */
+.wos-printers { display: grid; gap: 6px; }
+.wos-printer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border, #d8dde3); background: var(--card, #fff); }
+.wos-printer.default { border-color: #12805c; background: rgba(18,128,92,0.08); }
+.wos-printer-name { display: grid; gap: 2px; min-width: 0; }
+.wos-printer-name strong { direction: ltr; text-align: start; overflow-wrap: anywhere; }
+.wos-printer-name small { opacity: 0.75; }
+.wos-printer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.wos-printer-actions button { min-height: 40px; }
+.wos-panel .link { margin-top: 8px; }

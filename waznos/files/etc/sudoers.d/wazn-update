@@ -1,1 +1,1 @@
-wazn ALL=(root) NOPASSWD: /usr/local/bin/wazn-os-update
+wazn ALL=(root) NOPASSWD: /usr/local/bin/wazn-os-update, /usr/local/bin/wazn-printers

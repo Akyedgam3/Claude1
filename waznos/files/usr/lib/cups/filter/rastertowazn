@@ -1,0 +1,193 @@
+#!/usr/bin/python3
+# فلتر CUPS لطابعات الإيصالات الحرارية (ESC/POS: Xprinter, Epson TM, Rongta, HPRT, Gprinter, ZJiang...)
+# بياخد صورة الصفحة (CUPS raster) وبيبعتها للطابعة بأمر الصورة «GS v 0»، وبالآخر بيقص الورق.
+# الاستعمال من CUPS: rastertowazn job user title copies options [file]
+# الخيارات (من ملف PPD): WaznCut=Partial|Full|None  WaznCutWhen=Job|Page  WaznFeed=0..10  WaznDrawer=Off|Before|After
+import ctypes
+import ctypes.util
+import os
+import sys
+
+HEADER = 1796  # حجم cups_page_header2_t
+BAND = 128     # أسطر بكل أمر صورة (الطابعات الرخيصة ذاكرتها صغيرة)
+
+
+def log(level, msg):
+    sys.stderr.write(f'{level}: rastertowazn: {msg}\n')
+    sys.stderr.flush()
+
+
+def load_cups():
+    for name in ('libcups.so.2', ctypes.util.find_library('cups'), 'libcupsimage.so.2'):
+        if not name:
+            continue
+        try:
+            lib = ctypes.CDLL(name)
+            lib.cupsRasterOpen  # noqa: B018 — بيتأكد إنو الدالة موجودة
+            return lib
+        except (OSError, AttributeError):
+            continue
+    raise SystemExit('ERROR: rastertowazn: ما لقينا libcups')
+
+
+def ppd_value(key, default):
+    """قيمة من ملف PPD (CUPS بيعطينا مسارو بـ $PPD)، متل *WaznDots: 576"""
+    path = os.environ.get('PPD')
+    if path:
+        try:
+            with open(path, encoding='latin-1') as f:
+                for line in f:
+                    if line.startswith('*' + key + ':'):
+                        return line.split(':', 1)[1].strip().strip('"')
+        except OSError:
+            pass
+    return default
+
+
+def parse_options(text):
+    out = {}
+    for part in (text or '').split():
+        k, _, v = part.partition('=')
+        out[k.lower()] = v
+    return out
+
+
+def u32(buf, off):
+    return int.from_bytes(buf[off:off + 4], sys.byteorder)
+
+
+def main():
+    args = sys.argv
+    if len(args) < 6:
+        sys.stderr.write('Usage: rastertowazn job user title copies options [file]\n')
+        return 1
+    opts = parse_options(args[5])
+    ppd_defaults = {
+        'wazncut': ppd_value('DefaultWaznCut', 'Partial'),
+        'wazncutwhen': ppd_value('DefaultWaznCutWhen', 'Job'),
+        'waznfeed': ppd_value('DefaultWaznFeed', '4'),
+        'wazndrawer': ppd_value('DefaultWaznDrawer', 'Off'),
+    }
+    opt = lambda k: opts.get(k) or ppd_defaults[k]  # noqa: E731
+    cut = opt('wazncut').lower()
+    cut_each_page = opt('wazncutwhen').lower() == 'page'
+    try:
+        feed = max(0, min(10, int(opt('waznfeed'))))
+    except ValueError:
+        feed = 4
+    drawer = opt('wazndrawer').lower()
+    dots = int(ppd_value('WaznDots', '576'))  # عرض الطباعة بالنقاط: 80mm = 576، 58mm = 384
+
+    fd = 0
+    if len(args) > 6:
+        fd = os.open(args[6], os.O_RDONLY)
+    cups = load_cups()
+    cups.cupsRasterOpen.restype = ctypes.c_void_p
+    cups.cupsRasterOpen.argtypes = [ctypes.c_int, ctypes.c_int]
+    cups.cupsRasterReadHeader2.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    cups.cupsRasterReadPixels.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint]
+    cups.cupsRasterReadPixels.restype = ctypes.c_uint
+    cups.cupsRasterClose.argtypes = [ctypes.c_void_p]
+    ras = cups.cupsRasterOpen(fd, 0)  # CUPS_RASTER_READ
+    if not ras:
+        log('ERROR', 'ما قدرنا نقرا الصفحة')
+        return 1
+
+    out = sys.stdout.buffer
+    out.write(b'\x1b@')  # تهيئة الطابعة
+    if drawer == 'before':
+        out.write(b'\x1bp\x00\x19\xfa')
+    header = ctypes.create_string_buffer(HEADER)
+    page = 0
+    width_bytes = dots // 8
+    while cups.cupsRasterReadHeader2(ras, header):
+        page += 1
+        h = header.raw
+        width, height = u32(h, 372), u32(h, 376)
+        bpc, bpp, bpl, space = u32(h, 384), u32(h, 388), u32(h, 392), u32(h, 400)
+        negative = u32(h, 336)
+        if bpc not in (1, 8) or bpp not in (1, 8):
+            log('ERROR', f'صيغة صورة مش مدعومة ({bpp} bit)')
+            return 1
+        # K (3) و Gray معكوس: 1 = أسود. W (0/18): 1 = أبيض
+        white_is_one = space in (0, 18)
+        if negative:
+            white_is_one = not white_is_one
+        log('INFO', f'صفحة {page}: {width}x{height}')
+        line = ctypes.create_string_buffer(bpl)
+        # قص الأطراف بالنص إذا الصفحة أعرض من الطابعة (متل تعريف ويندوز)، وإذا أضيق منحطها بالنص
+        skip = max(0, (width - dots) // 2)
+        pad = max(0, (dots - width) // 2)
+        rows = []
+        for _ in range(height):
+            if cups.cupsRasterReadPixels(ras, line, bpl) < bpl:
+                break
+            data = line.raw
+            if bpp == 8:
+                bits = bytearray((width + 7) // 8)
+                for x in range(width):
+                    v = data[x]
+                    black = v < 128 if white_is_one else v >= 128
+                    if black:
+                        bits[x >> 3] |= 0x80 >> (x & 7)
+                data = bytes(bits)
+            elif white_is_one:
+                data = bytes(b ^ 0xFF for b in data)
+            row = bitrow(data, width, skip, pad, dots)
+            rows.append(row)
+        # الأسطر البيضا بالآخر ما منطبعها (توفير ورق)
+        blank = bytes(width_bytes)
+        while rows and rows[-1] == blank:
+            rows.pop()
+        # والبيضا بالأول كمان (صفحة أطول من الإيصال)، بس منخلّي شوية فراغ
+        top = 0
+        while top < len(rows) and rows[top] == blank:
+            top += 1
+        rows = rows[max(0, top - 8):]
+        for i in range(0, len(rows), BAND):
+            band = rows[i:i + BAND]
+            n = len(band)
+            out.write(b'\x1dv0\x00' + bytes((width_bytes & 255, width_bytes >> 8, n & 255, n >> 8)))
+            out.write(b''.join(band))
+        if cut_each_page:
+            finish(out, feed, cut)
+        out.flush()
+    if page and not cut_each_page:
+        finish(out, feed, cut)
+    if drawer == 'after':
+        out.write(b'\x1bp\x00\x19\xfa')
+    out.flush()
+    cups.cupsRasterClose(ras)
+    if page == 0:
+        log('ERROR', 'ما في صفحات')
+        return 1
+    return 0
+
+
+def bitrow(data, width, skip, pad, dots):
+    """سطر بعرض الطابعة بالضبط (dots نقطة)، مقصوص أو مزاح بالنص."""
+    if skip == 0 and pad == 0 and width == dots:
+        return bytes(data[: dots // 8])
+    n = int.from_bytes(data[: (width + 7) // 8], 'big')
+    total = ((width + 7) // 8) * 8
+    if skip:
+        # النقاط من skip لـ skip+dots
+        n >>= total - skip - dots
+        n &= (1 << dots) - 1
+    else:
+        n >>= total - width
+        n <<= dots - width - pad
+    return n.to_bytes(dots // 8, 'big')
+
+
+def finish(out, feed, cut):
+    if feed:
+        out.write(b'\x1bd' + bytes((feed,)))
+    if cut == 'full':
+        out.write(b'\x1dVA\x00')
+    elif cut == 'partial':
+        out.write(b'\x1dVB\x00')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

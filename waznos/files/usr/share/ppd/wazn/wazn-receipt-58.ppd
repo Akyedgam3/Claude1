@@ -1,0 +1,119 @@
+*PPD-Adobe: "4.3"
+*% Wazn OS: thermal receipt printer 58mm (ESC/POS raster). Filter: rastertowazn
+*FormatVersion: "4.3"
+*FileVersion: "1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "WAZN58.PPD"
+*Manufacturer: "Wazn"
+*Product: "(Receipt Printer 58mm)"
+*ModelName: "Wazn Receipt Printer 58mm ESC-POS"
+*ShortNickName: "Wazn Receipt 58mm"
+*NickName: "Wazn Receipt Printer 58mm ESC-POS"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*cupsModelNumber: 58
+*cupsManualCopies: False
+*cupsFilter: "application/vnd.cups-raster 0 rastertowazn"
+*WaznDots: "384"
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: X58MMY297MM
+*PageSize X58MMY100MM/58 x 100mm: "<</PageSize[164 283]/ImagingBBox null>>setpagedevice"
+*PageSize X58MMY150MM/58 x 150mm: "<</PageSize[164 425]/ImagingBBox null>>setpagedevice"
+*PageSize X58MMY200MM/58 x 200mm: "<</PageSize[164 567]/ImagingBBox null>>setpagedevice"
+*PageSize X58MMY297MM/58 x 297mm: "<</PageSize[164 842]/ImagingBBox null>>setpagedevice"
+*PageSize X58MMY500MM/58 x 500mm: "<</PageSize[164 1417]/ImagingBBox null>>setpagedevice"
+*PageSize X58MMY1000MM/58 x 1000mm: "<</PageSize[164 2835]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Page Region: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: X58MMY297MM
+*PageRegion X58MMY100MM/58 x 100mm: "<</PageSize[164 283]/ImagingBBox null>>setpagedevice"
+*PageRegion X58MMY150MM/58 x 150mm: "<</PageSize[164 425]/ImagingBBox null>>setpagedevice"
+*PageRegion X58MMY200MM/58 x 200mm: "<</PageSize[164 567]/ImagingBBox null>>setpagedevice"
+*PageRegion X58MMY297MM/58 x 297mm: "<</PageSize[164 842]/ImagingBBox null>>setpagedevice"
+*PageRegion X58MMY500MM/58 x 500mm: "<</PageSize[164 1417]/ImagingBBox null>>setpagedevice"
+*PageRegion X58MMY1000MM/58 x 1000mm: "<</PageSize[164 2835]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: X58MMY297MM
+*ImageableArea X58MMY100MM: "0 0 164 283"
+*ImageableArea X58MMY150MM: "0 0 164 425"
+*ImageableArea X58MMY200MM: "0 0 164 567"
+*ImageableArea X58MMY297MM: "0 0 164 842"
+*ImageableArea X58MMY500MM: "0 0 164 1417"
+*ImageableArea X58MMY1000MM: "0 0 164 2835"
+*DefaultPaperDimension: X58MMY297MM
+*PaperDimension X58MMY100MM: "164 283"
+*PaperDimension X58MMY150MM: "164 425"
+*PaperDimension X58MMY200MM: "164 567"
+*PaperDimension X58MMY297MM: "164 842"
+*PaperDimension X58MMY500MM: "164 1417"
+*PaperDimension X58MMY1000MM: "164 2835"
+
+*VariablePaperSize: True
+*MaxMediaWidth: "164"
+*MaxMediaHeight: "9288"
+*HWMargins: 0 0 0 0
+*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
+*ParamCustomPageSize Width: 1 points 72 164
+*ParamCustomPageSize Height: 2 points 72 9288
+*ParamCustomPageSize WidthOffset: 3 points 0 0
+*ParamCustomPageSize HeightOffset: 4 points 0 0
+*ParamCustomPageSize Orientation: 5 int 0 0
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 20 AnySetup *Resolution
+*DefaultResolution: 203dpi
+*Resolution 203dpi/203 DPI: "<</HWResolution[203 203]/cupsBitsPerColor 1/cupsColorOrder 0/cupsColorSpace 3>>setpagedevice"
+*CloseUI: *Resolution
+
+*OpenUI *WaznCut/Cut paper: PickOne
+*OrderDependency: 30 AnySetup *WaznCut
+*DefaultWaznCut: Partial
+*WaznCut Partial/Partial cut: ""
+*WaznCut Full/Full cut: ""
+*WaznCut None/No cut: ""
+*CloseUI: *WaznCut
+
+*OpenUI *WaznCutWhen/Cut after: PickOne
+*OrderDependency: 30 AnySetup *WaznCutWhen
+*DefaultWaznCutWhen: Job
+*WaznCutWhen Job/End of receipt: ""
+*WaznCutWhen Page/Every page: ""
+*CloseUI: *WaznCutWhen
+
+*OpenUI *WaznFeed/Feed lines before cut: PickOne
+*OrderDependency: 30 AnySetup *WaznFeed
+*DefaultWaznFeed: 4
+*WaznFeed 0/0 lines: ""
+*WaznFeed 1/1 lines: ""
+*WaznFeed 2/2 lines: ""
+*WaznFeed 3/3 lines: ""
+*WaznFeed 4/4 lines: ""
+*WaznFeed 5/5 lines: ""
+*WaznFeed 6/6 lines: ""
+*WaznFeed 7/7 lines: ""
+*WaznFeed 8/8 lines: ""
+*WaznFeed 9/9 lines: ""
+*WaznFeed 10/10 lines: ""
+*CloseUI: *WaznFeed
+
+*OpenUI *WaznDrawer/Open cash drawer: PickOne
+*OrderDependency: 30 AnySetup *WaznDrawer
+*DefaultWaznDrawer: Off
+*WaznDrawer Off/No: ""
+*WaznDrawer Before/Before printing: ""
+*WaznDrawer After/After printing: ""
+*CloseUI: *WaznDrawer
+
+*% End of PPD

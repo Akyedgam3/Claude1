@@ -47,3 +47,26 @@ describe('Wazn OS touch', () => {
     expect(correction(pts.slice(0, 2))).toBeNull();
   });
 });
+
+describe('Wazn OS printers', () => {
+  it('parses «wazn-printers list»', async () => {
+    const { parsePrinters } = await import('../src/main/waznos');
+    const list = parsePrinters('Receipt-80|usb://Printer/POS-80?serial=1|1|1|80\nReceipt-LAN|socket://192.168.1.50:9100|1|0|58\nHP-P1102|usb://HP/LaserJet?serial=0|0|0|\n\n');
+    expect(list).toEqual([
+      { name: 'Receipt-80', uri: 'usb://Printer/POS-80?serial=1', receipt: true, isDefault: true, width: 80, via: 'usb' },
+      { name: 'Receipt-LAN', uri: 'socket://192.168.1.50:9100', receipt: true, isDefault: false, width: 58, via: 'network' },
+      { name: 'HP-P1102', uri: 'usb://HP/LaserJet?serial=0', receipt: false, isDefault: false, width: null, via: 'usb' },
+    ]);
+  });
+
+  it('ships receipt drivers for 80mm (576 dots) and 58mm (384 dots)', async () => {
+    const fs = await import('node:fs');
+    for (const [mm, dots] of [[80, 576], [58, 384]]) {
+      const ppd = fs.readFileSync(`waznos/files/usr/share/ppd/wazn/wazn-receipt-${mm}.ppd`, 'latin1');
+      expect(ppd).toContain(`*WaznDots: "${dots}"`);
+      expect(ppd).toContain('rastertowazn');
+    }
+    const filter = fs.statSync('waznos/files/usr/lib/cups/filter/rastertowazn');
+    expect(filter.mode & 0o111).toBeTruthy();
+  });
+});

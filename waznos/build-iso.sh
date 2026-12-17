@@ -34,7 +34,8 @@ apt-get install -y -qq --no-install-recommends \
   xserver-xorg-core xserver-xorg-legacy xserver-xorg-video-all xserver-xorg-input-all xinput unclutter-xfixes xinit x11-xserver-utils x11-xkb-utils \
   openbox udiskie feh plymouth plymouth-themes at-spi2-core adwaita-icon-theme hicolor-icon-theme gnome-themes-extra \
   fonts-noto-core fonts-dejavu-core \
-  cups cups-filters printer-driver-all system-config-printer \
+  cups cups-filters printer-driver-all system-config-printer python3 \
+  ipp-usb avahi-daemon cups-browsed foomatic-db-compressed-ppds openprinting-ppds \
   libnss3 libgtk-3-0t64 libasound2t64 libgbm1 libxss1 libnotify4 libsecret-1-0 libdrm2 libxkbfile1 xdg-utils \
   pkexec polkitd policykit-1-gnome alsa-utils
 locale-gen en_US.UTF-8 ar_SY.UTF-8 >/dev/null
@@ -60,6 +61,8 @@ echo "$VER" > chroot/etc/wazn-os-version
 chroot chroot systemctl enable wazn-machine-id.service >/dev/null
 chroot chroot systemctl enable NetworkManager >/dev/null 2>&1 || true
 chroot chroot systemctl enable cups >/dev/null 2>&1 || true
+chroot chroot systemctl enable wazn-printers.service avahi-daemon ipp-usb >/dev/null 2>&1 || true
+chmod 755 chroot/usr/lib/cups/filter/rastertowazn
 # شاشة الإقلاع: شعار وزن بدل الكتابة
 chroot chroot update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/wazn/wazn.plymouth 300 >/dev/null
 chroot chroot update-alternatives --set default.plymouth /usr/share/plymouth/themes/wazn/wazn.plymouth

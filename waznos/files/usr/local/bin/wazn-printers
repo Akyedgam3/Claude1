@@ -1,0 +1,122 @@
+#!/bin/bash
+# طابعات نظام وزن (root): بيعرّف أي طابعة بتنشبك لحالها.
+#   wazn-printers scan              كل طابعة USB جديدة ← إيصالات (حرارية ESC/POS) بتعريف وزن، وغيرها بأنسب تعريف
+#   wazn-printers add-ip <IP> [80|58] [اسم]   طابعة إيصالات عالشبكة (منفذ 9100)
+#   wazn-printers default <اسم>     الطابعة الافتراضية
+#   wazn-printers width <اسم> <80|58>  عرض ورق طابعة الإيصالات
+#   wazn-printers remove <اسم>
+#   wazn-printers list              سطر لكل طابعة: الاسم|الجهاز|إيصالات؟|افتراضية؟|العرض
+# بيشتغل لحالو بالإقلاع (wazn-printers.service) ولما تنشبك طابعة (udev 61-wazn-printers.rules).
+set -u
+PPD_DIR=/usr/share/ppd/wazn
+# كلمات بتدل إنها طابعة إيصالات حرارية (من اسمها أو من «device-id» تبعها)
+THERMAL='ESC/POS|ESCPOS|POS-?[0-9]|POS ?Printer|Thermal|Receipt|Xprinter|XP-?[0-9]|TM-?[TMPLHU][0-9]|Rongta|RP-?[0-9]|HPRT|TP-?80|Gprinter|GP-?[0-9]|ZJiang|ZJ-?[0-9]|Bixolon|SRP-|Sewoo|LK-T|Citizen CT|CT-S|Star TSP|TSP[0-9]|SNBC|BTP-|Sunmi|Winpos|JP-?80|80mm|58mm|SPRT|Senor|Partner RP|Posiflex|PP-?[0-9]{4}'
+LOCK=/run/wazn-printers.lock
+
+wait_cups() {
+  for _ in $(seq 1 30); do lpstat -r >/dev/null 2>&1 && return 0; sleep 1; done
+  return 1
+}
+
+# اسم صالح لـ CUPS (أحرف وأرقام و- بس) وما بيتكرر
+qname() {
+  local base n
+  base=$(printf '%s' "$1" | tr -c 'A-Za-z0-9_-' '-' | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
+  [ -n "$base" ] || base=Printer
+  n=$base; i=2
+  while lpstat -p "$n" >/dev/null 2>&1; do n="$base-$i"; i=$((i + 1)); done
+  printf '%s' "$n"
+}
+
+has_default() { lpstat -d 2>/dev/null | grep -q ':'; }
+
+add_receipt() { # uri width name
+  local name
+  name=$(qname "$3")
+  lpadmin -p "$name" -E -v "$1" -P "$PPD_DIR/wazn-receipt-$2.ppd" -o printer-is-shared=false -o "media=X$2MMY297MM" 2>/dev/null || return 1
+  cupsenable "$name" 2>/dev/null; cupsaccept "$name" 2>/dev/null
+  # طابعة الإيصالات هي الافتراضية إذا ما في وحدة (الكاشير أكتر شي بيطبع إيصالات)
+  has_default || lpadmin -d "$name"
+  echo "added receipt $name ($2mm) $1"
+}
+
+add_other() { # uri make-and-model device-id
+  local drv name
+  drv=""
+  [ -n "$3" ] && drv=$(lpinfo --device-id "$3" -m 2>/dev/null | awk '$1 !~ /^(raw|everywhere|driverless)/ {print $1; exit}')
+  [ -z "$drv" ] && [ -n "$2" ] && drv=$(lpinfo --make-and-model "$2" -m 2>/dev/null | awk '$1 !~ /^(raw|everywhere|driverless)/ {print $1; exit}')
+  if [ -z "$drv" ]; then echo "no driver for $2 ($1)"; return 1; fi
+  name=$(qname "$2")
+  lpadmin -p "$name" -E -v "$1" -m "$drv" -o printer-is-shared=false 2>/dev/null || return 1
+  has_default || lpadmin -d "$name"
+  echo "added $name with $drv"
+}
+
+scan() {
+  wait_cups || { echo "cups not running"; return 1; }
+  local have uri mm id info cls width
+  have=$(lpstat -v 2>/dev/null | sed -n 's/^device for [^:]*: //p')
+  # «lpinfo -l -v»: كتلة لكل جهاز (uri، class، info، make-and-model، device-id)
+  lpinfo -l -v --timeout 8 2>/dev/null | awk '
+    /^Device: uri = / { if (u != "") print u "\t" c "\t" m "\t" d "\t" i; u = substr($0, index($0, "= ") + 2); c = m = d = i = ""; next }
+    /^ *class = / { c = substr($0, index($0, "= ") + 2); next }
+    /^ *make-and-model = / { m = substr($0, index($0, "= ") + 2); next }
+    /^ *device-id = / { d = substr($0, index($0, "= ") + 2); next }
+    /^ *info = / { i = substr($0, index($0, "= ") + 2); next }
+    END { if (u != "") print u "\t" c "\t" m "\t" d "\t" i }' |
+  while IFS=$'\t' read -r uri cls mm id info; do
+    case "$uri" in usb://*) ;; *) continue ;; esac
+    printf '%s\n' "$have" | grep -qxF "$uri" && continue
+    [ "$mm" = "Unknown" ] && mm=""
+    # الرقم التسلسلي بالرابط (?serial=) ممكن يكون فيه أي شي، فمنشيلو قبل الفحص
+    if printf '%s %s %s %s' "${uri%%\?*}" "$mm" "$id" "$info" | grep -qiE "$THERMAL"; then
+      width=80
+      printf '%s %s %s' "${uri%%\?*}" "$mm" "$id" | grep -qiE '(^|[^0-9])58([^0-9]|$)' && width=58
+      add_receipt "$uri" "$width" "Receipt-$width"
+    else
+      add_other "$uri" "${mm:-$info}" "$id" || true
+    fi
+  done
+}
+
+list() {
+  wait_cups >/dev/null 2>&1
+  local def name uri ppd receipt width
+  def=$(lpstat -d 2>/dev/null | sed -n 's/^.*: //p')
+  lpstat -v 2>/dev/null | sed -n 's/^device for \([^:]*\): \(.*\)$/\1\t\2/p' | while IFS=$'\t' read -r name uri; do
+    receipt=0; width=""
+    ppd=/etc/cups/ppd/$name.ppd
+    if [ -f "$ppd" ] && grep -q 'rastertowazn' "$ppd"; then
+      receipt=1
+      width=$(sed -n 's/^\*WaznDots: "\([0-9]*\)".*/\1/p' "$ppd")
+      [ "$width" = 384 ] && width=58 || width=80
+    fi
+    printf '%s|%s|%s|%s|%s\n' "$name" "$uri" "$receipt" "$([ "$name" = "$def" ] && echo 1 || echo 0)" "$width"
+  done
+}
+
+case "${1:-scan}" in
+  scan)
+    exec 9>"$LOCK"; flock -w 60 9 || exit 1
+    sleep "${WAZN_PRINTERS_DELAY:-2}" # الطابعة بتاخد ثانية لتبيّن بعد ما تنشبك
+    scan ;;
+  add-ip)
+    ip=${2:-}; w=${3:-80}
+    printf '%s' "$ip" | grep -qE '^[A-Za-z0-9.-]+(:[0-9]+)?$' || { echo "bad address" >&2; exit 2; }
+    [ "$w" = 58 ] || w=80
+    case "$ip" in *:*) uri="socket://$ip" ;; *) uri="socket://$ip:9100" ;; esac
+    wait_cups && add_receipt "$uri" "$w" "${4:-Receipt-LAN}" ;;
+  default)
+    lpadmin -d "${2:?}" ;;
+  width)
+    w=${3:-80}; [ "$w" = 58 ] || w=80
+    uri=$(lpstat -v "${2:?}" 2>/dev/null | sed -n 's/^device for [^:]*: //p')
+    [ -n "$uri" ] || exit 2
+    lpadmin -p "$2" -P "$PPD_DIR/wazn-receipt-$w.ppd" -o "media=X${w}MMY297MM" ;;
+  remove)
+    lpadmin -x "${2:?}" ;;
+  list)
+    list ;;
+  *)
+    echo "usage: wazn-printers scan|list|add-ip IP [80|58] [name]|default NAME|width NAME 80|58|remove NAME" >&2; exit 2 ;;
+esac

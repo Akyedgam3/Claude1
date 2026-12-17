@@ -22,7 +22,7 @@ import { CompanyStore, peekCompany, type Credentials } from '../storage/company-
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
 import { readCsv } from '../app/csv-read';
-import { calibrateTouch, hasMouse, isWaznOs, osUpdate, resetTouch, openPrinters, osInfo, power, typeKey, wifiConnect, wifiList } from './waznos';
+import { calibrateTouch, hasMouse, isWaznOs, osUpdate, resetTouch, openPrinters, osInfo, power, printerAction, printerAddIp, printerList, printerScan, typeKey, wifiConnect, wifiList } from './waznos';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -386,6 +386,27 @@ async function fitForPrint(contents: WebContents, paper: string, fit: boolean): 
  * فحتى لو تعريف الطابعة تجاهل مقاس الورقة أو الشاشة كانت طويلة ما بيطلع ورق زيادة («نقطة البيع بتطبع 20 صفحة»).
  * بيرجّع null إذا ما في إيصال ينطبع (منرجع للطريقة القديمة).
  */
+/** ورقة تجربة للطابعة (نظام وزن ← الطابعات ← «تجربة»): إيصال صغير، أو A4 للطابعات العادية. */
+async function printTestReceipt(name: string, width: 80 | 58 | null): Promise<boolean> {
+  if (!/^[A-Za-z0-9_.-]{1,60}$/.test(name)) throw new Error('اسم طابعة غير صالح');
+  const w = width ?? 0;
+  const html = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+    @page { size: ${w ? `${w}mm 90mm` : 'A4'}; margin: ${w ? '0' : '15mm'}; }
+    body { margin: 0; font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif; text-align: center; color: #000; }
+    .box { padding: 4mm ${w ? '5mm' : '0'}; } h1 { font-size: ${w ? 20 : 34}px; margin: 2mm 0; } p { margin: 1.5mm 0; font-size: ${w ? 13 : 18}px; }
+    .bar { border-top: 3mm solid #000; margin: 3mm 0; }
+  </style></head><body><div class="box"><h1>وزن</h1><p>الطابعة شغّالة</p><p dir="ltr">${name}</p><div class="bar"></div><p>${w ? `ورق ${w} ملم` : 'طابعة عادية'}</p><p dir="ltr">${new Date().toLocaleString('en-GB')}</p></div></body></html>`;
+  const pw = new BrowserWindow({ show: false, width: 600, height: 800, webPreferences: { javascript: false, sandbox: true } });
+  try {
+    await pw.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await new Promise<boolean>((resolve, reject) =>
+      pw.webContents.print({ silent: true, deviceName: name, printBackground: true, ...(w ? { pageSize: { width: w * 1000, height: 90_000 }, margins: { marginType: 'none' as const } } : {}) }, (ok, why) => (ok ? resolve(true) : reject(new Error(why || 'ما انطبعت')))),
+    );
+  } finally {
+    pw.destroy();
+  }
+}
+
 async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean }): Promise<boolean | null> {
   const width = opts.paper === '58mm' ? 58 : 80;
   const dbg = contents.debugger;
@@ -710,6 +731,11 @@ function registerIpc(): void {
   handle('os:wifiConnect', (ssid: unknown, pass: unknown) => wifiConnect(ssid, pass), { allowLocked: true });
   handle('os:key', (key: unknown) => typeKey(win!.webContents, key), { allowLocked: true });
   handle('os:printers', () => openPrinters(), { allowLocked: true });
+  handle('os:printerList', () => printerList(), { allowLocked: true });
+  handle('os:printerScan', () => printerScan(), { allowLocked: true });
+  handle('os:printerAddIp', (ip: unknown, width: unknown) => printerAddIp(ip, width), { allowLocked: true });
+  handle('os:printerAction', (what: unknown, name: unknown, value: unknown) => printerAction(what, name, value), { allowLocked: true });
+  handle('os:printerTest', (name: unknown, width: unknown) => printTestReceipt(String(name ?? ''), width === 58 ? 58 : width === 80 ? 80 : null), { allowLocked: true });
   handle('os:calibrate', (points: unknown) => calibrateTouch(points), { allowLocked: true });
   handle('os:touchReset', () => resetTouch(), { allowLocked: true });
   handle('os:mouse', () => hasMouse(), { allowLocked: true });

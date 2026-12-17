@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, IS_MOBILE } from '../api';
+import { api, IS_MOBILE, type OsPrinter } from '../api';
 import { Icon } from './icons';
 import { TouchKeyboard } from './TouchKeyboard';
 import { Modal } from './ui';
@@ -134,13 +134,15 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard, onCalibrate }: { in
         )}
         {msg && <p className="wos-msg">{msg}</p>}
 
+        <OsPrinters />
+
         <h4>الجهاز</h4>
         <div className="wos-actions">
           <button type="button" className="secondary" onClick={onKeyboard}>
             <Icon name="keyboard" /> الكيبورد عالشاشة
           </button>
           <button type="button" className="secondary" onClick={() => void api.os.printers().catch(() => undefined)}>
-            <Icon name="printer" /> إعداد الطابعات
+            <Icon name="printer" /> إعدادات الطابعات المتقدمة
           </button>
           <button type="button" className="secondary" onClick={onCalibrate}>
             <Icon name="settings" /> معايرة اللمس
@@ -166,6 +168,96 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard, onCalibrate }: { in
         {info.version && <p className="muted wos-ver">نظام وزن {info.version}</p>}
       </div>
     </Modal>
+  );
+}
+
+/**
+ * الطابعات جوّا وزن: أي طابعة USB بتنشبك بتتعرّف لحالها (wazn-printers)، طابعات الإيصالات بتعريف وزن (ESC/POS 80/58)
+ * وغيرها بأنسب تعريف. هون: القائمة، «بحث»، طابعة إيصالات عالشبكة، الافتراضية، عرض الورق، تجربة، حذف.
+ */
+function OsPrinters() {
+  const [list, setList] = useState<OsPrinter[] | null>(null);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [ip, setIp] = useState('');
+  const [ipWidth, setIpWidth] = useState<80 | 58>(80);
+  const [addIp, setAddIp] = useState(false);
+  const act = async (key: string, fn: () => Promise<OsPrinter[] | boolean>, done?: string) => {
+    setBusy(key);
+    setMsg('');
+    try {
+      const r = await fn();
+      if (Array.isArray(r)) setList(r);
+      if (done) setMsg(done);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy('');
+    }
+  };
+  useEffect(() => {
+    void act('load', () => api.os.printerList());
+  }, []);
+  const via = (p: OsPrinter) => (p.via === 'usb' ? 'USB' : p.via === 'network' ? 'عالشبكة' : '');
+  return (
+    <>
+      <h4>
+        الطابعات
+        <button type="button" className="secondary" disabled={!!busy} onClick={() => void act('scan', () => api.os.printerScan(), 'خلص البحث')}>
+          {busy === 'scan' ? 'عم يدوّر...' : 'بحث عن طابعات'}
+        </button>
+      </h4>
+      {list && !list.length && <p className="muted">ما في طابعات. شبك الطابعة بالـUSB وشغّلها، وبتتعرّف لحالها خلال ثواني (أو اكبس «بحث عن طابعات»).</p>}
+      <div className="wos-printers">
+        {list?.map((p) => (
+          <div key={p.name} className={`wos-printer${p.isDefault ? ' default' : ''}`}>
+            <div className="wos-printer-name">
+              <strong>{p.name}</strong>
+              <small>
+                {p.receipt ? `طابعة إيصالات ${p.width} ملم` : 'طابعة عادية'}
+                {via(p) && ` · ${via(p)}`}
+                {p.isDefault && ' · الافتراضية'}
+              </small>
+            </div>
+            <div className="wos-printer-actions">
+              <button type="button" className="secondary small" disabled={!!busy} onClick={() => void act(`t${p.name}`, () => api.os.printerTest(p.name, p.width), 'انبعتت ورقة التجربة')}>
+                {busy === `t${p.name}` ? '...' : 'تجربة'}
+              </button>
+              {!p.isDefault && (
+                <button type="button" className="secondary small" disabled={!!busy} onClick={() => void act(`d${p.name}`, () => api.os.printerAction('default', p.name))}>
+                  افتراضية
+                </button>
+              )}
+              {p.receipt && (
+                <button type="button" className="secondary small" disabled={!!busy} title="عرض ورق الإيصالات" onClick={() => void act(`w${p.name}`, () => api.os.printerAction('width', p.name, p.width === 58 ? 80 : 58))}>
+                  {p.width === 58 ? 'خليها 80 ملم' : 'خليها 58 ملم'}
+                </button>
+              )}
+              <button type="button" className="danger small" disabled={!!busy} onClick={() => void act(`r${p.name}`, () => api.os.printerAction('remove', p.name))}>
+                حذف
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {addIp ? (
+        <div className="wos-connect">
+          <input dir="ltr" placeholder="192.168.1.100" value={ip} autoFocus onChange={(e) => setIp(e.target.value)} />
+          <select value={ipWidth} onChange={(e) => setIpWidth(Number(e.target.value) === 58 ? 58 : 80)}>
+            <option value={80}>80 ملم</option>
+            <option value={58}>58 ملم</option>
+          </select>
+          <button type="button" disabled={!!busy || !ip.trim()} onClick={() => void act('ip', () => api.os.printerAddIp(ip.trim(), ipWidth), 'انضافت الطابعة').then(() => setAddIp(false))}>
+            {busy === 'ip' ? '...' : 'إضافة'}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="link" onClick={() => setAddIp(true)}>
+          + طابعة إيصالات عالشبكة (بالـIP)
+        </button>
+      )}
+      {msg && <p className="wos-msg">{msg}</p>}
+    </>
   );
 }
 

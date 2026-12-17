@@ -1,0 +1,2 @@
+# طابعة USB انشبكت (صنف الطابعات 7): wazn-printers بيعرّفها لحالها (إيصالات بتعريف وزن، وغيرها بأنسب تعريف)
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ENV{INTERFACE}=="7/1/*", RUN+="/usr/bin/systemd-run --no-block --collect /usr/local/bin/wazn-printers scan"

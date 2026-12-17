@@ -23,3 +23,16 @@
   app.asar لينكس + `files/` + `skel/`، حوالي 16 ميغا، وعلى waznsy.com/dl). زر التحديث بوزن (`app:openUpdate` ← `osUpdate`)
   بينزّلو من نفس مكان ملف التنصيب بالقائمة الموقّعة (وإلا GitHub) وبيشغّل `sudo -n wazn-os-update` (`sudoers.d/wazn-update`)،
   وبعدين البرنامج بيطلع وwazn-loop بيفتحو بالنسخة الجديدة. بدها «persistent» (صار بالخيار الأساسي بـ grub). الـISO لازم بس للمرة الأولى.
+- **الطابعات** (بدون تعريفات يدوية): الـISO فيه CUPS + `printer-driver-all` + `foomatic-db-compressed-ppds` + `openprinting-ppds`
+  (HP/Canon/Epson/Brother/Samsung/Kyocera...) + `ipp-usb`/`avahi-daemon`/`cups-browsed` (طابعات حديثة بلا تعريف وطابعات الشبكة).
+  طابعات الإيصالات الحرارية (ESC/POS): تعريف وزن نفسو = `files/usr/lib/cups/filter/rastertowazn` (بايثون، بيقرا CUPS raster عبر libcups
+  بـ ctypes، بيبعت `GS v 0` بأشرطة 128 سطر، بيقص الأطراف بالنص إذا الصفحة أعرض من الطابعة متل تعريف ويندوز، بيشيل الأبيض
+  فوق وتحت، وبيقص الورق `GS V`) + `files/usr/share/ppd/wazn/wazn-receipt-80.ppd` (576 نقطة) و`-58.ppd` (384)، 203dpi، مقاس حر،
+  وخيارات القص/التغذية/الدرج (`WaznCut`, `WaznCutWhen`, `WaznFeed`, `WaznDrawer`).
+  التعريف التلقائي: `wazn-printers scan` (من `wazn-printers.service` بالإقلاع، ومن udev `61-wazn-printers.rules` لما تنشبك طابعة USB):
+  كل `usb://` جديد ← إذا اسمو/device-id فيه ESC/POS أو POS-80 أو Xprinter... = إيصالات بتعريف وزن (58 إذا الموديل فيه 58)، وغيرها
+  `lpinfo --device-id`/`--make-and-model` (أول تعريف مش raw). الأولى بتصير الافتراضية. كمان `add-ip`، `default`، `width`، `remove`، `list`.
+  بالبرنامج: لوحة النظام ← «الطابعات» (`OsPrinters` بـ `WaznOsBar.tsx` ← `os:printer*` بـ `waznos.ts`، عبر `sudo -n wazn-printers`)
+  فيها تجربة (`printTestReceipt` بـ `main/index.ts`)، افتراضية، 80/58، حذف، وطابعة إيصالات عالشبكة (socket://IP:9100).
+  انجرّب هون: CUPS حقيقي + طابعة `file://` ← فكّ أوامر ESC/POS لصورة (عربي مزبوط، 576 نقطة، قص)، وطابعات USB وهمية لـ `scan`.
+  التحديث من جوّا البرنامج بيجيب الفلتر والتعريفات والسكربتات (`post-update.sh` بيفعّل الخدمة وبيعيد تشغيل cups)؛ الحزم الجديدة بس مع ISO جديد.

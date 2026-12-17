@@ -133,6 +133,72 @@ export function openPrinters(): boolean {
   return true;
 }
 
+// ───── الطابعات (wazn-printers بـ waznos/files، root عبر sudoers) ─────
+export interface OsPrinter {
+  name: string;
+  uri: string;
+  /** طابعة إيصالات حرارية بتعريف وزن (rastertowazn) */
+  receipt: boolean;
+  isDefault: boolean;
+  /** عرض ورق الإيصالات */
+  width: 80 | 58 | null;
+  /** usb / شبكة / غيرها */
+  via: 'usb' | 'network' | 'other';
+}
+
+/** «wazn-printers list»: سطر لكل طابعة: الاسم|الجهاز|إيصالات؟|افتراضية؟|العرض */
+export function parsePrinters(text: string): OsPrinter[] {
+  const out: OsPrinter[] = [];
+  for (const line of text.split('\n')) {
+    const [name, uri, receipt, def, width] = line.trim().split('|');
+    if (!name || uri === undefined) continue;
+    out.push({
+      name,
+      uri,
+      receipt: receipt === '1',
+      isDefault: def === '1',
+      width: receipt === '1' ? (width === '58' ? 58 : 80) : null,
+      via: /^usb:/.test(uri) ? 'usb' : /^(socket|ipp|ipps|lpd|http|https|dnssd):/.test(uri) ? 'network' : 'other',
+    });
+  }
+  return out;
+}
+
+const PRINTER_NAME = /^[A-Za-z0-9_.-]{1,60}$/;
+const printersCmd = (args: string[], timeout = 60_000) => run('sudo', ['-n', '/usr/local/bin/wazn-printers', ...args], timeout);
+
+export async function printerList(): Promise<OsPrinter[]> {
+  need();
+  return parsePrinters(await printersCmd(['list'], 20_000));
+}
+
+/** بحث عن طابعات USB جديدة وتعريفها (الإيصالات بتعريف وزن). */
+export async function printerScan(): Promise<OsPrinter[]> {
+  need();
+  await printersCmd(['scan']);
+  return printerList();
+}
+
+/** طابعة إيصالات عالشبكة (IP، منفذ 9100). */
+export async function printerAddIp(address: unknown, width: unknown): Promise<OsPrinter[]> {
+  need();
+  const ip = String(address ?? '').trim();
+  if (!/^[A-Za-z0-9.-]{3,63}(:\d{2,5})?$/.test(ip)) throw new Error('اكتب عنوان الطابعة متل 192.168.1.100');
+  await printersCmd(['add-ip', ip, width === 58 || width === '58' ? '58' : '80']);
+  return printerList();
+}
+
+export async function printerAction(what: unknown, name: unknown, value?: unknown): Promise<OsPrinter[]> {
+  need();
+  const n = String(name ?? '');
+  if (!PRINTER_NAME.test(n)) throw new Error('اسم طابعة غير صالح');
+  if (what === 'default') await printersCmd(['default', n]);
+  else if (what === 'remove') await printersCmd(['remove', n]);
+  else if (what === 'width') await printersCmd(['width', n, value === 58 || value === '58' ? '58' : '80']);
+  else throw new Error('أمر غير معروف');
+  return printerList();
+}
+
 // ───── اللمس والماوس (xinput) ─────
 export interface XPointer {
   id: number;
