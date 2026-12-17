@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSticky } from '../components/sticky';
 import { confirmCashOut } from '../components/cashGuard';
 import { reminderText, sendWhatsApp } from '../components/whatsapp';
-import { invoiceNo, findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
+import { collectionList, remindedWithin, REMIND_EVERY_DAYS, type CollectRow, invoiceNo, findRate, INVOICE_KIND_NAMES, partyBalance, partyDebts, type CompanyState, type DebtItem, type Invoice, type JournalEntry, type Party, type PartyDebts } from '../../../core';
 import { addDays, cleanNumber, dateText, inputToRate, major, money, parseAmount, rateToInput, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, SearchBox, matches } from '../components/ui';
@@ -64,8 +64,9 @@ function ageText(date: string, now: string): string {
   return n === 0 ? 'اليوم' : n === 1 ? 'منذ يوم' : n === 2 ? 'منذ يومين' : n <= 10 ? `منذ ${n} أيام` : `منذ ${n} يوماً`;
 }
 
-export function Debts() {
+export function Debts({ param }: { param?: string } = {}) {
   const { state, can } = useCompany();
+  const [collect, setCollect] = useState(param === 'collect');
   const d = today();
   // بتضل محفوظة لما تفتح فاتورة من لوحة الزبون وترجع
   const [view, setView] = useSticky<View>('debts.view', 'owed');
@@ -104,6 +105,11 @@ export function Debts() {
               <Icon name="plus" size={16} /> تسجيل دين علينا
             </button>
           </>
+        )}
+        {owedRows.length > 0 && (
+          <button className="whatsapp" onClick={() => setCollect(true)}>
+            <Icon name="message" size={16} /> المطالبة الجماعية
+          </button>
         )}
         <ExportButtons
           name="الديون"
@@ -246,6 +252,7 @@ export function Debts() {
         )}
       </section>
 
+      {collect && <CollectDialog onClose={() => setCollect(false)} />}
       {newDebt && <DebtForm direction={newDebt.direction} {...(newDebt.partyId ? { partyId: newDebt.partyId } : {})} onClose={() => setNewDebt(null)} />}
       {paying && <PayForm party={paying.party} direction={paying.direction} onClose={() => setPaying(null)} />}
       {current && !paying && !newDebt && (
@@ -489,7 +496,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
 }
 
 function ReminderButton({ state, party, list }: { state: CompanyState; party: Party; list: [string, number][] }) {
-  const { notify } = useCompany();
+  const { notify, call } = useCompany();
   if (!list.some(([, v]) => v > 0)) return null;
   return (
     <button
@@ -498,6 +505,7 @@ function ReminderButton({ state, party, list }: { state: CompanyState; party: Pa
       onClick={() => {
         const text = reminderText(state, party.name, amountsText(state, list, 1), party.debtDue ? dateText(party.debtDue) : undefined);
         void sendWhatsApp(party.phone, text, notify);
+        void call('markReminded', party.id, new Date().toISOString());
       }}
     >
       <Icon name="message" size={15} /> تذكير عالواتساب
@@ -877,6 +885,123 @@ export function PayForm({ party, direction, onClose, invoice }: { party: Party; 
         <button className="primary big" disabled={busy} onClick={save}>
           {direction === 'in' ? 'تسجيل القبض' : 'تسجيل الدفع'}
         </button>
+      </div>
+    </Modal>
+  );
+}
+
+function remindedText(iso: string, now: string): string {
+  const day = iso.slice(0, 10);
+  // التاريخ بتوقيت الجهاز (الـISO بالـUTC)
+  const local = new Date(iso);
+  const d = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+  return d === now ? 'انطالب اليوم' : `آخر مطالبة ${dateText(d || day)}`;
+}
+
+/**
+ * المطالبة الجماعية عالواتساب: قائمة المديونين (المتأخرين أول)، وزر «التالي» بيفتح واتساب للي بعدو والرسالة جاهزة.
+ * الإرسال الأوتوماتيك الكامل بدو WhatsApp Business API، فهون الزبون بيكبس «إرسال» بالواتساب ويرجع.
+ */
+function CollectDialog({ onClose }: { onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const d = today();
+  const [filter, setFilter] = useSticky<'late' | 'all'>('debts.collect.filter', 'late');
+  const [hideRecent, setHideRecent] = useSticky('debts.collect.hideRecent', true);
+  const [sent, setSent] = useState<Set<string>>(() => new Set());
+  const all = useMemo(() => collectionList(state, d), [state, d]);
+  const lateCount = all.filter((r) => r.late).length;
+  const rows = all.filter((r) => (filter === 'late' ? r.late : true)).filter((r) => sent.has(r.party.id) || !hideRecent || !remindedWithin(r, d));
+  const queue = rows.filter((r) => r.hasPhone && !sent.has(r.party.id));
+  const next = queue[0];
+  const done = rows.filter((r) => sent.has(r.party.id)).length;
+  const total = rows.filter((r) => r.hasPhone).length;
+  const noPhone = rows.filter((r) => !r.hasPhone).length;
+
+  const send = (r: CollectRow) => {
+    const text = reminderText(state, r.party.name, amountsText(state, r.amounts, 1), r.party.debtDue ? dateText(r.party.debtDue) : undefined);
+    void sendWhatsApp(r.party.phone, text, notify);
+    setSent((x) => new Set(x).add(r.party.id));
+    void call('markReminded', r.party.id, new Date().toISOString());
+  };
+
+  return (
+    <Modal title="المطالبة الجماعية عالواتساب" onClose={onClose} width={760}>
+      <div className="collect">
+        <p className="muted">بيفتح الواتساب للزبون والرسالة جاهزة (من الإعدادات ← «رسالة تذكير الدين»). بتكبس «إرسال» بالواتساب، بترجع لهون وبتكبس «التالي».</p>
+        <div className="collect-bar">
+          <div className="segmented">
+            <button className={filter === 'late' ? 'active' : ''} onClick={() => setFilter('late')}>
+              {`المتأخرين (${lateCount})`}
+            </button>
+            <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
+              {`كل اللي إلنا عليهن (${all.length})`}
+            </button>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={hideRecent} onChange={(e) => setHideRecent(e.target.checked)} />
+            {` خبّي اللي انطالبوا آخر ${REMIND_EVERY_DAYS} أيام`}
+          </label>
+        </div>
+
+        <div className="collect-next">
+          {next ? (
+            <button className="whatsapp big" onClick={() => send(next)}>
+              <Icon name="message" size={18} /> {done ? `التالي: ${next.party.name}` : `ابدأ: ${next.party.name}`}
+            </button>
+          ) : (
+            <strong className="good">{total ? 'خلصت! انبعتت المطالبة للكل.' : 'ما في حدا لازم تطالبو هلق.'}</strong>
+          )}
+          {total > 0 && <span className="muted">{`انبعت ${done} من ${total}`}</span>}
+        </div>
+
+        {rows.length === 0 ? (
+          <Empty>{filter === 'late' ? 'ما في زباين متأخرين عن موعد السداد.' : 'ما في ديون إلنا على حدا.'}</Empty>
+        ) : (
+          <table className="table compact collect-table">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th className="num">المبلغ</th>
+                <th>الحالة</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const isSent = sent.has(r.party.id);
+                return (
+                  <tr key={r.party.id} className={`${isSent ? 'collect-sent' : ''}${next?.party.id === r.party.id ? ' collect-current' : ''}`}>
+                    <td>
+                      <strong>{r.party.name}</strong>
+                      {r.party.phone ? (
+                        <small className="muted block" dir="ltr">
+                          {r.party.phone}
+                        </small>
+                      ) : (
+                        <small className="bad block">ما إلو رقم</small>
+                      )}
+                    </td>
+                    <td className="num">{amountsText(state, r.amounts, 1)}</td>
+                    <td>
+                      {r.late && <span className="due-badge late">{`متأخر منذ ${dateText(r.lateSince!)}`}</span>}
+                      {r.remindedAt && <small className="muted block">{remindedText(r.remindedAt, d)}</small>}
+                    </td>
+                    <td>
+                      {isSent ? (
+                        <span className="good">✓ انبعت</span>
+                      ) : r.hasPhone ? (
+                        <button className="ghost small" onClick={() => send(r)}>
+                          ابعت
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {noPhone > 0 && <small className="muted">{`${noPhone} زبون ما إلهن رقم: ضيف رقمهن ببطاقة العميل حتى تقدر تبعتلهن.`}</small>}
       </div>
     </Modal>
   );

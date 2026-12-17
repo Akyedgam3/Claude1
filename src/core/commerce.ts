@@ -174,6 +174,9 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
     case 'draft.deleted':
       if (!state.drafts?.[event.id]) fail('المسودة غير موجودة');
       return;
+    case 'party.reminded':
+      if (!state.parties[event.partyId]) fail('الشخص غير موجود');
+      return;
     case 'commission.toggled': {
       const inv = state.invoices.find((i) => i.id === event.invoiceId);
       if (!inv?.marketerId) fail('الفاتورة ما إلها مسوّق');
@@ -741,6 +744,9 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
       return;
     case 'draft.deleted':
       if (state.drafts) delete state.drafts[event.id];
+      return;
+    case 'party.reminded':
+      (state.reminded ??= {})[event.partyId] = { at: event.at, by: event.by };
       return;
     case 'commission.toggled':
       if (event.off) (state.commissionOff ??= {})[event.invoiceId] = true;

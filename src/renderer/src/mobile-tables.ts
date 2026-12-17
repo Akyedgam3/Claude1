@@ -21,7 +21,7 @@ export function startTableCards(): void {
   let queued = false;
   const run = () => {
     queued = false;
-    document.querySelectorAll<HTMLTableElement>('.content table.table, .debt-detail table.table').forEach(label);
+    document.querySelectorAll<HTMLTableElement>('.content table.table, .debt-detail table.table, .collect table.table').forEach(label);
   };
   new MutationObserver(() => {
     if (queued) return;

@@ -67,7 +67,7 @@ export function Alerts() {
                     ))}
                     {a.more > 0 && <li className="muted">و{a.more} غيرهم…</li>}
                   </ul>
-                  <button className="small" onClick={() => navigate(a.screen)}>
+                  <button className="small" onClick={() => navigate(a.screen, a.param)}>
                     {a.action} <Icon name="next" size={14} />
                   </button>
                 </article>

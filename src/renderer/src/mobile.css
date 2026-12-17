@@ -1319,3 +1319,5 @@ body.mobile .debt-detail table.m-cards tr.overdue-row td { background: transpare
   body.mobile table.m-cards td { display: table-cell !important; padding: 4px 6px !important; border-bottom: 1px solid #ccc !important; font-size: inherit !important; font-weight: inherit; color: inherit; }
   body.mobile table.m-cards td::before { content: none !important; display: none !important; }
 }
+body.mobile .collect table.m-cards tr.collect-current { background: rgba(37, 211, 102, 0.08); border-color: rgba(37, 211, 102, 0.45); }
+body.mobile .collect table.m-cards tr td { background: transparent; }

@@ -1478,6 +1478,8 @@ export interface CompanyState {
   drafts?: Record<string, SavedDraft>;
   /** فواتير مبيع منشال عنها عمولة المسوّق بإيد المستخدم */
   commissionOff?: Record<string, true>;
+  /** آخر مطالبة بالدين عالواتساب لكل زبون/مورد (المطالبة الجماعية بقسم الديون) */
+  reminded?: Record<string, { at: string; by: string }>;
   rolls: Record<string, FabricRoll>;
   workOrders: Record<string, WorkOrder>;
   installments: Record<string, InstallmentPlan>;
@@ -1552,6 +1554,7 @@ export type CompanyEvent =
   | { type: 'draft.saved'; draft: SavedDraft }
   | { type: 'draft.deleted'; id: string; invoiceId?: string }
   | { type: 'commission.toggled'; invoiceId: string; off: boolean }
+  | { type: 'party.reminded'; partyId: string; at: string; by: string }
   | { type: 'rolls.saved'; rolls: FabricRoll[] }
   | { type: 'workorder.saved'; order: WorkOrder }
   | { type: 'installment.saved'; plan: InstallmentPlan };

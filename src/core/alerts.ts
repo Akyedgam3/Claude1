@@ -1,6 +1,7 @@
 import { invoiceNo } from './commerce';
 // «التنبيهات» (2.0.1): كل شي بدو انتباه اليوم بمكان واحد — نواقص، صلاحية، ديون وأقساط متأخرة، مصاريف ثابتة، بيع تحت الكلفة، سعر صرف قديم، مسودات.
 // قراءة بس من الحالة. كل تنبيه إلو الصلاحية اللي لازم تكون مع المستخدم حتى يشوفه، والشاشة اللي بتنفتح منه.
+import { dueForReminder } from './collections';
 import { installmentState } from './electronics';
 import { displayDecimals } from './money';
 import { netSubList, netSubStatus } from './netsubs';
@@ -21,6 +22,8 @@ export interface AppAlert {
   more: number;
   /** الشاشة اللي بتنفتح من زر التنبيه */
   screen: string;
+  /** وسيط الشاشة (متل 'collect' = نافذة المطالبة الجماعية بالديون) */
+  param?: string;
   action: string;
   perm: Permission;
 }
@@ -66,6 +69,9 @@ export function alertsFor(state: CompanyState, today: string): AppAlert[] {
     .sort((a, b) => b.bal - a.bal);
   if (lateDebts.length)
     out.push({ id: 'debts-late', level: 'bad', title: `${lateDebts.length} زبون تأخّر عن موعد السداد`, ...take(lateDebts, (x) => `${x.p.name}: ${fmt(x.bal)} (الموعد ${x.p.debtDue})`), screen: 'debts', action: 'الديون', perm: 'balances.view' });
+  const toRemind = dueForReminder(state, today);
+  if (toRemind.length)
+    out.push({ id: 'debts-remind', level: 'warn', title: `${toRemind.length} زبون متأخر صار وقت مطالبتو عالواتساب`, ...take(toRemind, (r) => `${r.party.name}: ${r.amounts.map(([c, v]) => fmt(v, c)).join(' + ')}`), screen: 'debts', param: 'collect', action: 'المطالبة الجماعية', perm: 'balances.view' });
   const soonDebts = Object.values(state.parties)
     .filter((p) => !p.archived && p.debtDue && p.debtDue >= today && p.debtDue <= addDays(today, 3))
     .map((p) => ({ p, bal: partyBalance(state, p.id).base }))

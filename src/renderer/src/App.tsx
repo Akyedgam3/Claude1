@@ -658,7 +658,7 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
     case 'parties':
       return <Parties {...(p ? { focus: p } : {})} />;
     case 'debts':
-      return <Debts />;
+      return <Debts {...(p ? { param: p } : {})} />;
     case 'marketers':
       return <Marketers />;
     case 'partners':

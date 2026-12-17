@@ -1510,6 +1510,13 @@ export class Ledger {
     return true;
   }
 
+  /** انبعتت مطالبة بالدين عالواتساب لهالشخص (المطالبة الجماعية): بتنحفظ حتى ما تنعاد بنفس اليوم. */
+  markReminded(partyId: string, at: string): void {
+    if (!this.state.parties[partyId]) fail('الشخص غير موجود');
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(at)) fail('وقت غير صالح');
+    this.emit({ type: 'party.reminded', partyId, at, by: this.actor });
+  }
+
   /** «بدون عمولة» / «رجّع العمولة» لفاتورة مبيع وحدة من فواتير المسوّق. */
   setInvoiceCommission(invoiceId: string, on: boolean, date: string): number {
     const inv = this.state.invoices.find((i) => i.id === invoiceId) ?? fail('الفاتورة غير موجودة');
