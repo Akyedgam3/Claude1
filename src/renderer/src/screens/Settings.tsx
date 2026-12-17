@@ -15,6 +15,7 @@ import { DEFAULT_REMINDER, reminderText } from '../components/whatsapp';
 import { CollectAutoCard } from '../components/CollectAuto';
 import { KeyboardCheck } from '../components/KeyboardCheck';
 import { ReferralCard } from '../components/Referral';
+import { PoleDisplayCard } from '../components/PoleDisplay';
 
 type Tab = 'company' | 'customize' | 'print' | 'receipt' | 'taxes' | 'lan' | 'cloud' | 'backup' | 'period' | 'account' | 'license' | 'reset' | 'health';
 
@@ -376,6 +377,7 @@ function ReceiptTab() {
   };
   const sample = sampleReceipt(state.currencies[state.info!.baseCurrency]?.symbol ?? '', !!restaurant, !!state.info!.print?.showConsumerPrice);
   return (
+    <>
     <section className="card receipt-designer">
       <div>
         <h3>تصميم الإيصال الحراري</h3>
@@ -506,6 +508,8 @@ function ReceiptTab() {
         </div>
       </div>
     </section>
+    <PoleDisplayCard />
+    </>
   );
 }
 

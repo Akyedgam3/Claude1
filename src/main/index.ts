@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
+import { cleanPoleConfig, polePorts, poleShow, readPole, writePole } from './pole-display';
 import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { BACKUP_FILES, unpackBackup } from '../app/backup-pack';
@@ -575,11 +576,34 @@ function registerIpc(): void {
     if (custWin && !custWin.isDestroyed()) custWin.close();
     custWin = null;
   }, { allowLocked: true });
+  handle('pole:get', () => ({ config: readPole(app.getPath('userData')), ports: polePorts() }), { allowLocked: true });
+  handle('pole:set', (c: unknown) => {
+    const cfg = c === null ? null : cleanPoleConfig(c);
+    if (c !== null && !cfg) throw new Error('المنفذ غير صالح');
+    writePole(app.getPath('userData'), cfg);
+    return cfg;
+  });
+  handle('pole:test', async (c: unknown) => {
+    const cfg = cleanPoleConfig(c);
+    if (!cfg) throw new Error('المنفذ غير صالح');
+    try {
+      await poleShow(cfg, { grand: '1234.50' });
+    } catch {
+      throw new Error(`ما قدرنا نبعت على ${cfg.port}: جرّب منفذ تاني`);
+    }
+    return true;
+  });
   handle('display:status', () => !!custWin && !custWin.isDestroyed(), { allowLocked: true });
   handle('display:update', (payload: unknown) => {
     if (JSON.stringify(payload ?? null).length > 1_500_000) throw new Error('بيانات شاشة الزبون كبيرة');
     custLast = payload;
     if (custWin && !custWin.isDestroyed()) custWin.webContents.send('display:update', payload);
+    // الشاشة الرقمية الصغيرة (سيريال): المبلغ بس
+    const pole = readPole(app.getPath('userData'));
+    if (pole) {
+      const p = (payload ?? {}) as { grand?: string; paid?: { received: string; change: string } | null; done?: boolean; lines?: unknown[] };
+      void poleShow(pole, { grand: String(p.grand ?? ''), paid: p.paid ?? null, done: !!p.done, empty: !p.done && !(p.lines?.length) }).catch(() => undefined);
+    }
   }, { allowLocked: true });
   handle(
     'app:info',

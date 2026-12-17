@@ -177,5 +177,16 @@
 "تركّب التحديث، ووزن رح يرجع يفتح لحالو هلق.": "Güncelleme kuruldu, Wazn şimdi kendiliğinden yeniden açılacak.",
 "وزن بينزّل التحديث وبيركّبو لحالو، بدون ما تحمّل النظام من جديد. بياناتك ما بتتأثر.": "Wazn güncellemeyi kendisi indirip kurar, sistemi yeniden yüklemenize gerek yok. Verileriniz etkilenmez.",
 "عم يتركّب…": "Kuruluyor…",
-"ما قدرنا ننزّل التحديث، تأكد من النت": "Güncelleme indirilemedi, internet bağlantınızı kontrol edin"
+"ما قدرنا ننزّل التحديث، تأكد من النت": "Güncelleme indirilemedi, internet bağlantınızı kontrol edin",
+"الشاشة الرقمية للزبون": "Müşteri rakam ekranı",
+"إذا جهاز الكاشير فيه شاشة أرقام صغيرة للزبون، بتعرض المبلغ وقت البيع والباقي بعد الدفع. غالباً بتكون على منفذ COM جوّا الجهاز: جرّب المنافذ لحتى يطلع الرقم.": "Kasa cihazında müşteri için küçük bir rakam ekranı varsa, satış sırasında tutarı ve ödemeden sonra para üstünü gösterir. Genelde cihazın içindeki bir COM portuna bağlıdır: rakam görünene kadar portları deneyin.",
+"شغّل الشاشة الرقمية": "Rakam ekranını aç",
+"ما لقينا منافذ": "Port bulunamadı",
+"نوع الشاشة": "Ekran türü",
+"أرقام LED (8 خانات)": "LED rakam (8 hane)",
+"VFD سطرين": "VFD iki satır",
+"السرعة (Baud)": "Hız (Baud)",
+"انبعت 1234.50 عالشاشة. إذا طلع الرقم صح كبسة «حفظ».": "Ekrana 1234.50 gönderildi. Rakam doğru görünüyorsa «Kaydet»e basın.",
+"الشاشة الرقمية صارت شغّالة": "Rakam ekranı açıldı",
+"وقّفنا الشاشة الرقمية": "Rakam ekranı kapatıldı"
 }

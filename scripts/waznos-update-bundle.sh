@@ -14,6 +14,7 @@ cp dist-linux/linux-unpacked/resources/app.asar "$T/"
 [ -d dist-linux/linux-unpacked/resources/app.asar.unpacked ] && cp -a dist-linux/linux-unpacked/resources/app.asar.unpacked "$T/"
 cp -a waznos/files "$T/files"
 cp -a waznos/skel "$T/skel"
+cp waznos/post-update.sh "$T/post.sh"
 echo "$VERSION-update" > "$T/version"
 tar -czf "$OUT" -C "$T" --owner=0 --group=0 .
 rm -rf "$T" dist-linux
