@@ -9,6 +9,7 @@ import {
   printJobTotals,
   printLineAmount,
   printLineUnits,
+  printMaterialQty,
   printPieceArea,
   printUnitName,
   type Invoice,
@@ -157,10 +158,12 @@ export function PrintJobs() {
   );
 }
 
-type LineForm = { id: string; kind: PrintLineKind; name: string; width: string; height: string; pages: string; qty: string; price: string; materialId: string | null; materialQty: string; note: string };
+type LineForm = { id: string; kind: PrintLineKind; name: string; width: string; height: string; pages: string; qty: string; price: string; materialId: string | null; materialQty: string; materialAuto: boolean; note: string };
 type ExtraForm = { description: string; amount: string };
 
 const toForm = (state: Parameters<typeof toInput>[0], cur: string, l: PrintJobLine): LineForm => ({
+  // الكمية تلقائية إذا لسا متل الحساب (القياس + الزيادة)، وإلا الزبون كاتبها بإيدو
+  materialAuto: !l.material || Math.abs(printMaterialQty(l, state.items[l.material.itemId]) - l.material.qty) < 0.001,
   id: l.id,
   kind: l.kind,
   name: l.name,
@@ -199,6 +202,9 @@ function JobForm({ job: initial, onClose }: { job: PrintJob | null; onClose: () 
   const [delivering, setDelivering] = useState(false);
   const materials = useMemo(() => itemOptions(state, (i) => i.kind === 'stock'), [state]);
   const locked = !!job?.invoiceId;
+  const draftOf = (l: LineForm): PrintJobLine => ({ id: l.id, kind: l.kind, name: l.name, width: num(l.width), height: num(l.height), pages: Math.max(1, Math.round(num(l.pages) || 1)), qty: num(l.qty) || 1, price: 0 });
+  /** كمية المادة: تلقائية من القياس مع زيادة الطباعة تبع المادة، أو اللي انكتبت بالإيد. */
+  const matQty = (l: LineForm): number => (l.materialId && l.materialAuto ? printMaterialQty(draftOf(l), state.items[l.materialId]) : num(l.materialQty));
   const setLine = (i: number, patch: Partial<LineForm>) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   const build = (): Omit<PrintJob, 'number' | 'deposits'> | string => {
@@ -214,7 +220,7 @@ function JobForm({ job: initial, onClose }: { job: PrintJob | null; onClose: () 
           ...(l.kind === 'pages' ? { pages: Math.max(1, Math.round(num(l.pages) || 1)) } : {}),
           qty: num(l.qty) || 1,
           price: parseAmount(state, l.price, f.currency),
-          ...(l.materialId && num(l.materialQty) > 0 ? { material: { itemId: l.materialId, qty: num(l.materialQty) } } : {}),
+          ...(l.materialId && matQty(l) > 0 ? { material: { itemId: l.materialId, qty: matQty(l) } } : {}),
           ...(l.note.trim() ? { note: l.note.trim() } : {}),
         }));
       const ex = extras.filter((x) => x.description.trim() && x.amount).map((x) => ({ description: x.description.trim(), amount: parseAmount(state, x.amount, f.currency) }));
@@ -272,6 +278,7 @@ function JobForm({ job: initial, onClose }: { job: PrintJob | null; onClose: () 
         price: item?.price ? toInput(state, item.price, f.currency) : '',
         materialId: null,
         materialQty: '',
+        materialAuto: true,
         note: '',
       },
     ]);
@@ -345,7 +352,7 @@ function JobForm({ job: initial, onClose }: { job: PrintJob | null; onClose: () 
               <tbody>
                 {lines.map((l, i) => {
                   let amount = 0;
-                  const draftLine: PrintJobLine = { id: l.id, kind: l.kind, name: l.name, width: num(l.width), height: num(l.height), pages: Math.max(1, Math.round(num(l.pages) || 1)), qty: num(l.qty) || 1, price: 0 };
+                  const draftLine = draftOf(l);
                   try {
                     amount = printLineAmount({ ...draftLine, price: parseAmount(state, l.price, f.currency) });
                   } catch {
@@ -391,15 +398,21 @@ function JobForm({ job: initial, onClose }: { job: PrintJob | null; onClose: () 
                         <Picker
                           options={materials}
                           value={l.materialId}
-                          onChange={(id) => setLine(i, { materialId: id, materialQty: l.materialQty || (id && l.kind === 'area' ? String(units) : l.kind === 'pages' && id ? String(units) : l.materialQty) })}
+                          onChange={(id) => setLine(i, { materialId: id, materialAuto: true })}
                           placeholder="رول فلكس، ورق..."
                         />
                         {l.materialId && (
                           <span className="dims">
-                            <input className="num-input" inputMode="decimal" value={l.materialQty} onChange={(e) => setLine(i, { materialQty: e.target.value })} disabled={locked} />
+                            <input className="num-input" inputMode="decimal" value={l.materialAuto ? qtyText(matQty(l)) : l.materialQty} onChange={(e) => setLine(i, { materialQty: e.target.value, materialAuto: false })} disabled={locked} />
                             <small className="muted">{mat?.unit}</small>
+                            {!locked && !l.materialAuto && (
+                              <button type="button" className="link small" title="رجّع الكمية حسب القياس والزيادة" onClick={() => setLine(i, { materialAuto: true })}>
+                                تلقائي
+                              </button>
+                            )}
                           </span>
                         )}
+                        {l.materialId && l.kind === 'area' && !!mat?.printExtra && l.materialAuto && <small className="muted print-extra-hint">مع زيادة {qtyText(mat.printExtra)} سم بالطول لكل قطعة</small>}
                       </td>
                       <td className="num">
                         {money(state, amount, f.currency)}

@@ -73,3 +73,15 @@ describe('print shop jobs', () => {
     expect(l.state.items['p-kit1']!.kind).toBe('composite');
   });
 });
+
+describe('زيادة الطباعة بالطول (زوائد الفلكس)', () => {
+  it('المادة بتنصرف مع الزيادة والزبون عالقياس الصافي', async () => {
+    const { printMaterialQty, printLineUnits } = await import('../src/core/printshop');
+    const line = { kind: 'area' as const, width: 3, height: 1, qty: 2 };
+    expect(printLineUnits(line)).toBe(6);
+    expect(printMaterialQty(line, { unit: 'م²', printExtra: 5 })).toBeCloseTo(6.3);
+    expect(printMaterialQty(line, { unit: 'متر', printExtra: 5 })).toBeCloseTo(2.1);
+    expect(printMaterialQty(line, { unit: 'م²' })).toBe(6);
+    expect(printMaterialQty({ kind: 'pages', pages: 10, qty: 3 }, { unit: 'ورقة', printExtra: 5 })).toBe(30);
+  });
+});

@@ -244,5 +244,9 @@
   "إعدادات الطابعات المتقدمة": "Gelişmiş yazıcı ayarları",
   "اكتب عنوان الطابعة متل 192.168.1.100": "Yazıcı adresini yazın, örn. 192.168.1.100",
   "اسم طابعة غير صالح": "Geçersiz yazıcı adı",
-  "أمر غير معروف": "Bilinmeyen komut"
+  "أمر غير معروف": "Bilinmeyen komut",
+  "زيادة الطباعة بالطول (سم)": "Baskı uzunluk payı (cm)",
+  "الزوائد اللي بتنطبع مع كل قطعة فلكس (متل 5 سم): بتنخصم من المخزون مع طلب الطباعة، والزبون بيدفع عالقياس الصافي": "Her branda parçasıyla basılan fazlalık (örn. 5 cm): baskı siparişinde stoktan düşülür, müşteri net ölçüyü öder",
+  "رجّع الكمية حسب القياس والزيادة": "Miktarı ölçü ve paya göre geri getir",
+  "مع زيادة {0} سم بالطول لكل قطعة": "Her parça için uzunlukta {0} cm pay ile"
 }

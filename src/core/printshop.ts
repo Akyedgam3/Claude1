@@ -49,6 +49,25 @@ export function printLineUnits(l: Pick<PrintJobLine, 'kind' | 'width' | 'height'
   return l.qty;
 }
 
+/** المادة متر مربع (رول فلكس بالـ م²) ولا متر طولي (رول بالمتر)؟ */
+export function isAreaUnit(unit: string | undefined): boolean {
+  return /²|مربع|m2/i.test(unit ?? '');
+}
+
+/**
+ * كمية المادة اللي بتنصرف من المخزون لبند: الطباعة بالمتر بتنحسب مع الزيادة بالطول لكل قطعة (`Item.printExtra` سم).
+ * مادة بالمتر المربع = العرض × (الطول + الزيادة) × العدد، ومادة بالمتر الطولي = (الطول + الزيادة) × العدد.
+ * الصفحات والقطع = نفس الكمية. الزبون بيدفع على القياس الصافي.
+ */
+export function printMaterialQty(l: Pick<PrintJobLine, 'kind' | 'width' | 'height' | 'pages' | 'qty'>, item?: { unit?: string; printExtra?: number } | null): number {
+  if (l.kind !== 'area') return printLineUnits(l);
+  const extra = (item?.printExtra ?? 0) / 100;
+  const len = (l.height ?? 0) + extra;
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const linear = !isAreaUnit(item?.unit) && /^(م|متر|م طولي|متر طولي|m)$/i.test((item?.unit ?? '').trim());
+  return linear ? r(len * l.qty) : r((l.width ?? 0) * len * l.qty);
+}
+
 export function printLineAmount(l: PrintJobLine): number {
   return Math.round(printLineUnits(l) * l.price);
 }

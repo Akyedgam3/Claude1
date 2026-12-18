@@ -851,6 +851,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
     agentPrice: item?.agentPrice !== undefined ? toInput(state, item.agentPrice, item.priceCurrency) : '',
     dealerPrice: item?.dealerPrice !== undefined ? toInput(state, item.dealerPrice, item.priceCurrency) : '',
     consumerPrice: item?.consumerPrice !== undefined ? toInput(state, item.consumerPrice, item.priceCurrency) : '',
+    printExtra: item?.printExtra ? String(item.printExtra) : '',
     dealerId: item?.dealerId ?? '',
     hidden: !!item?.hidden,
     noSale: !!item?.noSale,
@@ -984,6 +985,7 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
         ...(f.agentPrice ? { agentPrice: parsePrice(state, f.agentPrice, cur) } : {}),
         ...(f.dealerPrice ? { dealerPrice: parsePrice(state, f.dealerPrice, cur) } : {}),
         ...(f.consumerPrice ? { consumerPrice: parsePrice(state, f.consumerPrice, cur) } : {}),
+        ...(Number(f.printExtra) > 0 ? { printExtra: Number(f.printExtra) } : {}),
         ...(f.dealerId ? { dealerId: f.dealerId } : {}),
         ...(f.hidden ? { hidden: true } : {}),
         ...(f.noSale ? { noSale: true } : {}),
@@ -1310,6 +1312,11 @@ export function ItemForm({ item, onClose, onSaved }: { item: Item | null; onClos
             {(state.info?.print?.showConsumerPrice || f.consumerPrice) && f.kind !== 'service' && (
               <Field label="سعر المستهلك (اختياري)">
                 <input value={f.consumerPrice} onChange={set('consumerPrice')} inputMode="decimal" placeholder={f.price || 'نفس سعر المفرق'} />
+              </Field>
+            )}
+            {f.kind === 'stock' && (feature('printjobs') || f.printExtra) && (
+              <Field label="زيادة الطباعة بالطول (سم)">
+                <input value={f.printExtra} onChange={set('printExtra')} inputMode="decimal" placeholder="0" title="الزوائد اللي بتنطبع مع كل قطعة فلكس (متل 5 سم): بتنخصم من المخزون مع طلب الطباعة، والزبون بيدفع عالقياس الصافي" />
               </Field>
             )}
             {f.kind === 'stock' && (

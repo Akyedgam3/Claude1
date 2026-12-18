@@ -735,7 +735,7 @@ function printshop(l: Ledger): void {
   for (const [id, name, category, price, whole, barcode, , , minStock, unit] of goods) {
     item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit, price: P(price), wholesalePrice: P(whole), barcode, category, minStock });
   }
-  item(l, { id: 'p-flex', code: 'FLEX', name: 'رول فلكس 3.2 م', kind: 'stock', unit: 'م²', price: P(0), category: 'مواد طباعة', minStock: 30 });
+  item(l, { id: 'p-flex', code: 'FLEX', name: 'رول فلكس 3.2 م', kind: 'stock', unit: 'م²', price: P(0), category: 'مواد طباعة', minStock: 30, printExtra: 5 });
   item(l, { id: 'p-vinyl', code: 'VINYL', name: 'رول ستيكر فينيل', kind: 'stock', unit: 'م²', price: P(0), category: 'مواد طباعة', minStock: 20 });
   l.adjustStock({
     kind: 'opening',
