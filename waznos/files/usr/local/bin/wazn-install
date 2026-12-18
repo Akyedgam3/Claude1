@@ -106,6 +106,7 @@ EOF
     umount -lf "$SRC" 2>/dev/null
   fi
   [ -x "$T/usr/bin/bash" ] || fail "نسخ النظام ما كمل"
+  chown root:root "$T"; chmod 755 "$T"
   for d in dev dev/pts proc sys run; do mkdir -p "$T/$d"; mount --bind "/$d" "$T/$d"; done
   # قسم الإقلاع: بأداة الجهاز، وإلا بأداة النظام المنسوخ
   { mkfs.vfat -F 32 -n WAZNEFI "$P2" || chroot "$T" mkfs.vfat -F 32 -n WAZNEFI "$P2"; } >>"$LOG" 2>&1 || fail "ما قدرنا نهيّئ قسم الإقلاع"
