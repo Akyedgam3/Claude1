@@ -311,7 +311,7 @@ function OsScreen({ onCalibrate }: { onCalibrate: () => void }) {
       {clock?.brightness != null && (
         <>
           <h4>الإضاءة</h4>
-          <input type="range" className="wos-range" min={5} max={100} step={5} value={clock.brightness} onChange={(e) => setClock({ ...clock, brightness: Number(e.target.value) })} onPointerUp={() => clock.brightness != null && set('brightness', clock.brightness)} onKeyUp={() => clock.brightness != null && set('brightness', clock.brightness)} />
+          <input type="range" dir="ltr" className="wos-range" min={5} max={100} step={5} value={clock.brightness} onChange={(e) => setClock({ ...clock, brightness: Number(e.target.value) })} onPointerUp={() => clock.brightness != null && set('brightness', clock.brightness)} onKeyUp={() => clock.brightness != null && set('brightness', clock.brightness)} />
         </>
       )}
 
