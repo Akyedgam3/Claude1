@@ -1,0 +1,10 @@
+[Unit]
+Description=Wazn restore screen brightness
+After=systemd-backlight@.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wazn-sys brightness-restore
+
+[Install]
+WantedBy=multi-user.target

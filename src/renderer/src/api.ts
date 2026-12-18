@@ -16,6 +16,32 @@ export const IS_PLAY = (() => {
 export const IS_WEB = IS_MOBILE && typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
 
 /** مكان النسخ الاحتياطي التلقائي بالكمبيوتر. */
+export interface OsInfo {
+  on: boolean;
+  version?: string;
+  online?: boolean;
+  network?: string;
+  live?: boolean;
+  ip?: string;
+  disk?: { free: number; total: number };
+  ram?: number;
+  remote?: boolean;
+}
+export interface OsDisk {
+  path: string;
+  size: number;
+  model: string;
+  tran: string;
+  removable: boolean;
+}
+export interface OsClock {
+  timezone: string;
+  ntp: boolean;
+  synced: boolean;
+  ntpAvailable: boolean;
+  brightness: number | null;
+}
+export type OsRotation = 'normal' | 'left' | 'right' | 'inverted';
 /** طابعة على نظام وزن (wazn-printers list). */
 export interface OsPrinter {
   name: string;
@@ -140,7 +166,7 @@ export const api = {
   openVideos: () => inv<boolean>('app:openVideos'),
   /** نظام وزن (لينكس الكاشير). */
   os: {
-    info: () => inv<{ on: boolean; version?: string; online?: boolean; network?: string }>('os:info'),
+    info: () => inv<OsInfo>('os:info'),
     wifi: () => inv<{ ssid: string; signal: number; secure: boolean; active: boolean }[]>('os:wifi'),
     wifiConnect: (ssid: string, password: string) => inv<boolean>('os:wifiConnect', ssid, password),
     key: (key: string) => inv<boolean>('os:key', key),
@@ -154,6 +180,14 @@ export const api = {
     touchReset: () => inv<boolean>('os:touchReset'),
     mouse: () => inv<boolean>('os:mouse'),
     power: (what: 'off' | 'reboot') => inv<boolean>('os:power', what),
+    disks: () => inv<OsDisk[]>('os:disks'),
+    install: (disk: string, keep: boolean) => inv<boolean>('os:install', disk, keep),
+    clock: () => inv<OsClock>('os:clock'),
+    clockSet: (what: 'tz' | 'ntp' | 'time' | 'brightness', value: string | number | boolean) => inv<OsClock>('os:clockSet', what, value),
+    timezones: () => inv<[string, string][]>('os:timezones'),
+    display: () => inv<{ output: string; rotation: OsRotation } | null>('os:display'),
+    rotate: (r: OsRotation) => inv<OsRotation>('os:rotate', r),
+    remote: () => inv<boolean>('os:remote'),
   },
   whatsapp: (phone: string, text: string) => inv<boolean>('app:whatsapp', phone, text),
   /** مجموعة واتساب: بينسخ الرسالة وبيفتح المجموعة */

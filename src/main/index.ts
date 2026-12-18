@@ -22,7 +22,7 @@ import { CompanyStore, peekCompany, type Credentials } from '../storage/company-
 import { CloudBackend, LocalBackend, RemoteBackend, type Backend } from './backend';
 import { buildCsv, buildWorkbook, readWorkbook, type ExportSheet } from './exporter';
 import { readCsv } from '../app/csv-read';
-import { calibrateTouch, hasMouse, isWaznOs, osUpdate, resetTouch, openPrinters, osInfo, power, printerAction, printerAddIp, printerList, printerScan, typeKey, wifiConnect, wifiList } from './waznos';
+import { calibrateTouch, clockInfo, clockSet, displayInfo, hasMouse, installDisks, installRun, isWaznOs, osUpdate, resetTouch, openPrinters, osInfo, power, printerAction, printerAddIp, printerList, printerScan, remoteSupport, rotateDisplay, TIMEZONES, typeKey, wifiConnect, wifiList } from './waznos';
 import appIcon from '../../build/icon.png?asset';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -740,6 +740,14 @@ function registerIpc(): void {
   handle('os:touchReset', () => resetTouch(), { allowLocked: true });
   handle('os:mouse', () => hasMouse(), { allowLocked: true });
   handle('os:power', (what: unknown) => power(what), { allowLocked: true });
+  handle('os:disks', () => installDisks(), { allowLocked: true });
+  handle('os:install', (disk: unknown, keep: unknown) => installRun(disk, keep, (pct, text) => win?.webContents.send('os:installProgress', { pct, text })), { allowLocked: true });
+  handle('os:clock', () => clockInfo(), { allowLocked: true });
+  handle('os:clockSet', (what: unknown, value: unknown) => clockSet(what, value), { allowLocked: true });
+  handle('os:timezones', () => TIMEZONES, { allowLocked: true });
+  handle('os:display', () => displayInfo(), { allowLocked: true });
+  handle('os:rotate', (r: unknown) => rotateDisplay(r), { allowLocked: true });
+  handle('os:remote', () => remoteSupport(), { allowLocked: true });
 
   // شبكة أمان: الواجهة بتطلبها إذا انكبس على الصفحة وهي مش مستلمة الكيبورد
   handle('app:refocus', () => {

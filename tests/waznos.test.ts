@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { correction, mul3, parseMatrix, parseWifiList, parseXPointers, splitTerse } from '../src/main/waznos';
+import { correction, localIp, mul3, parseDisks, parseMatrix, parseTimedate, parseWifiList, parseXPointers, parseXrandr, ROTATION_MATRIX, splitTerse } from '../src/main/waznos';
 
 describe('Wazn OS wifi', () => {
   it('splits nmcli terse output with escaped colons', () => {
@@ -68,5 +68,37 @@ describe('Wazn OS printers', () => {
     }
     const filter = fs.statSync('waznos/files/usr/lib/cups/filter/rastertowazn');
     expect(filter.mode & 0o111).toBeTruthy();
+  });
+});
+
+describe('Wazn OS: install, clock, display', () => {
+  it('parses wazn-install disks', () => {
+    const d = parseDisks('/dev/sda|128035676160|KINGSTON SA400|sata|0\n/dev/nvme0n1|256060514304||nvme|0\nbad line\n');
+    expect(d).toEqual([
+      { path: '/dev/sda', size: 128035676160, model: 'KINGSTON SA400', tran: 'sata', removable: false },
+      { path: '/dev/nvme0n1', size: 256060514304, model: '', tran: 'nvme', removable: false },
+    ]);
+  });
+  it('parses timedatectl show', () => {
+    expect(parseTimedate('Timezone=Europe/Istanbul\nNTP=yes\nNTPSynchronized=no\nCanNTP=yes\n')).toEqual({ timezone: 'Europe/Istanbul', ntp: true, synced: false, ntpAvailable: true });
+    expect(parseTimedate('Timezone=Asia/Damascus\nNTP=no\nCanNTP=no\n').ntpAvailable).toBe(false);
+  });
+  it('parses xrandr rotation', () => {
+    expect(parseXrandr('Screen 0: minimum 8 x 8\neDP-1 connected primary 1366x768+0+0 (normal left inverted right x axis y axis) 344mm x 194mm\nHDMI-1 disconnected')).toEqual({ output: 'eDP-1', rotation: 'normal' });
+    expect(parseXrandr('HDMI-1 connected 768x1366+0+0 left (normal left inverted right x axis y axis) 0mm x 0mm')).toEqual({ output: 'HDMI-1', rotation: 'left' });
+    expect(parseXrandr('VGA-1 disconnected (normal left)')).toBeNull();
+  });
+  it('touch matrices map the screen corners', () => {
+    // نقطة الزاوية (0,0) بعد اللف لازم تضل جوّا الشاشة
+    for (const m of Object.values(ROTATION_MATRIX)) {
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as [number, number][]) {
+        const X = m[0]! * x + m[1]! * y + m[2]!;
+        const Y = m[3]! * x + m[4]! * y + m[5]!;
+        expect(X >= 0 && X <= 1 && Y >= 0 && Y <= 1).toBe(true);
+      }
+    }
+  });
+  it('local ip skips loopback and docker', () => {
+    expect(localIp({ lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true } as never], docker0: [{ address: '172.17.0.1', family: 'IPv4', internal: false } as never], wlp2s0: [{ address: '192.168.1.40', family: 'IPv4', internal: false } as never] })).toBe('192.168.1.40');
   });
 });

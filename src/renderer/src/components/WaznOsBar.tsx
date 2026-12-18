@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api, IS_MOBILE, type OsPrinter } from '../api';
+import { api, IS_MOBILE, type OsClock, type OsDisk, type OsPrinter, type OsRotation } from '../api';
+import { tr } from '../i18n';
 import { Icon } from './icons';
 import { TouchKeyboard } from './TouchKeyboard';
 import { Modal } from './ui';
@@ -101,73 +102,340 @@ function SystemPanel({ info, onClose, onChanged, onKeyboard, onCalibrate }: { in
     }
   };
 
-  return (
-    <Modal title="النظام" onClose={onClose} width={560}>
-      <div className="wos-panel">
-        <p className="wos-status">
-          <Icon name={info.online ? 'wifi' : 'wifiOff'} />
-          {info.online ? `موصول عالنت${info.network ? ` (${info.network})` : ''}` : 'مش موصول عالنت'}
-        </p>
+  const [tab, setTab] = useState<'net' | 'printers' | 'screen' | 'device'>(info.live ? 'device' : 'net');
 
-        <h4>
-          شبكات الواي فاي
-          <button type="button" className="secondary" disabled={scanning} onClick={scan}>
-            {scanning ? 'عم يدوّر...' : 'تحديث'}
+  return (
+    <Modal title="النظام" onClose={onClose} width={600}>
+      <div className="wos-panel">
+        <div className="segmented wos-tabs">
+          <button type="button" className={tab === 'net' ? 'active' : ''} onClick={() => setTab('net')}>
+            الشبكة
           </button>
-        </h4>
-        {nets && !nets.length && !scanning && <p className="muted">ما لقينا شبكات. إذا في كابل نت ركّبه وبيوصل لحالو.</p>}
-        <div className="wos-nets">
-          {nets?.map((n) => (
-            <button type="button" key={n.ssid} className={`wos-net${n.active ? ' active' : ''}${pick?.ssid === n.ssid ? ' picked' : ''}`} onClick={() => !n.active && (setPick(n), setPass(''), setMsg(''))}>
-              <span>{n.ssid}</span>
-              <small>{n.active ? 'موصول' : `${n.signal}%${n.secure ? ' · بكلمة سر' : ''}`}</small>
-            </button>
-          ))}
+          <button type="button" className={tab === 'printers' ? 'active' : ''} onClick={() => setTab('printers')}>
+            الطابعات
+          </button>
+          <button type="button" className={tab === 'screen' ? 'active' : ''} onClick={() => setTab('screen')}>
+            الشاشة والوقت
+          </button>
+          <button type="button" className={tab === 'device' ? 'active' : ''} onClick={() => setTab('device')}>
+            الجهاز
+          </button>
         </div>
-        {pick && (
-          <div className="wos-connect">
-            {pick.secure && <input type="password" placeholder={`كلمة سر ${pick.ssid}`} value={pass} autoFocus onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void connect()} />}
-            <button type="button" disabled={busy || (pick.secure && pass.length < 8)} onClick={() => void connect()}>
-              {busy ? 'عم يوصل...' : 'وصول'}
+
+        {tab === 'net' && (
+          <>
+            <p className="wos-status">
+              <Icon name={info.online ? 'wifi' : 'wifiOff'} />
+              {info.online ? `موصول عالنت${info.network ? ` (${info.network})` : ''}` : 'مش موصول عالنت'}
+            </p>
+            {info.ip && <p className="muted wos-ip">عنوان الجهاز بالشبكة: <b dir="ltr">{info.ip}</b></p>}
+
+            <h4>
+              شبكات الواي فاي
+              <button type="button" className="secondary" disabled={scanning} onClick={scan}>
+                {scanning ? 'عم يدوّر...' : 'تحديث'}
+              </button>
+            </h4>
+            {nets && !nets.length && !scanning && <p className="muted">ما لقينا شبكات. إذا في كابل نت ركّبه وبيوصل لحالو.</p>}
+            <div className="wos-nets">
+              {nets?.map((n) => (
+                <button type="button" key={n.ssid} className={`wos-net${n.active ? ' active' : ''}${pick?.ssid === n.ssid ? ' picked' : ''}`} onClick={() => !n.active && (setPick(n), setPass(''), setMsg(''))}>
+                  <span>{n.ssid}</span>
+                  <small>{n.active ? 'موصول' : `${n.signal}%${n.secure ? ' · بكلمة سر' : ''}`}</small>
+                </button>
+              ))}
+            </div>
+            {pick && (
+              <div className="wos-connect">
+                {pick.secure && <input type="password" placeholder={`كلمة سر ${pick.ssid}`} value={pass} autoFocus onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void connect()} />}
+                <button type="button" disabled={busy || (pick.secure && pass.length < 8)} onClick={() => void connect()}>
+                  {busy ? 'عم يوصل...' : 'وصول'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === 'printers' && (
+          <>
+            <OsPrinters />
+            <button type="button" className="link" onClick={() => void api.os.printers().catch(() => undefined)}>
+              إعدادات الطابعات المتقدمة
             </button>
-          </div>
+          </>
+        )}
+
+        {tab === 'screen' && <OsScreen onCalibrate={onCalibrate} />}
+
+        {tab === 'device' && (
+          <>
+            {info.live && <OsInstall />}
+            <OsDevice info={info} />
+            <h4>الجهاز</h4>
+            <div className="wos-actions">
+              <button type="button" className="secondary" onClick={onKeyboard}>
+                <Icon name="keyboard" /> الكيبورد عالشاشة
+              </button>
+              <button type="button" className="secondary" onClick={() => void api.os.remote().catch((e) => setMsg(e instanceof Error ? e.message : String(e)))}>
+                <Icon name="message" /> دعم عن بعد
+              </button>
+              <button type="button" className="secondary" onClick={() => setAsk('reboot')}>
+                <Icon name="restart" /> إعادة تشغيل
+              </button>
+              <button type="button" className="danger" onClick={() => setAsk('off')}>
+                <Icon name="power" /> إطفاء
+              </button>
+            </div>
+            {ask && (
+              <div className="wos-confirm">
+                <span>{ask === 'off' ? 'أكيد بدك تطفي الجهاز؟' : 'أكيد بدك تعيد تشغيل الجهاز؟'}</span>
+                <button type="button" className={ask === 'off' ? 'danger' : ''} onClick={() => void api.os.power(ask).catch((e) => setMsg(String(e?.message ?? e)))}>
+                  نعم
+                </button>
+                <button type="button" className="secondary" onClick={() => setAsk(null)}>
+                  لا
+                </button>
+              </div>
+            )}
+          </>
         )}
         {msg && <p className="wos-msg">{msg}</p>}
-
-        <OsPrinters />
-
-        <h4>الجهاز</h4>
-        <div className="wos-actions">
-          <button type="button" className="secondary" onClick={onKeyboard}>
-            <Icon name="keyboard" /> الكيبورد عالشاشة
-          </button>
-          <button type="button" className="secondary" onClick={() => void api.os.printers().catch(() => undefined)}>
-            <Icon name="printer" /> إعدادات الطابعات المتقدمة
-          </button>
-          <button type="button" className="secondary" onClick={onCalibrate}>
-            <Icon name="settings" /> معايرة اللمس
-          </button>
-          <button type="button" className="secondary" onClick={() => setAsk('reboot')}>
-            <Icon name="restart" /> إعادة تشغيل
-          </button>
-          <button type="button" className="danger" onClick={() => setAsk('off')}>
-            <Icon name="power" /> إطفاء
-          </button>
-        </div>
-        {ask && (
-          <div className="wos-confirm">
-            <span>{ask === 'off' ? 'أكيد بدك تطفي الجهاز؟' : 'أكيد بدك تعيد تشغيل الجهاز؟'}</span>
-            <button type="button" className={ask === 'off' ? 'danger' : ''} onClick={() => void api.os.power(ask).catch((e) => setMsg(String(e?.message ?? e)))}>
-              نعم
-            </button>
-            <button type="button" className="secondary" onClick={() => setAsk(null)}>
-              لا
-            </button>
-          </div>
-        )}
         {info.version && <p className="muted wos-ver">نظام وزن {info.version}</p>}
       </div>
     </Modal>
+  );
+}
+
+const gb = (n: number) => `${(n / 1024 ** 3).toFixed(n < 10 * 1024 ** 3 ? 1 : 0)} GB`;
+
+/** معلومات الجهاز: المساحة والذاكرة والعنوان، وطريقة التشغيل (فلاشة أو منصّب). */
+function OsDevice({ info }: { info: Info }) {
+  return (
+    <div className="wos-device">
+      <div>
+        <small>التشغيل</small>
+        <b>{info.live ? 'من الفلاشة' : 'منصّب عالجهاز'}</b>
+      </div>
+      {info.disk && (
+        <div>
+          <small>المساحة الفاضية</small>
+          <b dir="ltr">{`${gb(info.disk.free)} / ${gb(info.disk.total)}`}</b>
+        </div>
+      )}
+      {info.ram && (
+        <div>
+          <small>الذاكرة</small>
+          <b dir="ltr">{gb(info.ram)}</b>
+        </div>
+      )}
+      <div>
+        <small>عنوان الجهاز</small>
+        <b dir="ltr">{info.ip || '—'}</b>
+      </div>
+    </div>
+  );
+}
+
+const ROTATIONS: [OsRotation, string][] = [
+  ['normal', 'عادي'],
+  ['left', 'لليسار'],
+  ['right', 'لليمين'],
+  ['inverted', 'مقلوب'],
+];
+
+/** الوقت والمنطقة، الإضاءة، لف الشاشة، ومعايرة اللمس. */
+function OsScreen({ onCalibrate }: { onCalibrate: () => void }) {
+  const [clock, setClock] = useState<OsClock | null>(null);
+  const [zones, setZones] = useState<[string, string][]>([]);
+  const [rot, setRot] = useState<OsRotation | null>(null);
+  const [manual, setManual] = useState('');
+  const [msg, setMsg] = useState('');
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    void api.os.clock().then(setClock, () => undefined);
+    void api.os.timezones().then(setZones, () => undefined);
+    void api.os.display().then((d) => setRot(d?.rotation ?? null), () => undefined);
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const set = (what: 'tz' | 'ntp' | 'time' | 'brightness', value: string | number | boolean, done?: string) => {
+    setMsg('');
+    api.os.clockSet(what, value).then(
+      (c) => (setClock(c), setNow(new Date()), done && setMsg(done)),
+      (e) => setMsg(e instanceof Error ? e.message : String(e)),
+    );
+  };
+  const rotate = (r: OsRotation) => {
+    setMsg('');
+    api.os.rotate(r).then(setRot, (e) => setMsg(e instanceof Error ? e.message : String(e)));
+  };
+
+  return (
+    <>
+      <h4>الوقت</h4>
+      <p className="wos-clock" dir="ltr">
+        {now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' })}
+      </p>
+      {clock && (
+        <div className="wos-form">
+          <label>
+            المنطقة
+            <select value={clock.timezone} onChange={(e) => set('tz', e.target.value)}>
+              {!zones.some(([z]) => z === clock.timezone) && <option value={clock.timezone}>{clock.timezone}</option>}
+              {zones.map(([z, name]) => (
+                <option key={z} value={z}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {clock.ntpAvailable && (
+            <label className="check">
+              <input type="checkbox" checked={clock.ntp} onChange={(e) => set('ntp', e.target.checked)} />
+              الوقت تلقائي من النت{clock.ntp && clock.synced ? ' (مضبوط)' : ''}
+            </label>
+          )}
+          {(!clock.ntp || !clock.ntpAvailable) && (
+            <div className="wos-connect">
+              <input type="datetime-local" value={manual} onChange={(e) => setManual(e.target.value)} />
+              <button type="button" disabled={!manual} onClick={() => set('time', manual.replace('T', ' ').slice(0, 16), 'تضبط الوقت')}>
+                اضبط الوقت
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {clock?.brightness != null && (
+        <>
+          <h4>الإضاءة</h4>
+          <input type="range" className="wos-range" min={5} max={100} step={5} value={clock.brightness} onChange={(e) => setClock({ ...clock, brightness: Number(e.target.value) })} onPointerUp={() => clock.brightness != null && set('brightness', clock.brightness)} onKeyUp={() => clock.brightness != null && set('brightness', clock.brightness)} />
+        </>
+      )}
+
+      {rot && (
+        <>
+          <h4>اتجاه الشاشة</h4>
+          <div className="segmented">
+            {ROTATIONS.map(([r, label]) => (
+              <button type="button" key={r} className={rot === r ? 'active' : ''} onClick={() => rotate(r)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h4>اللمس</h4>
+      <button type="button" className="secondary" onClick={onCalibrate}>
+        <Icon name="settings" /> معايرة اللمس
+      </button>
+      {msg && <p className="wos-msg">{msg}</p>}
+    </>
+  );
+}
+
+const WORD = 'نصّب';
+const plain = (s: string) => s.trim().replace(/\u0651/g, '').toLocaleLowerCase();
+/** كلمة التأكيد: «نصّب» (مع الشدة أو بلاها) أو ترجمتها. */
+const confirmed = (s: string) => plain(s) === plain(WORD) || plain(s) === plain(tr(WORD));
+
+/**
+ * شغّال من الفلاشة: «نصّب على الجهاز» بيمسح قرص الشاشة كلو (ويندوز وكل شي) وبينسخ نظام وزن عليه مع بيانات وزن،
+ * وبعدها بتشيل الفلاشة. wazn-install بيطلع التقدّم.
+ */
+function OsInstall() {
+  const [disks, setDisks] = useState<OsDisk[] | null>(null);
+  const [disk, setDisk] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [step, setStep] = useState<'pick' | 'confirm' | 'run' | 'done'>('pick');
+  const [prog, setProg] = useState<{ pct: number; text: string }>({ pct: 0, text: '' });
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    api.os.disks().then(
+      (d) => (setDisks(d), d.length === 1 && setDisk(d[0]!.path)),
+      (e) => (setDisks([]), setErr(e instanceof Error ? e.message : String(e))),
+    );
+  }, []);
+
+  const start = async () => {
+    setErr('');
+    setStep('run');
+    const off = api.on('os:installProgress', (p) => setProg(p as { pct: number; text: string }));
+    try {
+      await api.os.install(disk, true);
+      setStep('done');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+      setStep('pick');
+    } finally {
+      off();
+    }
+  };
+
+  const d = disks?.find((x) => x.path === disk);
+  const label = (x: OsDisk) => `${x.model || x.path.replace('/dev/', '')} · ${gb(x.size)}${x.tran === 'usb' ? ' · USB' : ''}`;
+  return (
+    <div className="wos-install">
+      <h4>تنصيب نظام وزن عالجهاز</h4>
+      {step === 'pick' && (
+        <>
+          <p className="muted">هلق شغّال من الفلاشة. نصّبو عالجهاز حتى يقلع لحالو بدون فلاشة وأسرع. بيانات وزن بتنتقل معو.</p>
+          {disks && !disks.length && <p className="wos-msg">ما لقينا قرص بينفع (لازم 8 GB أو أكتر).</p>}
+          <div className="wos-nets">
+            {disks?.map((x) => (
+              <button type="button" key={x.path} className={`wos-net${disk === x.path ? ' picked' : ''}`} onClick={() => setDisk(x.path)}>
+                <span dir="ltr">{label(x)}</span>
+                <small dir="ltr">{x.path}</small>
+              </button>
+            ))}
+          </div>
+          <button type="button" disabled={!d} onClick={() => (setStep('confirm'), setConfirm(''))}>
+            نصّب على هالقرص
+          </button>
+        </>
+      )}
+      {step === 'confirm' && d && (
+        <div className="wos-confirm wos-install-confirm">
+          <p>
+            <b>انتبه:</b> كل شي عالقرص <b dir="ltr">{label(d)}</b> رح ينمسح (ويندوز وكل الملفات) وما بيرجع. بيانات وزن اللي عالفلاشة بتنتقل.
+          </p>
+          <label>
+            اكتب «نصّب» للتأكيد
+            <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
+          </label>
+          <div className="button-row">
+            <button type="button" className="danger" disabled={!confirmed(confirm)} onClick={() => void start()}>
+              امسح ونصّب
+            </button>
+            <button type="button" className="secondary" onClick={() => setStep('pick')}>
+              رجوع
+            </button>
+          </div>
+        </div>
+      )}
+      {step === 'run' && (
+        <>
+          <p>{prog.text || 'عم يبلّش...'} — لا تطفي الجهاز ولا تشيل الفلاشة.</p>
+          <div className="wos-progress">
+            <i style={{ width: `${prog.pct}%` }} />
+          </div>
+          <p className="muted" dir="ltr">{`${prog.pct}%`}</p>
+        </>
+      )}
+      {step === 'done' && (
+        <>
+          <p className="wos-msg">خلص التنصيب. شيل الفلاشة واعمل إعادة تشغيل.</p>
+          <button type="button" onClick={() => void api.os.power('reboot').catch((e) => setErr(String(e?.message ?? e)))}>
+            <Icon name="restart" /> إعادة تشغيل
+          </button>
+        </>
+      )}
+      {err && <p className="wos-msg">{err}</p>}
+    </div>
   );
 }
 

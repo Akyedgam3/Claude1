@@ -9,3 +9,8 @@ systemctl daemon-reload 2>/dev/null || true
 systemctl enable wazn-printers.service 2>/dev/null || true
 systemctl restart cups 2>/dev/null || true
 systemctl start --no-block wazn-printers.service 2>/dev/null || true
+# من waznos-11: التنصيب عالقرص، الوقت والإضاءة
+chmod 755 /usr/local/bin/wazn-install /usr/local/bin/wazn-sys 2>/dev/null || true
+chown root:root /etc/sudoers.d/wazn-update && chmod 440 /etc/sudoers.d/wazn-update 2>/dev/null || true
+systemctl enable wazn-brightness.service 2>/dev/null || true
+systemctl enable systemd-timesyncd 2>/dev/null || true

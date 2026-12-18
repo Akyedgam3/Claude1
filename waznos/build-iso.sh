@@ -23,6 +23,9 @@ deb http://security.ubuntu.com/ubuntu $SUITE-security main restricted universe m
 SRC
 echo wazn > chroot/etc/hostname
 
+# RustDesk (الدعم عن بعد): آخر نسخة .deb
+RD=$(curl -fsSL https://api.github.com/repos/rustdesk/rustdesk/releases/latest | python3 -c 'import json,sys; print(next((a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith("-x86_64.deb")), ""))' 2>/dev/null || true)
+[ -n "$RD" ] && curl -fsSL -o chroot/tmp/rustdesk.deb "$RD" || echo "rustdesk download skipped"
 cat > chroot/tmp/inside.sh <<'IN'
 set -e
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
@@ -37,7 +40,11 @@ apt-get install -y -qq --no-install-recommends \
   cups cups-filters printer-driver-all system-config-printer python3 \
   ipp-usb avahi-daemon cups-browsed foomatic-db-compressed-ppds openprinting-ppds \
   libnss3 libgtk-3-0t64 libasound2t64 libgbm1 libxss1 libnotify4 libsecret-1-0 libdrm2 libxkbfile1 xdg-utils \
-  pkexec polkitd policykit-1-gnome alsa-utils
+  pkexec polkitd policykit-1-gnome alsa-utils \
+  squashfs-tools dosfstools e2fsprogs gdisk parted efibootmgr grub2-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed \
+  systemd-timesyncd x11-xserver-utils
+# الدعم عن بعد (RustDesk): إذا ما نزل منكمّل بدونو
+if [ -f /tmp/rustdesk.deb ]; then apt-get install -y -qq /tmp/rustdesk.deb || echo "rustdesk skipped"; fi
 locale-gen en_US.UTF-8 ar_SY.UTF-8 >/dev/null
 update-locale LANG=en_US.UTF-8
 ln -sf /usr/share/zoneinfo/Asia/Damascus /etc/localtime
@@ -62,6 +69,9 @@ chroot chroot systemctl enable wazn-machine-id.service >/dev/null
 chroot chroot systemctl enable NetworkManager >/dev/null 2>&1 || true
 chroot chroot systemctl enable cups >/dev/null 2>&1 || true
 chroot chroot systemctl enable wazn-printers.service avahi-daemon ipp-usb >/dev/null 2>&1 || true
+chroot chroot systemctl enable systemd-timesyncd wazn-brightness.service >/dev/null 2>&1 || true
+# RustDesk بيشتغل بس لما الزبون يكبس «دعم عن بعد»
+chroot chroot systemctl disable rustdesk >/dev/null 2>&1 || true
 chmod 755 chroot/usr/lib/cups/filter/rastertowazn
 # شاشة الإقلاع: شعار وزن بدل الكتابة
 chroot chroot update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/wazn/wazn.plymouth 300 >/dev/null

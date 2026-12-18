@@ -1,0 +1,45 @@
+#!/bin/bash
+# إعدادات الجهاز من جوّا وزن (root عبر sudoers.d/wazn-update)، بأوامر ثابتة وقيم مفحوصة:
+#   wazn-sys tz <Area/City>            المنطقة الزمنية
+#   wazn-sys ntp on|off                الوقت تلقائي من النت
+#   wazn-sys time "YYYY-MM-DD HH:MM"   ضبط الوقت باليد (بيطفي التلقائي)
+#   wazn-sys brightness [1-100]        إضاءة شاشة اللابتوب (بدون رقم = النسبة الحالية)
+set -u
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+backlight() { for d in /sys/class/backlight/*; do [ -f "$d/max_brightness" ] && { echo "$d"; return; }; done; return 1; }
+
+case "${1:-}" in
+  tz)
+    z=${2:-}
+    [[ "$z" =~ ^[A-Za-z_]+(/[A-Za-z_+-]+){1,2}$ ]] && [ -f "/usr/share/zoneinfo/$z" ] || { echo "منطقة غير معروفة" >&2; exit 2; }
+    timedatectl set-timezone "$z" 2>/dev/null || ln -sf "/usr/share/zoneinfo/$z" /etc/localtime
+    echo "$z" >/etc/timezone
+    ;;
+  ntp)
+    case "${2:-}" in on) v=true ;; off) v=false ;; *) echo "on|off" >&2; exit 2 ;; esac
+    timedatectl set-ntp "$v" || { echo "الوقت التلقائي مش متوفر بهالنسخة" >&2; exit 3; }
+    ;;
+  time)
+    t=${2:-}
+    [[ "$t" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]\ [0-2][0-9]:[0-5][0-9]$ ]] || { echo "وقت غلط" >&2; exit 2; }
+    timedatectl set-ntp false 2>/dev/null
+    timedatectl set-time "$t:00" 2>/dev/null || date -s "$t" >/dev/null || exit 3
+    hwclock --systohc 2>/dev/null || true
+    ;;
+  brightness)
+    d=$(backlight) || { echo "none"; exit 0; }
+    max=$(cat "$d/max_brightness")
+    if [ -z "${2:-}" ]; then echo $(( $(cat "$d/brightness") * 100 / max )); exit 0; fi
+    p=$2
+    [[ "$p" =~ ^[0-9]+$ ]] && [ "$p" -ge 1 ] && [ "$p" -le 100 ] || { echo "نسبة غلط" >&2; exit 2; }
+    v=$(( max * p / 100 )); [ "$v" -lt 1 ] && v=1
+    echo "$v" >"$d/brightness"
+    echo "$p" >/var/lib/wazn-brightness 2>/dev/null || true
+    ;;
+  brightness-restore)
+    d=$(backlight) || exit 0
+    [ -f /var/lib/wazn-brightness ] && exec "$0" brightness "$(cat /var/lib/wazn-brightness)" >/dev/null
+    ;;
+  *) echo "wazn-sys tz|ntp|time|brightness" >&2; exit 2 ;;
+esac

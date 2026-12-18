@@ -2,6 +2,8 @@
 udiskie --no-notify --no-tray --automount &
 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
 # معايرة اللمس المحفوظة (من زر «معايرة اللمس» بوزن)، وسهم الماوس بيختفي وقت اللمس
+# اتجاه الشاشة المحفوظ (من «الشاشة والوقت» بوزن)، قبل اللمس
+[ -f "$HOME/.wazn-display.sh" ] && sh "$HOME/.wazn-display.sh"
 [ -f "$HOME/.wazn-touch.sh" ] && sh "$HOME/.wazn-touch.sh"
 unclutter --hide-on-touch --start-hidden --timeout 5 &
 /usr/local/bin/wazn-loop &

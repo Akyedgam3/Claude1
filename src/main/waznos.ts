@@ -2,6 +2,7 @@
 // النت والكيبورد والطابعات والإطفاء بتنعمل من جوّا البرنامج، فهون الأوامر (بأسماء ثابتة، بدون shell).
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 
 const VERSION_FILE = '/etc/wazn-os-version';
 
@@ -13,6 +14,14 @@ export interface WaznOsInfo {
   online?: boolean;
   /** الشبكة الموصول عليها (واي فاي أو كابل). */
   network?: string;
+  /** شغّال من الفلاشة (مش منصّب عالجهاز). */
+  live?: boolean;
+  /** عنوان الجهاز بالشبكة المحلية (للأجهزة التانية اللي بتتصل عليه). */
+  ip?: string;
+  disk?: { free: number; total: number };
+  ram?: number;
+  /** الدعم عن بعد (RustDesk) موجود بهالنسخة. */
+  remote?: boolean;
 }
 
 export interface WifiNetwork {
@@ -77,7 +86,35 @@ export async function osInfo(): Promise<WaznOsInfo> {
   } catch {
     /* ما في NetworkManager */
   }
-  return { on: true, version, online, network };
+  return { on: true, version, online, network, live: isLive(), ip: localIp(), disk: diskSpace(), ram: os.totalmem(), remote: fs.existsSync(RUSTDESK) };
+}
+
+/** شغّال من الفلاشة؟ (بعد التنصيب عالقرص في /etc/wazn-installed) */
+export function isLive(): boolean {
+  if (fs.existsSync('/etc/wazn-installed')) return false;
+  try {
+    return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+export function localIp(nets: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces()): string | undefined {
+  for (const [name, list] of Object.entries(nets)) {
+    if (/^(lo|docker|veth|br-|virbr)/.test(name)) continue;
+    const v4 = list?.find((a) => a.family === 'IPv4' && !a.internal);
+    if (v4) return v4.address;
+  }
+  return undefined;
+}
+
+function diskSpace(): { free: number; total: number } | undefined {
+  try {
+    const st = fs.statfsSync(fs.existsSync('/home/wazn') ? '/home/wazn' : '/');
+    return { free: st.bavail * st.bsize, total: st.blocks * st.bsize };
+  } catch {
+    return undefined;
+  }
 }
 
 function need(): void {
@@ -360,5 +397,192 @@ export async function power(what: unknown): Promise<boolean> {
   need();
   if (what !== 'off' && what !== 'reboot') throw new Error('أمر غير معروف');
   await run('systemctl', [what === 'off' ? 'poweroff' : 'reboot'], 10_000);
+  return true;
+}
+
+// ───────────── التنصيب على قرص الجهاز ─────────────
+
+export interface OsDisk {
+  path: string;
+  size: number;
+  model: string;
+  /** usb / sata / nvme / mmc */
+  tran: string;
+  removable: boolean;
+}
+
+export function parseDisks(text: string): OsDisk[] {
+  return text
+    .split('\n')
+    .map((l) => l.trim().split('|'))
+    .filter((f) => f.length >= 5 && /^\/dev\/[a-z0-9]+$/.test(f[0] ?? ''))
+    .map(([path = '', size = '', model = '', tran = '', rm = '']) => ({ path, size: Number(size) || 0, model: model.trim(), tran: tran.trim(), removable: rm.trim() === '1' }));
+}
+
+const installCmd = (args: string[], timeout = 60_000) => run('sudo', ['-n', '/usr/local/bin/wazn-install', ...args], timeout);
+
+export async function installDisks(): Promise<OsDisk[]> {
+  need();
+  return parseDisks(await installCmd(['disks'], 20_000));
+}
+
+/** بيمسح القرص وبينصّب نظام وزن عليه (مع نقل بيانات وزن إذا keep). التقدّم «P نسبة نص»، والغلط «E نص». */
+export async function installRun(disk: unknown, keep: unknown, progress: (pct: number, text: string) => void): Promise<boolean> {
+  need();
+  const path = String(disk ?? '');
+  if (!(await installDisks()).some((d) => d.path === path)) throw new Error('اختار قرص من القائمة');
+  await new Promise<void>((resolve, reject) => {
+    const p = spawn('sudo', ['-n', '/usr/local/bin/wazn-install', 'run', path, keep === false ? 'fresh' : 'keep'], { env: { ...process.env, LC_ALL: 'C' } });
+    let err = '';
+    let buf = '';
+    let ok = false;
+    p.stdout.on('data', (d: Buffer) => {
+      buf += d.toString();
+      let i: number;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        const m = /^P (\d+) (.*)$/.exec(line);
+        if (m) progress(Math.min(100, Number(m[1])), m[2] ?? '');
+        else if (line.startsWith('E ')) err = line.slice(2);
+        else if (line === 'OK') ok = true;
+      }
+    });
+    p.stderr.on('data', (d: Buffer) => (err ||= d.toString().trim().split('\n').pop() || ''));
+    p.on('error', (e) => reject(e));
+    p.on('close', (code) => (code === 0 && ok ? resolve() : reject(new Error(err || 'ما كمل التنصيب'))));
+  });
+  return true;
+}
+
+// ───────────── الوقت والشاشة ─────────────
+
+/** المناطق الزمنية اللي بتطلع بالقائمة (والباقي بيقبلهن wazn-sys كمان). */
+export const TIMEZONES: [string, string][] = [
+  ['Asia/Damascus', 'دمشق'],
+  ['Europe/Istanbul', 'إسطنبول'],
+  ['Asia/Beirut', 'بيروت'],
+  ['Asia/Amman', 'عمّان'],
+  ['Asia/Baghdad', 'بغداد'],
+  ['Asia/Riyadh', 'الرياض'],
+  ['Asia/Dubai', 'دبي'],
+  ['Asia/Kuwait', 'الكويت'],
+  ['Asia/Qatar', 'الدوحة'],
+  ['Africa/Cairo', 'القاهرة'],
+  ['Africa/Tripoli', 'طرابلس الغرب'],
+  ['Africa/Algiers', 'الجزائر'],
+  ['Africa/Casablanca', 'الدار البيضاء'],
+  ['Europe/Berlin', 'ألمانيا'],
+];
+
+export interface OsClock {
+  timezone: string;
+  ntp: boolean;
+  synced: boolean;
+  /** ntp: الوقت التلقائي متوفر بهالنسخة */
+  ntpAvailable: boolean;
+  brightness: number | null;
+}
+
+export function parseTimedate(text: string): Pick<OsClock, 'timezone' | 'ntp' | 'synced' | 'ntpAvailable'> {
+  const kv = Object.fromEntries(text.split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
+  return { timezone: kv.Timezone || 'Asia/Damascus', ntp: kv.NTP === 'yes', synced: kv.NTPSynchronized === 'yes', ntpAvailable: kv.CanNTP !== 'no' };
+}
+
+const sysCmd = (args: string[], timeout = 20_000) => run('sudo', ['-n', '/usr/local/bin/wazn-sys', ...args], timeout);
+
+export async function clockInfo(): Promise<OsClock> {
+  need();
+  let td: Pick<OsClock, 'timezone' | 'ntp' | 'synced' | 'ntpAvailable'> = { timezone: 'Asia/Damascus', ntp: false, synced: false, ntpAvailable: false };
+  try {
+    td = parseTimedate(await run('timedatectl', ['show'], 5000));
+  } catch {
+    /* بلا systemd-timedated */
+  }
+  let brightness: number | null = null;
+  try {
+    const b = (await sysCmd(['brightness'], 5000)).trim();
+    brightness = /^\d+$/.test(b) ? Number(b) : null;
+  } catch {
+    /* ما في إضاءة (شاشة مكتب) */
+  }
+  return { ...td, brightness };
+}
+
+export async function clockSet(what: unknown, value: unknown): Promise<OsClock> {
+  need();
+  const v = String(value ?? '');
+  if (what === 'tz') {
+    if (!/^[A-Za-z_]+(\/[A-Za-z_+-]+){1,2}$/.test(v)) throw new Error('منطقة غير معروفة');
+    await sysCmd(['tz', v]);
+  } else if (what === 'ntp') await sysCmd(['ntp', value ? 'on' : 'off']);
+  else if (what === 'time') {
+    if (!/^20\d\d-[01]\d-[0-3]\d [0-2]\d:[0-5]\d$/.test(v)) throw new Error('اكتب التاريخ والوقت صح');
+    await sysCmd(['time', v]);
+  } else if (what === 'brightness') {
+    const n = Math.round(Number(value));
+    if (!(n >= 1 && n <= 100)) throw new Error('نسبة غلط');
+    await sysCmd(['brightness', String(n)]);
+  } else throw new Error('أمر غير معروف');
+  return clockInfo();
+}
+
+export type Rotation = 'normal' | 'left' | 'right' | 'inverted';
+const ROTATIONS: Rotation[] = ['normal', 'left', 'right', 'inverted'];
+/** مصفوفة اللمس لكل دوران (حتى اللمس يمشي مع الشاشة). */
+export const ROTATION_MATRIX: Record<Rotation, number[]> = {
+  normal: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  left: [0, -1, 1, 1, 0, 0, 0, 0, 1],
+  right: [0, 1, 0, -1, 0, 1, 0, 0, 1],
+  inverted: [-1, 0, 1, 0, -1, 1, 0, 0, 1],
+};
+
+/** xrandr --query: أول شاشة موصولة ودورانها. */
+export function parseXrandr(text: string): { output: string; rotation: Rotation } | null {
+  for (const line of text.split('\n')) {
+    const m = /^(\S+) connected (?:primary )?(?:\d+x\d+\+\d+\+\d+ )?(normal|left|right|inverted)? ?\(/.exec(line);
+    if (m) return { output: m[1] ?? '', rotation: (m[2] as Rotation) || 'normal' };
+  }
+  return null;
+}
+
+const DISPLAY_FILE = () => `${process.env.HOME || '/home/wazn'}/.wazn-display.sh`;
+
+export async function displayInfo(): Promise<{ output: string; rotation: Rotation } | null> {
+  need();
+  try {
+    return parseXrandr(await run('xrandr', ['--query'], 5000));
+  } catch {
+    return null;
+  }
+}
+
+/** لف الشاشة (لشاشات الكاشير المركّبة بالعرض أو بالطول)، واللمس بيلف معها، وبينحفظ للإقلاع الجاي. */
+export async function rotateDisplay(rotation: unknown): Promise<Rotation> {
+  need();
+  const r = rotation as Rotation;
+  if (!ROTATIONS.includes(r)) throw new Error('اتجاه غلط');
+  const d = await displayInfo();
+  if (!d) throw new Error('ما لقينا الشاشة');
+  await run('xrandr', ['--output', d.output, '--rotate', r], 10_000);
+  const touch = (await pointers()).filter((p) => p.abs);
+  for (const t of touch) await run('xinput', ['set-prop', String(t.id), CTM, ...ROTATION_MATRIX[r].map(String)], 5000).catch(() => undefined);
+  const lines = ['#!/bin/sh', `xrandr --output "${d.output.replace(/["$`\\]/g, '')}" --rotate ${r} 2>/dev/null`];
+  fs.writeFileSync(DISPLAY_FILE(), lines.join('\n') + '\n');
+  // المعايرة القديمة كانت عالاتجاه القديم
+  fs.writeFileSync(TOUCH_FILE(), ['#!/bin/sh', ...touch.map((t) => `xinput set-prop "${t.name.replace(/["$`\\]/g, '')}" "${CTM}" ${ROTATION_MATRIX[r].join(' ')} 2>/dev/null`)].join('\n') + '\n');
+  return r;
+}
+
+// ───────────── الدعم عن بعد ─────────────
+
+const RUSTDESK = '/usr/bin/rustdesk';
+
+/** بيفتح RustDesk: الزبون بيقرالنا الرقم وكلمة السر اللي بيطلعو، ومنفوت عالشاشة من عنا. */
+export function remoteSupport(): boolean {
+  need();
+  if (!fs.existsSync(RUSTDESK)) throw new Error('الدعم عن بعد بدو نسخة أحدث من فلاشة نظام وزن');
+  const p = spawn(RUSTDESK, [], { detached: true, stdio: 'ignore' });
+  p.unref();
   return true;
 }

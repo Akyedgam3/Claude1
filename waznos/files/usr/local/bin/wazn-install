@@ -1,0 +1,184 @@
+#!/bin/bash
+# تنصيب نظام وزن على قرص الجهاز (بدل ما يضل يشتغل من الفلاشة). بيشتغل root عبر sudoers.d/wazn-update.
+#   wazn-install disks              ← الأقراص اللي بينفع ننصّب عليها: name|bytes|model|tran|removable
+#   wazn-install run /dev/sdX [keep] ← بيمسح القرص وبينصّب، وkeep = بينقل بيانات وزن والواي فاي والطابعات من الفلاشة
+# التقدّم عالـstdout: «P <نسبة> <نص>»، والتفاصيل بـ /var/log/wazn-install.log.
+# للتجربة: WAZN_MEDIUM (مجلد فيه casper/)، WAZN_HOME (بيانات المستخدم)، WAZN_TARGET (مكان التركيب).
+set -uo pipefail
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LOG=${WAZN_INSTALL_LOG:-/var/log/wazn-install.log}
+T=${WAZN_TARGET:-/mnt/wazn-target}
+
+medium() {
+  if [ -n "${WAZN_MEDIUM:-}" ]; then echo "$WAZN_MEDIUM"; return; fi
+  for m in /cdrom /run/live/medium /media/cdrom; do [ -f "$m/casper/filesystem.squashfs" ] && { echo "$m"; return; }; done
+  return 1
+}
+
+# القرص اللي عليه الفلاشة (ما منعرضو ولا منمسحو)
+boot_disk() {
+  local m src
+  m=$(medium) || return 0
+  src=$(findmnt -no SOURCE "$m" 2>/dev/null | head -1)
+  [ -b "$src" ] || return 0
+  lsblk -no PKNAME "$src" 2>/dev/null | head -1
+}
+
+disks() {
+  local skip; skip=$(boot_disk)
+  lsblk -dnbP -o NAME,SIZE,TYPE,TRAN,MODEL,RM,RO | while read -r line; do
+    eval "$line"
+    [ "$TYPE" = disk ] || continue
+    [ "$RO" = 1 ] && continue
+    case "$NAME" in loop*|zram*|sr*|ram*|fd*) continue ;; esac
+    [ -n "$skip" ] && [ "$NAME" = "$skip" ] && continue
+    [ "$SIZE" -ge 8000000000 ] 2>/dev/null || continue
+    echo "/dev/$NAME|$SIZE|${MODEL:-}|${TRAN:-}|$RM"
+  done
+}
+
+say() { echo "P $1 $2"; echo "== $2" >>"$LOG"; }
+fail() { echo "E $1"; echo "!! $1" >>"$LOG"; cleanup; exit 1; }
+part() { case "$1" in *[0-9]) echo "${1}p$2" ;; *) echo "$1$2" ;; esac; }
+
+cleanup() {
+  for d in sys/firmware/efi/efivars dev/pts dev proc sys run boot/efi; do umount -lf "$T/$d" 2>/dev/null; done
+  umount -lf "$T" 2>/dev/null
+  [ -n "${SRC:-}" ] && umount -lf "$SRC" 2>/dev/null
+  return 0
+}
+
+run_install() {
+  local D=$1 keep=${2:-}
+  : >"$LOG"
+  [ -b "$D" ] || fail "القرص مش موجود"
+  local ok=0
+  while IFS='|' read -r n _; do [ "$n" = "$D" ] && ok=1; done < <(disks)
+  [ "$ok" = 1 ] || [ -n "${WAZN_FORCE_DISK:-}" ] || fail "ما بينفع ننصّب على هالقرص"
+  local M; M=$(medium) || fail "ما لقينا ملفات النظام (لازم تكون شاغل وزن من الفلاشة)"
+  local SQ="$M/casper/filesystem.squashfs"
+  [ -f "$SQ" ] || fail "ملف النظام ناقص"
+  # النظام المنسوخ هو نفسو اللي شغّال هلق، فإذا ما فيه أدوات الإقلاع ما منمسح شي (نسخة ISO قديمة)
+  if [ -z "${WAZN_MEDIUM:-}" ]; then
+    command -v grub-install >/dev/null && [ -d /usr/lib/grub/x86_64-efi ] && [ -d /usr/lib/grub/i386-pc ] || fail "التنصيب على الجهاز بدو نسخة أحدث من فلاشة نظام وزن"
+  fi
+
+  say 2 "تجهيز القرص"
+  # أي قسم مركّب من هالقرص بينفك
+  lsblk -lnpo NAME "$D" | tail -n +2 | while read -r p; do umount -lf "$p" 2>/dev/null; swapoff "$p" 2>/dev/null; done
+  wipefs -af "$D" >>"$LOG" 2>&1
+  sfdisk --wipe always --wipe-partitions always "$D" >>"$LOG" 2>&1 <<'EOF' || fail "ما قدرنا نقسّم القرص"
+label: gpt
+size=1MiB, type=21686148-6449-6E6F-744E-656564454649, name="bios"
+size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
+type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="wazn"
+EOF
+  partprobe "$D" 2>/dev/null || blockdev --rereadpt "$D" 2>/dev/null || true
+  udevadm settle 2>/dev/null || sleep 2
+  local P2 P3; P2=$(part "$D" 2); P3=$(part "$D" 3)
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -b "$P3" ] && break; sleep 1; done
+  [ -b "$P3" ] || fail "القسم الجديد ما بيّن"
+  mkfs.ext4 -F -q -L wazn "$P3" >>"$LOG" 2>&1 || fail "ما قدرنا نهيّئ القرص"
+
+  mkdir -p "$T"
+  mount "$P3" "$T" || fail "ما قدرنا نركّب القرص"
+  say 6 "نسخ النظام (بياخد كم دقيقة)"
+  if command -v unsquashfs >/dev/null; then
+    # unsquashfs بيطبع نسبة؛ منحوّلها لـ 6..70
+    unsquashfs -f -d "$T" -percentage "$SQ" 2>>"$LOG" | while read -r pc; do
+      case "$pc" in ''|*[!0-9]*) continue ;; esac
+      echo "P $((6 + pc * 64 / 100)) نسخ النظام"
+    done
+  else
+    # بلا unsquashfs: منركّب الملف ومننسخ بـ tar، والنسبة من الحجم اللي انكتب
+    SRC=/run/wazn-src; mkdir -p "$SRC"
+    mount -t squashfs -o loop,ro "$SQ" "$SRC" 2>>"$LOG" || fail "ما قدرنا نفتح ملف النظام"
+    local total base; total=$(du -sxk "$SRC" 2>/dev/null | cut -f1); base=$(df -k --output=used "$T" | tail -1)
+    [ -n "$total" ] && [ "$total" -gt 0 ] || total=4000000
+    (cd "$SRC" && tar -cf - --numeric-owner --xattrs --acls . 2>>"$LOG") | (cd "$T" && tar -xpf - --numeric-owner --xattrs --acls 2>>"$LOG") &
+    local pid=$! used pc
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 3
+      used=$(( $(df -k --output=used "$T" | tail -1) - base )); pc=$(( used * 100 / total )); [ "$pc" -gt 99 ] && pc=99
+      echo "P $((6 + pc * 64 / 100)) نسخ النظام"
+    done
+    wait "$pid" || echo "tar exit $?" >>"$LOG"
+    umount -lf "$SRC" 2>/dev/null
+  fi
+  [ -x "$T/usr/bin/bash" ] || fail "نسخ النظام ما كمل"
+  for d in dev dev/pts proc sys run; do mkdir -p "$T/$d"; mount --bind "/$d" "$T/$d"; done
+  # قسم الإقلاع: بأداة الجهاز، وإلا بأداة النظام المنسوخ
+  { mkfs.vfat -F 32 -n WAZNEFI "$P2" || chroot "$T" mkfs.vfat -F 32 -n WAZNEFI "$P2"; } >>"$LOG" 2>&1 || fail "ما قدرنا نهيّئ قسم الإقلاع"
+  mkdir -p "$T/boot/efi"
+  mount "$P2" "$T/boot/efi" || fail "ما قدرنا نركّب قسم الإقلاع"
+
+  say 72 "الإعدادات"
+  local KV; KV=$(ls "$T/lib/modules" | sort -V | tail -1)
+  [ -n "$KV" ] || fail "ما لقينا النواة"
+  cp "$M/casper/vmlinuz" "$T/boot/vmlinuz-$KV"
+  local U3 U2; U3=$(blkid -s UUID -o value "$P3"); U2=$(blkid -s UUID -o value "$P2")
+  cat >"$T/etc/fstab" <<EOF
+UUID=$U3 / ext4 errors=remount-ro,noatime 0 1
+UUID=$U2 /boot/efi vfat umask=0077 0 1
+EOF
+  echo wazn >"$T/etc/hostname"
+  printf '127.0.0.1 localhost\n127.0.1.1 wazn\n' >"$T/etc/hosts"
+  date -u +%Y-%m-%d >"$T/etc/wazn-installed"
+  rm -f "$T/etc/casper.conf"
+  # حساب wazn (بالفلاشة كان casper بيعملو كل إقلاع): بدون كلمة سر، ودخول تلقائي متل قبل
+  local groups="" g
+  for g in sudo adm lpadmin lp netdev dialout video audio plugdev input render users; do grep -q "^$g:" "$T/etc/group" && groups="$groups,$g"; done
+  chroot "$T" useradd -m -s /bin/bash -G "${groups#,}" -c Wazn wazn >>"$LOG" 2>&1 || true
+  chroot "$T" passwd -d wazn >>"$LOG" 2>&1 || true
+
+  if [ "$keep" = keep ]; then
+    say 76 "نقل بيانات وزن"
+    local H=${WAZN_HOME:-/home/wazn}
+    if [ -d "$H" ]; then
+      (cd "$H" && tar --exclude=.cache --exclude='.config/*/Cache' --exclude='.config/*/GPUCache' -cf - .) | (cd "$T/home/wazn" && tar -xf -) 2>>"$LOG"
+    fi
+    # شبكات الواي فاي والطابعات
+    [ -z "${WAZN_HOME:-}" ] && {
+      cp -a /etc/NetworkManager/system-connections/. "$T/etc/NetworkManager/system-connections/" 2>/dev/null
+      for f in printers.conf classes.conf; do [ -f "/etc/cups/$f" ] && cp -a "/etc/cups/$f" "$T/etc/cups/"; done
+      [ -d /etc/cups/ppd ] && cp -a /etc/cups/ppd/. "$T/etc/cups/ppd/" 2>/dev/null
+    }
+  fi
+  chroot "$T" chown -R wazn:wazn /home/wazn >>"$LOG" 2>&1 || true
+
+  say 82 "تجهيز الإقلاع"
+  [ -d /sys/firmware/efi/efivars ] && mount --bind /sys/firmware/efi/efivars "$T/sys/firmware/efi/efivars" 2>/dev/null
+  cat >"$T/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=0
+GRUB_RECORDFAIL_TIMEOUT=2
+GRUB_DISTRIBUTOR="Wazn OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=0 rd.udev.log_level=0 systemd.show_status=false vt.global_cursor_default=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+GRUB_GFXMODE=auto
+EOF
+  chroot "$T" update-initramfs -c -k "$KV" >>"$LOG" 2>&1 || fail "ما قدرنا نجهّز الإقلاع (initramfs)"
+  say 90 "تنصيب محمّل الإقلاع"
+  # BIOS القديم + UEFI (مع Secure Boot عبر shim). المعرّف «ubuntu» لأن grub الموقّع بيدوّر على EFI/ubuntu
+  local bios=0 efi=0
+  chroot "$T" grub-install --target=i386-pc --recheck "$D" >>"$LOG" 2>&1 && bios=1
+  if chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=ubuntu --uefi-secure-boot --recheck >>"$LOG" 2>&1; then efi=1; fi
+  # نسخة احتياطية بالمكان الافتراضي (EFI/BOOT) لأجهزة بتنسى إعدادات الإقلاع
+  chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=ubuntu --uefi-secure-boot --removable --no-nvram >>"$LOG" 2>&1 && efi=1
+  [ "$efi" = 1 ] || [ "$bios" = 1 ] || fail "ما قدرنا ننصّب محمّل الإقلاع"
+  chroot "$T" update-grub >>"$LOG" 2>&1 || fail "ما قدرنا نكتب إعدادات الإقلاع"
+  sync
+  say 98 "ترتيب"
+  cleanup
+  sync
+  say 100 "خلص"
+  echo "OK"
+}
+
+case "${1:-}" in
+  disks) disks ;;
+  run) shift; run_install "$@" ;;
+  *) echo "wazn-install disks | run /dev/sdX [keep]" >&2; exit 2 ;;
+esac

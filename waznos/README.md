@@ -36,3 +36,15 @@
   فيها تجربة (`printTestReceipt` بـ `main/index.ts`)، افتراضية، 80/58، حذف، وطابعة إيصالات عالشبكة (socket://IP:9100).
   انجرّب هون: CUPS حقيقي + طابعة `file://` ← فكّ أوامر ESC/POS لصورة (عربي مزبوط، 576 نقطة، قص)، وطابعات USB وهمية لـ `scan`.
   التحديث من جوّا البرنامج بيجيب الفلتر والتعريفات والسكربتات (`post-update.sh` بيفعّل الخدمة وبيعيد تشغيل cups)؛ الحزم الجديدة بس مع ISO جديد.
+
+## التنصيب عالقرص (من waznos-11)
+- زر النظام ← «الجهاز» ← «تنصيب نظام وزن عالجهاز» (بيطلع بس إذا شغّال من الفلاشة: `boot=casper` وما في `/etc/wazn-installed`).
+- `wazn-install disks` (الأقراص ≥ 8GB، بلا قرص الفلاشة) و`wazn-install run /dev/sdX keep` (root عبر sudoers): GPT (BIOS boot 1M + EFI 512M + ext4)، نسخ `filesystem.squashfs` (unsquashfs، وإلا mount loop + tar)، fstab بالـUUID، حساب `wazn` بلا كلمة سر، نقل `/home/wazn` (بيانات وزن) واتصالات الواي فاي والطابعات، initramfs، grub BIOS + UEFI (shim، `--removable` كمان). التقدّم `P <نسبة> <نص>`، الغلط `E <نص>`، السجل `/var/log/wazn-install.log`.
+- بدو بالـISO: grub-pc-bin، grub-efi-amd64-bin/-signed، shim-signed، dosfstools، squashfs-tools (waznos-10 وأقدم ما فيهن، فالزر بيقول «بدو نسخة أحدث من الفلاشة»).
+- تجربة بالمحاكي: qemu بنواة الـISO مع `systemd.run=` وقرص تاني ext4 فيه السكربت و`WAZN_MEDIUM`/`WAZN_HOME` (التفاصيل بتاريخ الجلسة 18/12/2026).
+
+## الشاشة والوقت والجهاز
+- `wazn-sys` (root): `tz <Area/City>`، `ntp on|off`، `time "YYYY-MM-DD HH:MM"`، `brightness [1-100]` (`/sys/class/backlight`، بينحفظ وبيرجع بالإقلاع `wazn-brightness.service`).
+- اتجاه الشاشة: xrandr + مصفوفة اللمس (`ROTATION_MATRIX`)، بينحفظ بـ `~/.wazn-display.sh` (autostart) و`~/.wazn-touch.sh`.
+- «دعم عن بعد»: RustDesk (بينزل وقت بناء الـISO، مطفي لحد ما ينكبس الزر).
+- لوحة النظام بوزن بتبويبات: الشبكة (مع IP الجهاز) / الطابعات / الشاشة والوقت / الجهاز (المساحة والذاكرة، التنصيب، الدعم، الإطفاء).
