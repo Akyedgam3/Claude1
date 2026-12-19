@@ -454,6 +454,27 @@ describe('cloud host and client', () => {
     await again.close();
   });
 
+  it('phones bought with IMEI from a remote device (main device on and off)', async () => {
+    execute(store, store.user, 'saveItem', [{ id: 'ph', code: '2', name: 'جوال', kind: 'stock', unit: 'قطعة', price: 1000, priceCurrency: 'SYP', trackSerial: true }]);
+    const c = await client('admin', 'secret123');
+    await c.login();
+    await c.call('postInvoice', [{ kind: 'purchase', date: '2026-01-02', lines: [{ itemId: 'ph', qty: 2, price: 500, serials: ['351111', '352222'] }] }]);
+    expect(store.ledger.state.stock['ph']!.serials).toMatchObject({ '351111': expect.any(String), '352222': expect.any(String) });
+    await c.call('postInvoice', [{ kind: 'sale', date: '2026-01-02', lines: [{ itemId: 'ph', qty: 1, price: 1000, serials: ['351111'] }] }]);
+    expect(Object.keys(store.ledger.state.stock['ph']!.serials ?? {})).toEqual(['352222']);
+    // والرئيسي مطفي
+    const verifier = await c.verifier();
+    await c.close();
+    await host.markOff();
+    host.stop();
+    const off1 = await client('admin', 'secret123', 'phoneB');
+    await off1.openOffline(verifier);
+    await off1.call('postInvoice', [{ kind: 'purchase', date: '2026-01-03', lines: [{ itemId: 'ph', qty: 1, price: 500, serials: ['353333'] }] }]);
+    expect(Object.keys(off1.snapshot().state.stock['ph']!.serials ?? {}).sort()).toEqual(['352222', '353333']);
+    await off1.call('postInvoice', [{ kind: 'sale', date: '2026-01-03', lines: [{ itemId: 'ph', qty: 1, price: 1000, serials: ['353333'] }] }]);
+    expect(Object.keys(off1.snapshot().state.stock['ph']!.serials ?? {})).toEqual(['352222']);
+    await off1.close();
+  });
   it('a single slow request does not leave the phone stuck on "main device off" while it is on', async () => {
     const c = await client();
     await c.login();

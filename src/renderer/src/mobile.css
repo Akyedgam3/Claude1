@@ -1321,3 +1321,8 @@ body.mobile .debt-detail table.m-cards tr.overdue-row td { background: transpare
 }
 body.mobile .collect table.m-cards tr.collect-current { background: rgba(37, 211, 102, 0.08); border-color: rgba(37, 211, 102, 0.45); }
 body.mobile .collect table.m-cards tr td { background: transparent; }
+
+/* خانة IMEI مع زر تصوير الباركود جنبها */
+body.mobile .serials-box:has(> .camera-scan) { display: flex; gap: 8px; align-items: flex-start; }
+body.mobile .serials-box > textarea { flex: 1; min-width: 0; }
+body.mobile .serials-box > .camera-scan { flex: none; }

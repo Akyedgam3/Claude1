@@ -4,7 +4,7 @@ import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, cashAccountFor, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany, IS_MOBILE } from '../api';
-import { askConfirm, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
+import { askConfirm, CameraScanButton, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts } from '../drafts';
 import { ItemForm } from './Items';
 import { PartyForm } from './Parties';
@@ -1337,7 +1337,11 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             value={l.serials}
                             need={Number(l.qty) * factor}
                             placeholder={`الأرقام التسلسلية / IMEI (${Number(l.qty) * factor}) مفصولة بمسافة`}
-                            onChange={(v) => setLine(l.key, { serials: v })}
+                            onChange={(v) => {
+                              // الكمية بتلحق عدد الأرقام لما يزيدوا (الجوال: كتبت أو صوّرت 3 IMEI ← الكمية 3)
+                              const n = serialTokens(v).length;
+                              setLine(l.key, { serials: v, ...(n > Number(l.qty || 0) * factor ? { qty: String(Math.ceil(n / factor)) } : {}) });
+                            }}
                             issue={serialIssues.get(l.key)}
                           />
                         )}
@@ -1983,6 +1987,8 @@ function SerialsBox({ lineKey, value, need, placeholder, onChange, issue }: { li
           </div>
         )}
         <textarea ref={area} className="line-extra mono" rows={1} placeholder={placeholder} value={value} data-serials={lineKey} onChange={(e) => onChange(e.target.value)} onScroll={sync} />
+        {/* الجوال: تصوير باركود IMEI عن العلبة، كل صورة بتضيف رقم */}
+        <CameraScanButton title="تصوير IMEI بالكاميرا" onCode={(code) => { const v = cleanSerial(code.replace(/^\s*(imei\s*\d?|s\/?n|serial(\s*no\.?)?)\s*[:：#]?\s*/i, '')); if (v) onChange(`${value.trim()}${value.trim() ? '\n' : ''}${v}`); }} />
       </div>
       {(value.trim() || bad) && (
         <div className={`serials-hint${bad ? ' bad' : ''}`}>
