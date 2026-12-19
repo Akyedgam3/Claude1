@@ -1670,13 +1670,16 @@ export class RegistryCore {
 
   /** قائمة الحالة الموقّعة (بتنرفع على الإنترنت وبتقراها البرامج المنصّبة). */
   buildFeed(): { text: string; issuedAt: string } {
+    // مفتاح الجوال التابع بياخد «عن بعد» من رخصة الكمبيوتر تبعه (إذا الجوال هو الجهاز الرئيسي)
+    const byId = new Map(this.data.customers.map((c) => [c.id, c]));
+    const cloudOn = (c: Customer) => cloudActive(c) || (!!c.phoneOf && !!byId.get(c.phoneOf) && cloudActive(byId.get(c.phoneOf)!));
     const feed: LicenseFeed = {
       v: 1,
       issuedAt: new Date().toISOString(),
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}), ...(apiActive(c) ? { api: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudOn(c) ? { cloud: true } : {}), ...(apiActive(c) ? { api: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),
