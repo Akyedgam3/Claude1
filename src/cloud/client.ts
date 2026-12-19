@@ -64,6 +64,9 @@ export class CloudClient {
   private resyncing: Promise<void> | null = null;
   private closed = false;
   private lastId = '';
+  /** العمليات المأجّلة (من كل الأجهزة) اللي انطبّقت على نسختنا. */
+  private applied = new Set<string>();
+  private offQueue: (() => void) | null = null;
   user: User | null = null;
   companyName = '';
   timeoutMs = 25_000;
@@ -201,6 +204,7 @@ export class CloudClient {
     this.companyName = this.state!.info?.name ?? '';
     this.offline = true;
     this.pending = [...pending];
+    this.watchQueue();
     return { user, companyName: this.companyName, state: this.state!, seq: this.seq };
   }
 
@@ -247,6 +251,63 @@ export class CloudClient {
       this.hash = fresh[fresh.length - 1]!.hash ?? '';
       this.syncedAt = Math.max(this.syncedAt, d.at ?? 0);
     }
+    // العمليات اللي انعملت من كل الأجهزة والرئيسي مطفي (محفوظة بالسحابة لحد ما يرجع):
+    // منطبّقها كلها، فكل جهاز بيشوف شغل التاني، وما بيضيع شي إذا انسكّر البرنامج
+    this.applied.clear();
+    const queued: { id: string; data: CloudDoc }[] = [];
+    for (const id of await this.t.list(r, 'req')) {
+      if (!id.startsWith(QUEUE_PREFIX)) continue;
+      const d = await this.t.get(r, 'req', id).catch(() => null);
+      if (d) queued.push({ id, data: d });
+    }
+    await this.applyQueued(queued, false);
+  }
+
+  /** عمليات مأجّلة (من هالجهاز أو غيره) ← على نسختنا بنفس المعرّفات، بالترتيب متل ما رح تتنفّذ عالرئيسي. */
+  private async applyQueued(docs: { id: string; data: CloudDoc }[], notify = true): Promise<void> {
+    if (!this.state) return;
+    const all: EventItem[] = [];
+    for (const d of [...docs].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      if (!d.id.startsWith(QUEUE_PREFIX) || this.applied.has(d.id)) continue;
+      this.applied.add(d.id);
+      let op: QueuedOp;
+      try {
+        op = await unseal<QueuedOp>(this.room.key, `req/${d.id}`, d.data);
+      } catch {
+        continue;
+      }
+      const name = String(op.username ?? '').trim().toLowerCase();
+      const user = Object.values(this.state.users).find((u) => u.username.toLowerCase() === name && u.active);
+      if (!user || typeof op.method !== 'string' || isSpecialMethod(op.method)) continue;
+      const events: EventItem[] = [];
+      try {
+        // على نسخة أول: إذا فشلت هون (رصيد، صلاحية...) ما منخرّب نسختنا، والرئيسي بيبلّغ عنها لما يرجع
+        const ids = Array.isArray(op.ids) ? op.ids.map(String) : [];
+        const run = (state: CompanyState, sink: (e: CompanyEvent) => void) =>
+          replayIds(ids, () => execute({ ledger: new Ledger(sink, state), lastSeq: this.seq } as unknown as CompanyStore, user, op.method, structuredClone(Array.isArray(op.args) ? op.args : [])));
+        run(structuredClone(this.state), () => undefined);
+        run(this.state, (event) => events.push({ event, seq: this.seq + events.length + 1 }));
+      } catch {
+        continue;
+      }
+      if (!events.length) continue;
+      this.seq = events[events.length - 1]!.seq;
+      this.hash = '';
+      all.push(...events);
+    }
+    if (notify && all.length) {
+      this.onEvents?.(all);
+      this.onChange();
+    }
+  }
+
+  /** والرئيسي مطفي: أي عملية بتنعمل من جهاز تاني بتوصل لهون فوراً. */
+  private watchQueue(): void {
+    this.offQueue?.();
+    this.offQueue = this.t.watch(this.room.room, 'req', null, (docs) => {
+      if (!this.offline) return;
+      void this.applyQueued(docs.filter((d) => d.id.startsWith(QUEUE_PREFIX)));
+    });
   }
 
   /**
@@ -265,9 +326,11 @@ export class CloudClient {
     const trial = recordIds(() => run(structuredClone(this.state!), () => undefined));
     const id = `${QUEUE_PREFIX}${Date.now().toString(36).padStart(9, '0')}${[...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
     const op: QueuedOp = { op: 'queued', username: this.creds.username, password: this.creds.password, method, args, at: Date.now(), ...(orig ? { orig } : {}), ...(trial.ids.length ? { ids: trial.ids } : {}) };
+    this.applied.add(id); // قبل الكتابة: المراقبة ما تطبّقها مرتين
     try {
       await this.t.set(this.room.room, 'req', id, { ...(await seal(this.room.key, `req/${id}`, op)), at: op.at });
     } catch {
+      this.applied.delete(id);
       throw new Error('ما في إنترنت على الجوال. العملية ما انحفظت، جرّب لما يرجع النت.');
     }
     const events: EventItem[] = [];
@@ -369,6 +432,7 @@ export class CloudClient {
         // الجهاز الرئيسي طفي بنص الشغل (أو الرد تأخّر): منكمّل على آخر نسخة ومنأجّل العملية،
         // ومنبعت معها رقم الطلب الأصلي، فإذا الجهاز الرئيسي كان نفّذها ما بيعيدها
         this.offline = true;
+        this.watchQueue();
         this.onMode();
         return this.runLocal(method, args, sent || undefined);
       }
@@ -427,6 +491,8 @@ export class CloudClient {
           if (this.offline) {
             // رجع الجهاز الرئيسي: البيانات صارت منه، والعمليات المأجّلة عم تتنفّذ عليه
             this.offline = false;
+            this.offQueue?.();
+            this.offQueue = null;
             this.onMode();
             this.collectQueued();
           }
@@ -506,6 +572,7 @@ export class CloudClient {
     if (this.probe) clearInterval(this.probe);
     this.offEvents?.();
     this.offMeta?.();
+    this.offQueue?.();
     if (this.token) await this.request({ op: 'logout', token: this.token }, 5000).catch(() => undefined);
     this.token = '';
   }

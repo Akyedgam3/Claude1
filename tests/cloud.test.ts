@@ -420,6 +420,40 @@ describe('cloud host and client', () => {
     expect(JSON.stringify(byId(inv2.id))).toMatch(/void/i);
   });
 
+  it('while the main device is off for days, every remote device sees the others\' work and a restart keeps it', async () => {
+    const c0 = await client('admin', 'secret123');
+    await c0.login();
+    const verifier = await c0.verifier();
+    await c0.close();
+    await host.markOff();
+    host.stop();
+
+    // جوالين (أو جوال وكمبيوتر بالبيت) والرئيسي مطفي
+    const a = await client('admin', 'secret123', 'phoneA');
+    await a.openOffline(verifier);
+    a.listen(() => undefined, () => undefined, () => undefined);
+    const b = await client('admin', 'secret123', 'phoneB');
+    await b.openOffline(verifier);
+    const seenB: unknown[] = [];
+    b.listen((items) => seenB.push(...items), () => undefined, () => undefined);
+
+    await a.call('saveParty', [{ id: 'p-cloud', name: 'زبون من البيت', type: 'customer' }]);
+    // الجهاز التاني بيشوفها فوراً
+    await until(() => !!b.snapshot().state.parties['p-cloud'], 3000);
+    expect(seenB.length).toBeGreaterThan(0);
+    await b.call('postInvoice', [{ ...sale, partyId: 'p-cloud' }]);
+    await until(() => a.snapshot().state.invoices.some((x) => x.partyId === 'p-cloud'), 3000);
+
+    // سكّرنا البرنامج وفتحناه من جديد (والرئيسي لسا مطفي): الشغل كلّو موجود
+    await a.close();
+    await b.close();
+    const again = await client('admin', 'secret123', 'phoneA');
+    const opened = await again.openOffline(verifier);
+    expect(opened.state.parties['p-cloud']?.name).toBe('زبون من البيت');
+    expect(opened.state.invoices.filter((x) => x.partyId === 'p-cloud')).toHaveLength(1);
+    await again.close();
+  });
+
   it('a single slow request does not leave the phone stuck on "main device off" while it is on', async () => {
     const c = await client();
     await c.login();
