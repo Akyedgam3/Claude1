@@ -15,3 +15,6 @@ export const LICENSE_FEED_URLS: string[] = [
 
 /** كل كم ساعة يعيد البرنامج التحقق أثناء التشغيل. */
 export const FEED_CHECK_HOURS = 1;
+
+/** لوحة الإدارة على النت (لـ«ربط الموقع (API)»: المفاتيح ورفع المواد وسحب الطلبات). */
+export const PANEL_URL = 'https://wazn-panel.wazn.workers.dev';

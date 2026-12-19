@@ -63,6 +63,7 @@ import { DeviceLookup, Installments, PcBuild, TradeIn } from './screens/Electron
 import { Vehicles } from './screens/Vehicles';
 import { Debts } from './screens/Debts';
 import { useCollectScheduler } from './components/CollectAuto';
+import { useSiteLink } from './components/SiteLink';
 import { Marketers } from './screens/Marketers';
 import { Tour } from './components/Tour';
 import { Vouchers } from './screens/Vouchers';
@@ -243,6 +244,8 @@ export function App() {
   useCloudHost(info?.session?.kind === 'local' && !!info.license.cloud && !!state, state?.info?.name ?? '', notify);
   // المطالبة المجدولة بالديون: على الجهاز اللي عليه البيانات بس
   useCollectScheduler(ctx, info?.session?.kind === 'local' && !!state);
+  // «ربط الموقع (API)» (خدمة إضافية): رفع المواد وسحب طلبات الموقع على الجهاز اللي عليه البيانات
+  useSiteLink(ctx, info?.session?.kind === 'local' && !!info.license.api && !!state);
 
   const [searching, setSearching] = useState(false);
   // الموبايل: القائمة الجانبية درج بينفتح من زر ☰

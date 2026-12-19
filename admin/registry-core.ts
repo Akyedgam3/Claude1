@@ -47,6 +47,11 @@ export interface Customer {
   /** اشتراك «عن بعد» (من 22/11/2026): المدة، وتاريخ الانتهاء (null أو بدونه = دائم، متل القدام). */
   cloudPlan?: Plan;
   cloudUntil?: string | null;
+  /** «ربط الموقع (API)»: موقع المحل بيقرا المواد والأسعار وبيبعت طلبات للبرنامج. المدة وتاريخ الانتهاء (null = دائم). */
+  apiPlan?: Plan;
+  apiUntil?: string | null;
+  /** معرّف ثابت لربط الموقع (بيضل نفسو إذا انعاد إصدار الرخصة، فمفتاح الموقع ما بيخرب). */
+  apiLink?: string;
   /** «وزن سحابي» (النظام الكامل على السيرفر، بدون جهاز رئيسي): معرّف الشركة بالسيرفر، المدة، وتاريخ الانتهاء. */
   svcCompany?: string;
   svcPlan?: Plan;
@@ -246,6 +251,11 @@ export function svcActive(c: Customer, now = Date.now()): boolean {
   return !!c.svcCompany && (c.svcUntil == null || new Date(c.svcUntil).getTime() > now);
 }
 /** «عن بعد» شغّال هلق لهالزبون؟ (مفعّل وما خلصت مدته) */
+/** «ربط الموقع (API)» شغّال لهالزبون. */
+export function apiActive(c: Customer, now = Date.now()): boolean {
+  return !!c.apiPlan && (c.apiUntil == null || new Date(c.apiUntil).getTime() > now) && c.status === 'active';
+}
+
 export function cloudActive(c: Customer, now = Date.now()): boolean {
   return !!c.cloud && (c.cloudUntil == null || new Date(c.cloudUntil).getTime() > now);
 }
@@ -664,6 +674,9 @@ export class RegistryCore {
       ...(old.cloud ? { cloud: true } : {}),
       ...(old.cloudPlan ? { cloudPlan: old.cloudPlan } : {}),
       ...(old.cloudUntil !== undefined ? { cloudUntil: old.cloudUntil } : {}),
+      ...(old.apiPlan ? { apiPlan: old.apiPlan } : {}),
+      ...(old.apiUntil !== undefined ? { apiUntil: old.apiUntil } : {}),
+      ...(old.apiLink ? { apiLink: old.apiLink } : {}),
       ...(old.mobile ? { mobile: true } : {}),
       ...(old.trial ? { trial: true } : {}),
       code: this.newCode(),
@@ -856,6 +869,40 @@ export class RegistryCore {
     const until = c.cloudUntil ? `حتى ${c.cloudUntil.slice(0, 10)}` : 'دائم';
     c.history.push({ at: new Date().toISOString(), action: `الاتصال عن بعد: ${PLANS[plan].nameAr} (${until})` });
     this.note(`الاتصال عن بعد لـ ${c.name}: ${PLANS[plan].nameAr} (${until})`, { customerId: c.id });
+    this.save();
+    return c;
+  }
+
+  /**
+   * اشتراك «ربط الموقع (API)» لزبون: نفس مدد «عن بعد» (بيتمدد من آخر تاريخ إذا لسا شغّال) أو 'off'.
+   * بيوصل للبرنامج بالقائمة الموقّعة (`api: true`)، واللوحة بتتحقق منه بكل طلب من الموقع.
+   */
+  setApiPlan(id: string, plan: Plan | 'off'): Customer {
+    const c = this.find(id);
+    if (c.phoneOf) throw new Error('ربط الموقع بينفتح على رخصة الكمبيوتر');
+    const now = Date.now();
+    if (plan === 'off') {
+      delete c.apiPlan;
+      delete c.apiUntil;
+      c.history.push({ at: new Date().toISOString(), action: 'إيقاف ربط الموقع (API)' });
+      this.note(`إيقاف ربط الموقع لـ ${c.name}`, { customerId: c.id });
+      this.save();
+      return c;
+    }
+    if (!CLOUD_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
+    const live = !!c.apiPlan && (c.apiUntil == null || new Date(c.apiUntil).getTime() > now);
+    if (live && c.apiUntil == null) throw new Error('ربط الموقع عنده دائم أصلاً');
+    const days = PLANS[plan].days;
+    if (days === null) c.apiUntil = null;
+    else {
+      const from = live && c.apiUntil ? Math.max(now, new Date(c.apiUntil).getTime()) : now;
+      c.apiUntil = new Date(from + days * DAY).toISOString();
+    }
+    c.apiPlan = plan;
+    c.apiLink ??= crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    const until = c.apiUntil ? `حتى ${c.apiUntil.slice(0, 10)}` : 'دائم';
+    c.history.push({ at: new Date().toISOString(), action: `ربط الموقع (API): ${PLANS[plan].nameAr} (${until})` });
+    this.note(`ربط الموقع لـ ${c.name}: ${PLANS[plan].nameAr} (${until})`, { customerId: c.id });
     this.save();
     return c;
   }
@@ -1629,7 +1676,7 @@ export class RegistryCore {
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudActive(c) ? { cloud: true } : {}), ...(apiActive(c) ? { api: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),

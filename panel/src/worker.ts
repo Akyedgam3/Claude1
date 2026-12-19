@@ -4,15 +4,19 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentPlan as agentPlanOf, agentCloud, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
+import { LinkDO, parseLinkToken, tokenOf } from './link';
+export { LinkDO };
 import { fulfillOrder, money, priceCart, shopCatalog, type Buyer, type OrderResult, type PricedLine } from '../../admin/shop-core';
 
 export interface Env {
   REGISTRY: DurableObjectNamespace<RegistryDO>;
+  /** «ربط الموقع (API)»: Durable Object لكل محل (المواد وطلبات الموقع). */
+  LINK: DurableObjectNamespace<LinkDO>;
   /** مفتاح تشفير الأسرار المخزّنة (المفتاح الخاص ورمز GitHub)، سر بـ wrangler secret. */
   SECRET_KEY: string;
   /** رمز الإعداد لأول مرة (إنشاء حساب المدير)، سر بـ wrangler secret. */
@@ -78,6 +82,14 @@ export default {
     }
     if (req.method === 'GET' && url.pathname === '/app.js') {
       return new Response(APP_JS, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS } });
+    }
+    // «ربط الموقع»: موقع المحل والبرنامج بيحكوا مع Durable Object المحل مباشرة (ما بيمرّوا عاللوحة الرئيسية)
+    if (url.pathname.startsWith('/api/v1/') || (url.pathname.startsWith('/api/link/') && url.pathname !== '/api/link/register')) {
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Api-Key', 'Access-Control-Max-Age': '86400' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      const t = parseLinkToken(tokenOf(req));
+      if (!t) return new Response(JSON.stringify({ error: 'unauthorized', message: 'مفتاح غير صالح' }), { status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
+      return env.LINK.get(env.LINK.idFromName(t.link)).fetch(req);
     }
     if (url.pathname === '/feed.txt' || url.pathname.startsWith('/api/')) {
       return env.REGISTRY.get(env.REGISTRY.idFromName('main')).fetch(req);
@@ -421,6 +433,7 @@ export class RegistryDO extends DurableObject<Env> {
     const daily = Number(this.kvGet('nextDaily') ?? 0);
     const due = Date.now() >= daily;
     if (due) await this.svcSync();
+    if (due) await this.linkSyncAll();
     if (this.kvGet('dirty') === '1' || due) await this.publish();
     if (due) this.kvSet('nextDaily', String(Date.now() + DAILY_MS));
     await this.ensureDaily();
@@ -432,6 +445,17 @@ export class RegistryDO extends DurableObject<Env> {
     if (!this.kvGet('nextDaily')) this.kvSet('nextDaily', String(next));
     const cur = await this.ctx.storage.getAlarm();
     if (cur === null || cur > next) await this.ctx.storage.setAlarm(next);
+  }
+
+  /** كل يوم: حالة «ربط الموقع» لكل المحلات (اللي خلصت مدتها بتوقف). */
+  private async linkSyncAll(): Promise<void> {
+    const reg = await this.registry();
+    const seen = new Set<string>();
+    for (const c of reg.customers) {
+      if (!c.apiLink || seen.has(c.apiLink)) continue;
+      seen.add(c.apiLink);
+      try { await this.linkState(c); } catch { /* بنعيد بكرا */ }
+    }
   }
 
   /** نداء لخدمة «وزن سحابي» (بالمفتاح). */
@@ -544,6 +568,7 @@ export class RegistryDO extends DurableObject<Env> {
       if (url.pathname === '/api/account/login') return await this.accountLogin(req);
       if (url.pathname === '/api/trial') return await this.selfTrial(req);
       if (url.pathname === '/api/contacts') return await this.contacts(req);
+      if (url.pathname === '/api/link/register') return await this.linkRegister(req);
       if (url.pathname.startsWith('/api/shop/')) return await this.shop(req, url.pathname);
       if (req.method === 'POST') {
         // الطلبات من صفحتنا بس (الكوكي SameSite=Strict، وهاد حماية زيادة)
@@ -564,6 +589,52 @@ export class RegistryDO extends DurableObject<Env> {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       return json({ error: (e as Error).message || 'خطأ' }, 400);
     }
+  }
+
+  // ── «ربط الموقع (API)» ──
+
+  private linkStub(link: string) {
+    return this.env.LINK.get(this.env.LINK.idFromName(link));
+  }
+
+  /** حالة الاشتراك لـ Durable Object المحل (بعد أي تغيير، وكل يوم). */
+  private async linkState(c: Customer): Promise<void> {
+    if (!c.apiLink) return;
+    // نفس الربط ممكن يكون على أكتر من سجل (إعادة إصدار الرخصة): الشغّال منهن هو اللي بيقرّر
+    const reg = await this.registry();
+    const live = reg.customers.find((x) => x.apiLink === c.apiLink && apiActive(x) && !x.removed);
+    if (live) c = live;
+    const on = !!live;
+    await this.linkStub(c.apiLink!).fetch('https://link/internal/state', { method: 'POST', body: JSON.stringify({ on, until: c.apiUntil ? new Date(c.apiUntil).getTime() : null, name: c.name }) });
+  }
+
+  /**
+   * البرنامج بيطلب مفاتيح الربط: بيثبت حالو بالمفتاح الطويل تبع رخصته. كل طلب بيعطي مفاتيح جديدة
+   * (والقديمة بتوقف)، فالبرنامج بيحفظها وما بيطلب إلا أول مرة أو لما الزبون يكبس «مفتاح جديد».
+   */
+  private async linkRegister(req: Request): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    if (this.tooMany(`link|${ip}`, 10)) return json({ error: 'محاولات كتير، جرّب بعد ربع ساعة' }, 429, cors);
+    const body = (await req.json().catch(() => ({}))) as { key?: unknown };
+    const key = typeof body.key === 'string' ? body.key.trim() : '';
+    const reg = await this.registry();
+    const c = key ? reg.customers.find((x) => x.key === key && !x.removed) : undefined;
+    if (!c) {
+      this.fail(`link|${ip}`);
+      return json({ error: 'الرخصة غير معروفة' }, 403, cors);
+    }
+    if (!apiActive(c) || !c.apiLink) return json({ error: 'خدمة ربط الموقع غير مفعّلة في ترخيصك. تواصل معنا لتفعيلها.' }, 403, cors);
+    const sync = `wzk_${c.apiLink}_${randomHex(24)}`;
+    const site = `wzs_${c.apiLink}_${randomHex(24)}`;
+    await this.linkStub(c.apiLink).fetch('https://link/internal/register', {
+      method: 'POST',
+      body: JSON.stringify({ sync: await sha256(sync), site: await sha256(site), on: true, until: c.apiUntil ? new Date(c.apiUntil).getTime() : null, name: c.name }),
+    });
+    this.fail(`link|${ip}`); // حتى التسجيل الصح بينحسب (ما حدا بيدوّر مفاتيح بالكوم)
+    return json({ sync, site, base: `${new URL(req.url).origin}/api/v1`, until: c.apiUntil ?? null }, 200, cors);
   }
 
   /** «جرّب 7 أيام» من البرنامج: مرة وحدة لكل جهاز، ومحدودة لكل عنوان إنترنت. */
@@ -1279,17 +1350,24 @@ export class RegistryDO extends DurableObject<Env> {
         ownerPass: str('ownerPass'),
       }));
     }
-    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
+    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|api|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
     if (mc && req.method === 'POST') {
       const [, id, action] = mc;
-      if (action !== 'status' && action !== 'cloud' && action !== 'onphone') needKey();
+      if (action !== 'status' && action !== 'cloud' && action !== 'api' && action !== 'onphone') needKey();
+      if (action === 'api') {
+        const c = reg.setApiPlan(id!, (str('plan') || 'off') as Plan | 'off');
+        await this.linkState(c);
+        return touch(c);
+      }
       if (action === 'extend') {
         if (!(str('plan') in PLANS)) throw new HttpError(400, 'نوع الاشتراك غير معروف');
         return touch(reg.extend(id!, str('plan') as Plan, body['free'] === true ? { free: true } : {}));
       }
       if (action === 'status') {
         if (!['active', 'suspended', 'revoked'].includes(str('status'))) throw new HttpError(400, 'حالة غير معروفة');
-        return touch(reg.setStatus(id!, str('status') as FeedStatus, str('message') || undefined));
+        const c = reg.setStatus(id!, str('status') as FeedStatus, str('message') || undefined);
+        await this.linkState(c).catch(() => undefined);
+        return touch(c);
       }
       if (action === 'cloud') {
         const plan = str('plan');
@@ -1298,11 +1376,20 @@ export class RegistryDO extends DurableObject<Env> {
       if (action === 'phone') return touch(reg.addPhone(id!, str('machineId')));
       if (action === 'onphone') return touch(reg.setOnPhone(id!, body['on'] === true));
       // امسح وفعّل من جديد: نفس البصمة (أو بصمة جديدة إذا انبعتت)، كود تفعيل جديد
-      if (action === 'reissue') return touch(reg.reissue(id!, str('machineId') || undefined));
+      if (action === 'reissue') {
+        const c = reg.reissue(id!, str('machineId') || undefined);
+        await this.linkState(c).catch(() => undefined);
+        return touch(c);
+      }
       // نقل الرخصة لوكيل (أو رجّعها مباشر)، مع خصم من رصيده أو بدون
       if (action === 'rebind') return touch(reg.rebind(id!));
       if (action === 'move') return touch(reg.moveDevice(id!, str('machineId')));
-      if (action === 'remove') return touch(reg.removeCustomer(id!));
+      if (action === 'remove') {
+        const before = reg.customers.find((x) => x.id === id);
+        const r = touch(reg.removeCustomer(id!));
+        if (before) await this.linkState(before).catch(() => undefined);
+        return r;
+      }
       if (action === 'transfer') return touch(reg.transfer(id!, str('agentId') || null, { charge: body['charge'] === true || body['charge'] === 'on' }));
       return touch(
         reg.update(id!, {

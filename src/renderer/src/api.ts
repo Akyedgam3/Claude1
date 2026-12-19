@@ -1,4 +1,5 @@
 import type { WaCloudConfig, WaCloudPublic, WaSendResult } from '../../app/wa-cloud';
+import type { SiteCatalog, SiteLinkStatus, SiteOrder } from '../../app/site-link';
 import * as React from 'react';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { can as canDo, DEALER_BOX_ID, effectiveProfile, pharmacyValue, displayDecimals, oldLiraOn, findRate, formatMinor, niceUnitCost, toMinor, toUnitPrice, type ActivityProfile, type CompanyState, type Currency, type Feature, type Permission, type User } from '../../core';
@@ -192,6 +193,16 @@ export const api = {
   whatsapp: (phone: string, text: string) => inv<boolean>('app:whatsapp', phone, text),
   /** مجموعة واتساب: بينسخ الرسالة وبيفتح المجموعة */
   openGroup: (link: string, text: string) => inv<boolean>('app:openGroup', link, text),
+  /** «ربط الموقع (API)» (خدمة إضافية): الجهاز الرئيسي بيرفع المواد وبيسحب طلبات الموقع. */
+  site: {
+    status: () => inv<SiteLinkStatus>('site:status'),
+    auto: () => inv<{ list: string; showQty: boolean; inStockOnly: boolean; syncedAt: string } | null>('site:auto'),
+    setup: (enable: boolean, rotate?: boolean) => inv<SiteLinkStatus>('site:setup', enable, rotate),
+    options: (o: { list?: string; showQty?: boolean; inStockOnly?: boolean }) => inv<SiteLinkStatus>('site:options', o),
+    push: (catalog: SiteCatalog, force?: boolean) => inv<{ pushed: boolean; items: number }>('site:push', catalog, force),
+    pull: () => inv<SiteOrder[]>('site:pull'),
+    ack: (ids: string[], drafts?: Record<string, number>) => inv<{ acked: number }>('site:ack', ids, drafts),
+  },
   wa: {
     get: () => inv<WaCloudPublic | null>('wa:get'),
     set: (cfg: Partial<WaCloudConfig> | null) => inv<WaCloudPublic | null>('wa:set', cfg),

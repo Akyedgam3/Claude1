@@ -10,9 +10,18 @@ workers_dev = true
 name = "REGISTRY"
 class_name = "RegistryDO"
 
+[[durable_objects.bindings]]
+name = "LINK"
+class_name = "LinkDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RegistryDO"]
+
+# «ربط الموقع (API)»: Durable Object لكل محل
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["LinkDO"]
 
 [[rules]]
 type = "Text"

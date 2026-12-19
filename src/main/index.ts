@@ -14,7 +14,8 @@ import { hostCompanyFor } from '../app/host-company';
 import { DEFAULT_LAN_PORT, discoverHosts, LanClient, LanHost, newPairingCode } from '../app/lan';
 import { OFFLINE } from '../cloud/client';
 import { newCloudCode, normalizeCloudCode } from '../cloud/code';
-import { FEED_CHECK_HOURS, LICENSE_FEED_URLS, LICENSE_REDEEM_URLS } from '../license/config';
+import { FEED_CHECK_HOURS, LICENSE_FEED_URLS, LICENSE_REDEEM_URLS, PANEL_URL } from '../license/config';
+import { siteLinkHandlers, type SiteLinkConfig } from '../app/site-link';
 import { normalizeShortCode } from '../license/format';
 import { LicenseManager, type LicenseStatus } from '../license/manager';
 import { IS_TEST_BUILD, LICENSE_PUBLIC_KEY } from '../license/public-key';
@@ -39,6 +40,8 @@ interface Settings {
   cloudOffline?: Record<string, { verifier: string; pending?: { id: string; method: string; at: number }[] }>;
   /** الاتصال عن بعد: رمز لكل شركة (حسب معرّفها). */
   cloud?: Record<string, string>;
+  /** «ربط الموقع (API)»: مفاتيح وإعدادات لكل شركة. */
+  site?: Record<string, SiteLinkConfig>;
 }
 
 let win: BrowserWindow | null = null;
@@ -86,6 +89,7 @@ function readSettings(): Settings {
     ...(s.cloud ? { cloud: s.cloud } : {}),
     ...(s.lastCloud ? { lastCloud: s.lastCloud } : {}),
     ...(s.cloudOffline ? { cloudOffline: s.cloudOffline } : {}),
+    ...(s.site ? { site: s.site } : {}),
   };
   if (!s.deviceId || !s.lan) writeSettings(full);
   return full;
@@ -1102,6 +1106,31 @@ function registerIpc(): void {
     requirePermission('settings.manage');
     return cloudStatus();
   });
+
+  // «ربط الموقع (API)»: على الجهاز الرئيسي بس (المفاتيح بإعدادات الجهاز لكل شركة)
+  const site = siteLinkHandlers({
+    fetch: (url, init) => fetch(url, init),
+    panel: ((isDev || IS_TEST_BUILD) && process.env['WAZN_PANEL_URL']) || PANEL_URL,
+    available: () => !!(lastLicense ?? licenseStatus()).api,
+    licenseKey: () => license.licenseKey(),
+    read: () => readSettings().site?.[localStore().meta.id] ?? null,
+    write: (c) => {
+      const s = readSettings();
+      const all = { ...s.site };
+      const id = localStore().meta.id;
+      if (c) all[id] = c;
+      else delete all[id];
+      s.site = all;
+      writeSettings(s);
+    },
+  });
+  for (const [ch, fn] of Object.entries(site)) {
+    handle(ch, (...args: never[]) => {
+      if (!(backend instanceof LocalBackend)) throw new Error('ربط الموقع بيشتغل على الجهاز الرئيسي بس');
+      if (!['site:auto', 'site:push', 'site:pull', 'site:ack'].includes(ch)) requirePermission('settings.manage');
+      return (fn as (...a: unknown[]) => unknown)(...args);
+    });
+  }
 
   handle('cloud:setup', (enable: boolean, newCode?: boolean) => {
     requirePermission('settings.manage');

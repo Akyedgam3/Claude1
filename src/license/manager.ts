@@ -37,6 +37,8 @@ export interface LicenseStatus {
   devices: number;
   /** خدمة الاتصال عن بعد مفعّلة لهالترخيص (من القائمة الموقّعة). */
   cloud: boolean;
+  /** «ربط الموقع (API)» مفعّل لهالترخيص (من القائمة الموقّعة). */
+  api?: boolean;
   onlineEnabled: boolean;
   lastOnline?: string;
   /** وقت نشر آخر قائمة حالة وصلت لهالجهاز (حتى يتأكد البائع إنو التعديل وصل). */
@@ -143,6 +145,11 @@ export class LicenseManager {
     return data.feed ? parseFeed(data.feed, this.o.publicKey) : null;
   }
 
+  /** المفتاح الطويل المحفوظ (لإثبات الرخصة للوحة، متل «ربط الموقع»). */
+  licenseKey(): string | null {
+    return this.read().key || null;
+  }
+
   status(): LicenseStatus {
     const data = this.read();
     const now = this.now();
@@ -165,6 +172,7 @@ export class LicenseManager {
       locked: check.status === 'locked',
       devices: check.status === 'valid' ? check.devices : (payload?.devices ?? 1),
       cloud: check.status === 'valid' && check.cloud,
+      ...(check.status === 'valid' && check.api ? { api: true } : {}),
       ...(check.status === 'valid' && check.refs ? { refs: check.refs } : {}),
       onlineEnabled: this.onlineEnabled,
       ...(data.lastOnline ? { lastOnline: data.lastOnline } : {}),

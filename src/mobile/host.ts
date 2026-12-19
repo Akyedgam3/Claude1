@@ -10,7 +10,8 @@ import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { execute } from '../app/executor';
 import { OFFLINE, type CloudClient } from '../cloud/client';
 import { newCloudCode, normalizeCloudCode } from '../cloud/code';
-import { FEED_CHECK_HOURS, LICENSE_FEED_URLS, LICENSE_REDEEM_URLS } from '../license/config';
+import { FEED_CHECK_HOURS, LICENSE_FEED_URLS, LICENSE_REDEEM_URLS, PANEL_URL } from '../license/config';
+import { siteLinkHandlers, type SiteLinkConfig } from '../app/site-link';
 import { normalizeShortCode } from '../license/format';
 import { LicenseManager, type LicenseStatus } from '../license/manager';
 import { IS_TEST_BUILD, LICENSE_PUBLIC_KEY } from '../license/public-key';
@@ -41,6 +42,8 @@ interface Settings {
   recent: { name: string; dir: string }[];
   /** الاتصال عن بعد كجهاز رئيسي: رمز لكل شركة. */
   cloud?: Record<string, string>;
+  /** «ربط الموقع (API)»: مفاتيح وإعدادات لكل شركة. */
+  site?: Record<string, SiteLinkConfig>;
   /** آخر رمز اتصلنا فيه بجهاز رئيسي عن بعد (حتى ما ينكتب كل مرة). */
   lastCloud?: { code: string; username: string; name?: string };
   /** للعمل والجهاز الرئيسي مطفي: بصمة كلمة السر لكل (رمز + حساب) دخل قبل، والعمليات المأجّلة. */
@@ -765,6 +768,30 @@ function registerHandlers(): void {
     cloudSessions.clear();
     return cloudStatus();
   });
+  // «ربط الموقع (API)»: على الجهاز الرئيسي بس
+  const site = siteLinkHandlers({
+    fetch: (url, init) => fetch(url, init),
+    panel: (IS_TEST_BUILD && localStorage.getItem('wazn.testPanel')) || PANEL_URL,
+    available: () => !!(lastLicense ?? licenseStatus()).api,
+    licenseKey: () => license.licenseKey(),
+    read: () => readSettings().site?.[activeStore().meta.id] ?? null,
+    write: (c) => {
+      const s = readSettings();
+      const all = { ...s.site };
+      const id = activeStore().meta.id;
+      if (c) all[id] = c;
+      else delete all[id];
+      s.site = all;
+      writeSettings(s);
+    },
+  });
+  for (const [ch, fn] of Object.entries(site)) {
+    handle(ch, (...args: unknown[]) => {
+      if (!store || remote) throw new Error('ربط الموقع بيشتغل على الجهاز الرئيسي بس');
+      if (!['site:auto', 'site:push', 'site:pull', 'site:ack'].includes(ch)) requirePermission('settings.manage');
+      return (fn as (...a: unknown[]) => unknown)(...args);
+    });
+  }
   handle('cloud:hostConfig', () => {
     if (!store || remote || !(lastLicense ?? licenseStatus()).cloud) return null;
     const code = cloudCode();
