@@ -11,6 +11,7 @@ import { buildSchedule, installmentState } from './electronics';
 import { cashAccountFor, SYSTEM_ACCOUNTS } from './chart-templates';
 import { convertMinor, currencyProblem, formatMinor, type Currency } from './money';
 import { invoiceMoves, roundQty } from './stock';
+import { rebaseState } from './rebase';
 import { costPlan } from './recost';
 import { isBuiltinList } from './price-tiers';
 import { balancesByCurrency, invoiceProfit, isCashBox, partyDebts } from './reports';
@@ -336,6 +337,12 @@ export function validateEvent(state: CompanyState, event: CompanyEvent): void {
       validateCommerceEvent(state, event);
       if (event.entry) validateEntry(state, event.entry);
       return;
+    case 'company.rebased':
+      if (!state.currencies[event.to]) fail('العملة غير موجودة');
+      if (event.to === state.info!.baseCurrency) fail('هي نفسها العملة الأساسية');
+      if (!(event.rate > 0) || !Number.isFinite(event.rate)) fail('اكتب سعر الصرف');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(event.date)) fail('تاريخ غير صالح');
+      return;
     case 'company.imported':
       if (state.entries.length || state.invoices.length) fail('الاسترجاع بس بشركة جديدة فاضية');
       if (!event.state?.info || !event.state.users) fail('بيانات الشركة ناقصة');
@@ -407,6 +414,9 @@ export function applyEvent(state: CompanyState, event: CompanyEvent): CompanySta
     }
     case 'company.updated':
       state.info = { ...state.info!, ...event.info };
+      break;
+    case 'company.rebased':
+      rebaseState(state, event);
       break;
     case 'currency.saved':
       state.currencies[event.currency.code] = { ...event.currency };
@@ -646,6 +656,12 @@ export class Ledger {
     for (const tax of taxes) this.saveTax(tax);
     for (const warehouse of warehouses) this.saveWarehouse(warehouse);
     if (owner) this.saveUser(owner);
+  }
+
+  /** تغيير العملة الأساسية (الإعدادات ← الشركة). rate = سعر العملة الجديدة بالقديمة اليوم (كم ليرة بالدولار). */
+  changeBaseCurrency(to: string, rate: number, date: string): void {
+    this.emit({ type: 'company.rebased', to, rate, date, by: this.actor || undefined });
+    this.recalculateCosts();
   }
 
   updateCompany(info: Partial<CompanyInfo>): void {
@@ -2958,7 +2974,9 @@ export class Ledger {
 
   /** صندوق العملة: إذا ما في صندوق إلها منعمله («صندوق اليورو») */
   currencyBox(currency: string): string {
-    if (currency === this.base.code) return SYSTEM_ACCOUNTS.cash;
+    const mainCur = this.state.accounts[SYSTEM_ACCOUNTS.cash]?.currency;
+    if (currency === this.base.code && (!mainCur || mainCur === currency)) return SYSTEM_ACCOUNTS.cash;
+    if (currency === mainCur) return SYSTEM_ACCOUNTS.cash;
     const found = cashAccountFor(this.state, currency);
     if (found !== SYSTEM_ACCOUNTS.cash) return found;
     const cur = this.state.currencies[currency] ?? fail('عملة غير معروفة');

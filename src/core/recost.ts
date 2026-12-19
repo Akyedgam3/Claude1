@@ -55,7 +55,8 @@ interface Move {
 
 const OUT_ADJ = new Set(['damage', 'consumption', 'count']);
 
-export function costPlan(state: CompanyState, only?: Set<string>): CostPlan {
+/** كل حركات المخزون اللي بتأثر عالتكلفة، مرتّبة (للتصحيح ولإعادة حساب قيمة المخزون بعد تغيير العملة الأساسية). */
+function collectMoves(state: CompanyState, only?: Set<string>): Move[] {
   const locked = state.info?.lockedUntil ?? '';
   const entryNo = new Map(state.entries.map((e) => [e.id, e.number]));
   const voidedAdj = new Set(state.adjustments.filter((a) => a.voidOf).map((a) => a.voidOf!));
@@ -112,6 +113,21 @@ export function costPlan(state: CompanyState, only?: Set<string>): CostPlan {
     for (const o of p.outputs) if (stockItem(o.itemId)) moves.push({ date: p.date, seq, itemId: o.itemId, qty: o.qty, value: o.cost, last: true });
   }
   moves.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
+  return moves;
+}
+
+/** قيمة المخزون لكل مادة متل ما هي مسجّلة بالمستندات (دخول − خروج بتكلفته المسجّلة)، بدون أي تصحيح. */
+export function recordedStockValues(state: CompanyState): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const m of collectMoves(state)) {
+    const v = m.qty > 0 ? m.value - (m.shortfall?.recorded ?? 0) : m.qty < 0 ? -m.value : m.value;
+    out.set(m.itemId, (out.get(m.itemId) ?? 0) + v);
+  }
+  return out;
+}
+
+export function costPlan(state: CompanyState, only?: Set<string>): CostPlan {
+  const moves = collectMoves(state, only);
 
   // إعادة الحساب مادة مادة
   const correct = new Map<Move, number>();

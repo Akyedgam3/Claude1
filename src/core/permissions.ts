@@ -113,6 +113,8 @@ const ownerMoney = (v: unknown): boolean => {
 
 export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) => Permission)> = {
   updateCompany: 'settings.manage',
+  // تغيير العملة الأساسية: المالك بس (المنفّذ بيتأكد)
+  changeBaseCurrency: 'settings.manage',
   // قوائم الأسعار: قائمة جديدة من الفاتورة بصلاحية تغيير السعر (تعديل قائمة موجودة بدو items.manage بالمنفّذ)
   savePriceList: 'price.edit',
   deletePriceList: 'items.manage',

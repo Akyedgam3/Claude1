@@ -1,12 +1,12 @@
 import { LangSwitch } from '../components/LangSwitch';
 import { useEffect, useState } from 'react';
-import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
+import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, findRate, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
 import { Icon } from '../components/icons';
 import { ActivityPicker } from '../components/ActivityPicker';
 import { startTour } from '../components/Tour';
 import { CommercialDoc, QrImage, sampleModel } from '../components/CommercialDoc';
 import { useLinesAsTable } from '../mobileLines';
-import { api, currencyName, dateText, IS_MOBILE, today, useCompany, type BackupLocation, type LanStatus } from '../api';
+import { api, currencyName, dateText, inputToRate, IS_MOBILE, rateInverted, rateToInput, today, useCompany, type BackupLocation, type LanStatus } from '../api';
 import { PAPER_NAMES } from '../components/print';
 import { sampleReceipt, ThermalReceipt } from '../components/ThermalReceipt';
 import { askConfirm, Field, Modal, PageHeader, Tabs } from '../components/ui';
@@ -72,14 +72,24 @@ export function Settings({ tab: initial }: { tab?: string }) {
 }
 
 function CompanyTab() {
-  const { state, call, notify, profile } = useCompany();
+  const { state, call, notify, profile, user } = useCompany();
+  const [baseOpen, setBaseOpen] = useState(false);
   const c = state.info!;
   const [f, setF] = useState({ name: c.name, phone: c.phone ?? '', address: c.address ?? '', taxNumber: c.taxNumber ?? '', vatNumber: c.vatNumber ?? '' });
   return (
     <section className="card">
       <p className="muted">
         نوع النشاط: {profile.name} · العملة الأساسية: {currencyName(state, c.baseCurrency)}
+        {user?.role === 'owner' && (
+          <>
+            {' '}
+            <button type="button" className="link" data-change-base onClick={() => setBaseOpen(true)}>
+              تغيير العملة الأساسية
+            </button>
+          </>
+        )}
       </p>
+      {baseOpen && <ChangeBaseCurrency onClose={() => setBaseOpen(false)} />}
       {state.currencies.SYP?.decimals === 2 && <LiraChoice />}
       <form
         className="form-grid"
@@ -119,6 +129,78 @@ function CompanyTab() {
         <span>امنع الرصيد السالب للصناديق (ما يسمح تطلّع من الصندوق كاش أكتر من الموجود — البنك مستثنى)</span>
       </label>
     </section>
+  );
+}
+
+/** تغيير العملة الأساسية (طلب زبون «بدي حوّل من سوري لدولار»): كل التاريخ بيتحوّل بسعر يوم كل مستند (core/rebase.ts). */
+function ChangeBaseCurrency({ onClose }: { onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const from = state.info!.baseCurrency;
+  const options = Object.values(state.currencies).filter((x) => x.code !== from);
+  const [to, setTo] = useState(options.find((x) => x.code === 'USD')?.code ?? options[0]?.code ?? '');
+  const current = (code: string) => {
+    const r = code ? findRate(state, code, today()) : undefined;
+    return r ? String(rateToInput(state, code, r)) : '';
+  };
+  const [typed, setTyped] = useState(() => current(to));
+  const [busy, setBusy] = useState(false);
+  const inverted = to ? rateInverted(state, to) : false;
+  const name = (code: string) => currencyName(state, code);
+  const value = Number(typed.replace(/,/g, ''));
+  const run = async () => {
+    if (!to || !(value > 0)) return notify('اكتب سعر الصرف لليوم', 'error');
+    const ok = await askConfirm(`رح تصير العملة الأساسية ${name(to)} بدل ${name(from)}، وكل الحسابات والتقارير القديمة بتتحوّل بسعر يوم كل فاتورة وسند. الأرصدة بعملاتها (الصناديق والزباين) ما بتتغيّر. رح نعمل نسخة احتياطية قبل. متأكد؟`);
+    if (!ok) return;
+    setBusy(true);
+    try {
+      if (!(await api.backup(false).catch(() => null))) {
+        if (!(await askConfirm('ما قدرنا نعمل نسخة احتياطية. بتكمّل بدونها؟'))) return;
+      }
+      const rate = inputToRate(state, to, value);
+      if ((await call('changeBaseCurrency', to, rate, today())) !== null) {
+        notify(`صارت العملة الأساسية ${name(to)}`);
+        onClose();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="تغيير العملة الأساسية" onClose={onClose} width={520}>
+      <div className="change-base">
+        <p className="muted">
+          العملة الأساسية هي اللي بتنحسب فيها الأرباح والتقارير وقيمة المخزون. لما تغيّرها، كل الحركات القديمة بتتحوّل بسعر صرف يومها (من جدول أسعار الصرف)، فالربح بيطلع بالعملة الجديدة متل ما كان وقتها. الفواتير
+          والصناديق وحسابات الزباين بتضل بعملاتها متل ما هي، والصندوق الرئيسي بيصير صندوق {name(from)}.
+        </p>
+        <Field label="العملة الأساسية الجديدة">
+          <select
+            value={to}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setTyped(current(e.target.value));
+            }}
+          >
+            {options.map((x) => (
+              <option key={x.code} value={x.code}>
+                {name(x.code)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {to && (
+          <Field label={inverted ? `سعر اليوم: 1 ${name(from)} = كم ${name(to)}؟` : `سعر اليوم: 1 ${name(to)} = كم ${name(from)}؟`}>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="decimal" dir="ltr" data-base-rate />
+          </Field>
+        )}
+        <p className="muted">إذا في أيام ما إلها سعر صرف بالجدول، بينستعمل هالسعر.</p>
+        <div className="form-actions">
+          <button className="primary" disabled={busy || !to} onClick={() => void run()} data-base-apply>
+            {busy ? 'لحظة…' : 'غيّر العملة الأساسية'}
+          </button>
+          <button onClick={onClose}>إلغاء</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

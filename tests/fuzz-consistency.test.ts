@@ -290,6 +290,7 @@ function run(seed: number, steps: number) {
     check(l, events, `seed ${seed} step ${k} (${ops.slice(-3).join(' | ')})`);
   }
   (l as unknown as { __ops: string[] }).__ops = ops;
+  (l as unknown as { __events: CompanyEvent[] }).__events = events;
   return l;
 }
 
@@ -374,6 +375,14 @@ describe('stress: random operations keep every number consistent', () => {
       l.recalculateCosts();
       expect(l.recalculateCosts()).toBe(0);
       expect(invoiceProfit).toBeTypeOf('function');
+      // تغيير العملة الأساسية لدولار: كل الفحوصات لازم تضل سليمة، وإعادة البناء من الأحداث بتعطي نفس الشي
+      const events = (l as unknown as { __events: CompanyEvent[] }).__events;
+      const usdBefore = Object.keys(l.state.parties).map((p) => partyBalance(l.state, p).byCurrency.USD ?? 0);
+      l.changeBaseCurrency('USD', 130, '2026-10-08');
+      expect(l.state.info!.baseCurrency).toBe('USD');
+      expect(Object.keys(l.state.parties).map((p) => partyBalance(l.state, p).byCurrency.USD ?? 0)).toEqual(usdBefore);
+      check(l, events, `seed ${seed} rebased`);
+      expect(l.recalculateCosts()).toBe(0);
     });
   }
 });

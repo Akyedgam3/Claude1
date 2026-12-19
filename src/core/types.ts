@@ -1509,6 +1509,8 @@ export type CompanyEvent =
   /** استرجاع بيانات محل كاملة (من آخر نسخة بالسحابة لما يضيع الجهاز الرئيسي): بيحل محل الحالة كلها. بس بشركة جديدة فاضية. */
   | { type: 'company.imported'; state: CompanyState }
   | { type: 'company.updated'; info: Partial<CompanyInfo> }
+  /** تغيير العملة الأساسية: كل المبالغ بالأساسية بتتحوّل بسعر يوم كل مستند (rebase.ts). rate = سعر الجديدة بالقديمة اليوم */
+  | { type: 'company.rebased'; to: string; rate: number; date: string; by?: string }
   | { type: 'currency.saved'; currency: Currency }
   | { type: 'account.saved'; account: Account }
   | { type: 'account.deleted'; accountId: string }

@@ -144,6 +144,7 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
     if (['deleteItem', 'archiveItem', 'restoreItem', 'revalueItem'].includes(method) && hidden(method === 'revalueItem' ? (args[0] as { itemId?: unknown } | undefined)?.itemId : args[0])) fail('المادة غير موجودة');
     if ((method === 'saveItem' && (args[0] as { hidden?: unknown } | undefined)?.hidden) || args.some((a) => lines(a).some((l) => hidden(l.itemId)))) fail('المادة غير موجودة');
   }
+  if (method === 'changeBaseCurrency' && user.role !== 'owner') fail('تغيير العملة الأساسية للمالك بس');
   // فوترة الصيانة: الكاشير بيقسّم الدفع بس على صندوقه أو اللي سمحلو فيها المالك
   if (method === 'invoiceRepair' && user.role !== 'owner') {
     const o = args[1] as { split?: { cashAccountId?: string }[] } | undefined;
@@ -160,7 +161,9 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
     if (draft && typeof draft === 'object' && (draft.kind !== 'purchase' || user.role !== 'owner')) {
       // المالك: الفاتورة/السند بعملة إلها صندوق خاص (متل صندوق الدولار) بينزل فيه، مش بصندوقه العام
       const cur = (draft as { currency?: string }).currency;
-      const own = user.role === 'owner' && cur && cur !== store.ledger.state.info?.baseCurrency ? cashAccountFor(store.ledger.state, cur) : undefined;
+      // (وبعد تغيير العملة الأساسية: صندوقه العام صار بالعملة القديمة، فالعملة الجديدة لصندوقها)
+      const boxCur = store.ledger.state.accounts[box]?.currency;
+      const own = user.role === 'owner' && cur && (cur !== store.ledger.state.info?.baseCurrency || (boxCur && boxCur !== cur)) ? cashAccountFor(store.ledger.state, cur) : undefined;
       if (user.role !== 'owner' || !draft.cashAccountId) draft.cashAccountId = own && own !== SYSTEM_ACCOUNTS.cash ? own : box;
       // تقسيم الدفع على صندوق تاني: للمالك، وللكاشير بس على الصناديق اللي سمحلو فيها المالك (شام كاش...)
       if (user.role !== 'owner') {

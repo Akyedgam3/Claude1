@@ -329,5 +329,18 @@
   "اطبع بـ ": "Yazdırma para birimi:",
   "{0} (عملة الفاتورة)": "{0} (fatura para birimi)",
   "الفاتورة بتضل بعملتها بالحسابات، بس بتنطبع وبتنبعت محوّلة بسعر صرف الفاتورة": "Fatura hesaplarda kendi para biriminde kalır, ancak fatura kuruyla çevrilerek yazdırılır ve gönderilir",
-  "(عملة الفاتورة)": "(fatura para birimi)"
+  "(عملة الفاتورة)": "(fatura para birimi)",
+  "تغيير العملة الأساسية": "Ana para birimini değiştir",
+  "رح تصير العملة الأساسية {0} بدل {1}، وكل الحسابات والتقارير القديمة بتتحوّل بسعر يوم كل فاتورة وسند. الأرصدة بعملاتها (الصناديق والزباين) ما بتتغيّر. رح نعمل نسخة احتياطية قبل. متأكد؟": "Ana para birimi {1} yerine {0} olacak ve tüm eski hesaplar ve raporlar her fatura ve fişin kendi günündeki kurla çevrilecek. Kendi para birimlerindeki bakiyeler (kasalar ve müşteriler) değişmez. Önce bir yedek alacağız. Emin misiniz?",
+  "ما قدرنا نعمل نسخة احتياطية. بتكمّل بدونها؟": "Yedek alınamadı. Yedeksiz devam edilsin mi?",
+  "صارت العملة الأساسية {0}": "Ana para birimi artık {0}",
+  "اكتب سعر الصرف لليوم": "Bugünün döviz kurunu yazın",
+  "العملة الأساسية هي اللي بتنحسب فيها الأرباح والتقارير وقيمة المخزون. لما تغيّرها، كل الحركات القديمة بتتحوّل بسعر صرف يومها (من جدول أسعار الصرف)، فالربح بيطلع بالعملة الجديدة متل ما كان وقتها. الفواتير والصناديق وحسابات الزباين بتضل بعملاتها متل ما هي، والصندوق الرئيسي بيصير صندوق": "Ana para birimi kârların, raporların ve stok değerinin hesaplandığı para birimidir. Değiştirdiğinizde tüm eski hareketler kendi günündeki kurla (kur tablosundan) çevrilir, böylece kâr yeni para biriminde o günkü haliyle görünür. Faturalar, kasalar ve müşteri hesapları kendi para birimlerinde kalır; ana kasa şu kasaya dönüşür:",
+  "العملة الأساسية الجديدة": "Yeni ana para birimi",
+  "سعر اليوم: 1 {0} = كم {1}؟": "Bugünün kuru: 1 {0} = kaç {1}?",
+  "إذا في أيام ما إلها سعر صرف بالجدول، بينستعمل هالسعر.": "Tabloda kuru olmayan günler için bu kur kullanılır.",
+  "غيّر العملة الأساسية": "Ana para birimini değiştir",
+  "هي نفسها العملة الأساسية": "Bu zaten ana para birimi",
+  "اكتب سعر الصرف": "Döviz kurunu yazın",
+  "تغيير العملة الأساسية للمالك بس": "Ana para birimini yalnızca sahip değiştirebilir"
 }
