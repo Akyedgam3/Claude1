@@ -324,5 +324,10 @@
   "خدمة ربط الموقع غير مفعّلة في ترخيصك": "Site bağlantısı hizmeti lisansınızda etkin değil",
   "ربط الموقع مش مشغّل على هالشركة": "Site bağlantısı bu şirkette açık değil",
   "خدمة ربط الموقع غير مفعّلة في ترخيصك. تواصل معنا لتفعيلها.": "Site bağlantısı hizmeti lisansınızda etkin değil. Etkinleştirmek için bizimle iletişime geçin.",
-  "البرنامج مش مفعّل": "Program etkin değil"
+  "البرنامج مش مفعّل": "Program etkin değil",
+  "اطبع بـ": "Yazdırma para birimi:",
+  "اطبع بـ ": "Yazdırma para birimi:",
+  "{0} (عملة الفاتورة)": "{0} (fatura para birimi)",
+  "الفاتورة بتضل بعملتها بالحسابات، بس بتنطبع وبتنبعت محوّلة بسعر صرف الفاتورة": "Fatura hesaplarda kendi para biriminde kalır, ancak fatura kuruyla çevrilerek yazdırılır ve gönderilir",
+  "(عملة الفاتورة)": "(fatura para birimi)"
 }

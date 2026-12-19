@@ -5059,6 +5059,9 @@ body.mobile .pricing-big strong { font-size: 26px; }
 
 /* زر «سعر المستهلك» السريع بفاتورة المبيع */
 .consumer-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.print-as { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.print-as select { width: auto; min-width: 0; }
+body.mobile .print-as { display: flex; margin: 8px 0; }
 .consumer-prices .button-row { flex-wrap: wrap; align-items: center; gap: 12px; }
 .field-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 /* شروط طويلة ورموز QR كتير: ما تكبّر الفاتورة لورقتين */

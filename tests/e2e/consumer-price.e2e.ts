@@ -47,7 +47,7 @@ test('consumer price column on the sale invoice (A4 and thermal)', async () => {
     await expect(doc.locator('thead')).toContainText('سعر المستهلك');
     // بطاقة المادة فيها الخانة
     await nav(page, 'المواد');
-    await page.locator('tr', { hasText: 'كاري' }).first().click();
+    await page.locator('tr', { hasText: 'كاري' }).first().getByText('كاري', { exact: true }).click();
     await page.locator('.modal').getByRole('button', { name: 'الأسعار والوحدات' }).click();
     await expect(page.locator('.modal .field', { hasText: 'سعر المستهلك' }).locator('input')).toHaveValue('25');
   } finally {

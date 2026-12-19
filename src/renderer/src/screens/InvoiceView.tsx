@@ -12,6 +12,7 @@ import type { Paper } from '../../../core';
 import { ConfirmButton, Empty, PageHeader } from '../components/ui';
 import { canEditInvoice } from './Invoices';
 import { PayForm } from './Debts';
+import { printAsFor, printConv, setPrintAs, usePrintAs, type PrintConv } from '../components/printCurrency';
 
 /** عنوان الفاتورة المطبوعة: فاتورة المبيع فيك تغيّر عنوانها أو تشيله من الإعدادات. */
 function docTitle(state: CompanyState, inv: Invoice): string {
@@ -41,6 +42,27 @@ function ConsumerToggle({ inv }: { inv: Invoice }) {
   );
 }
 
+// «اطبع بعملة»: بيعت بالدولار وبدك تعطي الزبون فاتورة بالليرة (أو العكس). عرض وطباعة بس، محفوظ على الجهاز لكل عملة فاتورة.
+function PrintAsSelect({ inv }: { inv: Invoice }) {
+  const { state } = useCompany();
+  const as = usePrintAs(inv.currency);
+  const opts = Object.values(state.currencies).filter((c) => c.code !== inv.currency && findRate(state, c.code, inv.date));
+  if (!opts.length) return null;
+  return (
+    <label className="print-as no-print" title="الفاتورة بتضل بعملتها بالحسابات، بس بتنطبع وبتنبعت محوّلة بسعر صرف الفاتورة">
+      اطبع بـ{' '}
+      <select value={printConv(state, inv, as).cur} onChange={(e) => setPrintAs(inv.currency, e.target.value)}>
+        <option value={inv.currency}>{state.currencies[inv.currency]?.nameAr ?? inv.currency} (عملة الفاتورة)</option>
+        {opts.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.nameAr}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 // بعد حذف الفاتورة منرجع للشاشة اللي جينا منها (مراقبة المواد، كشف الحساب...)، إلا إذا كانت شاشة تعديل الفاتورة نفسها
 const EDITOR_KEYS = new Set(['sale', 'purchase', 'sale_return', 'purchase_return']);
 
@@ -58,6 +80,7 @@ export function InvoiceView({ id }: { id: string }) {
       <PageHeader title={`${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`}>
         <PrintButtons kind={inv.kind === 'sale' || inv.kind === 'sale_return' ? 'invoice' : 'report'} name={`${INVOICE_KIND_NAMES[inv.kind]} ${invoiceNo(inv)}`} />
         <ConsumerToggle inv={inv} />
+        <PrintAsSelect inv={inv} />
         {canEditInvoice(inv, can as never) && <button onClick={() => navigate(inv.kind, inv.id)}>تعديل</button>}
         {!inv.voidEntryId && can('sales.void') && (
           <ConfirmButton
@@ -333,6 +356,7 @@ function MobileInvoiceView({ inv }: { inv: Invoice }) {
         </button>
         <button onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'المزيد'}</button>
       </div>
+      <PrintAsSelect inv={inv} />
       {more && (
         <div className="m-inv-more">
           <select className="paper-select" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>
@@ -522,6 +546,10 @@ function FitPage({ children }: { children: ReactNode }) {
 export function InvoiceDocument({ inv }: { inv: Invoice }) {
   const { state } = useCompany();
   const company = state.info!;
+  // «اطبع بعملة تانية»: كل المبالغ المطبوعة بتتحوّل (الفاتورة نفسها ما بتتغيّر)
+  const as = usePrintAs(inv.currency);
+  const conv = printConv(state, inv, as);
+  const cur = conv.cur;
   const print = company.print ?? {};
   const party = inv.partyId ? state.parties[inv.partyId] : null;
   const src = inv.source;
@@ -529,18 +557,18 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
   const vehicle = repair ? state.vehicles[repair.vehicleId] : undefined;
   const order = src?.type === 'order' ? state.orders[src.id] : undefined;
   const table = order?.tableId ? state.tables[order.tableId] : undefined;
-  const m = (v: number) => money(state, v, inv.currency);
+  const m = (v: number) => money(state, conv.cv(v), cur);
   // الباقي والمقبوض هلق (مع السندات اللي انوزّعت عالفاتورة بعدين)
   const remaining = invoiceRemaining(state, inv);
   const paidNow = invoicePaidNow(state, inv);
   const usdRate = inv.currency === 'USD' ? null : findRate(state, 'USD', inv.date);
-  const showUsd = print.showUsdEquivalent && inv.currency !== 'USD' && usdRate;
+  const showUsd = print.showUsdEquivalent && inv.currency !== 'USD' && cur !== 'USD' && usdRate;
   const decimals = state.currencies[inv.currency]?.decimals ?? 2;
   const saleSide = inv.kind === 'sale' || inv.kind === 'sale_return';
   const moneyIn = inv.kind === 'sale' || inv.kind === 'purchase_return';
   // فاتورة عن طريق مسوّق: الزبون بيشوف الإجمالي بس (بدون حساب سابق ولا مقبوض ولا باقي ولا ختم مدفوعة/دين)
   const viaMarketer = inv.kind === 'sale' && !!inv.marketerId;
-  const account = viaMarketer ? null : partyAccountRows(state, inv);
+  const account = viaMarketer ? null : partyAccountRows(state, inv, conv);
   // سعر المستهلك لكل سطر (فاتورة المبيع، إذا تفعّل من إعدادات الطباعة)
   const consumer = print.showConsumerPrice && inv.kind === 'sale' ? inv.lines.map((l) => consumerPrice(state, inv, l)) : [];
   // صور المواد بالفاتورة (لازم تكون صور المواد مفعّلة بالإعدادات + خيار الطباعة)
@@ -586,7 +614,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
       { label: 'التاريخ', value: <span className="ltr">{dateText(inv.date)}</span> },
       ...(inv.salesman ? [{ label: 'المندوب', value: inv.salesman }] : []),
       ...(inv.dueDate ? [{ label: 'تاريخ الاستحقاق', value: <span className="ltr">{dateText(inv.dueDate)}</span> }] : []),
-      ...(inv.currency !== company.baseCurrency ? [{ label: 'العملة', value: state.currencies[inv.currency]?.nameAr ?? inv.currency }] : []),
+      ...(cur !== company.baseCurrency ? [{ label: 'العملة', value: state.currencies[cur]?.nameAr ?? cur }] : []),
     ],
     party: {
       label: saleSide ? 'السيد/ة' : 'المورد',
@@ -608,7 +636,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
       if (l.note) sub.push(l.note);
       if (l.costParts) {
         const cp = l.costParts;
-        const pm = (v: number) => plainMoney(state, v, inv.currency);
+        const pm = (v: number) => plainMoney(state, conv.cv(v), cur);
         sub.push(
           <span className="cost-line">
             {[['معمل', cp.factory], ['شحن', cp.shipping], ['ضريبة', cp.tax], ['جمارك', cp.customs], ...(cp.other ? [['مصاريف', cp.other]] : [])].map(([k, v], i) => (
@@ -649,17 +677,18 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
             // الباقي من هالفاتورة هلق (بعد السندات اللي انوزّعت عليها)؛ مع الحساب السابق بيبيّن بس إذا انقبض شي بعدين
             ...(remaining > 0 && (!account || paidNow > inv.paid) ? [{ label: account ? 'الباقي من الفاتورة' : 'الباقي', value: m(remaining) }] : []),
           ]),
-      ...(inv.currency !== company.baseCurrency ? [{ label: 'سعر الصرف', value: rateLine(state, inv.currency, inv.rate) }] : []),
+      // المحوّلة بتنطبع كأنها فاتورة بهالعملة (بدون سطر سعر الصرف)
+      ...(inv.currency !== company.baseCurrency && !conv.on ? [{ label: 'سعر الصرف', value: rateLine(state, inv.currency, inv.rate) }] : []),
       ...(showUsd ? [{ label: 'المقابل بالدولار', value: money(state, Math.round(((inv.total * inv.rate) / usdRate) * 10 ** (2 - decimals)), 'USD') }] : []),
     ],
-    ...(print.showAmountInWords !== false ? { words: amountInWords(inv.total, inv.currency, displayDecimals(state, inv.currency)) } : {}),
+    ...(print.showAmountInWords !== false ? { words: amountInWords(conv.cv(inv.total), cur, displayDecimals(state, cur)) } : {}),
     ...(inv.notes && !shipment ? { notes: inv.notes } : shipment?.notes ? { notes: shipment.notes } : {}),
     // الختم حسب الوضع هلق: إذا انقبض الباقي بعدين بيصير «مدفوعة»
     stamp: inv.voidEntryId ? 'void' : viaMarketer ? null : invoiceStamp(state, inv),
     qrText: [company.name, `${INVOICE_KIND_NAMES[inv.kind]} رقم ${invoiceNo(inv)}`, dateText(inv.date), `الإجمالي: ${m(inv.total)}`, party ? party.name : ''].filter(Boolean).join('\n'),
   };
   // نسخة الطابعة الحرارية: أرقام بدون رمز العملة حتى تساع الأعمدة، وتفاصيل الطلب (طاولة، كابتن...) إذا الفاتورة من مطعم
-  const plain = (v: number) => plainMoney(state, v, inv.currency);
+  const plain = (v: number) => plainMoney(state, conv.cv(v), cur);
   const created = new Date(inv.createdAt);
   const receipt: ReceiptData = {
     title: docTitle(state, inv),
@@ -716,14 +745,14 @@ export function consumerPrice(state: CompanyState, inv: Invoice, l: InvoiceLine)
  * الحساب السابق للزبون أو المورد على الفاتورة: «حساب سابق» و«الإجمالي مع السابق» قبل المقبوض،
  * و«الباقي بذمته» بعده. بيظهر بس إذا كان عليه أو إله شي قبل الفاتورة (ومنطفّيه من الإعدادات).
  */
-export function partyAccountRows(state: CompanyState, inv: Invoice): { before: { label: string; value: string }[]; after: { label: string; value: string }[] } | null {
+export function partyAccountRows(state: CompanyState, inv: Invoice, conv?: PrintConv): { before: { label: string; value: string }[]; after: { label: string; value: string }[] } | null {
   if (state.info!.print?.showPreviousBalance === false || inv.voidEntryId) return null;
   const bal = invoicePartyBalance(state, inv);
   if (!bal || bal.previous === 0) return null;
   // كسور صغيرة (أقل من 5 سنت) من تقريب دفعة قبل: ما منطبعها «حساب سابق» حتى ما تحيّر الزبون
   const dec = state.currencies[inv.currency]?.decimals ?? 0;
   if (dec >= 2 && Math.abs(bal.previous) < 5 * 10 ** (dec - 2)) return null;
-  const m = (v: number) => money(state, v, inv.currency);
+  const m = (v: number) => (conv?.on ? money(state, conv.cv(v), conv.cur) : money(state, v, inv.currency));
   const sale = inv.kind === 'sale' || inv.kind === 'sale_return';
   const s = sale ? 1 : -1; // موجب = بالاتجاه الطبيعي: الزبون مديون إلنا، أو نحنا مديونين للمورد
   const prev = s * bal.previous;
@@ -749,7 +778,9 @@ export function partyAccountRows(state: CompanyState, inv: Invoice): { before: {
 
 /** نص مختصر للفاتورة يُرسل للزبون برسالة. */
 export function invoiceText(state: CompanyState, inv: Invoice): string {
-  const m = (v: number) => money(state, v, inv.currency);
+  // نفس «اطبع بـ» تبع الفاتورة المطبوعة
+  const conv = printConv(state, inv, printAsFor(inv.currency));
+  const m = (v: number) => money(state, conv.cv(v), conv.cur);
   const party = inv.partyId ? state.parties[inv.partyId] : null;
   const lines = inv.lines.map((l) => `• ${l.description} × ${qtyText(l.qty)} = ${m(lineAmount(l))}`);
   return [
