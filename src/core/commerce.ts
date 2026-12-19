@@ -1155,13 +1155,18 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   if (!partyId && paid !== total) fail('الفاتورة النقدية بدون اسم يجب أن تُدفع كاملة؛ اختر عميلاً/مورداً للبيع بالدين');
   const cashAccountId = draft.cashAccountId ?? cashAccountFor(state, currency);
   const cashAccount = state.accounts[cashAccountId] ?? fail('الصندوق غير موجود');
-  if (cashAccount.currency && cashAccount.currency !== currency && paid > 0) fail(`الصندوق "${cashAccount.name}" يقبل ${cashAccount.currency} فقط`);
+  // الصندوق الأساسي بعملة تانية (الفاتورة بالليرة والقبض عالدولار): الباقي عليه بيصير جزء مقسّم بيتحوّل بسعر اليوم
+  let rawSplit = (draft.split ?? []).filter((sp) => sp && sp.amount > 0);
+  const otherMain = !!cashAccount.currency && cashAccount.currency !== currency;
+  if (otherMain) {
+    const rest = paid - rawSplit.reduce((t, x) => t + (Number.isSafeInteger(x.amount) ? x.amount : 0), 0);
+    if (rest > 0) rawSplit = [...rawSplit, { cashAccountId, amount: rest }];
+  }
   const split: { cashAccountId: string; amount: number; boxCurrency?: string; boxAmount?: number; boxRate?: number }[] = [];
-  for (const sp of draft.split ?? []) {
-    if (!sp || !(sp.amount > 0)) continue;
+  for (const sp of rawSplit) {
     if (!Number.isSafeInteger(sp.amount)) fail('مبلغ الدفع المقسّم غير صالح');
     const box = state.accounts[sp.cashAccountId] ?? fail('الصندوق غير موجود');
-    if (sp.cashAccountId === cashAccountId || split.some((x) => x.cashAccountId === sp.cashAccountId)) fail(`الصندوق "${box.name}" مكرر بتقسيم الدفع`);
+    if ((sp.cashAccountId === cashAccountId && !otherMain) || split.some((x) => x.cashAccountId === sp.cashAccountId)) fail(`الصندوق "${box.name}" مكرر بتقسيم الدفع`);
     // صندوق بعملة تانية (شام كاش بالدولار والفاتورة بالليرة): المبلغ بيتحوّل لعملته بسعر اليوم
     if (box.currency && box.currency !== currency) {
       if (!state.currencies[box.currency]) fail(`عملة الصندوق "${box.name}" غير معرّفة`);

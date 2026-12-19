@@ -40,4 +40,25 @@ describe('paying part of an invoice into a box of another currency', () => {
     const l = shop();
     expect(() => l.postInvoice({ kind: 'sale', date: '2020-01-01', partyId: null, lines: [{ itemId: 's1', qty: 1, price: 100 }], split: [{ cashAccountId: '1110', amount: 100 }] })).toThrow();
   });
+  it('main box in another currency: the whole paid amount converts to it (no split chosen)', () => {
+    const l = shop();
+    const inv = l.postInvoice({ kind: 'sale', date: T, partyId: null, lines: [{ itemId: 's1', qty: 1, price: 650_000 }], cashAccountId: '1110' });
+    expect(bal(l, '1110')).toBe(5_000);
+    expect(bal(l, '1101')).toBe(0);
+    expect(inv.split).toEqual([expect.objectContaining({ cashAccountId: '1110', amount: 650_000, boxCurrency: 'USD', boxAmount: 5_000 })]);
+    const tb = trialBalance(l.state);
+    expect(tb.totalDebit).toBe(tb.totalCredit);
+    expect(healthCheck(l.state).issues.filter((i) => i.level === 'error')).toEqual([]);
+  });
+
+  it('main box in another currency plus a lira split, and voiding reverses it', () => {
+    const l = shop();
+    l.saveParty({ id: 'c1', kind: 'customer', name: 'زبون' } as never);
+    const inv = l.postInvoice({ kind: 'sale', date: T, partyId: 'c1', lines: [{ itemId: 's1', qty: 1, price: 650_000 }], paid: 390_000, cashAccountId: '1110', split: [{ cashAccountId: '1101', amount: 130_000 }] });
+    expect(bal(l, '1101')).toBe(130_000);
+    expect(bal(l, '1110')).toBe(2_000); // 2,600 ل.س = 20$
+    l.voidInvoice(inv.id, T);
+    expect(bal(l, '1110')).toBe(0);
+    expect(bal(l, '1101')).toBe(0);
+  });
 });
