@@ -20,3 +20,20 @@ for (const [name, ids] of Object.entries(sets)) {
 }
 await b.close();
 console.log('ok');
+
+// المطوي (A4 عرضي، وجهين)
+const b2 = await chromium.launch({ executablePath: process.env.PW_EXE ?? '/opt/pw-browsers/chromium' });
+const q = await b2.newPage({ viewport: { width: 1123, height: 794 }, deviceScaleFactor: 2.5 });
+q.on('requestfailed', (r) => console.log('FAIL', r.url()));
+await q.goto('file://' + dir + '/trifold.html');
+await q.evaluate(() => document.fonts.ready);
+await q.waitForTimeout(400);
+const folds = { 'Wazn-Trifold': ['reg-out', 'reg-in'], 'Wazn-Trifold-Remote': ['rem-out', 'rem-in'] };
+for (const [name, ids] of Object.entries(folds)) {
+  for (const id of ids) await q.locator('#' + id).screenshot({ path: `${dir}/out/${name}-${id.endsWith('out') ? 'outside' : 'inside'}.png` });
+  await q.evaluate((keep) => document.querySelectorAll('.sheet').forEach((s) => (s.style.display = keep.includes(s.id) ? '' : 'none')), ids);
+  await q.pdf({ path: `${dir}/out/${name}.pdf`, width: '297mm', height: '210mm', printBackground: true, preferCSSPageSize: true });
+  await q.evaluate(() => document.querySelectorAll('.sheet').forEach((s) => (s.style.display = '')));
+}
+await b2.close();
+console.log('trifold ok');
