@@ -175,11 +175,16 @@ const CODE128 = [
   '114311', '411113', '411311', '113141', '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
 ];
 
-export function Barcode({ value, height = 40 }: { value: string; height?: number }) {
+/** Code128-B: عرض كل خط وفراغ بالتناوب (بالوحدات)، والنص اللي انكتب فعلاً. */
+export function code128Pattern(value: string): { text: string; pattern: string } {
   const text = [...value].filter((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) < 127).join('');
   const codes = [104, ...[...text].map((c) => c.charCodeAt(0) - 32)];
   const check = codes.reduce((s, c, i) => s + c * (i === 0 ? 1 : i), 0) % 103;
-  const pattern = [...codes, check, 106].map((c) => CODE128[c]).join('');
+  return { text, pattern: [...codes, check, 106].map((c) => CODE128[c]).join('') };
+}
+
+export function Barcode({ value, height = 40 }: { value: string; height?: number }) {
+  const { text, pattern } = code128Pattern(value);
   let x = 10;
   const bars: ReactNode[] = [];
   [...pattern].forEach((w, i) => {

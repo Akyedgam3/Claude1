@@ -255,6 +255,8 @@ export const api = {
   cloudLast: () => inv<{ code: string; username: string; name?: string } | null>('cloud:last'),
   cloudForget: () => inv<boolean>('cloud:forget'),
   printers: () => inv<{ name: string; label: string }[]>('print:printers'),
+  /** بايتات خام للطابعة (أوامر TSPL للملصقات، بدون تعريف ويندوز). */
+  printRaw: (printer: string, data: Uint8Array) => inv<void>('print:raw', printer, data),
   print: (o: { paper: string; printer?: string; copies?: number; roll?: boolean; size?: { w: number; h: number }; fit?: boolean }) => inv<boolean>('print:run', o),
   exportPdf: (o: { paper: string; name: string; fit?: boolean }) => inv<string | false>('export:pdf', o),
   exportExcel: (name: string, sheets: ExportSheet[], format: 'xlsx' | 'csv' = 'xlsx') => inv<string | null>('export:excel', name, sheets, format),

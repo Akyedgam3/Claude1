@@ -15,6 +15,7 @@ export * from './stock';
 export * from './operations';
 export * from './words';
 export * from './barcode';
+export * from './tspl';
 export * from './electronics';
 export * from './partners';
 export * from './employees';

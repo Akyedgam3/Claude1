@@ -343,5 +343,21 @@
   "هي نفسها العملة الأساسية": "Bu zaten ana para birimi",
   "اكتب سعر الصرف": "Döviz kurunu yazın",
   "تغيير العملة الأساسية للمالك بس": "Ana para birimini yalnızca sahip değiştirebilir",
-  "تصوير IMEI بالكاميرا": "IMEI'yi kamerayla tara"
+  "تصوير IMEI بالكاميرا": "IMEI'yi kamerayla tara",
+"طريقة الطباعة": "Yazdırma yöntemi",
+"عن طريق تعريف ويندوز": "Windows sürücüsü ile",
+"مباشر للطابعة (Xprinter وأمثالها)": "Doğrudan yazıcıya (Xprinter ve benzerleri)",
+"الطابعة": "Yazıcı",
+"الفراغ بين الملصقات (مم)": "Etiketler arası boşluk (mm)",
+"إزاحة (مم): يمين/يسار، فوق/تحت": "Kaydırma (mm): sağ/sol, yukarı/aşağı",
+"إزاحة أفقية": "Yatay kaydırma",
+"إزاحة عمودية": "Dikey kaydırma",
+"الغمق (0 - 15)": "Koyuluk (0 - 15)",
+"اقلب الطباعة (طالعة بالمقلوب)": "Baskıyı çevir (ters çıkıyorsa)",
+"ملصق تجريبي": "Deneme etiketi",
+"اختار طابعة الملصقات أول": "Önce etiket yazıcısını seçin",
+"انبعتت للطابعة": "Yazıcıya gönderildi",
+"ما قدرت ابعت للطابعة: {0}": "Yazıcıya gönderilemedi: {0}",
+"💡 الطباعة المباشرة ما بتحتاج ضبط بويندوز: قيس الملصق والفراغ بينهن بالمسطرة واكتبهن هون، واطبع «ملصق تجريبي»: لازم يطلع الإطار على حدود الملصق بالظبط. إذا مزحوط شوي عدّل الإزاحة.": "💡 Doğrudan yazdırma Windows ayarı gerektirmez: etiketi ve aralarındaki boşluğu cetvelle ölçüp buraya yazın, sonra «Deneme etiketi» yazdırın: çerçeve tam etiketin kenarlarına denk gelmeli. Biraz kaymışsa kaydırmayı düzeltin.",
+"💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».": "💡 Etiket yazıcısında: içindeki kağıtla aynı ölçüyü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor veya yan çıkıyorsa «Doğrudan yazıcıya» deneyin."
 }

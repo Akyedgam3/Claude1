@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
 import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
+import { printRaw } from './raw-print';
 import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
 import { BACKUP_FILES, unpackBackup } from '../app/backup-pack';
@@ -1185,6 +1186,7 @@ function registerIpc(): void {
   });
 
   // ── الطباعة والتصدير ──
+  handle('print:raw', (printer: string, data: Uint8Array) => printRaw(String(printer ?? ''), new Uint8Array(data)));
   handle('print:printers', async () => (await win!.webContents.getPrintersAsync()).map((p) => ({ name: p.name, label: p.displayName || p.name })));
   handle('print:run', (opts: { paper: string; printer?: string; copies?: number; roll?: boolean; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
   handle('export:pdf', (opts: { paper: string; name: string; fit?: boolean }) => printOrPdf(win!.webContents, { paper: opts.paper, pdf: opts.name, ...(opts.fit === false ? { fit: false } : {}) }));
