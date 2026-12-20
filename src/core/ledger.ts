@@ -1259,6 +1259,22 @@ export class Ledger {
     return { deleted, kept: wanted.length - deleted };
   }
 
+  /**
+   * حذف مواد كتير دفعة وحدة (مثلاً ملف Excel انستورد غلط، آلاف المواد): اللي ما إلها أي أثر بتنمسح نهائياً،
+   * واللي إلها فواتير أو رصيد بتنحذف عادي (بتنخفى ورصيدها بالحسابات). المادة الداخلة بوصفة مادة باقية بتضل.
+   */
+  deleteItems(ids: string[]): { purged: number; hidden: number; kept: number } {
+    const all = this.state.items;
+    const wanted = new Set(ids.filter((id) => all[id]));
+    const inRecipe = new Set<string>();
+    for (const it of Object.values(all)) if (!it.archived && !wanted.has(it.id)) for (const r of it.recipe ?? []) inRecipe.add(r.itemId);
+    const go = [...wanted].filter((id) => !inRecipe.has(id));
+    const { deleted: purged } = this.purgeUnusedItems(go);
+    const rest = go.filter((id) => this.state.items[id] && !this.state.items[id]!.archived);
+    if (rest.length) this.saveItems(rest.map((id) => ({ ...this.state.items[id]!, archived: true })));
+    return { purged, hidden: rest.length, kept: wanted.size - go.length };
+  }
+
   /** ترجيع مادة محذوفة (بكل رصيدها وفواتيرها). */
   restoreItem(itemId: string): void {
     const item = this.state.items[itemId] ?? fail('المادة غير موجودة');
