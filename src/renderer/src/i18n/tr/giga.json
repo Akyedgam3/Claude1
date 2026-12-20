@@ -371,5 +371,11 @@
 "حذف هالملف": "Bu dosyayı sil",
 "متأكد؟ احذفو": "Emin misiniz? Sil",
 "إلغاء الكميات وحذف المواد (استيراد غلط)": "Miktarları iptal et ve ürünleri sil (yanlış içe aktarma)",
-"استيراد: {0}": "İçe aktarma: {0}"
+"استيراد: {0}": "İçe aktarma: {0}",
+"استيراد قديم (بضاعة أول المدة)": "Eski içe aktarma (açılış stoku)",
+"الاستيراد اللي انعمل قبل هالنسخة ما إلو اسم ملف، بيطلع هون كعملية «بضاعة أول المدة». الحذف بيلغي كمياتها وبيحذف موادها اللي ما إلها شغل غيرها.": "Bu sürümden önce yapılan içe aktarmaların dosya adı yoktur; burada «açılış stoku» işlemi olarak görünür. Silmek, miktarlarını iptal eder ve başka hareketi olmayan ürünlerini siler.",
+"حذف هالاستيراد": "Bu içe aktarmayı sil",
+"رقم {0}": "No. {0}",
+"انلغت الكميات وانحذف {0} مادة": "Miktarlar iptal edildi ve {0} ürün silindi",
+"انلغت الكميات وانحذف {0} مادة، وضل {1} لأن عليها شغل": "Miktarlar iptal edildi, {0} ürün silindi, {1} ürün hareketi olduğu için kaldı"
 }

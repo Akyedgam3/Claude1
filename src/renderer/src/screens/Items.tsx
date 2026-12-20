@@ -362,7 +362,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             </button>
             {feature('variants') && <button onClick={() => setVariants(true)}>+ موديل بمقاسات وألوان</button>}
             <button onClick={importExcel}>استيراد من Excel</button>
-            {Object.keys(state.imports ?? {}).length > 0 && <button onClick={() => setImportFiles(true)}>ملفات الاستيراد</button>}
+            <button onClick={() => setImportFiles(true)}>ملفات الاستيراد</button>
             <button onClick={() => setPdfImport(true)}>استيراد من PDF</button>
             <button onClick={() => setPlacing(true)}>تحديد الأماكن</button>
           </>

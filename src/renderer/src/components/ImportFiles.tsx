@@ -9,15 +9,25 @@ export function ImportFiles({ onClose }: { onClose: () => void }) {
   const { state, call, notify, can } = useCompany();
   const list = Object.values(state.imports ?? {}).sort((a, b) => b.at.localeCompare(a.at));
   const allowed = can('items.manage') && can('stock.adjust');
+  // الاستيراد القديم (قبل ما ينحفظ اسم الملف): عمليات «بضاعة أول المدة» اللي ما إلها ملف وما انلغت
+  const linked = new Set(list.map((f) => f.adjustmentId).filter(Boolean));
+  const voided = new Set(state.adjustments.filter((a) => a.voidOf).map((a) => a.voidOf));
+  const old = state.adjustments
+    .filter((a) => a.kind === 'opening' && !a.voidOf && !linked.has(a.id) && !voided.has(a.id))
+    .sort((a, b) => b.number - a.number);
+  const undoOld = async (id: string) => {
+    const r = (await call<{ removed: number; kept: number }>('undoOpening', id, today()))?.value;
+    if (r) notify(`انلغت الكميات وانحذف ${r.removed} مادة${r.kept ? `، وضل ${r.kept} لأن عليها شغل` : ''}`);
+  };
   return (
     <Modal title="ملفات الاستيراد" onClose={onClose} width={760}>
       <p className="muted">
         كل ملف Excel استوردتو لحالو. إذا ملف انستورد بالغلط احذفو من هون: كمياتو بتنلغى وموادو الجديدة بتنحذف، والملفات التانية ما بتتأثر. المادة اللي صار عليها
         فاتورة أو شغل بتضل.
       </p>
-      {!list.length ? (
-        <Empty>ما في ملفات مستوردة لهلق. (الاستيراد القديم بتلاقي كمياتو بالجرد وعمليات المخزون ← السجل، وفيك تحذفو من هناك)</Empty>
-      ) : (
+      {!list.length && !old.length ? (
+        <Empty>ما في ملفات مستوردة لهلق.</Empty>
+      ) : !list.length ? null : (
         <table className="data">
           <thead>
             <tr>
@@ -59,6 +69,37 @@ export function ImportFiles({ onClose }: { onClose: () => void }) {
             ))}
           </tbody>
         </table>
+      )}
+      {old.length > 0 && (
+        <>
+          <h3>استيراد قديم (بضاعة أول المدة)</h3>
+          <p className="muted">الاستيراد اللي انعمل قبل هالنسخة ما إلو اسم ملف، بيطلع هون كعملية «بضاعة أول المدة». الحذف بيلغي كمياتها وبيحذف موادها اللي ما إلها شغل غيرها.</p>
+          <table className="data">
+            <thead>
+              <tr>
+                <th>العملية</th>
+                <th>التاريخ</th>
+                <th className="num">مواد</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {old.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    رقم {a.number}
+                    {a.memo ? <small className="muted"> · {a.memo}</small> : null}
+                  </td>
+                  <td>{dateText(a.date)}</td>
+                  <td className="num">{new Set(a.lines.map((l) => l.itemId)).size}</td>
+                  <td>
+                    {allowed && <ConfirmButton className="danger" label="حذف هالاستيراد" confirmLabel="متأكد؟ احذفو" onConfirm={() => undoOld(a.id)} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
     </Modal>
   );

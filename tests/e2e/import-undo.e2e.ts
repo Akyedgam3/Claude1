@@ -15,7 +15,7 @@ test('Excel imports: delete one file, keep the others', async () => {
     await nav(page, 'المواد');
     await page.getByRole('button', { name: 'ملفات الاستيراد' }).click();
     const m = page.locator('.modal');
-    await expect(m.locator('tbody tr')).toHaveCount(2);
+    await expect(m.locator('table').first().locator('tbody tr')).toHaveCount(2);
     const bad = m.locator('tbody tr', { hasText: 'ملف غلط.xlsx' });
     await bad.getByRole('button', { name: 'حذف هالملف' }).click();
     await bad.getByRole('button', { name: 'متأكد؟ احذفو' }).click();
@@ -39,6 +39,18 @@ test('Excel imports: delete one file, keep the others', async () => {
     await nav(page, 'المواد');
     await expect(page.locator('tbody')).not.toContainText('قديم مستورد');
     await expect(page.locator('tbody')).toContainText('شاحن منيح');
+
+    // استيراد قديم من نافذة «ملفات الاستيراد» نفسها
+    await call('saveItems', [it('p1', 'قديم تاني')]);
+    await call('postOpeningBalances', { date: d, stock: [{ itemId: 'p1', qty: 5, unitCost: 100 }] });
+    await page.getByRole('button', { name: 'ملفات الاستيراد' }).click();
+    const oldRow = m.locator('table').last().locator('tbody tr').first();
+    await expect(oldRow).toContainText('1');
+    await oldRow.getByRole('button', { name: 'حذف هالاستيراد' }).click();
+    await oldRow.getByRole('button', { name: 'متأكد؟ احذفو' }).click();
+    await toast(page, 'انلغت الكميات وانحذف 1 مادة');
+    await m.getByRole('button', { name: 'إغلاق' }).click();
+    await expect(page.locator('tbody')).not.toContainText('قديم تاني');
   } finally {
     await close();
   }
