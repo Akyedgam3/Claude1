@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>وزن — بروشور</title>
+<style>
+@font-face { font-family: Cairo; font-weight: 400; src: url(img/cairo-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(img/cairo-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(img/cairo-arabic-900-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 400; src: url(img/cairo-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(img/cairo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(img/cairo-latin-900-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@page { size: A4; margin: 0; }
+/* ألوان دافية (أحمر/برتقالي/أسود) لأن حبر الأزرق بالطابعة ضعيف: بلا مساحات خضرا أو زرقا غامقة */
+:root { --o: #e2661b; --o2: #f39a3d; --r: #c43a2a; --y: #f6c445; --ink: #231f1c; --muted: #6d6660; --cream: #fff5ea; --cream2: #ffe9d2; --line: #efdcc8; --g: #3fb58f; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Cairo, sans-serif; color: var(--ink); line-height: 1.65; background: #ddd; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* ===== الوجه ===== */
+.front { background: linear-gradient(170deg, var(--cream) 0%, #fff 55%); padding: 15mm 14mm 0; }
+.front::before { content: ''; position: absolute; top: -60mm; left: -50mm; width: 150mm; height: 150mm; border-radius: 50%; background: radial-gradient(circle, rgba(243,154,61,.28), rgba(243,154,61,0) 70%); }
+.brand { display: flex; align-items: center; gap: 4mm; position: relative; }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; font-weight: 900; line-height: 1; }
+.brand span { display: block; font-size: 10pt; color: var(--muted); font-weight: 700; }
+.tag { display: inline-block; margin-top: 9mm; background: var(--ink); color: #fff; font-weight: 700; font-size: 10.5pt; padding: 1.2mm 5mm; border-radius: 20mm; position: relative; }
+h1 { font-size: 34pt; font-weight: 900; line-height: 1.25; margin-top: 4mm; position: relative; }
+h1 em { font-style: normal; color: var(--o); }
+.lead { font-size: 12.5pt; color: var(--muted); margin-top: 3mm; max-width: 165mm; position: relative; }
+
+/* لابتوب + جوال */
+.stage { position: relative; height: 112mm; margin-top: 8mm; }
+.laptop { position: absolute; right: 2mm; top: 0; width: 148mm; }
+.laptop .scr { background: #1b1b1b; border-radius: 4mm 4mm 0 0; padding: 3.2mm 3.2mm 4mm; }
+.laptop .scr img { display: block; width: 100%; border-radius: 1mm; }
+.laptop .base { height: 5mm; background: linear-gradient(#d8d3cd, #a8a29b); border-radius: 0 0 6mm 6mm; margin: 0 -9mm; position: relative; }
+.laptop .base::after { content: ''; position: absolute; top: 0; left: 50%; width: 26mm; height: 1.6mm; margin-left: -13mm; background: #8d8780; border-radius: 0 0 2mm 2mm; }
+.phone { position: absolute; left: 6mm; bottom: 0; width: 44mm; background: #141414; border-radius: 7mm; padding: 2mm; box-shadow: 0 6mm 12mm rgba(80,40,10,.25); }
+.phone img { display: block; width: 100%; border-radius: 5.4mm; }
+.phone::before { content: ''; position: absolute; top: 3.4mm; left: 50%; width: 11mm; height: 2.6mm; margin-left: -5.5mm; background: #141414; border-radius: 2mm; z-index: 2; }
+.floaty { position: absolute; background: #fff; border-radius: 4mm; padding: 2.5mm 4mm; font-weight: 900; font-size: 10pt; box-shadow: 0 3mm 8mm rgba(80,40,10,.16); display: flex; gap: 2.5mm; align-items: center; }
+.floaty i { width: 7mm; height: 7mm; border-radius: 2mm; display: grid; place-items: center; font-style: normal; color: #fff; background: var(--o); font-size: 10pt; }
+
+/* نقاط الوجه */
+.points { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 6mm; margin-top: 9mm; position: relative; }
+.pt { display: flex; gap: 3mm; align-items: flex-start; }
+.pt i { flex: none; width: 9mm; height: 9mm; border-radius: 3mm; background: var(--cream2); color: var(--o); display: grid; place-items: center; }
+.pt i svg { width: 5mm; height: 5mm; }
+.pt b { display: block; font-size: 11.5pt; line-height: 1.35; }
+.pt span { font-size: 9.5pt; color: var(--muted); line-height: 1.45; display: block; }
+.band { position: absolute; left: 0; right: 0; bottom: 0; height: 26mm; background: var(--o); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 14mm; }
+.band b { font-size: 17pt; font-weight: 900; line-height: 1.3; }
+.band span { font-size: 10pt; opacity: .95; display: block; font-weight: 700; }
+.band .web { background: #fff; color: var(--o); font-weight: 900; font-size: 13pt; padding: 2mm 6mm; border-radius: 20mm; }
+
+/* ===== القفا ===== */
+.back { padding: 13mm 14mm 0; }
+.back h2 { font-size: 20pt; font-weight: 900; line-height: 1.3; }
+.back h2 em { font-style: normal; color: var(--o); }
+.sub { color: var(--muted); font-size: 10.5pt; margin-top: 1mm; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin-top: 6mm; }
+.card { border: 1.2px solid var(--line); border-radius: 4mm; padding: 3.5mm 4mm; background: #fff; }
+.card i { width: 9mm; height: 9mm; border-radius: 3mm; background: var(--cream2); color: var(--o); display: grid; place-items: center; margin-bottom: 1.5mm; }
+.card i svg { width: 5mm; height: 5mm; }
+.card b { display: block; font-size: 11pt; line-height: 1.35; }
+.card span { display: block; font-size: 9pt; color: var(--muted); line-height: 1.5; margin-top: .6mm; }
+.acts { margin-top: 7mm; background: var(--cream); border-radius: 5mm; padding: 5mm 6mm; }
+.acts h3, .steps h3 { font-size: 13pt; font-weight: 900; }
+.chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 3mm; }
+.chips span { background: #fff; border: 1px solid var(--line); border-radius: 20mm; padding: .6mm 3.6mm; font-size: 9.5pt; font-weight: 700; }
+.steps { margin-top: 7mm; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+.st { position: relative; padding: 4mm 4mm 3.5mm; border-radius: 4mm; border: 1.2px dashed var(--o2); }
+.st em { position: absolute; top: -3.5mm; right: 4mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--o); color: #fff; font-style: normal; font-weight: 900; font-size: 10pt; display: grid; place-items: center; }
+.st b { display: block; font-size: 11pt; margin-top: 1mm; }
+.st span { font-size: 9pt; color: var(--muted); display: block; line-height: 1.5; }
+.contact { position: absolute; left: 0; right: 0; bottom: 0; height: 44mm; background: var(--ink); color: #fff; padding: 7mm 14mm; display: grid; grid-template-columns: 1.2fr 1fr; gap: 8mm; align-items: center; }
+.contact h3 { font-size: 17pt; font-weight: 900; line-height: 1.35; }
+.contact h3 em { font-style: normal; color: var(--o2); }
+.contact p { font-size: 10pt; opacity: .85; margin-top: 1mm; }
+.nums { display: grid; gap: 2.5mm; }
+.num { display: flex; align-items: center; gap: 3mm; background: rgba(255,255,255,.08); border-radius: 3mm; padding: 2mm 4mm; font-size: 14pt; font-weight: 900; }
+.num i { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--o); display: grid; place-items: center; flex: none; }
+.num i svg { width: 4.4mm; height: 4.4mm; }
+.num small { font-size: 9pt; opacity: .8; font-weight: 700; margin-right: auto; }
+
+/* عن بعد */
+.remote .stage { height: 104mm; }
+.wire { position: absolute; left: 44mm; top: 34mm; width: 64mm; height: 46mm; }
+.cloudtag { position: absolute; left: 50mm; top: 18mm; background: #fff; border: 1.5px solid var(--o2); border-radius: 20mm; padding: 1mm 4mm; font-weight: 900; font-size: 9.5pt; color: var(--o); box-shadow: 0 2mm 5mm rgba(80,40,10,.12); }
+.lab { position: absolute; font-size: 9pt; font-weight: 900; background: var(--ink); color: #fff; padding: .6mm 3mm; border-radius: 20mm; }
+.faq { margin-top: 6mm; display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 6mm; }
+.faq b { display: block; font-size: 10.5pt; }
+.faq span { font-size: 9pt; color: var(--muted); line-height: 1.5; display: block; }
+.note { margin-top: 5mm; font-size: 9pt; color: var(--muted); border-right: 3px solid var(--o); padding-right: 3mm; }
+</style>
+</head>
+<body>
+<!-- SVG icons -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M3 3l18 18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9v.01M18 15v.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 2h10v20H7zM11 18h2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-8 9 8v10H3zM9 21v-6h6v6"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.7 11.7 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-2.8a3 3 0 0 1 .9-2.2c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.4z"/></symbol>
+</svg>
+
+<!-- ============ 1) البرنامج: الوجه ============ -->
+<section class="page front" id="regular-front">
+  <div class="brand"><img src="img/icon.png" alt="" /><div><b>وزن</b><span>برنامج المحاسبة وإدارة المحلات</span></div></div>
+  <div class="tag">على الكمبيوتر والجوال · بيشتغل بدون إنترنت</div>
+  <h1>كل حسابات محلّك<br /><em>بمكان واحد، وبسهولة</em></h1>
+  <p class="lead">بيع، مشتريات، مخزون، ديون، صندوق وتقارير. برنامج عربي مصمّم لمحلاتنا، بيفهم الليرة والدولار وبيطلعلك ربحك الحقيقي كل يوم.</p>
+  <div class="stage">
+    <div class="laptop"><div class="scr"><img src="img/dashboard.webp" alt="" /></div><div class="base"></div></div>
+    <div class="phone"><img src="img/phone.png" alt="" /></div>
+    <div class="floaty" style="right:8mm;bottom:2mm"><i>✓</i>ربح اليوم بلحظتو</div>
+  </div>
+  <div class="points">
+    <div class="pt"><i><svg><use href="#i-bolt"/></svg></i><div><b>نقطة بيع سريعة</b><span>باركود، ميزان، إيصال حراري، وفاتورة بثواني.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-box"/></svg></i><div><b>مخزون مضبوط</b><span>كميات وتكلفة وتنبيه نواقص وصلاحية.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-money"/></svg></i><div><b>ديون وكشوف حساب</b><span>تذكير الزباين عالواتساب برسالة جاهزة.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-wifi"/></svg></i><div><b>بلا إنترنت</b><span>بياناتك على جهازك ومشفّرة، ونسخ احتياطي.</span></div></div>
+  </div>
+  <div class="band">
+    <div><b>جرّبو 7 أيام ببلاش</b><span>حمّلو وبلّش هلق، بلا أي التزام</span></div>
+    <div class="web ltr">waznsy.com</div>
+  </div>
+</section>
+
+<!-- ============ 1) البرنامج: القفا ============ -->
+<section class="page back" id="regular-back">
+  <h2>شو بيعطيك <em>وزن</em>؟</h2>
+  <p class="sub">كل اللي بيحتاجو المحل من أول فاتورة لآخر تقرير.</p>
+  <div class="grid">
+    <div class="card"><i><svg><use href="#i-scan"/></svg></i><b>فواتير مبيع وشراء</b><span>نقدي أو دين، خصم، عروض أسعار ومرتجعات.</span></div>
+    <div class="card"><i><svg><use href="#i-box"/></svg></i><b>المواد والمستودعات</b><span>وحدات وأسعار جملة ومفرق، وجرد وتحويل.</span></div>
+    <div class="card"><i><svg><use href="#i-money"/></svg></i><b>الصندوق والعملات</b><span>ليرة ودولار وصناديق متعددة بسعر اليوم.</span></div>
+    <div class="card"><i><svg><use href="#i-chart"/></svg></i><b>تقارير وأرباح</b><span>ربح يومي، الأكتر مبيعاً، ولوحة إدارة.</span></div>
+    <div class="card"><i><svg><use href="#i-users"/></svg></i><b>مستخدمين وصلاحيات</b><span>كل موظف بيشوف بس اللي إلو.</span></div>
+    <div class="card"><i><svg><use href="#i-print"/></svg></i><b>طباعة على كيفك</b><span>فواتير كبيرة وإيصال حراري، وPDF، وإرسال عالواتساب.</span></div>
+    <div class="card"><i><svg><use href="#i-phone"/></svg></i><b>نسخة جوال</b><span>نفس البرنامج كامل على جوالك.</span></div>
+    <div class="card"><i><svg><use href="#i-chat"/></svg></i><b>مساعد ذكي</b><span>اسألو «قديش ربحت اليوم؟» وبيجاوبك.</span></div>
+    <div class="card"><i><svg><use href="#i-shield"/></svg></i><b>بياناتك بأمان</b><span>تشفير ونسخ احتياطي تلقائي على جهازك وعالنت.</span></div>
+  </div>
+  <div class="acts">
+    <h3>مناسب لكل الأنشطة (أكتر من 150 نشاط)</h3>
+    <div class="chips">
+      <span>سوبرماركت</span><span>ألبسة وأحذية</span><span>موبايلات وصيانة</span><span>مطاعم وكافيهات</span><span>صيدليات</span><span>مواد بناء</span><span>كهربائيات</span><span>حلويات وأفران</span><span>جملة وتوزيع</span><span>قطع سيارات</span><span>مكتبات وقرطاسية</span><span>عطورات ومكياج</span><span>صرافة وحوالات</span><span>معامل وإنتاج</span>
+    </div>
+  </div>
+  <div class="steps">
+    <h3>كيف بتبلّش؟</h3>
+    <div class="row3">
+      <div class="st"><em>1</em><b>حمّل البرنامج</b><span>من waznsy.com للكمبيوتر أو الجوال.</span></div>
+      <div class="st"><em>2</em><b>جرّب 7 أيام ببلاش</b><span>اختار نشاطك وبتلاقي كل شي جاهز.</span></div>
+      <div class="st"><em>3</em><b>فعّل واشتغل</b><span>تواصل معنا وبنفعّلك بدقيقة، مع شرح كامل.</span></div>
+    </div>
+  </div>
+  <div class="contact">
+    <div><h3>جاهزين نساعدك<br /><em>بالتنصيب والشرح</em></h3><p>راسلنا عالواتساب، أو زور <span class="ltr">waznsy.com</span></p></div>
+    <div class="nums">
+      <div class="num"><i><svg><use href="#i-wa"/></svg></i><span class="ltr">+963 968 037 609</span><small>إدلب</small></div>
+      <div class="num"><i><svg><use href="#i-wa"/></svg></i><span class="ltr">+963 980 072 891</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2) عن بعد: الوجه ============ -->
+<section class="page front remote" id="remote-front">
+  <div class="brand"><img src="img/icon.png" alt="" /><div><b>وزن</b><span>خدمة الاتصال عن بعد</span></div></div>
+  <div class="tag">من البيت، من السفر، من أي مكان</div>
+  <h1>محلّك صار<br /><em>بجيبتك</em></h1>
+  <p class="lead">شوف مبيعات المحل وصندوقو وديونو من جوالك أو من كمبيوتر تاني، لحظة بلحظة. وفيك تبيع وتشتري وتقبض كأنك قاعد بالمحل.</p>
+  <div class="stage">
+    <div class="laptop" style="width:132mm"><div class="scr"><img src="img/desktop.png" alt="" /></div><div class="base"></div></div>
+    <span class="lab" style="right:52mm;top:-6mm">بالمحل</span>
+    <svg class="wire" viewBox="0 0 64 46"><path d="M62 6 C40 2, 30 40, 4 40" fill="none" stroke="#e2661b" stroke-width="1.2" stroke-dasharray="2.5 2" /><circle cx="62" cy="6" r="1.8" fill="#e2661b"/><circle cx="4" cy="40" r="1.8" fill="#e2661b"/></svg>
+    <div class="cloudtag">مشفّر بالكامل</div>
+    <div class="phone" style="width:42mm"><img src="img/dash.png" alt="" /></div>
+    <span class="lab" style="left:15mm;top:-6mm">بالبيت</span>
+  </div>
+  <div class="points">
+    <div class="pt"><i><svg><use href="#i-sync"/></svg></i><div><b>لحظة بلحظة</b><span>أي فاتورة بالمحل بتوصلك فوراً.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-lock"/></svg></i><div><b>مشفّر ومحمي</b><span>بياناتك ما حدا بيقدر يقراها غيرك.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-users"/></svg></i><div><b>كل موظف بصلاحياتو</b><span>المندوب بيبيع من جوالو والمالك بيراقب.</span></div></div>
+    <div class="pt"><i><svg><use href="#i-home"/></svg></i><div><b>حتى لو المحل مسكّر</b><span>بتشوف آخر نسخة وشغلك بيوصل لما يفتح.</span></div></div>
+  </div>
+  <div class="band">
+    <div><b>خدمة إضافية اختيارية</b><span>بتنضاف على رخصتك بأي وقت</span></div>
+    <div class="web ltr">waznsy.com</div>
+  </div>
+</section>
+
+<!-- ============ 2) عن بعد: القفا ============ -->
+<section class="page back remote" id="remote-back">
+  <h2>كيف بيشتغل <em>الاتصال عن بعد</em>؟</h2>
+  <p class="sub">بلا سيرفرات ولا تعقيد. تلات خطوات وبتكون متصل.</p>
+  <div class="row3" style="margin-top:8mm">
+    <div class="st"><em>1</em><b>فعّل الخدمة</b><span>عالجهاز الرئيسي بالمحل: الإعدادات ← الاتصال عن بعد ← تفعيل.</span></div>
+    <div class="st"><em>2</em><b>صوّر الرمز</b><span>بيطلعلك QR. صوّرو بجوالك أو اكتب الرمز عالكمبيوتر التاني.</span></div>
+    <div class="st"><em>3</em><b>ادخل بكلمة السر</b><span>نفس مستخدمك بالمحل، وبعد أول مرة بتكفي كلمة السر.</span></div>
+  </div>
+  <div class="grid" style="margin-top:9mm">
+    <div class="card"><i><svg><use href="#i-chart"/></svg></i><b>راقب شغلك</b><span>المبيعات والربح والصندوق وأي فاتورة.</span></div>
+    <div class="card"><i><svg><use href="#i-scan"/></svg></i><b>بيع واشتري</b><span>فواتير وسندات ومخزون من أي مكان.</span></div>
+    <div class="card"><i><svg><use href="#i-money"/></svg></i><b>لاحق ديونك</b><span>كشف حساب وتذكير عالواتساب من جوالك.</span></div>
+    <div class="card"><i><svg><use href="#i-users"/></svg></i><b>مناديب وفروع</b><span>أكتر من جهاز بنفس الوقت عنفس البيانات.</span></div>
+    <div class="card"><i><svg><use href="#i-phone"/></svg></i><b>أندرويد وآيفون</b><span>تطبيق أندرويد، والآيفون من المتصفح.</span></div>
+    <div class="card"><i><svg><use href="#i-shield"/></svg></i><b>البيانات بالمحل</b><span>بتضل على جهازك، والنت بس طريق مشفّر.</span></div>
+  </div>
+  <h3 style="font-size:13pt;font-weight:900;margin-top:8mm">أسئلة بتتكرر</h3>
+  <div class="faq">
+    <div><b>إذا انقطع النت بالمحل؟</b><span>المحل بيضل شغّال عادي، وبس يرجع النت بيتزامن كل شي.</span></div>
+    <div><b>إذا الجهاز الرئيسي مطفي؟</b><span>بتفتح آخر نسخة، واللي بتعملو بيوصل للمحل أول ما يشتغل.</span></div>
+    <div><b>بدي برنامج تاني؟</b><span>لأ، نفس وزن، وبس بتفعيل الخدمة عرخصتك.</span></div>
+    <div><b>كم جهاز فيني أوصل؟</b><span>جهازين أو أكتر حسب رخصتك.</span></div>
+  </div>
+  <div class="contact">
+    <div><h3>بدك تفعّلها؟<br /><em>راسلنا وبتشتغل بنفس اليوم</em></h3><p>أو زور <span class="ltr">waznsy.com</span></p></div>
+    <div class="nums">
+      <div class="num"><i><svg><use href="#i-wa"/></svg></i><span class="ltr">+963 968 037 609</span><small>إدلب</small></div>
+      <div class="num"><i><svg><use href="#i-wa"/></svg></i><span class="ltr">+963 980 072 891</span></div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
