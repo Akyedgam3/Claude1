@@ -78,6 +78,7 @@ import type {
   LengthUnit,
   Invoice,
   Item,
+  ItemImport,
   JournalEntry,
   JournalLine,
   Order,
@@ -575,6 +576,17 @@ export interface OpeningDraft {
   accounts?: { accountId: string; debit?: number; credit?: number; currency?: string; rate?: number }[];
   /** amount موجب = الطرف مدين لنا، سالب = نحن مدينون له. */
   parties?: { partyId: string; amount: number; currency?: string; rate?: number }[];
+  stock?: AdjustDraft['lines'];
+  /** بيان عملية بضاعة أول المدة (الافتراضي «بضاعة أول المدة») */
+  memo?: string;
+}
+
+/** استيراد مواد من ملف Excel: المواد الجديدة، اللي تحدّثت، والكميات (بضاعة أول المدة). */
+export interface ImportDraft {
+  name: string;
+  date: string;
+  items: Item[];
+  updated?: Item[];
   stock?: AdjustDraft['lines'];
 }
 
@@ -1257,6 +1269,95 @@ export class Ledger {
       deleted++;
     }
     return { deleted, kept: wanted.length - deleted };
+  }
+
+  /** استيراد ملف Excel: المواد + الكميات، وبينحفظ الملف حتى ينحذف لحالو بعدين إذا انستورد بالغلط. */
+  importItems(d: ImportDraft): ItemImport {
+    const name = String(d.name ?? '').trim().slice(0, 120) || 'ملف Excel';
+    if (!DATE_RE.test(d.date)) fail('تاريخ غير صالح');
+    if (d.items.length) this.saveItems(d.items);
+    if (d.updated?.length) this.saveItems(d.updated);
+    const adjustment = d.stock?.length ? this.postOpeningBalances({ date: d.date, stock: d.stock, memo: `استيراد: ${name}` }).adjustment : undefined;
+    const imp: ItemImport = {
+      id: newId(),
+      name,
+      date: d.date,
+      at: new Date().toISOString(),
+      ...(this.actor ? { by: this.actor } : {}),
+      itemIds: d.items.map((i) => i.id),
+      ...(d.updated?.length ? { updated: d.updated.length } : {}),
+      ...(adjustment ? { adjustmentId: adjustment.id } : {}),
+    };
+    this.emit({ type: 'import.saved', imp });
+    return imp;
+  }
+
+  /**
+   * حذف ملف مستورد بالغلط: كمياتو بتنلغى (عملية بضاعة أول المدة) وموادو الجديدة بتنحذف.
+   * المادة اللي صار عليها شغل تاني (فاتورة، وصفة...) بتضل متل ما هي. ملفات تانية ما بتتأثر.
+   */
+  undoImport(importId: string, date: string): { removed: number; kept: number } {
+    const imp = this.state.imports?.[importId] ?? fail('الملف غير موجود');
+    if (imp.undone) fail('هالملف انحذف من قبل');
+    const r = this.removeImported(imp.adjustmentId, imp.itemIds, date);
+    this.emit({ type: 'import.saved', imp: { ...imp, undone: { at: new Date().toISOString(), ...(this.actor ? { by: this.actor } : {}), ...r } } });
+    return r;
+  }
+
+  /**
+   * من سجل الجرد: عملية «بضاعة أول المدة» (استيراد قديم مثلاً) ← بتنلغى كمياتها وبتنحذف موادها
+   * اللي ما إلها شغل غير هالعملية. إذا العملية تابعة لملف محفوظ بيمشي متل «حذف الملف».
+   */
+  undoOpening(adjustmentId: string, date: string): { removed: number; kept: number } {
+    const adj = this.state.adjustments.find((a) => a.id === adjustmentId) ?? fail('العملية غير موجودة');
+    if (adj.kind !== 'opening' || adj.voidOf) fail('هالعملية مش بضاعة أول المدة');
+    const imp = Object.values(this.state.imports ?? {}).find((i) => i.adjustmentId === adjustmentId && !i.undone);
+    if (imp) return this.undoImport(imp.id, date);
+    return this.removeImported(adjustmentId, [...new Set(adj.lines.map((l) => l.itemId))], date);
+  }
+
+  private removeImported(adjustmentId: string | undefined, itemIds: string[], date: string): { removed: number; kept: number } {
+    const skip = new Set<string>();
+    if (adjustmentId) {
+      const adj = this.state.adjustments.find((a) => a.id === adjustmentId);
+      if (adj) {
+        skip.add(adj.id);
+        let undo = this.state.adjustments.find((a) => a.voidOf === adj.id);
+        if (!undo) {
+          try {
+            undo = this.voidAdjustment(adj.id, date);
+          } catch (e) {
+            fail(`ما بينحذف: ${(e as Error).message}. في كميات من هالملف انباعت أو تحرّكت، ألغي حركاتها أول.`);
+          }
+        }
+        skip.add(undo.id);
+      }
+    }
+    // كل ذكر للمادة بالبرنامج غير المواد نفسها والرصيد وملفات الاستيراد وعملية هالملف
+    const { items, stock: _s, imports: _im, adjustments, ...rest } = this.state;
+    void _s;
+    void _im;
+    const refs = new Set<string>(JSON.stringify([rest, adjustments.filter((a) => !skip.has(a.id))]).match(/[^"|:,{}[\]\s]+/g) ?? []);
+    const wanted = new Set(itemIds);
+    for (const it of Object.values(items)) if (!wanted.has(it.id)) for (const r of it.recipe ?? []) refs.add(r.itemId);
+    const inAdj = new Set(adjustments.filter((a) => skip.has(a.id)).flatMap((a) => a.lines.map((l) => l.itemId)));
+    const hide: Item[] = [];
+    let removed = 0;
+    let kept = 0;
+    for (const id of wanted) {
+      const it = items[id];
+      if (!it || it.archived) continue;
+      if (refs.has(id)) {
+        kept++;
+        continue;
+      }
+      removed++;
+      // إلها حركة الملف وإلغاؤها: بتنحذف (مخفية)، وإلا بتنمسح نهائياً
+      if (inAdj.has(id)) hide.push({ ...it, archived: true });
+      else this.emit({ type: 'record.deleted', kind: 'item', id });
+    }
+    if (hide.length) this.saveItems(hide);
+    return { removed, kept };
   }
 
   /** ترجيع مادة محذوفة (بكل رصيدها وفواتيرها). */
@@ -2167,7 +2268,7 @@ export class Ledger {
         kind: 'opening',
         date: d.date,
         lines: d.stock,
-        memo: 'بضاعة أول المدة',
+        memo: d.memo?.trim() || 'بضاعة أول المدة',
         ...(d.warehouseId ? { warehouseId: d.warehouseId } : {}),
       });
     }

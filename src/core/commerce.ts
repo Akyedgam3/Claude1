@@ -179,6 +179,9 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
     case 'party.reminded':
       if (!state.parties[event.partyId]) fail('الشخص غير موجود');
       return;
+    case 'import.saved':
+      if (!event.imp.id || !Array.isArray(event.imp.itemIds)) fail('استيراد غير صالح');
+      return;
     case 'collect.ran':
       return;
     case 'commission.toggled': {
@@ -751,6 +754,9 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
       return;
     case 'party.reminded':
       (state.reminded ??= {})[event.partyId] = { at: event.at, by: event.by };
+      return;
+    case 'import.saved':
+      (state.imports ??= {})[event.imp.id] = event.imp;
       return;
     case 'collect.ran':
       state.collectRanAt = event.at;

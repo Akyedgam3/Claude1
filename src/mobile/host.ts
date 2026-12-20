@@ -922,13 +922,18 @@ function registerHandlers(): void {
     return native.shareFile(file, bytes, format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 
+  handle('import:lastName', () => lastImportName);
   handle('import:excel', async () => {
     const picked = await native.pickFile('.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     if (!picked) return null;
+    lastImportName = picked.name;
     if (/\.(csv|txt)$/i.test(picked.name)) return readCsv(new TextDecoder().decode(picked.bytes));
     return readWorkbook(Buffer.from(picked.bytes));
   });
 }
+
+/** اسم آخر ملف Excel انفتح للاستيراد. */
+let lastImportName = '';
 
 // ───────── window.mizan ─────────
 

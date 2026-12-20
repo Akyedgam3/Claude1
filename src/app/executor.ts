@@ -144,6 +144,9 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
     if (['deleteItem', 'archiveItem', 'restoreItem', 'revalueItem'].includes(method) && hidden(method === 'revalueItem' ? (args[0] as { itemId?: unknown } | undefined)?.itemId : args[0])) fail('المادة غير موجودة');
     if ((method === 'saveItem' && (args[0] as { hidden?: unknown } | undefined)?.hidden) || args.some((a) => lines(a).some((l) => hidden(l.itemId)))) fail('المادة غير موجودة');
   }
+  // استيراد Excel: المواد بدها صلاحية المواد، والكميات صلاحية المخزون (الخريطة بتفحص وحدة بس)
+  if (method === 'importItems') requirePermission(user, 'items.manage');
+  if (method === 'undoImport' || method === 'undoOpening') requirePermission(user, 'stock.adjust');
   if (method === 'changeBaseCurrency' && user.role !== 'owner') fail('تغيير العملة الأساسية للمالك بس');
   // فوترة الصيانة: الكاشير بيقسّم الدفع بس على صندوقه أو اللي سمحلو فيها المالك
   if (method === 'invoiceRepair' && user.role !== 'owner') {

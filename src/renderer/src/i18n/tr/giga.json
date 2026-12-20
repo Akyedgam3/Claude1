@@ -359,5 +359,17 @@
 "انبعتت للطابعة": "Yazıcıya gönderildi",
 "ما قدرت ابعت للطابعة: {0}": "Yazıcıya gönderilemedi: {0}",
 "💡 الطباعة المباشرة ما بتحتاج ضبط بويندوز: قيس الملصق والفراغ بينهن بالمسطرة واكتبهن هون، واطبع «ملصق تجريبي»: لازم يطلع الإطار على حدود الملصق بالظبط. إذا مزحوط شوي عدّل الإزاحة.": "💡 Doğrudan yazdırma Windows ayarı gerektirmez: etiketi ve aralarındaki boşluğu cetvelle ölçüp buraya yazın, sonra «Deneme etiketi» yazdırın: çerçeve tam etiketin kenarlarına denk gelmeli. Biraz kaymışsa kaydırmayı düzeltin.",
-"💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».": "💡 Etiket yazıcısında: içindeki kağıtla aynı ölçüyü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor veya yan çıkıyorsa «Doğrudan yazıcıya» deneyin."
+"💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».": "💡 Etiket yazıcısında: içindeki kağıtla aynı ölçüyü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor veya yan çıkıyorsa «Doğrudan yazıcıya» deneyin.",
+"ملفات الاستيراد": "İçe aktarılan dosyalar",
+"كل ملف Excel استوردتو لحالو. إذا ملف انستورد بالغلط احذفو من هون: كمياتو بتنلغى وموادو الجديدة بتنحذف، والملفات التانية ما بتتأثر. المادة اللي صار عليها فاتورة أو شغل بتضل.": "İçe aktardığınız her Excel dosyası ayrı ayrı. Bir dosya yanlışlıkla içe aktarıldıysa buradan silin: miktarları iptal edilir ve yeni ürünleri silinir, diğer dosyalar etkilenmez. Faturası veya hareketi olan ürün kalır.",
+"ما في ملفات مستوردة لهلق. (الاستيراد القديم بتلاقي كمياتو بالجرد وعمليات المخزون ← السجل، وفيك تحذفو من هناك)": "Henüz içe aktarılan dosya yok. (Eski içe aktarmaların miktarları Sayım ve stok işlemleri ← Kayıt bölümünde, oradan silebilirsiniz)",
+"الملف": "Dosya",
+"مواد جديدة": "Yeni ürünler",
+"الكميات": "Miktarlar",
+"تحدّث {0}": "{0} güncellendi",
+"انحذف (ضل {0})": "Silindi ({0} kaldı)",
+"حذف هالملف": "Bu dosyayı sil",
+"متأكد؟ احذفو": "Emin misiniz? Sil",
+"إلغاء الكميات وحذف المواد (استيراد غلط)": "Miktarları iptal et ve ürünleri sil (yanlış içe aktarma)",
+"استيراد: {0}": "İçe aktarma: {0}"
 }

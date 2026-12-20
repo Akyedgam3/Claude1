@@ -65,7 +65,7 @@ function run(seed: number, steps: number) {
     const date = pick(DAYS);
     const cur = r() < 0.6 ? 'USD' : 'SYP';
     const conv = (n: number) => (cur === 'SYP' ? n * 110 * (SYP_DEC / 100) : n);
-    const op = int(0, 24);
+    const op = int(0, 25);
     const before = process.env.FUZZ_DEBUG ? structuredClone({ stock: l.state.stock, n: l.state.entries.length }) : null;
     try {
       switch (op) {
@@ -248,6 +248,19 @@ function run(seed: number, steps: number) {
           const a = pick(as);
           l.editAdjustment(a.id, { kind: a.kind as 'opening' | 'damage', date: a.date, lines: [{ itemId: pick(['a', 'b', 'c']), qty: int(1, 5), unitCost: int(200, 900) }] });
           ops.push('edit adjustment');
+          break;
+        }
+        case 25: {
+          // ملف Excel انستورد وبعدين انحذف (كمياتو بتنلغى وموادو بتنحذف)
+          const open = Object.values(l.state.imports ?? {}).filter((i) => !i.undone);
+          if (open.length && r() < 0.5) {
+            l.undoImport(pick(open).id, date);
+            ops.push('undo import');
+          } else {
+            const id = `imp${k}`;
+            l.importItems({ name: `${id}.xlsx`, date, items: [{ id, code: id, name: id, kind: 'stock', unit: 'قطعة', price: 1000, priceCurrency: 'SYP' }], stock: [{ itemId: r() < 0.5 ? id : pick(['a', 'b', 'c']), qty: int(1, 5), unitCost: int(200, 900) }] });
+            ops.push('import');
+          }
           break;
         }
         case 19: {

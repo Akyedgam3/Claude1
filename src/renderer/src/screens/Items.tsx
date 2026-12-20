@@ -39,6 +39,7 @@ function showMatches(show: ItemShow, i: Item, qty: number): boolean {
 }
 import { useSticky } from '../components/sticky';
 import { drawLabel } from '../components/labelRaster';
+import { ImportFiles } from '../components/ImportFiles';
 import { commitTyping } from '../components/commitTyping';
 import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, type TsplOptions } from '../../../core';
 import { api, IS_MOBILE, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
@@ -163,15 +164,16 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
   const importExcel = async () => {
     try {
       const rows = await api.importExcel();
-      if (rows) await importRows(rows);
+      if (rows) await importRows(rows, await api.importLastName());
     } catch (e) {
       notify((e as Error).message, 'error');
     }
   };
   // «استيراد من PDF»: نفس الاستيراد بعد ما الزبون يراجع الأسطر
   const [pdfImport, setPdfImport] = useState(false);
+  const [importFiles, setImportFiles] = useState(false);
 
-  const importRows = async (rawRows: Record<string, string | number>[]): Promise<boolean> => {
+  const importRows = async (rawRows: Record<string, string | number>[], fileName = 'ملف PDF'): Promise<boolean> => {
     try {
       // أعمدة برامج تانية («اسم المادة»، «رقم المادة»، «الرصيد الكلي»، «آخر سعر شراء»، «الواحدة»...) ← أعمدة وزن
       const rows = rawRows.map(canonRow);
@@ -325,9 +327,8 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         notify('لا توجد مواد جديدة ولا كميات بالملف (الأعمدة: الاسم، الرمز، الوحدة، سعر المبيع أو سعر النشرة، العملة، الباركود، التصنيف، الماركة، التعبئة، الكمية، التكلفة)', 'error');
         return false;
       }
-      if (parsed.length && !(await call<number>('saveItems', parsed))) return false;
-      if (updated.length && !(await call<number>('saveItems', updated))) return false;
-      if (stock.length && !(await call('postOpeningBalances', { date: today(), stock }))) return false;
+      // كل الملف بعملية وحدة بتنحفظ باسمو، حتى ينحذف لحالو بعدين إذا كان غلط («ملفات الاستيراد»)
+      if (!(await call('importItems', { name: fileName || 'ملف Excel', date: today(), items: parsed, updated, stock }))) return false;
       notify(
         [
           parsed.length ? `تم استيراد ${parsed.length} مادة` : '',
@@ -361,6 +362,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
             </button>
             {feature('variants') && <button onClick={() => setVariants(true)}>+ موديل بمقاسات وألوان</button>}
             <button onClick={importExcel}>استيراد من Excel</button>
+            {Object.keys(state.imports ?? {}).length > 0 && <button onClick={() => setImportFiles(true)}>ملفات الاستيراد</button>}
             <button onClick={() => setPdfImport(true)}>استيراد من PDF</button>
             <button onClick={() => setPlacing(true)}>تحديد الأماكن</button>
           </>
@@ -626,6 +628,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       {editing && <ItemForm item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {variants && <VariantsForm onClose={() => setVariants(false)} />}
       {labels && <LabelSheet items={labels} onClose={() => setLabels(null)} />}
+      {importFiles && <ImportFiles onClose={() => setImportFiles(false)} />}
       {pdfImport && <PdfImport onClose={() => setPdfImport(false)} onImport={importRows} />}
       {adding && <QuickAddStock item={adding} onClose={() => setAdding(null)} />}
       {placing && <PlacesBulk items={items.filter((i) => i.kind === 'stock')} onClose={() => setPlacing(false)} />}

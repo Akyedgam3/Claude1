@@ -1108,6 +1108,20 @@ function History() {
                 }}
               />
             )}
+            {open.kind === 'adjust' && !open.voided && !open.isVoid && can('stock.adjust') && can('items.manage') && state.adjustments.find((a) => a.id === open.id)?.kind === 'opening' && (
+              <ConfirmButton
+                className="danger"
+                label="إلغاء الكميات وحذف المواد (استيراد غلط)"
+                confirmLabel="متأكد؟ احذف"
+                onConfirm={async () => {
+                  const r = (await call<{ removed: number; kept: number }>('undoOpening', open.id, today()))?.value;
+                  if (r) {
+                    notify(`انلغت الكميات وانحذف ${r.removed} مادة${r.kept ? `، وضل ${r.kept} مادة لأن عليها شغل تاني (بس كميتها انلغت)` : ''}`);
+                    setOpen(null);
+                  }
+                }}
+              />
+            )}
             {open.kind === 'transfer' && !open.voided && can('stock.transfer') && (
               <ConfirmButton
                 label="إلغاء التحويل (رجّع البضاعة)"

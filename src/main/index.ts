@@ -1203,14 +1203,19 @@ function registerIpc(): void {
     return res.filePath;
   });
 
+  handle('import:lastName', () => lastImportName);
   handle('import:excel', async () => {
     const res = await afterDialog(dialog.showOpenDialog(win!, { title: 'اختر ملف Excel أو CSV', filters: [{ name: 'Excel / CSV', extensions: ['xlsx', 'csv', 'txt'] }], properties: ['openFile'] }));
     if (res.canceled || !res.filePaths[0]) return null;
+    lastImportName = path.basename(res.filePaths[0]);
     // CSV: ملفات التصدير تبع RADIUS وأنظمة تانية
     if (/\.(csv|txt)$/i.test(res.filePaths[0])) return readCsv(fs.readFileSync(res.filePaths[0], 'utf8'));
     return readWorkbook(fs.readFileSync(res.filePaths[0]));
   });
 }
+
+/** اسم آخر ملف Excel انفتح للاستيراد (بينحفظ مع الاستيراد حتى ينحذف الملف لحالو إذا كان غلط). */
+let lastImportName = '';
 
 // ───────────── النافذة والحماية ─────────────
 

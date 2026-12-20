@@ -261,6 +261,8 @@ export const api = {
   exportPdf: (o: { paper: string; name: string; fit?: boolean }) => inv<string | false>('export:pdf', o),
   exportExcel: (name: string, sheets: ExportSheet[], format: 'xlsx' | 'csv' = 'xlsx') => inv<string | null>('export:excel', name, sheets, format),
   importExcel: () => inv<Record<string, string | number>[] | null>('import:excel'),
+  /** اسم آخر ملف انفتح للاستيراد */
+  importLastName: () => inv<string>('import:lastName').catch(() => ''),
   displayOpen: () => inv<{ secondScreen: boolean }>('display:open'),
   displayClose: () => inv<void>('display:close'),
   displayStatus: () => inv<boolean>('display:status'),

@@ -497,6 +497,24 @@ export interface Batch {
   qty: number;
 }
 
+/** ملف Excel انستورد للمواد: شو المواد الجديدة اللي عملها وعملية «بضاعة أول المدة» تبعو. */
+export interface ItemImport {
+  id: string;
+  /** اسم الملف */
+  name: string;
+  date: string;
+  at: string;
+  by?: string;
+  /** المواد اللي انعملت جديدة من هالملف (مش اللي تحدّثت) */
+  itemIds: string[];
+  /** كم مادة تحدّثت أسعارها */
+  updated?: number;
+  /** عملية «بضاعة أول المدة» اللي سجّلت كميات الملف */
+  adjustmentId?: string;
+  /** انحذف الملف (الكميات انلغت والمواد انحذفت) */
+  undone?: { at: string; by?: string; removed: number; kept: number };
+}
+
 export interface StockLevel {
   qty: Record<string, number>; // الكمية في كل مستودع (بالوحدة الأساسية)
   totalQty: number;
@@ -1495,6 +1513,8 @@ export interface CompanyState {
   commissionOff?: Record<string, true>;
   /** آخر مطالبة بالدين عالواتساب لكل زبون/مورد (المطالبة الجماعية بقسم الديون) */
   reminded?: Record<string, { at: string; by: string }>;
+  /** ملفات Excel اللي انستوردت للمواد (لحذف ملف معيّن مع كمياته وموادو) */
+  imports?: Record<string, ItemImport>;
   /** آخر مرة اشتغلت المطالبة المجدولة (ISO) */
   collectRanAt?: string;
   rolls: Record<string, FabricRoll>;
@@ -1574,6 +1594,7 @@ export type CompanyEvent =
   | { type: 'draft.deleted'; id: string; invoiceId?: string }
   | { type: 'commission.toggled'; invoiceId: string; off: boolean }
   | { type: 'party.reminded'; partyId: string; at: string; by: string }
+  | { type: 'import.saved'; imp: ItemImport }
   | { type: 'collect.ran'; at: string }
   | { type: 'rolls.saved'; rolls: FabricRoll[] }
   | { type: 'workorder.saved'; order: WorkOrder }
