@@ -1,9 +1,20 @@
+@font-face { font-family: Kufi; src: url(noto-kufi-arabic-arabic-700-normal.woff2); font-weight: 700; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Kufi; src: url(noto-kufi-arabic-arabic-800-normal.woff2); font-weight: 800; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Kufi; src: url(noto-kufi-arabic-arabic-900-normal.woff2); font-weight: 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Kufi; src: url(noto-kufi-arabic-latin-700-normal.woff2); font-weight: 700; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Kufi; src: url(noto-kufi-arabic-latin-900-normal.woff2); font-weight: 900; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Cairo; src: url(cairo-arabic-400-normal.woff2); font-weight: 400; unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; src: url(cairo-latin-400-normal.woff2); font-weight: 400; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Cairo; src: url(cairo-arabic-700-normal.woff2); font-weight: 700; unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; src: url(cairo-latin-700-normal.woff2); font-weight: 700; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Cairo; src: url(cairo-arabic-900-normal.woff2); font-weight: 900; unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; src: url(cairo-latin-900-normal.woff2); font-weight: 900; unicode-range: U+0000-00FF, U+2000-206F; }
 @font-face { font-family: Alexandria; src: url(alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: Alexandria; src: url(alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1080px; height: 1350px; overflow: hidden; }
 /* ألوان التطبيق: أخضر وزن #0f6e5c، فاتح #e3f2ee، والقائمة #12302b */
-body { font-family: Alexandria, sans-serif; color: #12302b; position: relative;
+body { font-family: Cairo, sans-serif; color: #12302b; position: relative;
   background: radial-gradient(900px 700px at 90% -5%, #d4efe6 0%, transparent 60%),
               radial-gradient(800px 700px at -10% 105%, #e3f2ee 0%, transparent 60%), #f7fbf9; }
 .beam { display: none; }
@@ -29,3 +40,7 @@ body { font-family: Alexandria, sans-serif; color: #12302b; position: relative;
 .lap .base { height: 22px; margin: 0 -50px; border-radius: 0 0 24px 24px; background: linear-gradient(180deg, #d6e2de, #b9cac4); }
 .ph { border-radius: 40px; padding: 9px; background: #12302b; box-shadow: 0 34px 70px -30px rgba(18,48,43,.6); }
 .ph img { display: block; width: 100%; border-radius: 32px; object-fit: cover; object-position: top; }
+
+/* الخط: كوفي نوتو للعناوين والأسماء، والقاهرة للنص */
+h1, h2, h3, .wz b, .bar .who b, .gold, .seven, .k, .kick { font-family: Kufi, Cairo, sans-serif; }
+h1 { letter-spacing: 0; }
