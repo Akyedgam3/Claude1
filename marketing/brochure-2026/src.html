@@ -62,13 +62,13 @@ h1 em { font-style: normal; color: var(--o); }
 .back h2 { font-size: 20pt; font-weight: 900; line-height: 1.3; }
 .back h2 em { font-style: normal; color: var(--o); }
 .sub { color: var(--muted); font-size: 10.5pt; margin-top: 1mm; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin-top: 6mm; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 5mm; }
 .card { border: 1.2px solid var(--line); border-radius: 4mm; padding: 3.5mm 4mm; background: #fff; }
-.card i { width: 9mm; height: 9mm; border-radius: 3mm; background: var(--cream2); color: var(--o); display: grid; place-items: center; margin-bottom: 1.5mm; }
+.card i { width: 9mm; height: 9mm; border-radius: 3mm; background: var(--cream2); color: var(--o); display: grid; place-items: center; float: right; margin-left: 2.5mm; }
 .card i svg { width: 5mm; height: 5mm; }
 .card b { display: block; font-size: 11pt; line-height: 1.35; }
-.card span { display: block; font-size: 9pt; color: var(--muted); line-height: 1.5; margin-top: .6mm; }
-.acts { margin-top: 7mm; background: var(--cream); border-radius: 5mm; padding: 5mm 6mm; }
+.card span { display: block; font-size: 9pt; color: var(--muted); line-height: 1.5; margin-top: .6mm; clear: none; }
+.acts { margin-top: 5mm; background: var(--cream); border-radius: 5mm; padding: 5mm 6mm; }
 .acts h3, .steps h3 { font-size: 13pt; font-weight: 900; }
 .chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 3mm; }
 .chips span { background: #fff; border: 1px solid var(--line); border-radius: 20mm; padding: .6mm 3.6mm; font-size: 9.5pt; font-weight: 700; }
@@ -97,6 +97,15 @@ h1 em { font-style: normal; color: var(--o); }
 .faq b { display: block; font-size: 10.5pt; }
 .faq span { font-size: 9pt; color: var(--muted); line-height: 1.5; display: block; }
 .note { margin-top: 5mm; font-size: 9pt; color: var(--muted); border-right: 3px solid var(--o); padding-right: 3mm; }
+.agents { margin-top: 5mm; }
+.agents h3 { font-size: 13pt; font-weight: 900; }
+.agents .sub2 { font-size: 9pt; color: var(--muted); }
+.aglist { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm 3mm; margin-top: 2.5mm; }
+.ag { display: flex; flex-direction: column; align-items: flex-start; gap: .3mm; border: 1.2px solid var(--line); border-radius: 3mm; padding: 1.4mm 3mm; background: #fff; }
+.ag div { display: flex; gap: 2mm; align-items: baseline; }
+.ag b { display: block; font-size: 10.5pt; line-height: 1.3; }
+.ag div span { display: block; font-size: 8.5pt; color: var(--muted); line-height: 1.3; }
+.ag > span { font-size: 10.5pt; font-weight: 900; color: var(--o); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -163,14 +172,7 @@ h1 em { font-style: normal; color: var(--o); }
       <span>سوبرماركت</span><span>ألبسة وأحذية</span><span>موبايلات وصيانة</span><span>مطاعم وكافيهات</span><span>صيدليات</span><span>مواد بناء</span><span>كهربائيات</span><span>حلويات وأفران</span><span>جملة وتوزيع</span><span>قطع سيارات</span><span>مكتبات وقرطاسية</span><span>عطورات ومكياج</span><span>صرافة وحوالات</span><span>معامل وإنتاج</span>
     </div>
   </div>
-  <div class="steps">
-    <h3>كيف بتبلّش؟</h3>
-    <div class="row3">
-      <div class="st"><em>1</em><b>حمّل البرنامج</b><span>من waznsy.com للكمبيوتر أو الجوال.</span></div>
-      <div class="st"><em>2</em><b>جرّب 7 أيام ببلاش</b><span>اختار نشاطك وبتلاقي كل شي جاهز.</span></div>
-      <div class="st"><em>3</em><b>فعّل واشتغل</b><span>تواصل معنا وبنفعّلك بدقيقة، مع شرح كامل.</span></div>
-    </div>
-  </div>
+  <div class="agents"><h3>وكلاؤنا المعتمدين</h3><div class="sub2">تركيب وتدريب ودعم بمدينتك</div><div class="aglist"><div class="ag"><div><b>زاجل التجارية</b><span>إدلب</span></div><span class="ltr">+352 681 520 222</span></div><div class="ag"><div><b>Digital World</b><span>إدلب · نقطة بيع</span></div><span class="ltr">0988 715 555</span></div><div class="ag"><div><b>الباشا</b><span>دمشق</span></div><span class="ltr">+963 941 111 415</span></div><div class="ag"><div><b>السعد</b><span>حلب</span></div><span class="ltr">0956 073 301</span></div><div class="ag"><div><b>LaptopHome</b><span>حماة</span></div><span class="ltr">0937 205 475</span></div><div class="ag"><div><b>جيغا تك</b><span>عزاز</span></div><span class="ltr">0996 994 636</span></div><div class="ag"><div><b>اسكوبار تيك</b><span>طرطوس</span></div><span class="ltr">0969 299 799 / 0945 168 764</span></div></div></div>
   <div class="contact">
     <div><h3>جاهزين نساعدك<br /><em>بالتنصيب والشرح</em></h3><p>راسلنا عالواتساب، أو زور <span class="ltr">waznsy.com</span></p></div>
     <div class="nums">
@@ -230,6 +232,7 @@ h1 em { font-style: normal; color: var(--o); }
     <div><b>بدي برنامج تاني؟</b><span>لأ، نفس وزن، وبس بتفعيل الخدمة عرخصتك.</span></div>
     <div><b>كم جهاز فيني أوصل؟</b><span>جهازين أو أكتر حسب رخصتك.</span></div>
   </div>
+  <div class="agents"><h3>وكلاؤنا المعتمدين</h3><div class="sub2">تركيب وتدريب ودعم بمدينتك</div><div class="aglist"><div class="ag"><div><b>زاجل التجارية</b><span>إدلب</span></div><span class="ltr">+352 681 520 222</span></div><div class="ag"><div><b>Digital World</b><span>إدلب · نقطة بيع</span></div><span class="ltr">0988 715 555</span></div><div class="ag"><div><b>الباشا</b><span>دمشق</span></div><span class="ltr">+963 941 111 415</span></div><div class="ag"><div><b>السعد</b><span>حلب</span></div><span class="ltr">0956 073 301</span></div><div class="ag"><div><b>LaptopHome</b><span>حماة</span></div><span class="ltr">0937 205 475</span></div><div class="ag"><div><b>جيغا تك</b><span>عزاز</span></div><span class="ltr">0996 994 636</span></div><div class="ag"><div><b>اسكوبار تيك</b><span>طرطوس</span></div><span class="ltr">0969 299 799 / 0945 168 764</span></div></div></div>
   <div class="contact">
     <div><h3>بدك تفعّلها؟<br /><em>راسلنا وبتشتغل بنفس اليوم</em></h3><p>أو زور <span class="ltr">waznsy.com</span></p></div>
     <div class="nums">
