@@ -43,6 +43,19 @@ test('POS typed price is charged, and a dollar Sham Cash box takes payments in t
     s = await st();
     expect(s.invoices.at(-1).split[0]).toMatchObject({ cashAccountId: '1110', amount: 1300000, boxAmount: 10000 });
 
+    // رأس المال بالدولار والزبون بيدفع سوري: 1$ = 130 ل.س ← رأس مال الفاتورة 130
+    await content.locator('.field', { hasText: 'رقم الخط' }).locator('input').fill('0933000001');
+    await content.locator('.field', { hasText: 'القبض على' }).locator('select').selectOption('');
+    await content.locator('.field', { hasText: 'عملة رأس المال' }).locator('select').selectOption('USD');
+    await content.locator('.field', { hasText: /^رأس المال/ }).locator('input').fill('1');
+    await expect(content.locator('.field', { hasText: /^رأس المال/ })).toContainText('130');
+    await content.locator('.field', { hasText: 'على الزبون' }).locator('input').fill('150');
+    await content.getByRole('button', { name: 'شحن' }).click();
+    await toast(page, 'تم الشحن');
+    s = await st();
+    expect(s.invoices.at(-1)).toMatchObject({ currency: 'SYP', total: 15000 });
+    expect(s.invoices.at(-1).lines[0]).toMatchObject({ outCost: 13000, cost: 13000 });
+
     // الصيانة: «تسليم وفوترة» على شام كاش
     await call('saveParty', { id: 'p1', kind: 'customer', name: 'أبو حسن' });
     await call('saveVehicle', { id: 'v1', partyId: 'p1', kind: 'device', plate: '', make: 'ايفون', model: '11' });

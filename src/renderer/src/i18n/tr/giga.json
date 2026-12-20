@@ -377,5 +377,7 @@
 "حذف هالاستيراد": "Bu içe aktarmayı sil",
 "رقم {0}": "No. {0}",
 "انلغت الكميات وانحذف {0} مادة": "Miktarlar iptal edildi ve {0} ürün silindi",
-"انلغت الكميات وانحذف {0} مادة، وضل {1} لأن عليها شغل": "Miktarlar iptal edildi, {0} ürün silindi, {1} ürün hareketi olduğu için kaldı"
+"انلغت الكميات وانحذف {0} مادة، وضل {1} لأن عليها شغل": "Miktarlar iptal edildi, {0} ürün silindi, {1} ürün hareketi olduğu için kaldı",
+"عملة رأس المال": "Maliyet para birimi",
+"ما في سعر صرف لعملة رأس المال، حطو بالإعدادات": "Maliyet para birimi için döviz kuru yok, ayarlardan ekleyin"
 }

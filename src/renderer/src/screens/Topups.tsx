@@ -3,7 +3,7 @@
 // «مبلغ حر»: بدون مادة، رأس المال والسعر باليد، ورأس المال بيطلع من حساب «رصيد الشحن» (بيزيد بـ«شراء رصيد بالمبلغ»).
 import { useMemo, useState } from 'react';
 import { accountBalance, isFreeTopupLine, topupAccountId, topupInvoices, topupItems, topupSummary, TOPUP_KIND_LIST, TOPUP_KINDS, type Item, type TopupKind } from '../../../core';
-import { money, parseAmount, parsePrice, qtyText, toInput, today, useCompany } from '../api';
+import { convertPrice, fxRates, money, parseAmount, parsePrice, qtyText, toInput, today, useCompany } from '../api';
 import { Icon } from '../components/icons';
 import { CurrencySelect, Empty, Field, Modal, PageHeader, partyOptions, Picker, Stat, Tabs } from '../components/ui';
 import { boxLabel, cashAccounts, userPayBoxes } from './InvoiceEditor';
@@ -26,6 +26,23 @@ export function Topups() {
   const [freeName, setFreeName] = useState('');
   const [freeCur, setFreeCur] = useState(base);
   const [freeCost, setFreeCost] = useState('');
+  // عملة رأس المال لحالها (رأس مالو دولار والزبون بيدفع سوري)، محفوظة عالجهاز
+  const [costCur, setCostCurState] = useState(() => {
+    try {
+      const c = localStorage.getItem('wazn.topupCostCur');
+      return c && state.currencies[c] ? c : '';
+    } catch {
+      return '';
+    }
+  });
+  const setCostCur = (c: string) => {
+    setCostCurState(c);
+    try {
+      localStorage.setItem('wazn.topupCostCur', c);
+    } catch {
+      /* بدون تخزين */
+    }
+  };
   const [freePrice, setFreePrice] = useState('');
   const [buying, setBuying] = useState(false);
   // القبض على صندوق تاني (شام كاش، بنك...) بأي عملة: '' = الصندوق العادي
@@ -59,7 +76,10 @@ export function Topups() {
       return -1;
     }
   };
-  const fCost = amountOf(freeCost, freeCur);
+  const cCur = costCur || freeCur;
+  const fCostRaw = amountOf(freeCost, cCur);
+  // رأس المال بعملة الفاتورة (بسعر اليوم) لأن الفاتورة بعملة وحدة
+  const fCost = fCostRaw <= 0 || cCur === freeCur ? fCostRaw : (convertPrice(state, fCostRaw, cCur, freeCur, fxRates(state, d)) ?? -2);
   const fPrice = amountOf(freePrice, freeCur);
   /** الصندوق اللي بينقبض عليه: الكاشير (وأي عملة تانية) = كل المبلغ جزء على هالصندوق، والمالك بنفس العملة = صندوق الفاتورة. */
   const payArgs = (amount: number, currency: string) => {
@@ -71,6 +91,7 @@ export function Topups() {
 
   const submitFree = async () => {
     if (!(fPrice > 0)) return notify('اكتب قديش على الزبون', 'error');
+    if (fCost === -2) return notify('ما في سعر صرف لعملة رأس المال، حطو بالإعدادات', 'error');
     if (fCost < 0) return notify('رأس المال مش رقم صحيح', 'error');
     if (!target.trim() && kind !== 'app') return notify(`اكتب ${info.target}`, 'error');
     if (onAccount && !partyId) return notify('اختار الزبون لتسجّلها على حسابه', 'error');
@@ -193,6 +214,10 @@ export function Topups() {
               </Field>
               <Field label="رأس المال">
                 <input value={freeCost} onChange={(e) => setFreeCost(e.target.value)} inputMode="decimal" />
+                {cCur !== freeCur && fCost > 0 && <small className="muted">= {money(state, fCost, freeCur)}</small>}
+              </Field>
+              <Field label="عملة رأس المال">
+                <CurrencySelect value={cCur} onChange={setCostCur} />
               </Field>
               <Field label="على الزبون (سعر البيع)">
                 <input value={freePrice} onChange={(e) => setFreePrice(e.target.value)} inputMode="decimal" />
