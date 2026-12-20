@@ -150,7 +150,6 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   renameCategory: 'items.manage',
   deleteItem: 'items.manage',
   purgeUnusedItems: 'items.manage',
-  deleteItems: 'items.manage',
   restoreItem: 'items.manage',
   revalueItem: 'items.manage',
   saveWarehouse: 'stock.transfer',

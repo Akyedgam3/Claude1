@@ -359,10 +359,5 @@
 "انبعتت للطابعة": "Yazıcıya gönderildi",
 "ما قدرت ابعت للطابعة: {0}": "Yazıcıya gönderilemedi: {0}",
 "💡 الطباعة المباشرة ما بتحتاج ضبط بويندوز: قيس الملصق والفراغ بينهن بالمسطرة واكتبهن هون، واطبع «ملصق تجريبي»: لازم يطلع الإطار على حدود الملصق بالظبط. إذا مزحوط شوي عدّل الإزاحة.": "💡 Doğrudan yazdırma Windows ayarı gerektirmez: etiketi ve aralarındaki boşluğu cetvelle ölçüp buraya yazın, sonra «Deneme etiketi» yazdırın: çerçeve tam etiketin kenarlarına denk gelmeli. Biraz kaymışsa kaydırmayı düzeltin.",
-"💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».": "💡 Etiket yazıcısında: içindeki kağıtla aynı ölçüyü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor veya yan çıkıyorsa «Doğrudan yazıcıya» deneyin.",
-"حذف المعروضة ({0})": "Görünenleri sil ({0})",
-"بتحذف كل المواد اللي ظاهرة هلق (حسب البحث والتصنيف). اللي ما إلها حركات بتنمسح نهائياً، واللي إلها فواتير أو رصيد بتنحذف وبتضل بـ«المحذوفة»": "Şu an görünen tüm ürünleri siler (aramaya ve kategoriye göre). Hareketi olmayanlar kalıcı silinir, faturası veya stoğu olanlar silinip «Silinenler»de kalır",
-"حذف {0} مادة (كل المواد الظاهرة هلق حسب البحث والتصنيف)؟ اللي ما إلها ولا فاتورة ولا رصيد بتنمسح نهائياً، واللي إلها بتنحذف وبتضل بـ«المحذوفة» وفيك ترجّعها.": "{0} ürün silinsin mi (arama ve kategoriye göre şu an görünenlerin tümü)? Faturası ve stoğu olmayanlar kalıcı silinir, olanlar silinip «Silinenler»de kalır ve geri alınabilir.",
-"متأكد؟ رح ينحذف {0} مادة دفعة وحدة.": "Emin misiniz? {0} ürün tek seferde silinecek.",
-"انحذف {0} مادة": "{0} ürün silindi"
+"💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».": "💡 Etiket yazıcısında: içindeki kağıtla aynı ölçüyü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor veya yan çıkıyorsa «Doğrudan yazıcıya» deneyin."
 }

@@ -471,22 +471,6 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         <button type="button" className={hideEmpty ? 'primary' : 'ghost'} onClick={() => setHideEmpty(!hideEmpty)} title="اخفي المواد اللي رصيدها صفر. اكبسه تاني لترجع">
           {hideEmpty ? 'عرض المواد اللي ما إلها موجود' : 'إخفاء المواد اللي مو موجودة'}
         </button>
-        {canEdit && !showDeleted && items.length > 1 && (
-          <button
-            type="button"
-            className="ghost danger"
-            title="بتحذف كل المواد اللي ظاهرة هلق (حسب البحث والتصنيف). اللي ما إلها حركات بتنمسح نهائياً، واللي إلها فواتير أو رصيد بتنحذف وبتضل بـ«المحذوفة»"
-            onClick={async () => {
-              const ids = items.map((i) => i.id);
-              if (!(await askConfirm(`حذف ${ids.length} مادة (كل المواد الظاهرة هلق حسب البحث والتصنيف)؟ اللي ما إلها ولا فاتورة ولا رصيد بتنمسح نهائياً، واللي إلها بتنحذف وبتضل بـ«المحذوفة» وفيك ترجّعها.`))) return;
-              if (ids.length > 500 && !(await askConfirm(`متأكد؟ رح ينحذف ${ids.length} مادة دفعة وحدة.`))) return;
-              const r = (await call<{ purged: number; hidden: number; kept: number }>('deleteItems', ids))?.value;
-              if (r) notify(`انحذف ${r.purged + r.hidden} مادة${r.hidden ? ` (${r.hidden} إلها حركات أو رصيد ضلّت بـ«المحذوفة»)` : ''}${r.kept ? `، وضل ${r.kept} لأنها داخلة بوصفات` : ''}`);
-            }}
-          >
-            حذف المعروضة ({items.length})
-          </button>
-        )}
         {(deletedCount > 0 || showDeleted) && (
           <button type="button" className={showDeleted ? 'primary' : 'ghost'} onClick={() => setShowDeleted(!showDeleted)}>
             {showDeleted ? '← رجوع للمواد' : `المحذوفة (${deletedCount})`}
