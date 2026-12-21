@@ -17,6 +17,14 @@ export const IS_PLAY = (() => {
 export const IS_WEB = IS_MOBILE && typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
 
 /** مكان النسخ الاحتياطي التلقائي بالكمبيوتر. */
+/** الميزان الموصول عالكمبيوتر (منفذ COM). */
+export interface ScaleConfig {
+  port: string;
+  baud: number;
+  request: 'none' | 'enq' | 'w' | 'si';
+  unit: 'kg' | 'g';
+}
+
 export interface OsInfo {
   on: boolean;
   version?: string;
@@ -267,6 +275,12 @@ export const api = {
   displayClose: () => inv<void>('display:close'),
   displayStatus: () => inv<boolean>('display:status'),
   /** الشاشة الرقمية الصغيرة للزبون (منفذ COM) */
+  scale: {
+    get: () => inv<{ config: ScaleConfig | null; ports: string[] }>('scale:get'),
+    set: (c: ScaleConfig | null) => inv<unknown>('scale:set', c),
+    read: (c?: ScaleConfig) => inv<{ kg: number; stable: boolean; frame: string; raw: string } | null>('scale:read', c),
+    scan: () => inv<{ config: ScaleConfig; reading: { kg: number; stable: boolean; frame: string } } | null>('scale:scan'),
+  },
   pole: {
     get: () => inv<{ config: { port: string; baud: number; kind: 'led' | 'vfd' } | null; ports: string[] }>('pole:get'),
     set: (c: { port: string; baud: number; kind: 'led' | 'vfd' } | null) => inv<unknown>('pole:set', c),

@@ -5514,3 +5514,8 @@ table.lines tr.line-flash > td { animation: line-flash 1.2s ease 2; }
 .wos-install-confirm input { min-height: 44px; }
 .wos-progress { height: 14px; border-radius: 7px; background: rgba(0,0,0,0.08); overflow: hidden; }
 .wos-progress i { display: block; height: 100%; background: #12805c; transition: width 0.4s; }
+
+/* الميزان الموصول: زر ⚖ جنب الكمية، والقراءة بالإعدادات */
+.scale-btn { min-width: 30px; font-size: 16px; line-height: 1; }
+.qty-box .scale-btn { margin-inline-start: 4px; }
+.scale-seen { font-weight: 700; color: var(--accent, #0f6e5c); direction: rtl; }

@@ -17,6 +17,7 @@ import { CollectAutoCard } from '../components/CollectAuto';
 import { KeyboardCheck } from '../components/KeyboardCheck';
 import { ReferralCard } from '../components/Referral';
 import { PoleDisplayCard } from '../components/PoleDisplay';
+import { ScaleCard } from '../components/Scale';
 
 type Tab = 'company' | 'customize' | 'print' | 'receipt' | 'taxes' | 'lan' | 'cloud' | 'site' | 'backup' | 'period' | 'account' | 'license' | 'reset' | 'health';
 
@@ -594,6 +595,7 @@ function ReceiptTab() {
       </div>
     </section>
     <PoleDisplayCard />
+    <ScaleCard />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { isWeightUnit, ScaleButton, useScaleOn, weighFor } from '../components/Scale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compareItems, getItemSort } from '../components/itemSort';
 import { autoSendInvoice } from '../components/whatsapp';
@@ -211,11 +212,17 @@ export function Pos() {
     setCur(next);
     refocus();
   };
+  const scaleOn = useScaleOn();
   const scanRef = useRef<HTMLInputElement>(null);
   const refocus = () => setTimeout(() => scanRef.current?.focus(), 0);
 
   const add = (item: Item, opts: { unit?: string; qty?: number; price?: number; serial?: string } = {}) => {
     const unit = opts.unit ?? '';
+    // مادة بالكيلو والميزان موصول: الكمية من الميزان
+    if (scaleOn && !opts.qty && !opts.serial && !item.trackSerial && isWeightUnit(unit || item.unit)) {
+      void weighFor(unit || item.unit, notify).then((q) => add(item, { ...opts, qty: q ?? 1 }));
+      return;
+    }
     const price = opts.price ?? priceOf(item, unit);
     refocus();
     if (price === null) return notify(`سجّل سعر الصرف اليوم أولاً — "${item.name}" مسعّرة بـ${state.currencies[item.priceCurrency]?.nameAr ?? item.priceCurrency}`, 'error');
@@ -651,6 +658,7 @@ export function Pos() {
                     <button onClick={() => setCart(l.qty <= 1 ? cart.filter((x) => x.key !== l.key) : cart.map((x) => (x.key === l.key ? { ...x, qty: x.qty - 1 } : x)))}>−</button>
                     <QtyInput value={l.qty} onChange={(q) => setCart((c) => (q > 0 ? c.map((x) => (x.key === l.key ? { ...x, qty: q } : x)) : c))} />
                     <button onClick={() => setLine(l.key, { qty: l.qty + 1 })}>+</button>
+                    <ScaleButton unit={l.unit || item.unit} onWeight={(q) => setLine(l.key, { qty: q })} />
                   </div>
                   <strong className="num">{money(state, Math.round(l.qty * l.price), cur)}</strong>
                   <button className="icon line-remove" aria-label="شيل من السلة" onClick={() => setCart(cart.filter((x) => x.key !== l.key))}>

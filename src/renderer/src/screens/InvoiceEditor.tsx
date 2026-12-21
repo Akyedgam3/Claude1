@@ -1,3 +1,4 @@
+import { ScaleButton } from '../components/Scale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../components/cashGuard';
 import { autoSendInvoice } from '../components/whatsapp';
@@ -1411,6 +1412,16 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                         inputMode="decimal"
                         onKeyDown={enterNext}
                       />
+                      {item && (
+                        <ScaleButton
+                          className="icon"
+                          unit={l.unit || item.unit}
+                          onWeight={(q) => {
+                            const { weighing: _w, ...rest } = l;
+                            setLines((ls) => ls.map((x) => (x.key === l.key ? { ...rest, qty: String(q) } : x)));
+                          }}
+                        />
+                      )}
                       {feature('stoneblocks') && (l.itemId || l.description) && (
                         <button type="button" className="icon" title="قياس: طول × عرض × سماكة × عدد" onClick={() => setMeasureLine(l.key)}>
                           <Icon name="ruler" size={15} />

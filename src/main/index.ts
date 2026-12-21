@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
 import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
+import { cleanScaleConfig, readScale, readScaleConfig, scalePorts, scaleScan, writeScaleConfig } from './scale-reader';
 import { printRaw } from './raw-print';
 import { cleanWaConfig, publicWaConfig, waCloudSend, type WaCloudConfig } from '../app/wa-cloud';
 import { CloudSessions, CLOUD_MIN_DEVICES } from '../app/cloud-sessions';
@@ -624,6 +625,20 @@ function registerIpc(): void {
     if (!found.length) throw new Error('ما قدرنا نفتح ولا منفذ: تأكد إن الشاشة موصولة وإن البرنامج محدّث');
     return found;
   });
+  // الميزان الموصول عالكمبيوتر
+  handle('scale:get', async () => ({ config: readScaleConfig(app.getPath('userData')), ports: await scalePorts() }), { allowLocked: true });
+  handle('scale:set', (c: unknown) => {
+    const cfg = c === null ? null : cleanScaleConfig(c);
+    if (c !== null && !cfg) throw new Error('المنفذ غير صالح');
+    writeScaleConfig(app.getPath('userData'), cfg);
+    return cfg;
+  });
+  handle('scale:read', async (c?: unknown) => {
+    const cfg = c ? cleanScaleConfig(c) : readScaleConfig(app.getPath('userData'));
+    if (!cfg) throw new Error('الميزان مش مضبوط: الإعدادات ← الإيصال وشاشة الزبون ← الميزان');
+    return readScale(cfg);
+  });
+  handle('scale:scan', async () => scaleScan(await scalePorts()));
   handle('display:status', () => !!custWin && !custWin.isDestroyed(), { allowLocked: true });
   handle('display:update', (payload: unknown) => {
     if (JSON.stringify(payload ?? null).length > 1_500_000) throw new Error('بيانات شاشة الزبون كبيرة');
