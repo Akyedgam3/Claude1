@@ -432,7 +432,7 @@ export function itemOptions(state: CompanyState, filter?: (i: Item) => boolean):
   const sort = getItemSort();
   const withImages = !!state.info?.itemImages;
   return Object.values(state.items)
-    .filter((i) => !i.archived && !i.dealerId && (!filter || filter(i)))
+    .filter((i) => !i.archived && !i.dealerId && !i.used && (!filter || filter(i)))
     .sort((a, b) => compareItems(sort, state, a, b))
     .map((item) => ({
       id: item.id,

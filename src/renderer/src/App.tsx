@@ -60,6 +60,7 @@ import { StockOps } from './screens/StockOps';
 import { Users } from './screens/Users';
 import { Workshop, WorkOrderEditor } from './screens/Workshop';
 import { DeviceLookup, Installments, PcBuild, TradeIn } from './screens/Electronics';
+import { UsedDevices } from './screens/UsedDevices';
 import { Vehicles } from './screens/Vehicles';
 import { Debts } from './screens/Debts';
 import { useCollectScheduler } from './components/CollectAuto';
@@ -635,6 +636,8 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
       return <Installments />;
     case 'trade-in':
       return <TradeIn />;
+    case 'used-devices':
+      return <UsedDevices />;
     case 'pc-build':
       return <PcBuild />;
     case 'workshop':

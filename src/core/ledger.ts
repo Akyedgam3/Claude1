@@ -3927,6 +3927,56 @@ export class Ledger {
     return { sale, purchase, ...(entry ? { entry } : {}) };
   }
 
+  // ───────────── الأجهزة المستعملة ─────────────
+
+  /**
+   * شراء جهاز مستعمل من زبون: كل جهاز مادة لحالو (`used`) فتكلفتو وربحو مظبوطين،
+   * وما بيطلع بالمواد ولا نقطة البيع. فاتورة شراء نقدية من الصندوق اللي بينختار.
+   */
+  buyUsedDevice(d: UsedDeviceDraft): { item: Item; invoice: Invoice } {
+    const model = (d.model ?? '').trim() || fail('اكتب موديل الجهاز');
+    if (!(d.cost > 0)) fail('اكتب سعر الشراء');
+    const serial = (d.serial ?? '').trim();
+    const currency = d.currency ?? this.base.code;
+    const used = Object.values(this.state.items).filter((i) => i.used).length;
+    const codes = new Set(Object.values(this.state.items).map((i) => i.code));
+    let n = used + 1;
+    while (codes.has(`U${n}`)) n++;
+    const attributes: Record<string, string> = {};
+    if (d.condition?.trim()) attributes['الحالة'] = d.condition.trim();
+    if (d.seller?.trim()) attributes['البايع'] = d.seller.trim();
+    if (d.phone?.trim()) attributes['هاتف البايع'] = d.phone.trim();
+    const item: Item = {
+      id: newId(),
+      code: `U${n}`,
+      name: model,
+      kind: 'stock',
+      unit: 'قطعة',
+      price: d.price && d.price > 0 ? d.price : 0,
+      priceCurrency: currency,
+      category: 'أجهزة مستعملة',
+      used: true,
+      ...(serial ? { trackSerial: true } : {}),
+      ...(Object.keys(attributes).length ? { attributes } : {}),
+    };
+    this.saveItem(item);
+    const notes = ['شراء جهاز مستعمل', d.seller?.trim() ? `من ${d.seller.trim()}` : '', d.notes?.trim() ?? ''].filter(Boolean).join(' — ');
+    const invoice = this.postInvoice({
+      kind: 'purchase',
+      date: d.date,
+      partyId: d.partyId ?? null,
+      currency,
+      ...(d.rate ? { rate: d.rate } : {}),
+      ...(d.warehouseId ? { warehouseId: d.warehouseId } : {}),
+      ...(d.cashAccountId ? { cashAccountId: d.cashAccountId } : {}),
+      lines: [{ itemId: item.id, qty: 1, price: d.cost, ...(serial ? { serials: [serial] } : {}) }],
+      paid: d.cost,
+      notes,
+      createdBy: this.actor,
+    });
+    return { item, invoice };
+  }
+
   // ───────────── ورشة الإنتاج ─────────────
 
   /** استلام أتواب قماش من زبون بسند واحد. */
@@ -4278,6 +4328,26 @@ export interface InstallmentDraft {
   schedule?: { due: string; amount: number }[];
   guarantor?: string;
   guarantorPhone?: string;
+  notes?: string;
+}
+
+export interface UsedDeviceDraft {
+  date: string;
+  model: string;
+  serial?: string;
+  condition?: string;
+  /** سعر الشراء (بأصغر وحدة) بعملة currency */
+  cost: number;
+  /** سعر البيع المتوقّع (اختياري) */
+  price?: number;
+  currency?: string;
+  rate?: number;
+  cashAccountId?: string;
+  warehouseId?: string;
+  /** إذا البايع زبون مسجّل */
+  partyId?: string | null;
+  seller?: string;
+  phone?: string;
   notes?: string;
 }
 

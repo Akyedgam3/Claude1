@@ -264,6 +264,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   collectInstallment: 'vouchers.create',
   cancelInstallmentPlan: 'sales.void',
   tradeIn: 'sales.create',
+  buyUsedDevice: 'purchases.create',
   receiveRolls: 'tailoring.manage',
   updateRoll: 'tailoring.manage',
   returnRoll: 'tailoring.manage',

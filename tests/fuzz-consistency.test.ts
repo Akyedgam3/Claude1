@@ -65,7 +65,7 @@ function run(seed: number, steps: number) {
     const date = pick(DAYS);
     const cur = r() < 0.6 ? 'USD' : 'SYP';
     const conv = (n: number) => (cur === 'SYP' ? n * 110 * (SYP_DEC / 100) : n);
-    const op = int(0, 25);
+    const op = int(0, 26);
     const before = process.env.FUZZ_DEBUG ? structuredClone({ stock: l.state.stock, n: l.state.entries.length }) : null;
     try {
       switch (op) {
@@ -260,6 +260,19 @@ function run(seed: number, steps: number) {
             const id = `imp${k}`;
             l.importItems({ name: `${id}.xlsx`, date, items: [{ id, code: id, name: id, kind: 'stock', unit: 'قطعة', price: 1000, priceCurrency: 'SYP' }], stock: [{ itemId: r() < 0.5 ? id : pick(['a', 'b', 'c']), qty: int(1, 5), unitCost: int(200, 900) }] });
             ops.push('import');
+          }
+          break;
+        }
+        case 26: {
+          // جهاز مستعمل: شراء من صندوق (مادة لحالها) وأحياناً بيعه
+          const inShop = Object.values(l.state.items).filter((i) => i.used && (l.state.stock[i.id]?.totalQty ?? 0) > 0);
+          if (inShop.length && r() < 0.5) {
+            const it = pick(inShop);
+            l.postInvoice({ kind: 'sale', date, partyId: null, currency: 'SYP', lines: [{ itemId: it.id, qty: 1, price: int(500, 3000), ...(it.trackSerial ? { serials: Object.keys(l.state.stock[it.id]?.serials ?? {}).slice(0, 1) } : {}) }] });
+            ops.push('sell used');
+          } else {
+            l.buyUsedDevice({ date, model: `جهاز ${k}`, cost: int(300, 2000), currency: 'SYP', ...(r() < 0.5 ? { serial: `IMEI${k}` } : {}) });
+            ops.push('buy used');
           }
           break;
         }

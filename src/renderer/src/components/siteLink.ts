@@ -9,7 +9,7 @@ const realMinor = (state: CompanyState, major: number, currency: string) => Math
 
 /** المواد اللي بتطلع بالموقع: مش مخفية ولا محذوفة ولا «مش للبيع». */
 export function siteItems(state: CompanyState): Item[] {
-  return Object.values(state.items).filter((i) => !i.hidden && !i.noSale && !i.archived && !i.dealerId);
+  return Object.values(state.items).filter((i) => !i.hidden && !i.noSale && !i.used && !i.archived && !i.dealerId);
 }
 
 /** نسخة المواد والأسعار للموقع (السعر حسب القائمة المختارة، بعملة سعر المادة). */

@@ -131,6 +131,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       Object.values(state.items)
         .filter(
           (i) =>
+            !i.used &&
             (showDeleted ? i.archived && !i.hidden : !i.archived) &&
             itemMatches(i, deferredQuery) &&
             (!category || i.category === category) &&

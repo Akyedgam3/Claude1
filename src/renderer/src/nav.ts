@@ -31,6 +31,7 @@ export const NAV: (NavItem | string)[] = [
   { key: 'netsubs', label: 'الاشتراكات', icon: 'wifi', feature: 'netsubs', perms: ['netsubs.manage', 'sales.create'] },
   { key: 'installments', label: 'التقسيط', icon: 'calendar', feature: 'installments', perms: ['sales.create', 'vouchers.create'] },
   { key: 'trade-in', label: 'بيع مع استبدال', icon: 'transfer', feature: 'tradeIn', perm: 'sales.create' },
+  { key: 'used-devices', label: 'الأجهزة المستعملة', icon: 'smartphone', feature: 'tradeIn', perms: ['purchases.create', 'sales.create'] },
   { key: 'pc-build', label: 'تجميعة كمبيوتر', icon: 'cpu', feature: 'pcBuild', perm: 'sales.create' },
   'الخياطة',
   { key: 'workshop', label: 'ورشة الخياطة (الجملة)', icon: 'factory', feature: 'workshop', perm: 'tailoring.manage' },
