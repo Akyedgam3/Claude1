@@ -1277,17 +1277,17 @@ function EditAdjustment({ id, onClose }: { id: string; onClose: (done: boolean) 
     }
   };
   return (
-    <Modal title={`تعديل ${a.memo}`} onClose={() => onClose(false)} width={720}>
+    <Modal title={`تعديل ${a.memo}`} onClose={() => onClose(false)} width={1040}>
       <p className="muted">لما تحفظ، العملية القديمة بتنلغى بتاريخها وبتنسجّل الجديدة، والأرباح والمخزون بيتصحّحوا لحالهن.</p>
       <Field label="التاريخ">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
-      <table className="table lines">
+      <table className="table lines" data-edit-adj>
         <thead>
           <tr>
             <th>المادة</th>
-            <th>الكمية</th>
-            {opening && <th>تكلفة الوحدة</th>}
+            <th style={{ width: 110 }}>الكمية</th>
+            {opening && <th style={{ width: 130 }}>تكلفة الوحدة</th>}
             {anyTracked && <th>الدفعة</th>}
             {anyTracked && <th>الصلاحية</th>}
             <th />

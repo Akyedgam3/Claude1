@@ -251,6 +251,7 @@ export function Picker({
     <div className="picker" ref={ref}>
       <input
         value={open ? query : (selected?.label ?? '')}
+        title={open ? undefined : selected?.label}
         placeholder={placeholder ?? 'اختر...'}
         onFocus={() => {
           setOpen(true);
