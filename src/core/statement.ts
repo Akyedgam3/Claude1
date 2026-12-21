@@ -131,7 +131,9 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
     totalCredit += credit;
     const inv = byEntry.get(e.id) ?? (e.voidOf ? byEntry.get(e.voidOf) : undefined);
     const type = e.voidOf ? 'إلغاء' : inv ? `${INVOICE_NAMES[inv.kind] ?? 'فاتورة'} #${invoiceNo(inv)}` : (SOURCE_NAMES[e.source?.type ?? ''] ?? 'قيد');
-    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
+    // ملاحظة الفاتورة (إذا انكتبت) بدل «فاتورة مبيع رقم 6 — فلان»: الرقم أصلاً بعمود النوع (طلب زبون)
+    const note = inv && !e.voidOf ? inv.notes?.trim() : '';
+    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: note || e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
   }
   return { currencies, currency: inBase ? base : currency, opening, rows, closing: rows.length ? running : opening, totalDebit, totalCredit };
 }
