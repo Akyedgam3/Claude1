@@ -1,12 +1,12 @@
 import { LangSwitch } from '../components/LangSwitch';
 import { useEffect, useState } from 'react';
-import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, DEFAULT_SCALE, FEATURE_INFO, findRate, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
+import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, cashBoxes, DEFAULT_SCALE, FEATURE_INFO, findRate, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
 import { Icon } from '../components/icons';
 import { ActivityPicker } from '../components/ActivityPicker';
 import { startTour } from '../components/Tour';
 import { CommercialDoc, QrImage, sampleModel } from '../components/CommercialDoc';
 import { useLinesAsTable } from '../mobileLines';
-import { api, currencyName, dateText, inputToRate, IS_MOBILE, rateInverted, rateToInput, today, useCompany, type BackupLocation, type LanStatus } from '../api';
+import { api, currencyName, dateText, money, inputToRate, IS_MOBILE, rateInverted, rateToInput, today, useCompany, type BackupLocation, type LanStatus } from '../api';
 import { PAPER_NAMES } from '../components/print';
 import { sampleReceipt, ThermalReceipt } from '../components/ThermalReceipt';
 import { askConfirm, Field, Modal, PageHeader, Tabs } from '../components/ui';
@@ -1615,7 +1615,7 @@ const RESET_WORD = 'تصفير';
 /** تصفير الشركة: بعد التجربة بيرجع الزبون يبلش نضيف، مع نسخة احتياطية تلقائية. */
 function ResetTab() {
   const { notify, state, session } = useCompany();
-  const [mode, setMode] = useState<'transactions' | 'all'>('transactions');
+  const [mode, setMode] = useState<'transactions' | 'all' | 'boxes'>('transactions');
   const [password, setPassword] = useState('');
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
@@ -1631,7 +1631,14 @@ function ResetTab() {
         <button type="button" className={mode === 'all' ? 'active' : ''} onClick={() => setMode('all')}>
           تصفير كامل
         </button>
+        <button type="button" data-reset-boxes className={mode === 'boxes' ? 'active' : ''} onClick={() => setMode('boxes')}>
+          تصفير الصناديق
+        </button>
       </div>
+      {mode === 'boxes' ? (
+        <ZeroBoxes />
+      ) : (
+      <>
       {mode === 'transactions' ? (
         <ul className="muted">
           <li>
@@ -1686,7 +1693,65 @@ function ResetTab() {
           </button>
         </div>
       </form>
+      </>
+      )}
     </section>
+  );
+}
+
+/** تصفير الصناديق نهائياً: الرصيد (موجب أو سالب) بيطلع على «فروقات الصناديق»، وما بيروح لصندوق تاني. */
+function ZeroBoxes() {
+  const { state, call, notify } = useCompany();
+  const bal = (id: string) => {
+    const out: Record<string, number> = {};
+    for (const e of state.entries) for (const l of e.lines) if (l.accountId === id) out[l.currency] = (out[l.currency] ?? 0) + l.debit - l.credit;
+    return Object.entries(out).filter(([, v]) => v);
+  };
+  const boxes = cashBoxes(state).map((b) => ({ b, bal: bal(b.id) })).filter((x) => x.bal.length);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  if (!boxes.length) return <p className="muted" data-zero-boxes>كل الصناديق رصيدها صفر.</p>;
+  const all = picked.size === boxes.length;
+  return (
+    <div data-zero-boxes>
+      <p className="muted">الرصيد اللي بتختارو بيتصفّر نهائياً: ما بيروح لصندوق تاني، بينسجّل على حساب «فروقات الصناديق» حتى تضل الحسابات مظبوطة. مفيد للكسور الصغيرة والرصيد الغلط.</p>
+      <label className="check">
+        <input type="checkbox" checked={all} onChange={() => setPicked(all ? new Set() : new Set(boxes.map((x) => x.b.id)))} /> الكل
+      </label>
+      {boxes.map(({ b, bal }) => (
+        <label key={b.id} className="check" style={{ display: 'flex' }}>
+          <input
+            type="checkbox"
+            data-box={b.id}
+            checked={picked.has(b.id)}
+            onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(b.id)) n.delete(b.id); else n.add(b.id); return n; })}
+          />{' '}
+          {b.name}: {bal.map(([c, v]) => <b key={c} className={v < 0 ? 'bad' : ''} style={{ marginInlineStart: 8 }}>{money(state, v, c)}</b>)}
+        </label>
+      ))}
+      <div className="form-actions">
+        <button
+          className="danger"
+          data-zero-go
+          disabled={busy || !picked.size}
+          onClick={async () => {
+            if (!(await askConfirm(`تصفير ${picked.size} صندوق نهائياً؟`))) return;
+            setBusy(true);
+            try {
+              await call('zeroBoxes', { date: today(), ids: [...picked] });
+              notify('تم تصفير الصناديق');
+              setPicked(new Set());
+            } catch (err) {
+              notify((err as Error).message, 'error');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          تصفير الصناديق المختارة
+        </button>
+      </div>
+    </div>
   );
 }
 

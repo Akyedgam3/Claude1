@@ -431,5 +431,14 @@
   "المبلغ اللي بتكتبو بالمستلم بيصير سعر البيعة: إذا أكتر من المجموع بينحسب زيادة عالسعر، وإذا أقل بينحسب خصم": "Alınan alanına yazdığınız tutar satış fiyatı olur: toplamdan fazlaysa fiyat artışı, azsa indirim sayılır",
   "ما عندك صلاحية خصم، فما فيك تستلم أقل من المجموع": "İndirim yetkiniz yok, toplamdan az tahsil edemezsiniz",
   "طباعة ملصق عليه باركود الـ IMEI": "IMEI barkodlu etiket yazdır",
-  "تنبيهات المواد (النواقص والصلاحية) بدون تقارير المخزون": "Ürün uyarıları (eksikler ve son kullanma), stok raporları olmadan"
+  "تنبيهات المواد (النواقص والصلاحية) بدون تقارير المخزون": "Ürün uyarıları (eksikler ve son kullanma), stok raporları olmadan",
+  "تصفير الصناديق": "Kasaları sıfırla",
+  "كل الصناديق رصيدها صفر.": "Tüm kasaların bakiyesi sıfır.",
+  "الرصيد اللي بتختارو بيتصفّر نهائياً: ما بيروح لصندوق تاني، بينسجّل على حساب «فروقات الصناديق» حتى تضل الحسابات مظبوطة. مفيد للكسور الصغيرة والرصيد الغلط.": "Seçtiğiniz bakiye kalıcı olarak sıfırlanır: başka bir kasaya gitmez, hesapların doğru kalması için «Kasa farkları» hesabına kaydedilir. Küçük kuruş farkları ve hatalı bakiyeler için kullanışlıdır.",
+  "تصفير {0} صندوق نهائياً؟": "{0} kasa kalıcı olarak sıfırlansın mı?",
+  "تم تصفير الصناديق": "Kasalar sıfırlandı",
+  "تصفير الصناديق المختارة": "Seçilen kasaları sıfırla",
+  "فروقات الصناديق": "Kasa farkları",
+  "اختار صندوق واحد على الأقل": "En az bir kasa seçin",
+  "الصناديق اللي اخترتها رصيدها صفر": "Seçtiğiniz kasaların bakiyesi sıfır"
 }

@@ -989,6 +989,49 @@ export class Ledger {
     });
   }
 
+  /**
+   * تصفير الصناديق نهائياً (الإعدادات ← تصفير الشركة): رصيد كل صندوق (بكل عملة) بيطلع على حساب
+   * «فروقات الصناديق» (مصروف) بنفس العملة والسعر، فالصندوق بيصير صفر وما بيروح لصندوق تاني.
+   */
+  zeroBoxes(d: { date: string; ids: string[]; memo?: string }): JournalEntry {
+    if (!d.ids?.length) fail('اختار صندوق واحد على الأقل');
+    const lines: EntryDraft['lines'] = [];
+    let diffId: string | undefined;
+    for (const id of d.ids) {
+      const box = this.state.accounts[id] ?? fail('الصندوق غير موجود');
+      if (box.isGroup || box.type !== 'asset') fail(`«${box.name}» مش صندوق`);
+      const bal: Record<string, number> = {};
+      for (const e of this.state.entries) for (const l of e.lines) if (l.accountId === id) bal[l.currency] = (bal[l.currency] ?? 0) + l.debit - l.credit;
+      for (const [c, v] of Object.entries(bal)) {
+        if (!v) continue;
+        diffId ??= this.boxDiffAccount();
+        const cur = c !== this.base.code ? { currency: c, rate: this.rateFor(c, d.date) ?? fail(`سجّل سعر ${this.state.currencies[c]?.nameAr ?? c} لهاليوم أول`) } : {};
+        lines.push(v > 0 ? { accountId: id, credit: v, ...cur } : { accountId: id, debit: -v, ...cur });
+        lines.push(v > 0 ? { accountId: diffId, debit: v, ...cur } : { accountId: diffId, credit: -v, ...cur });
+      }
+    }
+    if (!lines.length) fail('الصناديق اللي اخترتها رصيدها صفر');
+    return this.postEntry({
+      date: d.date,
+      memo: d.memo?.trim() || 'تصفير الصناديق',
+      lines,
+      source: { type: 'boxtransfer', id: newId() },
+      createdBy: this.actor,
+    });
+  }
+
+  /** حساب «فروقات الصناديق» (مصروف)، بينعمل لحالو أول مرة جنب «فروقات الجرد». */
+  boxDiffAccount(): string {
+    const found = Object.values(this.state.accounts).find((a) => a.type === 'expense' && !a.isGroup && !a.archived && a.name.startsWith('فروقات الصناديق'));
+    if (found) return found.id;
+    let n = 5405;
+    while (this.state.accounts[String(n)]) n++;
+    if (n > 5499) fail('ما في رقم فاضي لحساب «فروقات الصناديق» بدليل الحسابات');
+    const parent = this.state.accounts['5402']?.parentId ?? (this.state.accounts['5'] ? '5' : null);
+    this.saveAccount({ id: String(n), name: 'فروقات الصناديق', type: 'expense', parentId: parent, isGroup: false, currency: null });
+    return String(n);
+  }
+
   saveTax(tax: Tax): void {
     this.emit({ type: 'tax.saved', tax });
   }

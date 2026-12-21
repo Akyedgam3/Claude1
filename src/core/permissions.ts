@@ -126,6 +126,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   // تسديد صندوق المورّد (الصيدلية) للصندوق المشترك بيضل بصلاحية السندات؛ باقي التحويلات «إدارة الصناديق»
   transferBox: (args) => ((args[0] as { from?: string } | undefined)?.from === '11019' ? 'vouchers.create' : 'cash.manage'),
   drawFromBox: 'cash.manage',
+  zeroBoxes: 'cash.manage',
   fillBox: 'cash.manage',
   exchangeBoxes: 'cash.manage',
   recalcCommissions: 'vouchers.create',
