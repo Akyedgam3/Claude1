@@ -54,6 +54,11 @@ const SPECIAL: Record<string, Special> = {
     l.saveAccount({ ...box, archived: true });
     return target.id;
   },
+  deleteUser(store, user, [id]) {
+    requirePermission(user, 'users.manage');
+    store.ledger.deleteUser(String(id));
+    store.syncUser(String(id)); // اسمو بينشال من شاشة الدخول كمان
+  },
   updateUser(store, user, [data, password]) {
     requirePermission(user, 'users.manage');
     const u = data as User;

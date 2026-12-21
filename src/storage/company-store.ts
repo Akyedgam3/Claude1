@@ -267,6 +267,7 @@ export class CompanyStore {
       if (!user.active) throw new Error('هذا المستخدم موقوف');
       const store = new CompanyStore(dir, key, keyring, meta, state, seq, hash, { recoveredTail, viaRecovery: !userId, user });
       store.sinceSnapshot = replayed;
+      store.pruneKeyring();
       try {
         const d = new Date();
         store.ledger.fixCommissionsOnce(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
@@ -514,6 +515,15 @@ export class CompanyStore {
     } else {
       for (const e of this.keyring.users) if (e.userId === userId) e.username = user.username;
     }
+    this.saveKeyring();
+  }
+
+  /** مستخدم انحذف أو انوقف وضل اسمو بشاشة الدخول (قبل ما يصير الحذف يمسحو): بيتشال من سلسلة المفاتيح. */
+  pruneKeyring(): void {
+    const users = this.ledger.state.users;
+    const kept = this.keyring.users.filter((u) => users[u.userId]?.active);
+    if (kept.length === this.keyring.users.length || !kept.length) return;
+    this.keyring.users = kept;
     this.saveKeyring();
   }
 
