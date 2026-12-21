@@ -803,6 +803,10 @@ function PrintTab() {
           إظهار المقابل بالدولار
         </label>
         <label className="check">
+          <input type="checkbox" data-hide-rate checked={!!p.hideRate} onChange={(e) => setP({ ...p, hideRate: e.target.checked })} />
+          إخفاء «سعر الصرف» من الفاتورة (لما تكون الفاتورة بعملة غير العملة الأساسية)
+        </label>
+        <label className="check">
           <input type="checkbox" checked={p.showPreviousBalance !== false} onChange={(e) => setP({ ...p, showPreviousBalance: e.target.checked })} />
           إظهار الحساب السابق للزبون على الفاتورة (والباقي بذمته بعدها)
         </label>

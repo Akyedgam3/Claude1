@@ -678,7 +678,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
             ...(remaining > 0 && (!account || paidNow > inv.paid) ? [{ label: account ? 'الباقي من الفاتورة' : 'الباقي', value: m(remaining) }] : []),
           ]),
       // المحوّلة بتنطبع كأنها فاتورة بهالعملة (بدون سطر سعر الصرف)
-      ...(inv.currency !== company.baseCurrency && !conv.on ? [{ label: 'سعر الصرف', value: rateLine(state, inv.currency, inv.rate) }] : []),
+      ...(inv.currency !== company.baseCurrency && !conv.on && !print.hideRate ? [{ label: 'سعر الصرف', value: rateLine(state, inv.currency, inv.rate) }] : []),
       ...(showUsd ? [{ label: 'المقابل بالدولار', value: money(state, Math.round(((inv.total * inv.rate) / usdRate) * 10 ** (2 - decimals)), 'USD') }] : []),
     ],
     ...(print.showAmountInWords !== false ? { words: amountInWords(conv.cv(inv.total), cur, displayDecimals(state, cur)) } : {}),

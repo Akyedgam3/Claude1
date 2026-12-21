@@ -440,5 +440,6 @@
   "تصفير الصناديق المختارة": "Seçilen kasaları sıfırla",
   "فروقات الصناديق": "Kasa farkları",
   "اختار صندوق واحد على الأقل": "En az bir kasa seçin",
-  "الصناديق اللي اخترتها رصيدها صفر": "Seçtiğiniz kasaların bakiyesi sıfır"
+  "الصناديق اللي اخترتها رصيدها صفر": "Seçtiğiniz kasaların bakiyesi sıfır",
+  "إخفاء «سعر الصرف» من الفاتورة (لما تكون الفاتورة بعملة غير العملة الأساسية)": "Faturada «Döviz kuru» satırını gizle (fatura ana para biriminden farklı olduğunda)"
 }
