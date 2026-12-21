@@ -4,6 +4,7 @@ import { dateText, money, parseAmount, toInput, today, useCompany } from '../api
 import { Icon } from '../components/icons';
 import { CameraScanButton, CurrencySelect, Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
 import { boxLabel, cashAccounts } from './InvoiceEditor';
+import { LabelSheet } from './Items';
 
 // ───────────── الأجهزة المستعملة ─────────────
 // كل جهاز منشتريه من زبون = مادة لحالها (`used`) ما بتطلع بالمواد ولا نقطة البيع.
@@ -24,6 +25,12 @@ export function UsedDevices() {
   const [query, setQuery] = useState('');
   const [buying, setBuying] = useState(false);
   const [selling, setSelling] = useState<Row | null>(null);
+  // ملصق لكل جهاز: باركود الـ IMEI نفسو (إذا إلو) فبمسحو بينزل هالجهاز بالذات
+  const [labels, setLabels] = useState<Item[] | null>(null);
+  const labelOf = (r: Row): Item => {
+    const cond = r.item.attributes?.['الحالة'];
+    return { ...r.item, name: cond ? `${r.item.name} · ${cond}` : r.item.name, barcode: r.serial ?? r.item.code };
+  };
   const rows = useMemo<Row[]>(() => {
     const live = state.invoices.filter((i) => !i.voidEntryId);
     return Object.values(state.items)
@@ -108,6 +115,9 @@ export function UsedDevices() {
                     {tab === 'sold' && showCost && <td>{r.sale && r.sale.currency === cur ? money(state, r.salePrice - r.cost, cur) : '—'}</td>}
                     {tab === 'in' && (
                       <td className="row-actions">
+                        <button onClick={() => setLabels([labelOf(r)])} title="طباعة ملصق عليه باركود الـ IMEI" data-used-label>
+                          ملصق
+                        </button>
                         {can('sales.create') && (
                           <button className="primary" onClick={() => setSelling(r)}>
                             بيع
@@ -123,6 +133,7 @@ export function UsedDevices() {
         </div>
       )}
       {buying && <BuyUsed onClose={() => setBuying(false)} />}
+      {labels && <LabelSheet items={labels} onClose={() => setLabels(null)} />}
       {selling && <SellUsed row={selling} onClose={() => setSelling(null)} />}
     </div>
   );

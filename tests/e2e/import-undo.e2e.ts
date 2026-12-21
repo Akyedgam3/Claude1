@@ -51,6 +51,17 @@ test('Excel imports: delete one file, keep the others', async () => {
     await toast(page, 'انلغت الكميات وانحذف 1 مادة');
     await m.getByRole('button', { name: 'إغلاق' }).click();
     await expect(page.locator('tbody')).not.toContainText('قديم تاني');
+
+    // «الملفات اللي عملها استيراد قبل خلّيها تبين»: استيراد قديم بلا كميات (مواد بس)
+    await call('saveItems', [it('n1', 'بلا كمية 1'), it('n2', 'بلا كمية 2'), it('n3', 'بلا كمية 3')]);
+    await page.getByRole('button', { name: 'ملفات الاستيراد' }).click();
+    const nRow = m.locator('[data-old-batches] tbody tr', { hasText: 'بلا كمية 1' });
+    await expect(nRow).toContainText('بدون كميات');
+    await nRow.getByRole('button', { name: 'حذف هالاستيراد' }).click();
+    await nRow.getByRole('button', { name: 'متأكد؟ احذفو' }).click();
+    await toast(page, 'انلغت الكميات وانحذف 3 مادة');
+    await m.getByRole('button', { name: 'إغلاق' }).click();
+    await expect(page.locator('tbody')).not.toContainText('بلا كمية');
   } finally {
     await close();
   }

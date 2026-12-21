@@ -26,6 +26,10 @@ test('used devices: buy from a chosen box, hidden from items, sell with profit',
     const buy = s.invoices.at(-1);
     expect(buy).toMatchObject({ kind: 'purchase', cashAccountId: '1110' });
     await expect(page.locator('tr[data-used]')).toHaveCount(1);
+    // ملصق الجهاز: باركود الـ IMEI نفسو
+    await page.locator('[data-used-label]').click();
+    await expect(page.locator('svg.barcode[aria-label="356789012345678"]').first()).toBeAttached();
+    await page.keyboard.press('Escape');
 
     // ما بيطلع بالمواد
     await nav(page, 'المواد');

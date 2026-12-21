@@ -25,6 +25,45 @@ export interface ScanResult {
 export function resolveScan(state: CompanyState, code: string): ScanResult | null {
   const c = code.trim();
   if (!c) return null;
+  const hit = resolveExact(state, c);
+  if (hit) return hit;
+  // القارئ على كيبورد عربي بيكتب حروف عربية بدل الإنكليزية، والأرقام الهندية: منرجّعهن متل ما انطبعوا
+  const fixed = scanText(c);
+  if (fixed && fixed !== c) {
+    const again = resolveExact(state, fixed);
+    if (again) return again;
+  }
+  // الرمز بحروف صغيرة/كبيرة، أو الرمز فيه حروف ما بتنطبع بالباركود (عربي) فانطبع بدونها
+  const key = (fixed || c).toUpperCase();
+  const item = Object.values(state.items).find((i) => !i.archived && (i.code.toUpperCase() === key || barcodeText(i.code).toUpperCase() === key || (i.barcode ?? '').toUpperCase() === key));
+  return item ? { item } : null;
+}
+
+// كيبورد ويندوز العربي (101): الحرف العربي ← الزر الإنكليزي (الكبير بالـShift)
+const AR_KEYS: [string, string][] = [
+  ['لإ', 'T'], ['لأ', 'G'], ['لآ', 'B'], ['لا', 'b'],
+  ['ض', 'q'], ['ص', 'w'], ['ث', 'e'], ['ق', 'r'], ['ف', 't'], ['غ', 'y'], ['ع', 'u'], ['ه', 'i'], ['خ', 'o'], ['ح', 'p'], ['ج', '['], ['د', ']'],
+  ['ش', 'a'], ['س', 's'], ['ي', 'd'], ['ب', 'f'], ['ل', 'g'], ['ا', 'h'], ['ت', 'j'], ['ن', 'k'], ['م', 'l'], ['ك', ';'], ['ط', "'"],
+  ['ئ', 'z'], ['ء', 'x'], ['ؤ', 'c'], ['ر', 'v'], ['ى', 'n'], ['ة', 'm'], ['و', ','], ['ز', '.'], ['ظ', '/'],
+  ['َ', 'Q'], ['ً', 'W'], ['ُ', 'E'], ['ٌ', 'R'], ['إ', 'Y'], ['‘', 'U'], ['÷', 'I'], ['×', 'O'], ['؛', 'P'],
+  ['ِ', 'A'], ['ٍ', 'S'], ['أ', 'H'], ['ـ', 'J'], ['،', 'K'], ['ْ', 'X'], ['آ', 'N'], ['’', 'M'], ['؟', '?'],
+];
+
+/** نص قراءة القارئ متل ما انطبع: الأرقام الهندية ← إنكليزية، والحروف العربية (كيبورد عربي) ← الأزرار الإنكليزية. */
+export function scanText(s: string): string {
+  let t = s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+  if (/[\u0600-\u06ff‘’÷×]/.test(t)) for (const [a, l] of AR_KEYS) t = t.split(a).join(l);
+  return t.trim();
+}
+
+/** النص اللي بينطبع بالباركود (Code 128 بيقبل بس الحروف والأرقام الإنكليزية والعلامات): الأرقام الهندية بتصير إنكليزية والباقي بينشال. */
+export function barcodeText(s: string): string {
+  return [...s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))]
+    .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) < 127)
+    .join('');
+}
+
+function resolveExact(state: CompanyState, c: string): ScanResult | null {
   const items = Object.values(state.items).filter((i) => !i.archived);
   for (const item of items) {
     if (item.barcode === c || item.code === c) return { item };

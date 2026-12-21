@@ -65,4 +65,28 @@ describe('حذف ملف Excel مستورد', () => {
     expect(l.state.stock.old?.totalQty).toBe(0);
     expect(l.state.items.n1?.archived).toBe(true);
   });
+
+  // «الملفات اللي عملها استيراد قبل خلّيها تبين»: الاستيراد القديم (saveItems + بضاعة أول المدة) بيطلع دفعات
+  it('الاستيراد القديم بيطلع دفعات وبينحذف، حتى اللي بلا كميات', () => {
+    const { ledger: l, events } = newLedger();
+    l.saveItems([item('o1', 'O1'), item('o2', 'O2'), item('o3', 'O3')]);
+    l.saveItem(item('s0', 'S0'));
+    l.saveItems([item('q1', 'Q1'), item('q2', 'Q2')]);
+    l.postOpeningBalances({ date: '2026-12-01', stock: [{ itemId: 'q1', qty: 3, unitCost: 200 }] });
+    l.saveItem(item('s1', 'S1'));
+    const b = l.state.itemBatches ?? [];
+    expect(b.map((x) => x.itemIds)).toEqual([['o1', 'o2', 'o3'], ['q1', 'q2']]);
+    expect(b[1]!.adjustmentId).toBeTruthy();
+    expect(b[0]!.adjustmentId).toBeUndefined();
+    const before = JSON.stringify(trialBalance(l.state));
+    expect(l.undoItemBatch('q1', '2026-12-02')).toEqual({ removed: 2, kept: 0 });
+    expect(l.state.stock.q1?.totalQty ?? 0).toBe(0);
+    expect(l.undoItemBatch('o1', '2026-12-02').removed).toBe(3);
+    expect(l.state.items.o1).toBeUndefined();
+    expect(l.state.items.s1).toBeTruthy();
+    expect(JSON.stringify(trialBalance(l.state))).not.toBe(before);
+    const re = emptyState();
+    for (const e of events) applyEvent(re, structuredClone(e));
+    expect(JSON.stringify(re.itemBatches)).toBe(JSON.stringify(l.state.itemBatches));
+  });
 });

@@ -11,7 +11,7 @@ import { NAV, type NavItem } from '../nav';
 const PERM_GROUPS: { title: string; perms: Permission[] }[] = [
   { title: 'شو بيشوف (الأسعار والأرقام الحساسة)', perms: ['costs.view', 'profits.view', 'purchases.view', 'stock.qty', 'balances.view', 'invoices.all', 'items.hidden'] },
   { title: 'البيع والفواتير', perms: ['sales.create', 'pos.use', 'price.edit', 'price.belowCost', 'discount.give', 'sales.credit', 'returns.create', 'sales.void'] },
-  { title: 'التقارير', perms: ['reports.financial', 'reports.stock'] },
+  { title: 'التقارير', perms: ['reports.financial', 'reports.stock', 'alerts.stock'] },
   { title: 'المواد والمخزون', perms: ['items.manage', 'purchases.create', 'stock.adjust', 'stock.transfer', 'production.manage'] },
   { title: 'المال والحسابات', perms: ['vouchers.create', 'vouchers.void', 'cash.manage', 'parties.manage', 'journal.create', 'accounts.manage', 'rates.manage'] },
   { title: 'الإدارة', perms: ['settings.manage', 'users.manage', 'backup.manage', 'period.close', 'partners.manage', 'employees.manage'] },

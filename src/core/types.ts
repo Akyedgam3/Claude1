@@ -517,6 +517,14 @@ export interface ItemImport {
   undone?: { at: string; by?: string; removed: number; kept: number };
 }
 
+/** مواد انضافت دفعة وحدة (استيراد Excel قبل ما ينحفظ اسم الملف): بتنعرف من السجل لحالها. */
+export interface ItemBatch {
+  itemIds: string[];
+  /** «بضاعة أول المدة» اللي إجت مباشرة بعد الدفعة (كميات الملف) */
+  adjustmentId?: string;
+  open?: boolean;
+}
+
 export interface StockLevel {
   qty: Record<string, number>; // الكمية في كل مستودع (بالوحدة الأساسية)
   totalQty: number;
@@ -1517,6 +1525,8 @@ export interface CompanyState {
   reminded?: Record<string, { at: string; by: string }>;
   /** ملفات Excel اللي انستوردت للمواد (لحذف ملف معيّن مع كمياته وموادو) */
   imports?: Record<string, ItemImport>;
+  /** دفعات المواد الجديدة (للاستيراد القديم بلا اسم ملف) */
+  itemBatches?: ItemBatch[];
   /** آخر مرة اشتغلت المطالبة المجدولة (ISO) */
   collectRanAt?: string;
   rolls: Record<string, FabricRoll>;

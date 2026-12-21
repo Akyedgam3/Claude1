@@ -420,5 +420,16 @@
   "ما بينحذف: {0}. في كميات من هالملف انباعت أو تحرّكت، ألغي حركاتها أول.": "Silinemiyor: {0}. Bu dosyadaki miktarların bir kısmı satıldı veya hareket gördü, önce o hareketleri iptal edin.",
   "وقت غير صالح": "Geçersiz saat",
   "أجهزة مستعملة": "İkinci el cihazlar",
-  "شراء جهاز مستعمل — من {0}": "İkinci el cihaz alımı — {0}"
+  "شراء جهاز مستعمل — من {0}": "İkinci el cihaz alımı — {0}",
+  "استيراد قديم": "Eski içe aktarma",
+  "الاستيراد اللي انعمل قبل ما ينحفظ اسم الملف: كل دفعة مواد انضافت سوا بتطلع هون، مع كمياتها إذا كان فيها. الحذف بيلغي الكميات وبيحذف المواد اللي ما إلها شغل غيرها.": "Dosya adı kaydedilmeden önce yapılan içe aktarmalar: birlikte eklenen her ürün grubu burada, varsa miktarlarıyla görünür. Silmek miktarları iptal eder ve başka işlemi olmayan ürünleri siler.",
+  "عددها": "Adet",
+  "بدون كميات": "Miktarsız",
+  "بضاعة أول المدة رقم {0}": "Açılış stoğu No. {0}",
+  "زيادة عالسعر": "Fiyat artışı",
+  "استلام حر (المستلم هو السعر)": "Serbest tahsilat (alınan tutar fiyattır)",
+  "المبلغ اللي بتكتبو بالمستلم بيصير سعر البيعة: إذا أكتر من المجموع بينحسب زيادة عالسعر، وإذا أقل بينحسب خصم": "Alınan alanına yazdığınız tutar satış fiyatı olur: toplamdan fazlaysa fiyat artışı, azsa indirim sayılır",
+  "ما عندك صلاحية خصم، فما فيك تستلم أقل من المجموع": "İndirim yetkiniz yok, toplamdan az tahsil edemezsiniz",
+  "طباعة ملصق عليه باركود الـ IMEI": "IMEI barkodlu etiket yazdır",
+  "تنبيهات المواد (النواقص والصلاحية) بدون تقارير المخزون": "Ürün uyarıları (eksikler ve son kullanma), stok raporları olmadan"
 }

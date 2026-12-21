@@ -27,6 +27,28 @@ interface CartLine {
   custom?: boolean;
 }
 
+/**
+ * «استلام حر»: أسعار وخصم بيطلع مجموعهن target بالظبط. الزيادة بتنضاف على سعر أكبر سطر
+ * (مقرّبة لفوق حسب الكمية والفرق الصغير خصم)، والنقص خصم فاتورة.
+ */
+export function freePlan(cart: CartLine[], target: number): { lines: CartLine[]; discount: number; subtotal: number } {
+  const amount = (l: CartLine) => Math.round(l.qty * l.price);
+  const sub = cart.reduce((s, l) => s + amount(l), 0);
+  if (target >= sub) {
+    let i = 0;
+    cart.forEach((l, j) => {
+      const a = cart[i]!;
+      if ((l.qty === 1 ? 1 : 0) > (a.qty === 1 ? 1 : 0) || ((l.qty === 1) === (a.qty === 1) && amount(l) > amount(a))) i = j;
+    });
+    const l = cart[i]!;
+    const add = Math.ceil((target - sub) / l.qty);
+    const lines = cart.map((x, j) => (j === i ? { ...x, price: x.price + add, custom: true } : x));
+    const s2 = lines.reduce((s, x) => s + amount(x), 0);
+    return { lines, discount: s2 - target, subtotal: s2 };
+  }
+  return { lines: cart, discount: sub - target, subtotal: sub };
+}
+
 /** فاتورة معلّقة: زبون عم ينقّي، فبنخدم غيره وبنرجعله. */
 interface Held {
   id: string;
@@ -69,6 +91,22 @@ export function Pos() {
   // تقسيم الدفع: جزء من صندوق تاني (شام كاش...) والباقي كاش (للمالك بس)
   const [splitBox, setSplitBox] = useState('');
   const [splitText, setSplitText] = useState('');
+  // «استلام حر»: المبلغ اللي بتستلمو هو سعر البيعة (أكتر = زيادة عالسعر، أقل = خصم) بدل «الباقي للزبون»
+  const [freeRecv, setFreeRecvState] = useState(() => {
+    try {
+      return localStorage.getItem('wazn.pos.free') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setFreeRecv = (v: boolean) => {
+    setFreeRecvState(v);
+    try {
+      localStorage.setItem('wazn.pos.free', v ? '1' : '0');
+    } catch {
+      /* */
+    }
+  };
   const [discount, setDiscount] = useState(saved?.discount ?? '');
   // الاختيار بينحفظ على هالجهاز (كان يرجع مفعّل كل ما يطلع ويرجع على الكاشير)
   const [autoPrint, setAutoPrintState] = useState(() => {
@@ -250,7 +288,11 @@ export function Pos() {
   } catch {
     receivedMinor = 0;
   }
-  const change = receivedMinor - cashDue;
+  // استلام حر: المجموع المطلوب = المستلم (+ جزء الصندوق التاني)، والفرق عن المجموع زيادة أو خصم
+  const freeOn = freeRecv && !taxes.length && !splitAll && cart.length > 0 && !!received.trim() && receivedMinor > 0;
+  const freeTarget = receivedMinor + splitMinor;
+  const freeDiff = freeOn ? freeTarget - subtotal : 0;
+  const change = freeOn ? 0 : receivedMinor - cashDue;
 
   // أزرار المبلغ المستلم: المضبوط، وأقرب مبالغ مدوّرة فوقه
   const cashSteps = useMemo(() => {
@@ -317,14 +359,24 @@ export function Pos() {
     if (credit && !partyId) return notify('اختار الزبون من فوق أول، البيع على الحساب لازمه اسم', 'error');
     if (!credit && splitMinor > total) return notify('الجزء من الصندوق التاني أكبر من الإجمالي', 'error');
     if (!credit && change < 0) return notify('المبلغ المستلم أقل من المطلوب', 'error');
-    if (!(await checkBelowCost(state, can as (p: string) => boolean, notify, cart, cur, today()))) return;
+    // استلام حر: الزيادة بتنزل على سعر أكبر سطر، والخصم خصم الفاتورة
+    const free = !credit && freeOn ? freePlan(cart, freeTarget) : null;
+    if (free) {
+      if (free.discount > 0 && freeDiff < 0 && !can('discount.give')) return notify('ما عندك صلاحية خصم، فما فيك تستلم أقل من المجموع', 'error');
+      const fp = free.discount > 0 ? discountProblem(state, toInput(state, free.discount, cur), cur, free.subtotal, user.role === 'owner') : null;
+      if (fp && freeDiff < 0) return notify(fp, 'error');
+    }
+    const lines = free ? free.lines : cart;
+    if (!(await checkBelowCost(state, can as (p: string) => boolean, notify, lines, cur, today()))) return;
+    const saleTotal = free ? freeTarget : total;
+    const saleDisc = free ? free.discount : disc;
     setBusy(true);
     const res = await call<Invoice>('postInvoice', {
       kind: 'sale',
       date: today(),
       partyId,
       ...(cur !== base ? { currency: cur } : {}),
-      lines: cart.map((l) => ({
+      lines: lines.map((l) => ({
         itemId: l.itemId,
         qty: l.qty,
         price: l.price,
@@ -332,9 +384,9 @@ export function Pos() {
         ...(serialTokens(l.serials.join(' ')).length ? { serials: serialTokens(l.serials.join(' ')) } : {}),
         ...(l.note?.trim() ? { note: l.note.trim() } : {}),
       })),
-      ...(disc ? { discount: disc } : {}),
+      ...(saleDisc ? { discount: saleDisc } : {}),
       taxIds: taxes.map((t) => t.id),
-      paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : total,
+      paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : saleTotal,
       ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitId, amount: splitMinor }] } : {}),
       notes: 'نقطة البيع',
     });
@@ -351,7 +403,7 @@ export function Pos() {
     setSplitText('');
     setDiscount('');
     setPartyId(null);
-    showThanks(state, money(state, total, cur), !credit && received ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null);
+    showThanks(state, money(state, saleTotal, cur), !credit && received ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null);
     notify(change > 0 && !credit ? `تم البيع — الباقي للزبون: ${money(state, change, cur)}` : 'تم البيع');
     if (autoPrint) setTimeout(() => void printer.print('receipt'), 50);
     autoSendInvoice(state, res.value, invoiceText, notify);
@@ -731,8 +783,24 @@ export function Pos() {
             inputMode="decimal"
             title="Enter = دفع نقداً"
           />
-          <span>الباقي للزبون</span>
-          <strong className={change < 0 ? 'bad' : 'good'}>{money(state, Math.max(0, change), cur)}</strong>
+          {freeOn ? (
+            <>
+              <span>{freeDiff >= 0 ? 'زيادة عالسعر' : 'خصم'}</span>
+              <strong className={freeDiff >= 0 ? 'good' : 'bad'} data-free-diff>
+                {money(state, Math.abs(freeDiff), cur)}
+              </strong>
+            </>
+          ) : (
+            <>
+              <span>الباقي للزبون</span>
+              <strong className={change < 0 ? 'bad' : 'good'}>{money(state, Math.max(0, change), cur)}</strong>
+            </>
+          )}
+          {!taxes.length && (
+            <label className="check pos-free" style={{ gridColumn: '1 / -1' }} title="المبلغ اللي بتكتبو بالمستلم بيصير سعر البيعة: إذا أكتر من المجموع بينحسب زيادة عالسعر، وإذا أقل بينحسب خصم">
+              <input type="checkbox" checked={freeRecv} onChange={(e) => setFreeRecv(e.target.checked)} data-free-recv /> استلام حر (المستلم هو السعر)
+            </label>
+          )}
           {cashSteps.length > 0 && (
             <div className="cash-quick">
               <button onClick={() => setReceived('')}>مضبوط</button>

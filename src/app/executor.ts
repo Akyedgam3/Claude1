@@ -146,7 +146,7 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
   }
   // استيراد Excel: المواد بدها صلاحية المواد، والكميات صلاحية المخزون (الخريطة بتفحص وحدة بس)
   if (method === 'importItems') requirePermission(user, 'items.manage');
-  if (method === 'undoImport' || method === 'undoOpening') requirePermission(user, 'stock.adjust');
+  if (method === 'undoImport' || method === 'undoOpening' || method === 'undoItemBatch') requirePermission(user, 'stock.adjust');
   if (method === 'changeBaseCurrency' && user.role !== 'owner') fail('تغيير العملة الأساسية للمالك بس');
   // فوترة الصيانة: الكاشير بيقسّم الدفع بس على صندوقه أو اللي سمحلو فيها المالك
   if (method === 'invoiceRepair' && user.role !== 'owner') {

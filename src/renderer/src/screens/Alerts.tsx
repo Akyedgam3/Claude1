@@ -25,7 +25,8 @@ export function visibleAlerts(state: CompanyState, can: (p: AppAlert['perm']) =>
     hit = { day, list };
     cache.set(state, hit);
   }
-  return hit.list.filter((a) => can(a.perm));
+  // تنبيهات المواد بتطلع كمان للي معو «تنبيهات المواد» بدون تقارير المخزون (الكاشير)
+  return hit.list.filter((a) => can(a.perm) || (a.perm === 'reports.stock' && can('alerts.stock')));
 }
 
 const LEVEL: Record<AppAlert['level'], { label: string; icon: string }> = {

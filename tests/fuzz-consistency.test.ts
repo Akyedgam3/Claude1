@@ -65,7 +65,7 @@ function run(seed: number, steps: number) {
     const date = pick(DAYS);
     const cur = r() < 0.6 ? 'USD' : 'SYP';
     const conv = (n: number) => (cur === 'SYP' ? n * 110 * (SYP_DEC / 100) : n);
-    const op = int(0, 26);
+    const op = int(0, 27);
     const before = process.env.FUZZ_DEBUG ? structuredClone({ stock: l.state.stock, n: l.state.entries.length }) : null;
     try {
       switch (op) {
@@ -273,6 +273,20 @@ function run(seed: number, steps: number) {
           } else {
             l.buyUsedDevice({ date, model: `جهاز ${k}`, cost: int(300, 2000), currency: 'SYP', ...(r() < 0.5 ? { serial: `IMEI${k}` } : {}) });
             ops.push('buy used');
+          }
+          break;
+        }
+        case 27: {
+          // استيراد قديم (مواد دفعة وحدة + بضاعة أول المدة) وحذفو من «ملفات الاستيراد»
+          const old = (l.state.itemBatches ?? []).filter((b) => b.itemIds.some((id) => l.state.items[id] && !l.state.items[id]!.archived));
+          if (old.length && r() < 0.5) {
+            l.undoItemBatch(pick(old).itemIds[0]!, date);
+            ops.push('undo old import');
+          } else {
+            const ids = [`ob${k}a`, `ob${k}b`];
+            l.saveItems(ids.map((id) => ({ id, code: id, name: id, kind: 'stock' as const, unit: 'قطعة', price: 1000, priceCurrency: 'SYP' })));
+            if (r() < 0.6) l.postOpeningBalances({ date, stock: [{ itemId: ids[0]!, qty: int(1, 5), unitCost: int(200, 900) }] });
+            ops.push('old import');
           }
           break;
         }

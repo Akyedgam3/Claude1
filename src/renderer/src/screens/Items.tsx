@@ -1573,7 +1573,7 @@ function readLabelPrefs(): LabelPrefs {
  * ملصقات الباركود: كل مادة بعدد النسخ اللي بدك ياه (0 = ما بتنطبع). على طابعة الملصقات كل ملصق صفحة لحالها
  * بمقاس الورقة الحقيقي (40×30، 50×25...) فما بتزحط، أو على ورق A4 جدول.
  */
-function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => void }) {
+export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => void }) {
   const { state, notify } = useCompany();
   const printer = usePrinter();
   const [prefs, setPrefsState] = useState<LabelPrefs>(readLabelPrefs);

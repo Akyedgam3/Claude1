@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Paper } from '../../../core';
+import { barcodeText, type Paper } from '../../../core';
 import { api, moneyMask, useCompany, type ExportSheet } from '../api';
 import { Icon } from './icons';
 
@@ -177,10 +177,21 @@ const CODE128 = [
 
 /** Code128-B: عرض كل خط وفراغ بالتناوب (بالوحدات)، والنص اللي انكتب فعلاً. */
 export function code128Pattern(value: string): { text: string; pattern: string } {
-  const text = [...value].filter((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) < 127).join('');
-  const codes = [104, ...[...text].map((c) => c.charCodeAt(0) - 32)];
+  const text = barcodeText(value);
+  // الأرقام بـ Code C (كل رقمين خط وحدة): الباركود أقصر بالنص وخطوطه أعرض، فالقارئ بيقراه أسهل
+  const digits = /^\d+$/.test(text) && text.length >= 4;
+  let codes: number[];
+  if (digits && text.length % 2 === 0) codes = [105, ...pairs(text)];
+  else if (digits) codes = [104, text.charCodeAt(0) - 32, 99, ...pairs(text.slice(1))];
+  else codes = [104, ...[...text].map((c) => c.charCodeAt(0) - 32)];
   const check = codes.reduce((s, c, i) => s + c * (i === 0 ? 1 : i), 0) % 103;
   return { text, pattern: [...codes, check, 106].map((c) => CODE128[c]).join('') };
+}
+
+function pairs(d: string): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < d.length; i += 2) out.push(Number(d.slice(i, i + 2)));
+  return out;
 }
 
 export function Barcode({ value, height = 40 }: { value: string; height?: number }) {

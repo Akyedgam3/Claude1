@@ -401,7 +401,22 @@ export function resetEvents(state: CompanyState, mode: ResetMode): CompanyEvent[
 
 // ───────────── تطبيق الأحداث على الحالة (يُستخدم أيضاً عند إعادة التحميل من الملف) ─────────────
 
+/** بيتتبّع المواد الجديدة اللي انحفظت دفعة وحدة (saveItems) مع كمياتها إذا إجت بعدها مباشرة. */
+function trackItemBatch(state: CompanyState, event: CompanyEvent): void {
+  const last = state.itemBatches?.[state.itemBatches.length - 1];
+  if (event.type === 'item.saved' && event.checked) {
+    if (state.items[event.item.id]) return;
+    if (last?.open) last.itemIds.push(event.item.id);
+    else (state.itemBatches ??= []).push({ itemIds: [event.item.id], open: true });
+    return;
+  }
+  if (!last?.open) return;
+  if (event.type === 'stock.adjusted' && event.adjustment.kind === 'opening') last.adjustmentId = event.adjustment.id;
+  delete last.open;
+}
+
 export function applyEvent(state: CompanyState, event: CompanyEvent): CompanyState {
+  trackItemBatch(state, event);
   switch (event.type) {
     case 'company.created':
       state.info = { ...event.info };
@@ -1258,8 +1273,9 @@ export class Ledger {
     const all = this.state.items;
     const wanted = (ids ?? Object.keys(all)).filter((id) => all[id]);
     // كل القيم والمفاتيح بالحالة (غير المواد نفسها) + وصفات وأسعار المواد التانية
-    const { items: _i, ...rest } = this.state;
+    const { items: _i, itemBatches: _b, ...rest } = this.state;
     void _i;
+    void _b;
     const refs = new Set<string>(JSON.stringify(rest).match(/[^"|:,{}[\]\s]+/g) ?? []);
     for (const it of Object.values(all)) for (const r of it.recipe ?? []) refs.add(r.itemId);
     let deleted = 0;
@@ -1316,6 +1332,17 @@ export class Ledger {
     return this.removeImported(adjustmentId, [...new Set(adj.lines.map((l) => l.itemId))], date);
   }
 
+  /**
+   * حذف استيراد قديم (قبل ما ينحفظ اسم الملف): دفعة مواد انضافت سوا، مع كمياتها إذا إلها.
+   * `first` = معرّف أول مادة بالدفعة (ثابت حتى لو انحذفت مواد منها).
+   */
+  undoItemBatch(first: string, date: string): { removed: number; kept: number } {
+    const b = (this.state.itemBatches ?? []).find((x) => x.itemIds[0] === first) ?? fail('الاستيراد غير موجود');
+    const adj = b.adjustmentId ? this.state.adjustments.find((a) => a.id === b.adjustmentId) : undefined;
+    const ids = new Set([...b.itemIds, ...(adj?.lines.map((l) => l.itemId) ?? [])]);
+    return this.removeImported(adj && !adj.voidOf ? adj.id : undefined, [...ids], date);
+  }
+
   private removeImported(adjustmentId: string | undefined, itemIds: string[], date: string): { removed: number; kept: number } {
     const skip = new Set<string>();
     if (adjustmentId) {
@@ -1334,9 +1361,10 @@ export class Ledger {
       }
     }
     // كل ذكر للمادة بالبرنامج غير المواد نفسها والرصيد وملفات الاستيراد وعملية هالملف
-    const { items, stock: _s, imports: _im, adjustments, ...rest } = this.state;
+    const { items, stock: _s, imports: _im, itemBatches: _ib, adjustments, ...rest } = this.state;
     void _s;
     void _im;
+    void _ib;
     const refs = new Set<string>(JSON.stringify([rest, adjustments.filter((a) => !skip.has(a.id))]).match(/[^"|:,{}[\]\s]+/g) ?? []);
     const wanted = new Set(itemIds);
     for (const it of Object.values(items)) if (!wanted.has(it.id)) for (const r of it.recipe ?? []) refs.add(r.itemId);
