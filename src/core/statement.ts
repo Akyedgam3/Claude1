@@ -84,6 +84,19 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
   const currencies = [...used].sort((a, b) => (a === base ? -1 : b === base ? 1 : a.localeCompare(b)));
   const currency = opts.currency && used.has(opts.currency) ? opts.currency : (currencies.length === 1 ? currencies[0]! : base);
   const inBase = currency === base && currencies.length > 1 && !opts.currency;
+  // «إخفاء الملغى» بيخفي المستند وإلغاءه سوا بس إذا مجموعهن صفر عهالحساب؛ إذا الإلغاء ما رجّع المبلغ بالظبط
+  // (فرق تقريب/تحويل) بيضلوا ظاهرين، وإلا الكشف بيطلع رصيد غير رصيد الصندوق الحقيقي
+  if (opts.hideVoided) {
+    const net = new Map<string, number>();
+    for (const e of state.entries) {
+      if (!voidedIds.has(e.id)) continue;
+      const k = e.voidOf ?? e.id;
+      let v = 0;
+      for (const l of e.lines) if (match(l)) v += inBase ? l.baseDebit - l.baseCredit : l.currency === currency ? l.debit - l.credit : 0;
+      net.set(k, (net.get(k) ?? 0) + v);
+    }
+    for (const e of state.entries) if (voidedIds.has(e.id) && net.get(e.voidOf ?? e.id)) voidedIds.delete(e.id);
+  }
 
   const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
   let opening = 0;
