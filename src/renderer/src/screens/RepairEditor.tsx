@@ -62,7 +62,7 @@ export function RepairEditor({ id }: { id?: string }) {
 
   const build = (): Omit<RepairOrder, 'number'> | null => {
     if (!vehicle) {
-      notify(asset.kind === 'vehicle' ? 'اختر السيارة' : 'اختر الجهاز', 'error');
+      notify(asset.kind === 'vehicle' ? 'اختر السيارة' : asset.one === 'محول' ? 'اختر المحول' : 'اختر الجهاز', 'error');
       return null;
     }
     try {
@@ -141,7 +141,7 @@ export function RepairEditor({ id }: { id?: string }) {
 
       <fieldset disabled={locked} className="plain">
         <section className="card form-grid four">
-          <Field label={asset.one === 'سيارة' ? 'السيارة' : 'الجهاز'} wide>
+          <Field label={asset.one === 'سيارة' ? 'السيارة' : asset.one === 'محول' ? 'المحول' : 'الجهاز'} wide>
             <div className="with-button">
               <Picker options={vehicleOptions} value={vehicleId} onChange={setVehicleId} placeholder={asset.kind === 'vehicle' ? 'ابحث باللوحة أو اسم الزبون...' : 'ابحث بالجهاز / IMEI أو اسم الزبون...'} />
               <button type="button" className="icon" title="جديد" onClick={() => setNewVehicle(true)}>
@@ -182,7 +182,7 @@ export function RepairEditor({ id }: { id?: string }) {
             <CurrencySelect value={currency} onChange={setCurrency} />
           </Field>
           <Field label="شكوى الزبون" wide>
-            <textarea rows={2} value={complaint} onChange={(e) => setComplaint(e.target.value)} placeholder={asset.kind === 'vehicle' ? 'صوت بالفرامل، تغيير زيت...' : 'الشاشة مكسورة، لا يشحن...'} />
+            <textarea rows={2} value={complaint} onChange={(e) => setComplaint(e.target.value)} placeholder={asset.kind === 'vehicle' ? 'صوت بالفرامل، تغيير زيت...' : asset.one === 'محول' ? 'حرارة زايدة، تسريب زيت، ملف محروق...' : 'الشاشة مكسورة، لا يشحن...'} />
           </Field>
           <Field label="التشخيص والعمل المنجز" wide>
             <textarea rows={2} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
@@ -348,7 +348,7 @@ function InvoiceRepairDialog({
   const foreign = !!cashBox?.currency && cashBox.currency !== currency;
   const plainBox = (sameCur.find((b) => b.id === user.cashAccountId) ?? sameCur.find((b) => b.currency === currency) ?? sameCur[0])?.id ?? '1101';
   return (
-    <Modal title={`تسليم ${asset.kind === 'vehicle' ? 'السيارة' : 'الجهاز'} وإصدار الفاتورة`} onClose={onClose}>
+    <Modal title={`تسليم ${asset.kind === 'vehicle' ? 'السيارة' : asset.one === 'محول' ? 'المحول' : 'الجهاز'} وإصدار الفاتورة`} onClose={onClose}>
       <form
         className="form-grid"
         onSubmit={async (e) => {

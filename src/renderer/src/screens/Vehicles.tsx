@@ -10,24 +10,27 @@ import { STATUS_NAMES } from './Repairs';
 /** نوع البطاقة حسب النشاط: سيارات (ورش) أو أجهزة (موبايلات وإلكترونيات). */
 export function useAssetKind(): { kind: AssetKind; one: string; many: string; owner: string } {
   const { feature } = useCompany();
-  return feature('vehicles') ? { kind: 'vehicle', one: 'سيارة', many: 'السيارات', owner: 'صاحب السيارة' } : { kind: 'device', one: 'جهاز', many: 'الأجهزة', owner: 'صاحب الجهاز' };
+  if (feature('vehicles')) return { kind: 'vehicle', one: 'سيارة', many: 'السيارات', owner: 'صاحب السيارة' };
+  if (feature('transformers')) return { kind: 'device', one: 'محول', many: 'المحولات والمحركات', owner: 'صاحب المحول' };
+  return { kind: 'device', one: 'جهاز', many: 'الأجهزة', owner: 'صاحب الجهاز' };
 }
 
 export function assetLabel(v: Vehicle | undefined): string {
   if (!v) return '';
-  return [v.make, v.model, v.year, v.plate || v.vin].filter(Boolean).join(' ');
+  return [v.make, v.model, v.year, v.kind === 'device' ? v.engine : '', v.plate || v.vin].filter(Boolean).join(' ');
 }
 
 export function Vehicles() {
   const { state, navigate } = useCompany();
   const asset = useAssetKind();
+  const power = asset.one === 'محول';
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Vehicle | 'new' | null>(null);
 
   const rows = useMemo(
     () =>
       Object.values(state.vehicles)
-        .filter((v) => matches(query, v.plate, v.make, v.model, v.vin, state.parties[v.partyId]?.name, state.parties[v.partyId]?.phone))
+        .filter((v) => matches(query, v.plate, v.make, v.model, v.vin, v.engine, state.parties[v.partyId]?.name, state.parties[v.partyId]?.phone))
         .sort((a, b) => (a.plate || a.make).localeCompare(b.plate || b.make, 'ar')),
     [state, query],
   );
@@ -39,16 +42,16 @@ export function Vehicles() {
           + {asset.one} جديد{asset.kind === 'vehicle' ? 'ة' : ''}
         </button>
       </PageHeader>
-      <SearchBox value={query} onChange={setQuery} placeholder={asset.kind === 'vehicle' ? 'ابحث برقم اللوحة، النوع، الشاسيه، أو اسم صاحبها...' : 'ابحث بالماركة، الموديل، IMEI، أو اسم صاحبه...'} />
+      <SearchBox value={query} onChange={setQuery} placeholder={asset.kind === 'vehicle' ? 'ابحث برقم اللوحة، النوع، الشاسيه، أو اسم صاحبها...' : power ? 'ابحث بالماركة، القدرة، الرقم التسلسلي، أو اسم صاحبه...' : 'ابحث بالماركة، الموديل، IMEI، أو اسم صاحبه...'} />
       {rows.length === 0 ? (
         <Empty>لا يوجد</Empty>
       ) : (
         <table className="table">
           <thead>
             <tr>
-              <th>{asset.kind === 'vehicle' ? 'اللوحة' : 'IMEI / الرقم'}</th>
+              <th>{asset.kind === 'vehicle' ? 'اللوحة' : power ? 'الرقم التسلسلي' : 'IMEI / الرقم'}</th>
               <th>{asset.one}</th>
-              <th>الموديل</th>
+              <th>{power ? 'القدرة والجهد' : 'الموديل'}</th>
               <th>{asset.owner}</th>
               <th>آخر زيارة</th>
               <th />
@@ -65,7 +68,7 @@ export function Vehicles() {
                   <td>
                     {v.make} {v.model}
                   </td>
-                  <td>{v.year}</td>
+                  <td>{power ? v.engine : v.year}</td>
                   <td>{state.parties[v.partyId]?.name}</td>
                   <td>{last ? `${dateText(last.date)} — ${STATUS_NAMES[last.status]}` : '—'}</td>
                   <td>
@@ -94,6 +97,7 @@ export function VehicleForm({ vehicle, onClose, onSaved, partyId }: { vehicle: V
   const asset = useAssetKind();
   const kind = vehicle?.kind ?? asset.kind;
   const isCar = kind === 'vehicle';
+  const power = !isCar && asset.one === 'محول';
   const [f, setF] = useState({
     partyId: vehicle?.partyId ?? partyId ?? null,
     plate: vehicle?.plate ?? '',
@@ -153,7 +157,7 @@ export function VehicleForm({ vehicle, onClose, onSaved, partyId }: { vehicle: V
           </Field>
         )}
         <Field label={isCar ? 'الشركة الصانعة' : 'الماركة'}>
-          <input value={f.make} onChange={set('make')} placeholder={isCar ? 'كيا، هيونداي، تويوتا...' : 'Samsung، Apple، Xiaomi...'} list="makes" />
+          <input value={f.make} onChange={set('make')} placeholder={isCar ? 'كيا، هيونداي، تويوتا...' : power ? 'ABB، Siemens، Schneider...' : 'Samsung، Apple، Xiaomi...'} list="makes" />
           <datalist id="makes">
             {[...new Set(Object.values(state.vehicles).map((v) => v.make))].map((m) => (
               <option key={m} value={m} />
@@ -168,12 +172,17 @@ export function VehicleForm({ vehicle, onClose, onSaved, partyId }: { vehicle: V
             <input value={f.year} onChange={set('year')} inputMode="numeric" />
           </Field>
         )}
-        <Field label={isCar ? 'رقم الشاسيه (VIN)' : 'IMEI / الرقم التسلسلي'}>
+        <Field label={isCar ? 'رقم الشاسيه (VIN)' : power ? 'الرقم التسلسلي' : 'IMEI / الرقم التسلسلي'}>
           <input value={f.vin} onChange={set('vin')} dir="ltr" className="mono" />
         </Field>
         {isCar && (
           <Field label="المحرك">
             <input value={f.engine} onChange={set('engine')} placeholder="1.4 بنزين" />
+          </Field>
+        )}
+        {power && (
+          <Field label="القدرة والجهد">
+            <input value={f.engine} onChange={set('engine')} placeholder="400 kVA — 20/0.4 kV" data-power />
           </Field>
         )}
         <Field label="اللون">

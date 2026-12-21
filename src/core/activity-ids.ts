@@ -13,6 +13,7 @@ export const MORE_ACTIVITY_IDS = [
   "lighting",
   "aircon",
   "appliance-repair",
+  "transformers",
   "recharge",
   "shawarma",
   "pizza",

@@ -7,6 +7,7 @@ export type Feature =
   | 'repairs' // أوامر صيانة
   | 'vehicles' // بطاقات سيارات
   | 'devices' // بطاقات أجهزة (موبايلات، إلكترونيات)
+  | 'transformers' // بطاقة الجهاز = محول/محرك: القدرة والجهد
   | 'partNumbers' // رقم القطعة والتوافق
   | 'batches' // دفعات وتواريخ صلاحية
   | 'serials' // أرقام تسلسلية / IMEI
@@ -978,6 +979,7 @@ export const FEATURE_INFO: Record<Feature, { name: string; description: string }
   repairs: { name: 'أوامر الصيانة', description: 'استلام أعطال، قطع وأجور يد، تسليم وفوترة' },
   vehicles: { name: 'بطاقات السيارات', description: 'سجل سيارات الزبائن ولوحاتها وتاريخ صيانتها' },
   devices: { name: 'بطاقات الأجهزة', description: 'سجل أجهزة الزبائن (موبايل، لابتوب) بالـ IMEI' },
+  transformers: { name: 'بطاقات المحولات والمحركات', description: 'سجل محولات ومحركات الزبائن بالماركة والرقم التسلسلي والقدرة والجهد، وتاريخ صيانة كل واحد' },
   partNumbers: { name: 'أرقام القطع والتوافق', description: 'رقم القطعة الأصلي والسيارات/الأجهزة المتوافقة' },
   batches: { name: 'الدفعات والصلاحية', description: 'تتبع تواريخ الانتهاء والبيع من الأقرب انتهاءً' },
   serials: { name: 'الأرقام التسلسلية', description: 'تسجيل IMEI أو الرقم التسلسلي لكل قطعة' },
