@@ -13,7 +13,7 @@
 @page { size: A4 landscape; margin: 0; }
 /* A4 عرضي مطوي 3: الوجه (برّا) = [الغلاف | القفا | الطيّة] والجوّا = [3 | 2 | 1]، الطيّة 97مم.
    ألوان دافية بلا أزرق/أخضر غامق (حبر الأزرق ضعيف). اطبع وجهين «قلب على الحافة القصيرة». */
-:root { --o: #e2661b; --o2: #f39a3d; --ink: #231f1c; --muted: #6d6660; --cream: #fff5ea; --cream2: #ffe9d2; --line: #efdcc8; }
+:root { --o: #0f6e5c; --o2: #14957c; --ink: #0b2a24; --muted: #4f6d66; --cream: #eef7f3; --cream2: #dcefe8; --line: #d3e6df; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font-family: Cairo, sans-serif; color: var(--ink); line-height: 1.6; background: #ccc; }
@@ -27,7 +27,7 @@ body { font-family: Cairo, sans-serif; color: var(--ink); line-height: 1.6; back
 .fold::before { top: 0; } .fold::after { bottom: 0; }
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
 .cream { background: linear-gradient(170deg, var(--cream) 0%, #fff 60%); }
-.dark { background: #ffe4c6; color: var(--ink); }
+.dark { background: #d9efe8; color: var(--ink); }
 .orange { background: var(--o); color: #fff; }
 
 .brand { display: flex; align-items: center; gap: 3mm; }
@@ -47,7 +47,7 @@ h3 { font-size: 13pt; font-weight: 900; line-height: 1.35; }
 .laptop .scr { background: #1b1b1b; border-radius: 2.4mm 2.4mm 0 0; padding: 1.8mm 1.8mm 2.4mm; }
 .laptop .scr img { display: block; width: 100%; border-radius: .6mm; }
 .laptop .base { height: 3mm; background: linear-gradient(#d8d3cd, #a8a29b); border-radius: 0 0 4mm 4mm; margin: 0 -5mm; }
-.phone { position: absolute; left: 0; bottom: 0; width: 28mm; background: #141414; border-radius: 4.2mm; padding: 1.2mm; box-shadow: 0 3mm 7mm rgba(80,40,10,.25); }
+.phone { position: absolute; left: 0; bottom: 0; width: 28mm; background: #141414; border-radius: 4.2mm; padding: 1.2mm; box-shadow: 0 3mm 7mm rgba(6,50,40,.25); }
 .phone img { display: block; width: 100%; border-radius: 3.2mm; }
 .lab { position: absolute; font-size: 7pt; font-weight: 900; background: var(--o); color: #fff; padding: .3mm 2.2mm; border-radius: 20mm; }
 
