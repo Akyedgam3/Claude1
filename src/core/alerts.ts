@@ -49,9 +49,9 @@ export function alertsFor(state: CompanyState, today: string): AppAlert[] {
   const out0 = stock.filter((r) => Math.abs(r.qty) <= 1e-9 && r.item.minStock !== undefined);
   const low = stock.filter((r) => r.low && r.qty > 1e-9);
   if (out0.length)
-    out.push({ id: 'stock-out', level: 'bad', title: `${out0.length} مادة خلصت`, ...take(out0, (r) => r.item.name), screen: 'stock', action: 'الجرد والنواقص', perm: 'reports.stock' });
+    out.push({ id: 'stock-out', level: 'bad', title: `${out0.length} مادة خلصت`, ...take(out0, (r) => r.item.name), screen: 'stock', param: 'reorder', action: 'طلبية النواقص', perm: 'reports.stock' });
   if (low.length)
-    out.push({ id: 'stock-low', level: 'warn', title: `${low.length} مادة قربت تخلص (تحت الحد الأدنى)`, ...take(low, (r) => `${r.item.name}: باقي ${qtyText(r.qty)} ${r.item.unit} (الحد ${qtyText(r.item.minStock ?? 0)})`), screen: 'stock', action: 'الجرد والنواقص', perm: 'reports.stock' });
+    out.push({ id: 'stock-low', level: 'warn', title: `${low.length} مادة قربت تخلص (تحت الحد الأدنى)`, ...take(low, (r) => `${r.item.name}: باقي ${qtyText(r.qty)} ${r.item.unit} (الحد ${qtyText(r.item.minStock ?? 0)})`), screen: 'stock', param: 'reorder', action: 'طلبية النواقص', perm: 'reports.stock' });
 
   const exp = expiringBatches(state, today, 30).filter((b) => !b.item.archived);
   const expired = exp.filter((b) => b.expired);

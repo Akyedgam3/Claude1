@@ -6,7 +6,7 @@ import { invoiceText } from './InvoiceView';
 import { SYSTEM_ACCOUNTS, cashAccountFor, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany, IS_MOBILE } from '../api';
 import { askConfirm, CameraScanButton, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
-import { invoiceDrafts } from '../drafts';
+import { invoiceDrafts, takeInvoicePrefill } from '../drafts';
 import { ItemForm } from './Items';
 import { PartyForm } from './Parties';
 import { Icon } from '../components/icons';
@@ -139,7 +139,7 @@ export function itemPrice(state: CompanyState, item: Item, opts: { party?: Party
   return v === null ? '' : toInput(state, v, opts.currency);
 }
 
-export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, savedDraftId }: { kind: string; editId?: string; draftId?: string; savedDraftId?: string }) {
+export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, savedDraftId, prefill }: { kind: string; editId?: string; draftId?: string; savedDraftId?: string; prefill?: boolean }) {
   const kind = kindProp as InvoiceKind;
   const { state, call, notify, navigate, feature, can, user, profile } = useCompany();
   // صندوق المستخدم: لغير المالك ثابت (السيرفر كمان بيفرضه)
@@ -157,9 +157,11 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const company = state.info?.name ?? '';
   // مسودة محفوظة (فواتير المسودة): بتنفتح من حالتها المحفوظة، والتعديلات غير المحفوظة عليها بتضل بتبويب لحالها
   const savedDraft = savedDraftId ? state.drafts?.[savedDraftId] : undefined;
-  const [draftId] = useState(() => (savedDraftId ? `sd-${savedDraftId}` : (draftProp ?? invoiceDrafts.latest(company, kind)?.id ?? uid())));
-  const [d] = useState(() => (editing ? undefined : ((invoiceDrafts.get(company, draftId)?.data ?? savedDraft?.data) as DraftData | undefined)));
-  const [partyId, setPartyId] = useState<string | null>(editing?.partyId ?? d?.partyId ?? null);
+  // فاتورة معبّاية سلفاً (طلبية النواقص): فاتورة جديدة بتبويب لحالها
+  const [pre] = useState(() => (prefill && !editing && !savedDraftId ? takeInvoicePrefill() : null));
+  const [draftId] = useState(() => (savedDraftId ? `sd-${savedDraftId}` : pre ? uid() : (draftProp ?? invoiceDrafts.latest(company, kind)?.id ?? uid())));
+  const [d] = useState(() => (editing || pre ? undefined : ((invoiceDrafts.get(company, draftId)?.data ?? savedDraft?.data) as DraftData | undefined)));
+  const [partyId, setPartyId] = useState<string | null>(editing?.partyId ?? d?.partyId ?? (pre?.partyId && state.parties[pre.partyId] ? pre.partyId : null));
   // قائمة الأسعار المختارة لهالفاتورة (null = قائمة الزبون)
   const [listKey, setListKey] = useState<string | null>(d?.priceList ?? null);
   const [date, setDate] = useState(editing?.date ?? d?.date ?? today());
@@ -233,7 +235,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const [vatNumber, setVatNumber] = useState(editing?.vatNumber ?? d?.vatNumber ?? '');
   const [marketerId, setMarketerId] = useState(editing?.marketerId ?? d?.marketerId ?? '');
   const marketers = useMemo(() => Object.values(state.parties).filter((p) => isMarketer(p) && !p.archived), [state.parties]);
-  const [notes, setNotes] = useState(editing?.notes ?? d?.notes ?? '');
+  const [notes, setNotes] = useState(editing?.notes ?? d?.notes ?? pre?.notes ?? '');
   const [refNo, setRefNo] = useState(editing?.ref ?? d?.ref ?? '');
   // تاريخ الاستحقاق: null = تلقائي من مهلة الزبون/المورد، '' = بدون
   const [dueOverride, setDueOverride] = useState<string | null>(editing ? (editing.dueDate ?? '') : null);
@@ -549,6 +551,17 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
       ];
     });
   };
+
+  // طلبية النواقص: الأسطر بتتعبّى مرة وحدة بأسعار الشراء المعتادة
+  useEffect(() => {
+    if (!pre?.lines.length) return;
+    const rows = pre.lines.flatMap((x) => {
+      const item = state.items[x.itemId];
+      return item ? [{ ...emptyLine(), itemId: item.id, description: itemTitle(item), unit: '', qty: String(x.qty), price: priceFor(item, ''), ...(item.attributes ? { attrs: { ...item.attributes } } : {}) }] : [];
+    });
+    if (rows.length) setLines([...rows, emptyLine()]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const used = useMemo(() => lines.filter((l) => l.itemId || l.description.trim()), [lines]);
 

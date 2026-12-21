@@ -44,3 +44,4 @@ export * from './alerts';
 export * from './collections';
 export * from './ids';
 export * from './warehouses';
+export * from './reorder';

@@ -67,3 +67,19 @@ export const invoiceDrafts = {
     if (drafts.some((d) => d.id === id)) commit(drafts.filter((d) => d.id !== id));
   },
 };
+
+/** فاتورة جديدة معبّاية سلفاً (مثلاً «طلبية النواقص»): الشاشة اللي بتفتحها بتاخدها مرة وحدة. */
+export interface InvoicePrefill {
+  partyId: string | null;
+  lines: { itemId: string; qty: number }[];
+  notes?: string;
+}
+let prefill: InvoicePrefill | null = null;
+export const setInvoicePrefill = (p: InvoicePrefill) => {
+  prefill = p;
+};
+export const takeInvoicePrefill = (): InvoicePrefill | null => {
+  const p = prefill;
+  prefill = null;
+  return p;
+};

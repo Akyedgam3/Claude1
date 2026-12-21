@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ABROAD_COUNTRIES, serialTokens, ADJUSTMENT_NAMES, TRANSIT_WAREHOUSE, expiringBatches, itemPlace, pendingShipments, resolveScan, warehouseLabel, withPlace, type Item } from '../../../core';
+import { reorderPlan, reorderText, ABROAD_COUNTRIES, serialTokens, ADJUSTMENT_NAMES, TRANSIT_WAREHOUSE, expiringBatches, itemPlace, pendingShipments, resolveScan, warehouseLabel, withPlace, type Item } from '../../../core';
 import { dateText, major, money, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { askConfirm, ConfirmButton, CurrencySelect, Empty, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker, ScanInput, SearchBox, Tabs } from '../components/ui';
 import { Icon } from '../components/icons';
 import { PlaceInput } from '../components/PlaceInput';
+import { setInvoicePrefill } from '../drafts';
+import { sendWhatsApp } from '../components/whatsapp';
 
-type Tab = 'add' | 'opening' | 'count' | 'damage' | 'transfer' | 'expiry' | 'history';
+type Tab = 'add' | 'opening' | 'count' | 'damage' | 'transfer' | 'expiry' | 'reorder' | 'history';
 
 export function StockOps({ tab: initial }: { tab?: string }) {
   const { can, feature, state } = useCompany();
   // «count:<المستودع>» بيفتح جرد مستودع معيّن
   const [first, wh] = (initial ?? '').split(':');
-  const [tab, setTab] = useState<Tab>((first as Tab) || (can('stock.adjust') ? 'add' : 'transfer'));
+  const fallback: Tab = can('stock.adjust') ? 'add' : 'transfer';
+  const [tab, setTab] = useState<Tab>(first === 'reorder' && !can('purchases.create') ? fallback : (first as Tab) || fallback);
   return (
     <div className="page">
       <PageHeader title="الجرد وعمليات المخزون" />
@@ -25,6 +28,7 @@ export function StockOps({ tab: initial }: { tab?: string }) {
           { key: 'damage', label: 'تالف / استهلاك', hidden: !can('stock.adjust') },
           { key: 'transfer', label: 'تحويل بين المستودعات', hidden: !can('stock.transfer') },
           { key: 'expiry', label: 'الصلاحية', hidden: !feature('batches') && !Object.values(state.items).some((i) => i.trackExpiry) },
+          { key: 'reorder', label: 'طلبية النواقص', hidden: !can('purchases.create') },
           { key: 'opening', label: 'الأرصدة الافتتاحية', hidden: !can('stock.adjust') },
           { key: 'history', label: 'السجل' },
         ]}
@@ -35,6 +39,7 @@ export function StockOps({ tab: initial }: { tab?: string }) {
       {tab === 'damage' && <Damage />}
       {tab === 'transfer' && <Transfer />}
       {tab === 'expiry' && <Expiry />}
+      {tab === 'reorder' && <Reorder />}
       {tab === 'history' && <History />}
     </div>
   );
@@ -1331,5 +1336,87 @@ function EditAdjustment({ id, onClose }: { id: string; onClose: (done: boolean) 
         </button>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * «طلبية النواقص»: المواد اللي تحت الحد الأدنى، مقسومة حسب آخر مورّد. الكمية مقترحة (لحد ضعف الحد الأدنى
+ * أو قد مبيع آخر 30 يوم) وبتتعدّل، وبكبسة: فاتورة شراء معبّاية للمورّد، أو الطلبية عالواتساب.
+ */
+function Reorder() {
+  const { state, navigate, notify } = useCompany();
+  const groups = useMemo(() => reorderPlan(state, today()), [state]);
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [off, setOff] = useState<Record<string, boolean>>({});
+  const chosen = (g: (typeof groups)[number]) =>
+    g.lines.filter((l) => !off[l.item.id]).map((l) => ({ item: l.item, qty: Number(qty[l.item.id] ?? l.suggest) || 0 })).filter((l) => l.qty > 0);
+  const toInvoice = (g: (typeof groups)[number]) => {
+    const lines = chosen(g);
+    if (!lines.length) return notify('اختار مادة وحدة عالأقل', 'error');
+    setInvoicePrefill({ partyId: g.partyId, lines: lines.map((l) => ({ itemId: l.item.id, qty: l.qty })), notes: 'طلبية النواقص' });
+    navigate('purchase', `prefill:${uid()}`);
+  };
+  const toWhatsApp = (g: (typeof groups)[number]) => {
+    const lines = chosen(g);
+    if (!lines.length) return notify('اختار مادة وحدة عالأقل', 'error');
+    void sendWhatsApp(g.phone, reorderText(g, state.info?.name ?? '', lines), notify);
+  };
+  if (!groups.length)
+    return (
+      <section className="card">
+        <Empty>ما في نواقص. المواد اللي إلها «حد أدنى» ببطاقتها بتطلع هون لما توصل للحد.</Empty>
+      </section>
+    );
+  return (
+    <div data-reorder>
+      <p className="muted">المواد اللي وصلت للحد الأدنى أو خلصت، مقسومة حسب آخر مورّد اشتريت منو. الكمية مقترحة لحد ضعف الحد الأدنى، أو قد مبيعك بآخر 30 يوم إذا أكتر، وفيك تعدّلها.</p>
+      {groups.map((g) => (
+        <section className="card" key={g.partyId ?? '-'} data-reorder-group={g.partyId ?? ''}>
+          <div className="toolbar">
+            <h3 style={{ margin: 0 }}>{g.name} <span className="muted">({g.lines.length})</span></h3>
+            <div className="button-row">
+              <button type="button" className="primary" data-reorder-invoice onClick={() => toInvoice(g)}>
+                <Icon name="purchase" /> فاتورة شراء
+              </button>
+              <button type="button" data-reorder-wa onClick={() => toWhatsApp(g)}>
+                واتساب للمورّد
+              </button>
+            </div>
+          </div>
+          <table className="table">
+            <thead>
+              <tr>
+                <th style={{ width: 40 }} />
+                <th>المادة</th>
+                <th>الرصيد</th>
+                <th>الحد الأدنى</th>
+                <th>مبيع 30 يوم</th>
+                <th style={{ width: 120 }}>الكمية للطلب</th>
+              </tr>
+            </thead>
+            <tbody>
+              {g.lines.map((l) => (
+                <tr key={l.item.id} className={off[l.item.id] ? 'muted' : undefined}>
+                  <td>
+                    <input type="checkbox" aria-label="ضمن الطلبية" checked={!off[l.item.id]} onChange={(e) => setOff((o) => ({ ...o, [l.item.id]: !e.target.checked }))} />
+                  </td>
+                  <td>
+                    <ItemName item={l.item} />
+                  </td>
+                  <td className={l.qty <= 0 ? 'neg' : undefined}>
+                    {qtyText(l.qty)} {l.item.unit}
+                  </td>
+                  <td>{qtyText(l.min)}</td>
+                  <td>{qtyText(l.sold30)}</td>
+                  <td>
+                    <input inputMode="decimal" data-reorder-qty={l.item.id} value={qty[l.item.id] ?? String(l.suggest)} onChange={(e) => setQty((q) => ({ ...q, [l.item.id]: e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, '') }))} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </div>
   );
 }

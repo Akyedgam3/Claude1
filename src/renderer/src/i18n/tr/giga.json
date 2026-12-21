@@ -468,5 +468,15 @@
   "عم نجرّب كل المنافذ...": "Tüm portlar deneniyor...",
   "عم نقرا...": "Okunuyor...",
   "اقرا الوزن": "Ağırlığı oku",
-  "الأوقية": "Ons"
+  "الأوقية": "Ons",
+  "طلبية النواقص": "Eksik siparişi",
+  "واتساب للمورّد": "Tedarikçiye WhatsApp",
+  "ضمن الطلبية": "Siparişe dahil",
+  "الحد الأدنى": "Minimum stok",
+  "مبيع 30 يوم": "30 günlük satış",
+  "الكمية للطلب": "Sipariş miktarı",
+  "اختار مادة وحدة عالأقل": "En az bir ürün seçin",
+  "ما في نواقص. المواد اللي إلها «حد أدنى» ببطاقتها بتطلع هون لما توصل للحد.": "Eksik yok. Kartında «minimum stok» olan ürünler bu sınıra inince burada görünür.",
+  "المواد اللي وصلت للحد الأدنى أو خلصت، مقسومة حسب آخر مورّد اشتريت منو. الكمية مقترحة لحد ضعف الحد الأدنى، أو قد مبيعك بآخر 30 يوم إذا أكتر، وفيك تعدّلها.": "Minimum stoka inen veya biten ürünler, en son alındığı tedarikçiye göre gruplanır. Önerilen miktar minimum stokun iki katına kadar ya da daha fazlaysa son 30 günlük satış kadardır; değiştirebilirsiniz.",
+  "بدون مورّد": "Tedarikçisiz"
 }

@@ -585,7 +585,7 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
     case 'purchase':
     case 'sale_return':
     case 'purchase_return':
-      return <InvoiceEditor key={`${screen.key}-${p ?? ''}`} kind={screen.key} {...(p?.startsWith('draft:') ? { draftId: p.slice(6) } : p?.startsWith('sd:') ? { savedDraftId: p.slice(3) } : p ? { editId: p } : {})} />;
+      return <InvoiceEditor key={`${screen.key}-${p ?? ''}`} kind={screen.key} {...(p?.startsWith('draft:') ? { draftId: p.slice(6) } : p?.startsWith('sd:') ? { savedDraftId: p.slice(3) } : p?.startsWith('prefill:') ? { prefill: true } : p ? { editId: p } : {})} />;
     case 'invoices':
       return <Invoices key={p ?? ''} {...(p ? { initial: p } : {})} />;
     case 'invoice':
