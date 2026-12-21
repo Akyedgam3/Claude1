@@ -1,18 +1,20 @@
 // لوحات الأسعار بالليرة السورية الجديدة (كمبيوتر، جوال، عن بعد، ربط الموقع).
-// node marketing/prices-2027/lira-boards.mjs [سعر الدولار]  ← out/Wazn-SYP-*.png و .pdf
+// node marketing/prices-2027/lira-boards.mjs [سعر الدولار] [--agents (سعر الوكيل/الزبون/الربح)]  ← out/Wazn-SYP-*.png و .pdf
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RATE = Number(process.argv[2] || 157);
+const AGENT = process.argv.includes('--agents');
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, 'out');
 fs.mkdirSync(out, { recursive: true });
 
-const syp = (usd) => (Math.round((usd * RATE) / 50) * 50).toLocaleString('en-US');
+const sypN = (usd) => Math.round((usd * RATE) / 50) * 50;
+const syp = (usd) => sypN(usd).toLocaleString('en-US');
 const ICON = {
   pc: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   mobile: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
@@ -46,6 +48,9 @@ const BOARDS = [
   },
 ];
 
+const AGENT_BOARDS = BOARDS.slice(0, 3).map((bd) => ({ ...bd, name: bd.name.replace('Wazn-SYP-', 'Wazn-SYP-Agents-'), badge: 'للوكلاء ونقاط البيع', sub: 'أسعار الوكيل',
+  lead: 'بتاخد الرخصة بنص سعرها، وبتبيعها للزبون بالسعر الرسمي، والنص التاني ربحك.',
+  incl: ['النص بالنص: نص السعر ربحك', 'لوحة خاصة فيك تفعّل منها زباينك', 'رصيدك بيضل لحد ما تبيعو', 'فيديوهات وتدريب ببلاش', 'دعم فني إلك ولزباينك', 'الرخصة على جهازين'] }));
 const html = (bd) => `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><style>
 html, body { width: 1080px; height: 1350px; overflow: hidden; }
 body { background: radial-gradient(900px 700px at 100% -5%, rgba(95,224,191,.35), transparent 60%), radial-gradient(800px 600px at -10% 105%, rgba(233,168,76,.22), transparent 60%), linear-gradient(165deg, #fbfdfc, #eef5f1 60%, #e4f0ea); }
@@ -59,7 +64,10 @@ h1 svg { width: 58px; height: 58px; color: var(--g2); flex: none; }
 h1 span { color: var(--g2); font-size: 40px; }
 .lead { font-size: 26px; font-weight: 600; color: var(--muted); margin-top: 8px; }
 .tbl { margin-top: 16px; background: #fff; border-radius: 34px; box-shadow: 0 30px 60px -34px rgba(6,50,40,.45); overflow: hidden; }
-.hd, .r { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; }
+.hd, .r { display: grid; grid-template-columns: ${AGENT ? '1.15fr 1fr 1fr 1fr' : '1.3fr 1fr'}; align-items: center; }
+.hd div:not(:first-child) { text-align: center; }
+.r .p.s { font-size: ${AGENT ? 32 : 46}px; }
+.r .p.k { color: #b26a12; }
 .hd { background: linear-gradient(150deg, #16a283, #0f6e5c 70%); color: #fff; padding: 14px 38px; font-size: 30px; font-weight: 900; }
 .hd div:last-child { text-align: center; }
 .r { padding: ${bd.rows.length > 5 ? 4 : 8}px 38px; border-bottom: 2px solid var(--line); }
@@ -80,28 +88,28 @@ h1 span { color: var(--g2); font-size: 40px; }
 <div class="top"><div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div><div class="badge">${bd.badge}</div></div>
 <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[bd.icon]}</svg>${bd.title} <span>${bd.sub}</span></h1>
 <p class="lead">${bd.lead}</p>
-<div class="tbl"><div class="hd"><div>المدة</div><div>السعر</div></div>
-${bd.rows.map(([n, s, usd, best]) => `<div class="r${best ? ' best' : ''}"><div><b>${n}</b>${s ? `<small>${s}</small>` : ''}</div><div class="p">${syp(usd)}<em>ل.س</em></div></div>`).join('\n')}
+<div class="tbl"><div class="hd"${AGENT ? ' style="font-size:25px;padding:14px 26px"' : ''}>${AGENT ? '<div>المدة</div><div>سعر الوكيل</div><div>للزبون</div><div>ربحك</div>' : '<div>المدة</div><div>السعر</div></div>'}${AGENT ? '</div>' : ''}
+${bd.rows.map(([n, s, usd, best]) => `<div class="r${best ? ' best' : ''}"><div><b>${n}</b>${s ? `<small>${s}</small>` : ''}</div>${AGENT ? `<div class="p s">${syp(usd / 2)}</div><div class="p s" style="color:var(--muted)">${syp(usd)}</div><div class="p s k">${(sypN(usd) - sypN(usd / 2)).toLocaleString('en-US')}</div>` : `<div class="p">${syp(usd)}<em>ل.س</em></div>`}</div>`).join('\n')}
 </div>
 <div class="incl">${bd.incl.map((x) => `<div><i>✓</i>${x}</div>`).join('')}</div>
-<p class="note">الأسعار بالليرة السورية الجديدة.</p>
+<p class="note">${AGENT ? 'الأسعار بالليرة السورية الجديدة. البيع للزبون بالسعر الرسمي بالضبط، لا أغلى ولا أرخص.' : 'الأسعار بالليرة السورية الجديدة.'}</p>
 <div class="foot"><div class="site">waznsy.com</div><div class="wa">للاشتراك والتفعيل (واتساب)<b>+963 968 037 609</b><b>+963 980 072 891</b></div></div>
 </div></body></html>`;
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--allow-file-access-from-files'] });
-for (const bd of BOARDS) {
+for (const bd of AGENT ? AGENT_BOARDS : BOARDS) {
   const file = path.join(here, `_${bd.name}.html`);
   fs.writeFileSync(file, html(bd));
   const p = await b.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 2 });
   await p.goto(`file://${file}`);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
-  const over = await p.evaluate(() => document.querySelector('.foot').getBoundingClientRect().bottom > 1350);
+  const over = await p.evaluate(() => document.querySelector('.foot').getBoundingClientRect().bottom > 1350 || [...document.querySelectorAll('.r > div, .hd > div')].some((e) => e.scrollWidth > e.clientWidth + 1));
   if (over) console.log('WARNING: overflows', bd.name);
   await p.screenshot({ path: path.join(out, `${bd.name}.png`), clip: { x: 0, y: 0, width: 1080, height: 1350 } });
   await p.pdf({ path: path.join(out, `${bd.name}.pdf`), width: '1080px', height: '1350px', printBackground: true, pageRanges: '1' });
   await p.close();
   fs.unlinkSync(file);
-  console.log(bd.name, bd.rows.map((r) => `${r[0]}=${syp(r[2])}`).join(' | '));
+  console.log(bd.name, bd.rows.map((r) => `${r[0]}=${AGENT ? syp(r[2] / 2) + '/' : ''}${syp(r[2])}`).join(' | '));
 }
 await b.close();
