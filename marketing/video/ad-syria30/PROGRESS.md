@@ -1,5 +1,5 @@
 # PROGRESS – ad-syria30 (إعلان سوريا المحلي 30 ث، عمودي)   (updated 2026-12-22)
-Phase: stills (بانتظار موافقة صاحب المشروع على الصور الثابتة plan/stills-v1.jpg)
+Phase: DONE — Wazn-Syria-30s.mp4 (scratchpad, 14.8MB) انبعت لصاحب المشروع
 Done:
 - الصوت: assets/vo/vo.wav (ElevenLabs من برومبتنا، 28.3 ث)، التوقيتات plan/transcript.json.
 - لقطات حقيقية بالليرة (cap*.mts على www:8790، cur SYP) — الصور بالـ scratchpad sy30/shots مش بـ git.
