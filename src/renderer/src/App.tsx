@@ -28,6 +28,7 @@ import { Statements } from './screens/Statements';
 import { CashBox } from './screens/CashBox';
 import { Journal } from './screens/Journal';
 import { LockScreen } from './screens/LockScreen';
+import { InstallGate, needsInstall } from './cloud/InstallGate';
 import { GroupSendHint } from './components/GroupSendHint';
 import { Parties } from './screens/Parties';
 import { Pos } from './screens/Pos';
@@ -118,6 +119,7 @@ export function App() {
       return '';
     }
   });
+  const [gate, setGate] = useState(() => IS_WEB && needsInstall());
   const moneyHidden = useSyncExternalStore(moneyMask.subscribe, moneyMask.get);
   useEffect(() => {
     noteIdleDispatcher();
@@ -370,6 +372,15 @@ export function App() {
   );
   const lic = info.license;
 
+  // الجوال من المتصفح (مش من الأيقونة): منطلب يضيفو عالشاشة الرئيسية، إلا رابط الاتصال عن بعد (QR)
+  if (gate && !info.session && !/^#c=/.test(location.hash)) {
+    return (
+      <>
+        <InstallGate existing={webMode === 'local' || !lic.locked} onContinue={() => setGate(false)} />
+        {toastEl}
+      </>
+    );
+  }
   // البرنامج لا يفتح بدون ترخيص (إلا الاتصال بجهاز رئيسي مرخّص)
   if (!info.session) {
     return (

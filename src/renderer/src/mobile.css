@@ -1326,3 +1326,29 @@ body.mobile .collect table.m-cards tr td { background: transparent; }
 body.mobile .serials-box:has(> .camera-scan) { display: flex; gap: 8px; align-items: flex-start; }
 body.mobile .serials-box > textarea { flex: 1; min-width: 0; }
 body.mobile .serials-box > .camera-scan { flex: none; }
+
+/* نسخة الويب من المتصفح على جوال: «ضيف وزن عالشاشة الرئيسية» */
+.install-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(48px, env(safe-area-inset-top)) 20px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  background: radial-gradient(600px 400px at 50% 0%, rgba(95, 224, 191, 0.18), transparent 70%), linear-gradient(170deg, #0f3a32, #0b2d27 70%);
+  color: #e9f4f0;
+}
+.install-gate .ig-logo { width: 92px; height: 92px; border-radius: 22px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35); }
+.install-gate h2 { font-size: 24px; font-weight: 900; margin: 6px 0 0; color: #fff; }
+.install-gate .ig-lead { font-size: 15px; color: #b9d3cb; max-width: 420px; margin: 0; line-height: 1.7; }
+.install-gate .ig-steps { list-style: none; padding: 14px; margin: 8px 0 0; width: 100%; max-width: 440px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; display: grid; gap: 12px; text-align: right; }
+.install-gate .ig-steps li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.7; }
+.install-gate .ig-steps i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; background: rgba(255, 255, 255, 0.12); }
+.install-gate .ig-key { vertical-align: middle; display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.14); font-size: 16px; }
+.install-gate .ig-why { font-size: 13px; color: #9fbdb4; max-width: 420px; margin: 0; line-height: 1.7; }
+.install-gate .ig-existing { width: 100%; max-width: 440px; padding: 14px; border-radius: 16px; background: rgba(233, 168, 76, 0.14); border: 1px solid rgba(233, 168, 76, 0.4); text-align: right; font-size: 14px; line-height: 1.7; }
+.install-gate .ig-existing p { margin: 6px 0 10px; color: #f3e2c6; }
+.install-gate .ig-existing button, .install-gate .ig-more { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; padding: 8px 18px; font: inherit; font-weight: 700; }
