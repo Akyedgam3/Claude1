@@ -41,7 +41,7 @@ import { useSticky } from '../components/sticky';
 import { drawLabel } from '../components/labelRaster';
 import { ImportFiles } from '../components/ImportFiles';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, type TsplOptions } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, escposJob, escposTest, type TsplOptions } from '../../../core';
 import { api, IS_MOBILE, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
@@ -1546,7 +1546,7 @@ function VariantsForm({ onClose }: { onClose: () => void }) {
 /** مقاسات ورق الملصقات الشائعة (عرض × ارتفاع بالمليمتر). */
 const LABEL_SIZES: [number, number][] = [[40, 30], [50, 30], [50, 25], [38, 25], [30, 20], [60, 40], [58, 40], [100, 50]];
 /** mode: 'driver' = عن طريق تعريف ويندوز، 'tspl' = مباشر للطابعة (المقاس والفراغ بالأوامر). */
-type LabelPrefs = { w: number; h: number; name: boolean; price: boolean; code: boolean; mode: 'driver' | 'tspl'; gap: number; flip: boolean; dx: number; dy: number; density: number; printer: string };
+type LabelPrefs = { w: number; h: number; name: boolean; price: boolean; code: boolean; mode: 'driver' | 'tspl' | 'escpos'; gap: number; flip: boolean; dx: number; dy: number; density: number; printer: string };
 const LABEL_DIRECT = { mode: 'driver' as const, gap: 2, flip: false, dx: 0, dy: 0, density: 8, printer: '' };
 const LABEL_KEY = 'wazn.labels';
 function readLabelPrefs(): LabelPrefs {
@@ -1561,7 +1561,7 @@ function readLabelPrefs(): LabelPrefs {
         name: v.name !== false,
         price: v.price !== false,
         code: v.code !== false,
-        mode: v.mode === 'tspl' ? 'tspl' : 'driver',
+        mode: v.mode === 'tspl' || v.mode === 'escpos' ? v.mode : 'driver',
       };
   } catch {
     // أول مرة
@@ -1597,7 +1597,8 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
   const style = { ['--lw' as string]: `${prefs.w}mm`, ['--lh' as string]: `${prefs.h}mm` } as React.CSSProperties;
   const [printers, setPrinters] = useState<{ name: string; label: string }[]>([]);
   const [busy, setBusy] = useState(false);
-  const direct = !IS_MOBILE && prefs.mode === 'tspl';
+  const direct = !IS_MOBILE && prefs.mode !== 'driver';
+  const receipt = direct && prefs.mode === 'escpos';
   const directPrinter = prefs.printer || state.info?.print?.printers?.label || '';
   useEffect(() => {
     if (!IS_MOBILE) void api.printers().then(setPrinters, () => setPrinters([]));
@@ -1617,7 +1618,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
   };
   const printDirect = () =>
     sendRaw(
-      tsplJob(
+      (receipt ? escposJob : tsplJob)(
         items
           .map((i) => ({ i, copies: toNum(counts[i.id] ?? '0') }))
           .filter((x) => x.copies > 0)
@@ -1704,6 +1705,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
             <select value={prefs.mode} onChange={(e) => setPrefs({ mode: e.target.value as LabelPrefs['mode'] })}>
               <option value="driver">عن طريق تعريف ويندوز</option>
               <option value="tspl">مباشر للطابعة (Xprinter وأمثالها)</option>
+              <option value="escpos">مباشر لطابعة إيصالات (كاشير) فيها ملصقات</option>
             </select>
           </Field>
           {direct && (
@@ -1722,15 +1724,17 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
               <Field label="الفراغ بين الملصقات (مم)">
                 <input inputMode="decimal" value={prefs.gap} onChange={(e) => setPrefs({ gap: Math.min(20, Math.max(0, Number(e.target.value) || 0)) })} style={{ maxWidth: 80 }} />
               </Field>
-              <Field label="إزاحة (مم): يمين/يسار، فوق/تحت">
+              <Field label={receipt ? 'إزاحة (مم): لليمين، فوق/تحت' : 'إزاحة (مم): يمين/يسار، فوق/تحت'}>
                 <span className="inline-unit">
-                  <input inputMode="decimal" value={prefs.dx} onChange={(e) => setPrefs({ dx: Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة أفقية" />
+                  <input inputMode="decimal" value={prefs.dx} onChange={(e) => setPrefs({ dx: receipt ? Math.min(70, Math.max(0, Number(e.target.value) || 0)) : Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة أفقية" />
                   <input inputMode="decimal" value={prefs.dy} onChange={(e) => setPrefs({ dy: Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة عمودية" />
                 </span>
               </Field>
-              <Field label="الغمق (0 - 15)">
-                <input inputMode="numeric" value={prefs.density} onChange={(e) => setPrefs({ density: Math.min(15, Math.max(0, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} />
-              </Field>
+              {!receipt && (
+                <Field label="الغمق (0 - 15)">
+                  <input inputMode="numeric" value={prefs.density} onChange={(e) => setPrefs({ density: Math.min(15, Math.max(0, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} />
+                </Field>
+              )}
               <label className="check">
                 <input type="checkbox" checked={prefs.flip} onChange={(e) => setPrefs({ flip: e.target.checked })} /> اقلب الطباعة (طالعة بالمقلوب)
               </label>
@@ -1741,7 +1745,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
 
       <div className="button-row" style={{ margin: '10px 0' }}>
         {direct && (
-          <button disabled={busy} onClick={() => void sendRaw(tsplTest(tsplOpts()))}>
+          <button disabled={busy} onClick={() => void sendRaw(receipt ? escposTest(tsplOpts()) : tsplTest(tsplOpts()))}>
             ملصق تجريبي
           </button>
         )}
@@ -1753,9 +1757,11 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
         </button>
       </div>
       <p className="muted" style={{ fontSize: 13 }}>
-        {direct
+        {receipt
+          ? '💡 لطابعة الكاشير (اللي بتطبع إيصالات) وفيها رول ملصقات: اكتب مقاس الملصق والفراغ، واطبع «ملصق تجريبي». رأس الطابعة أعرض من الملصق، فإذا الإطار طالع مقصوص أو مش فوق الملصق زيد «الإزاحة لليمين» (مثلاً 10، 20، 30 مم) لحد ما يجي فوقه بالظبط.'
+          : direct
           ? '💡 الطباعة المباشرة ما بتحتاج ضبط بويندوز: قيس الملصق والفراغ بينهن بالمسطرة واكتبهن هون، واطبع «ملصق تجريبي»: لازم يطلع الإطار على حدود الملصق بالظبط. إذا مزحوط شوي عدّل الإزاحة.'
-          : '💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة».'}
+          : '💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة»، وإذا طابعتك طابعة إيصالات (كاشير) اختار «مباشر لطابعة إيصالات».'}
       </p>
       <div className="print-area labels" style={style}>
         {list.map((i, n) => (

@@ -523,5 +523,9 @@
   "كمّل بالمتصفح هالمرة": "Bu sefer tarayıcıda devam et",
   "ما لقيت الخيار؟": "Seçeneği bulamadınız mı?",
   "لازم تفتح الرابط بسفاري نفسه (مش من داخل واتساب أو فيسبوك): اكبس ··· أو أيقونة البوصلة واختار «فتح في سفاري».": "Bağlantıyı Safari'nin kendisinde açın (WhatsApp veya Facebook içinden değil): ··· veya pusula simgesine dokunup «Safari'de Aç»ı seçin.",
-  "افتح الرابط بكروم (مش من داخل واتساب أو فيسبوك). ولأندرويد في كمان تطبيق وزن الكامل من waznsy.com.": "Bağlantıyı Chrome'da açın (WhatsApp veya Facebook içinden değil). Android için waznsy.com'da tam Wazn uygulaması da var."
+  "افتح الرابط بكروم (مش من داخل واتساب أو فيسبوك). ولأندرويد في كمان تطبيق وزن الكامل من waznsy.com.": "Bağlantıyı Chrome'da açın (WhatsApp veya Facebook içinden değil). Android için waznsy.com'da tam Wazn uygulaması da var.",
+  "مباشر لطابعة إيصالات (كاشير) فيها ملصقات": "Etiket takılı fiş (kasa) yazıcısına doğrudan",
+  "إزاحة (مم): لليمين، فوق/تحت": "Kaydırma (mm): sağa, yukarı/aşağı",
+  "💡 لطابعة الكاشير (اللي بتطبع إيصالات) وفيها رول ملصقات: اكتب مقاس الملصق والفراغ، واطبع «ملصق تجريبي». رأس الطابعة أعرض من الملصق، فإذا الإطار طالع مقصوص أو مش فوق الملصق زيد «الإزاحة لليمين» (مثلاً 10، 20، 30 مم) لحد ما يجي فوقه بالظبط.": "💡 İçinde etiket rulosu olan kasa (fiş) yazıcısı için: etiket ölçüsünü ve boşluğu yazın, «Deneme etiketi» yazdırın. Yazıcı kafası etiketten geniştir; çerçeve kesik çıkıyor ya da etiketin üstüne gelmiyorsa tam üstüne gelene kadar «sağa kaydırma»yı artırın (örneğin 10, 20, 30 mm).",
+  "💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة»، وإذا طابعتك طابعة إيصالات (كاشير) اختار «مباشر لطابعة إيصالات».": "💡 Etiket yazıcısında: içindeki kâğıdın ölçüsünü seçin ve Windows yazıcı ayarlarında da aynı ölçüyü girin. Etiketler kayıyor ya da yan çıkıyorsa «Yazıcıya doğrudan»ı deneyin; yazıcınız fiş (kasa) yazıcısıysa «Fiş yazıcısına doğrudan»ı seçin."
 }

@@ -85,6 +85,100 @@ export function tsplTest(o: TsplOptions): Uint8Array {
   return tsplJob([{ bitmap: { widthBytes, height: hd, bits }, copies: 2 }], o);
 }
 
+/**
+ * نفس الملصقات بس لطابعة إيصالات (كاشير، ESC/POS) حاطين فيها رول ملصقات: هي ما بتفهم TSPL
+ * (بتطبع الأوامر كنص)، فمنبعت كل ملصق صورة بأمر GS v 0 ومنلفّ الورق بطول الملصق + الفراغ.
+ * رأس الطباعة أعرض من الملصق، فالإزاحة الأفقية (dx، حتى 70 مم) بتجيب الصورة فوق الملصق.
+ */
+export function escposJob(labels: { bitmap: LabelBitmap; copies: number }[], o: TsplOptions): Uint8Array {
+  const h = num(o.h, 10, 300, 30);
+  const gap = num(o.gap, 0, 20, 2);
+  const left = Math.round(num(o.dx ?? 0, 0, 70, 0) * TSPL_DOTS_PER_MM);
+  const top = Math.round(num(o.dy ?? 0, -10, 10, 0) * TSPL_DOTS_PER_MM);
+  const labelDots = Math.round(h * TSPL_DOTS_PER_MM);
+  const parts: Uint8Array[] = [new Uint8Array([0x1b, 0x40, 0x1b, 0x33, 0x00])]; // ESC @ ، ESC 3 0 (بلا فراغ أسطر)
+  for (const { bitmap, copies } of labels) {
+    const n = Math.round(num(copies, 0, 500, 0));
+    if (!n) continue;
+    const img = padBitmap(o.flip ? rotate180(bitmap) : bitmap, left, top, labelDots);
+    const one = concat([...rasterBands(img), feed(Math.round((h + gap) * TSPL_DOTS_PER_MM) - img.height)]);
+    for (let c = 0; c < n; c++) parts.push(one);
+  }
+  return concat(parts);
+}
+
+/** صفحة تجريبية لطابعة الإيصالات: نفس إطار tsplTest. */
+export function escposTest(o: TsplOptions): Uint8Array {
+  const t = testBitmap(o);
+  return escposJob([{ bitmap: t, copies: 2 }], o);
+}
+
+function testBitmap(o: TsplOptions): LabelBitmap {
+  const wd = Math.round(num(o.w, 10, 120, 40) * TSPL_DOTS_PER_MM);
+  const hd = Math.round(num(o.h, 10, 300, 30) * TSPL_DOTS_PER_MM);
+  const widthBytes = Math.ceil(wd / 8);
+  const bits = new Uint8Array(widthBytes * hd);
+  const set = (x: number, y: number) => {
+    if (x >= 0 && x < wd && y >= 0 && y < hd) bits[y * widthBytes + (x >> 3)]! |= 0x80 >> (x & 7);
+  };
+  for (let t = 0; t < 3; t++) {
+    for (let x = 0; x < wd; x++) (set(x, t), set(x, hd - 1 - t));
+    for (let y = 0; y < hd; y++) (set(t, y), set(wd - 1 - t, y));
+  }
+  for (let x = 0; x < wd; x++) set(x, hd >> 1);
+  for (let y = 0; y < hd; y++) set(wd >> 1, y);
+  return { widthBytes, height: hd, bits };
+}
+
+/** فراغ عاليسار (left نقطة) وفوق/قص من فوق (top)، والطول ما بيزيد عن الملصق. */
+function padBitmap(b: LabelBitmap, left: number, top: number, maxH: number): LabelBitmap {
+  const srcW = b.widthBytes * 8;
+  const widthBytes = Math.ceil((srcW + left) / 8);
+  const height = Math.min(maxH, Math.max(1, b.height + top));
+  const bits = new Uint8Array(widthBytes * height);
+  for (let y = 0; y < height; y++) {
+    const sy = y - top;
+    if (sy < 0 || sy >= b.height) continue;
+    for (let x = 0; x < srcW; x++) {
+      if (!(b.bits[sy * b.widthBytes + (x >> 3)]! & (0x80 >> (x & 7)))) continue;
+      const dx = x + left;
+      bits[y * widthBytes + (dx >> 3)]! |= 0x80 >> (dx & 7);
+    }
+  }
+  return { widthBytes, height, bits };
+}
+
+function rotate180(b: LabelBitmap): LabelBitmap {
+  const w = b.widthBytes * 8;
+  const bits = new Uint8Array(b.bits.length);
+  for (let y = 0; y < b.height; y++)
+    for (let x = 0; x < w; x++)
+      if (b.bits[y * b.widthBytes + (x >> 3)]! & (0x80 >> (x & 7))) {
+        const nx = w - 1 - x;
+        const ny = b.height - 1 - y;
+        bits[ny * b.widthBytes + (nx >> 3)]! |= 0x80 >> (nx & 7);
+      }
+  return { ...b, bits };
+}
+
+/** GS v 0 على شرايح 255 سطر (بعض الطابعات ذاكرتها صغيرة). */
+function rasterBands(b: LabelBitmap): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  for (let y = 0; y < b.height; y += 255) {
+    const rows = Math.min(255, b.height - y);
+    out.push(new Uint8Array([0x1d, 0x76, 0x30, 0x00, b.widthBytes & 0xff, b.widthBytes >> 8, rows & 0xff, rows >> 8]));
+    out.push(b.bits.slice(y * b.widthBytes, (y + rows) * b.widthBytes));
+  }
+  return out;
+}
+
+/** لفّ الورق n نقطة (ESC J بحد 255 كل مرة). */
+function feed(dots: number): Uint8Array {
+  const out: number[] = [];
+  for (let d = Math.max(0, dots); d > 0; d -= 255) out.push(0x1b, 0x4a, Math.min(255, d));
+  return new Uint8Array(out);
+}
+
 /** صورة RGBA (من canvas) ← 1-bit: الغامق أسود. */
 export function toBitmap(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, threshold = 160): LabelBitmap {
   const widthBytes = Math.ceil(width / 8);

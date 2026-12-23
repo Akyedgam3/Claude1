@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toBitmap, tsplJob, tsplTest } from '../src/core/tspl';
+import { escposJob, escposTest, toBitmap, tsplJob, tsplTest } from '../src/core/tspl';
 
 const text = (b: Uint8Array) => Buffer.from(b).toString('latin1');
 
@@ -39,5 +39,32 @@ describe('TSPL label printing', () => {
     const b = toBitmap(rgba, 4, 1);
     expect(b.widthBytes).toBe(1);
     expect(b.bits[0]).toBe(0b1001_0000);
+  });
+
+  it('ESC/POS: receipt printers get each label as a raster image, shifted right and fed to the next label', () => {
+    // 8×2 نقطة، أول سطر كلو أسود
+    const bitmap = { widthBytes: 1, height: 2, bits: new Uint8Array([0xff, 0x00]) };
+    const job = escposJob([{ bitmap, copies: 2 }], { w: 40, h: 30, gap: 2, dx: 1 });
+    expect([...job.slice(0, 5)]).toEqual([0x1b, 0x40, 0x1b, 0x33, 0x00]);
+    const s = text(job);
+    expect(s).not.toContain('SIZE');
+    // GS v 0: عرض 2 بايت (8 نقاط إزاحة + 8)، سطرين
+    const at = job.indexOf(0x1d);
+    expect([...job.slice(at, at + 8)]).toEqual([0x1d, 0x76, 0x30, 0x00, 2, 0, 2, 0]);
+    expect([...job.slice(at + 8, at + 12)]).toEqual([0x00, 0xff, 0x00, 0x00]);
+    // لفّ (30+2)×8 - 2 = 254 نقطة
+    expect([...job.slice(at + 12, at + 15)]).toEqual([0x1b, 0x4a, 254]);
+    // نسختين
+    expect(s.split('\x1dv0').length - 1).toBe(2);
+  });
+
+  it('ESC/POS: flip, tall labels in bands, and a test page', () => {
+    const bitmap = { widthBytes: 1, height: 2, bits: new Uint8Array([0x80, 0x00]) };
+    const flipped = escposJob([{ bitmap, copies: 1 }], { w: 40, h: 30, gap: 0, flip: true });
+    const at = flipped.indexOf(0x1d);
+    expect([...flipped.slice(at + 8, at + 10)]).toEqual([0x00, 0x01]);
+    const t = escposTest({ w: 40, h: 50, gap: 2 });
+    // 50 مم = 400 سطر = شريحتين (255 + 145)، ونسختين
+    expect(text(t).split('\x1dv0').length - 1).toBe(4);
   });
 });
