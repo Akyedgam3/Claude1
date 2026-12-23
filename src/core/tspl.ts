@@ -94,16 +94,21 @@ export function escposJob(labels: { bitmap: LabelBitmap; copies: number }[], o: 
   const h = num(o.h, 10, 300, 30);
   const gap = num(o.gap, 0, 20, 2);
   const left = Math.round(num(o.dx ?? 0, 0, 70, 0) * TSPL_DOTS_PER_MM);
-  const top = Math.round(num(o.dy ?? 0, -10, 10, 0) * TSPL_DOTS_PER_MM);
   const labelDots = Math.round(h * TSPL_DOTS_PER_MM);
+  const pitch = Math.round((h + gap) * TSPL_DOTS_PER_MM);
+  // طابعة الإيصالات ما بتحس بالفراغ بين الملصقات: الإزاحة فوق/تحت = لفّ ورق قبل أول ملصق
+  // (أي قيمة، بتنحسب على طول ملصق + فراغ)، وبالآخر منكمّل الدورة فالطباعة الجاية بتبلش من نفس المكان.
+  const shift = ((Math.round(num(o.dy ?? 0, -400, 400, 0) * TSPL_DOTS_PER_MM) % pitch) + pitch) % pitch;
   const parts: Uint8Array[] = [new Uint8Array([0x1b, 0x40, 0x1b, 0x33, 0x00])]; // ESC @ ، ESC 3 0 (بلا فراغ أسطر)
+  if (shift) parts.push(feed(shift));
   for (const { bitmap, copies } of labels) {
     const n = Math.round(num(copies, 0, 500, 0));
     if (!n) continue;
-    const img = padBitmap(o.flip ? rotate180(bitmap) : bitmap, left, top, labelDots);
-    const one = concat([...rasterBands(img), feed(Math.round((h + gap) * TSPL_DOTS_PER_MM) - img.height)]);
+    const img = padBitmap(o.flip ? rotate180(bitmap) : bitmap, left, 0, labelDots);
+    const one = concat([...rasterBands(img), feed(pitch - img.height)]);
     for (let c = 0; c < n; c++) parts.push(one);
   }
+  if (shift) parts.push(feed(pitch - shift));
   return concat(parts);
 }
 

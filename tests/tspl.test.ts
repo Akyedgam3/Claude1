@@ -58,6 +58,18 @@ describe('TSPL label printing', () => {
     expect(s.split('\x1dv0').length - 1).toBe(2);
   });
 
+  it('ESC/POS: up/down shift = paper feed before (any size), then completes the cycle', () => {
+    const bitmap = { widthBytes: 1, height: 2, bits: new Uint8Array([0x80, 0x00]) };
+    const plain = escposJob([{ bitmap, copies: 1 }], { w: 40, h: 30, gap: 2 });
+    const job = escposJob([{ bitmap, copies: 1 }], { w: 40, h: 30, gap: 2, dy: 15 });
+    // 15 مم = 120 نقطة قبل، وبالآخر 256 - 120 = 136
+    expect([...job.slice(5, 8)]).toEqual([0x1b, 0x4a, 120]);
+    expect([...job.slice(-3)]).toEqual([0x1b, 0x4a, 136]);
+    expect(job.length).toBe(plain.length + 6);
+    // سالب = نفس الشي من الدورة: -17 مم ≡ 15 مم (طول 32)
+    expect([...escposJob([{ bitmap, copies: 1 }], { w: 40, h: 30, gap: 2, dy: -17 })]).toEqual([...job]);
+  });
+
   it('ESC/POS: flip, tall labels in bands, and a test page', () => {
     const bitmap = { widthBytes: 1, height: 2, bits: new Uint8Array([0x80, 0x00]) };
     const flipped = escposJob([{ bitmap, copies: 1 }], { w: 40, h: 30, gap: 0, flip: true });

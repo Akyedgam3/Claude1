@@ -1733,7 +1733,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
               <Field label={receipt ? 'إزاحة (مم): لليمين، فوق/تحت' : 'إزاحة (مم): يمين/يسار، فوق/تحت'}>
                 <span className="inline-unit">
                   <input inputMode="decimal" value={prefs.dx} onChange={(e) => setPrefs({ dx: receipt ? Math.min(70, Math.max(0, Number(e.target.value) || 0)) : Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة أفقية" />
-                  <input inputMode="decimal" value={prefs.dy} onChange={(e) => setPrefs({ dy: Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة عمودية" />
+                  <input inputMode="decimal" value={prefs.dy} onChange={(e) => setPrefs({ dy: receipt ? Math.min(400, Math.max(-400, Number(e.target.value) || 0)) : Math.min(10, Math.max(-10, Number(e.target.value) || 0)) })} style={{ maxWidth: 64 }} aria-label="إزاحة عمودية" />
                 </span>
               </Field>
               {!receipt && (
@@ -1764,7 +1764,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
       </div>
       <p className="muted" style={{ fontSize: 13 }}>
         {receipt
-          ? '💡 لطابعة الكاشير (اللي بتطبع إيصالات) وفيها رول ملصقات: اكتب مقاس الملصق والفراغ، واطبع «ملصق تجريبي». رأس الطابعة أعرض من الملصق، فإذا الإطار طالع مقصوص أو مش فوق الملصق زيد «الإزاحة لليمين» (مثلاً 10، 20، 30 مم) لحد ما يجي فوقه بالظبط.'
+          ? '💡 لطابعة الكاشير (اللي بتطبع إيصالات) وفيها رول ملصقات: اكتب مقاس الملصق والفراغ، واطبع «ملصق تجريبي». رأس الطابعة أعرض من الملصق، فإذا الإطار طالع مقصوص أو مش فوق الملصق زيد «الإزاحة لليمين» (مثلاً 10، 20، 30 مم) لحد ما يجي فوقه بالظبط. وإذا الإطار طالع على ملصقين (نصو فوق الفراغ) اكتب بخانة فوق/تحت كم مم لازم ينزل لتحت (بتقبل أي رقم، حتى أكبر من 10).'
           : direct
           ? '💡 الطباعة المباشرة ما بتحتاج ضبط بويندوز: قيس الملصق والفراغ بينهن بالمسطرة واكتبهن هون، واطبع «ملصق تجريبي»: لازم يطلع الإطار على حدود الملصق بالظبط. إذا مزحوط شوي عدّل الإزاحة.'
           : '💡 بطابعة الملصقات: اختار نفس مقاس الورقة اللي فيها، وبإعدادات الطابعة بويندوز حط نفس المقاس. إذا الملصقات عم تزحط أو تطلع بالعرض جرّب «مباشر للطابعة»، وإذا طابعتك طابعة إيصالات (كاشير) اختار «مباشر لطابعة إيصالات».'}
