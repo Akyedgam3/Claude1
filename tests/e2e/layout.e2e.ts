@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // فحص الشكل: بكل شاشات القائمة وبحجمين للشاشة، ما في زر أو حقل أو جدول طالع برّا الصندوق تبعه، ولا الصفحة بتتمرّر بالعرض.
-import { activate, createCompany, launch } from './helpers';
+import { activate, createCompany, launch, navScreens, openScreen } from './helpers';
 
 const SCAN = () => {
   const out: string[] = [];
@@ -40,18 +40,19 @@ const SCAN = () => {
 for (const act of (process.env.ACTS ?? 'سوبرماركت,مطعم').split(',')) {
   test(`layout: nothing overflows its box (${act})`, async () => {
     test.setTimeout(600000);
-    const { page, close } = await launch();
+    // BRAND=dukan بيفحص دكان (npm run build:dukan قبل)
+    const { page, close } = await launch(process.env['BRAND'] === 'dukan' ? { brand: 'dukan' } : {});
     const all: string[] = [];
     try {
       await activate(page);
       await createCompany(page, { name: 'محل الفحص', activity: act, demo: true });
       for (const [w, h] of [[1366, 768], [1100, 700]] as const) {
         await page.setViewportSize({ width: w, height: h });
-        const names = await page.locator('.sidebar nav button').allInnerTexts();
+        const list = await navScreens(page);
+        expect(list.length).toBeGreaterThan(10);
+        const names = list.map((x) => x.label);
         for (let i = 0; i < names.length; i++) {
-          const b = page.locator('.sidebar nav button').nth(i);
-          if (!(await b.isVisible())) continue;
-          await b.click();
+          await openScreen(page, list[i]!.key);
           await page.waitForTimeout(350);
           const issues = await page.evaluate(SCAN);
           if (issues.length) all.push(`[${w}] ${names[i]!.replace(/\s+/g, ' ').trim()}: ` + issues.join(' | '));

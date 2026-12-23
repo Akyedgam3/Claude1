@@ -93,7 +93,36 @@ export async function createCompany(page: Page, o: { name: string; activity: str
 }
 
 export async function nav(page: Page, label: string): Promise<void> {
+  if (await page.locator('.shopbar').count()) {
+    const n = (await navScreens(page)).find((x) => x.label.includes(label));
+    if (!n) throw new Error(`ما في شاشة «${label}» بقائمة دكان`);
+    return openScreen(page, n.key);
+  }
   await page.locator('.sidebar nav button', { hasText: label }).first().click();
+}
+
+/** كل شاشات القائمة بترتيبها. بدكان الشاشات جوا أقسام بتنفتح بالكبس (dukan/Shop.tsx). */
+export async function navScreens(page: Page): Promise<{ key: string; label: string }[]> {
+  const read = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => ({ key: (e as HTMLElement).dataset['nav']!, label: (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim() })));
+  if (!(await page.locator('.shopbar').count())) return read('.sidebar nav button[data-nav]');
+  const out = await read('.shelf-pins [data-nav]');
+  const depts = page.locator('.shelf-depts [data-dept]');
+  for (let i = 0; i < (await depts.count()); i++) {
+    await depts.nth(i).click();
+    out.push(...(await read('.shop-panel [data-nav]')));
+    await depts.nth(i).click();
+  }
+  return out.filter((x, i) => out.findIndex((y) => y.key === x.key) === i);
+}
+
+export async function openScreen(page: Page, key: string): Promise<void> {
+  if (await page.locator('.shopbar').count()) {
+    await page.locator(`.shelf-depts [data-has~="${key}"], .shelf-pins [data-nav="${key}"]`).last().click();
+    const inPanel = page.locator(`.shop-panel [data-nav="${key}"]`);
+    if (await inPanel.count()) await inPanel.click();
+    return;
+  }
+  await page.locator(`.sidebar nav button[data-nav="${key}"]`).click();
 }
 
 /** يختار من قائمة البحث (Picker). */

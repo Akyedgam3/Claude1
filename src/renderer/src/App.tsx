@@ -9,6 +9,8 @@ import logoSmall from './assets/logo-64.png';
 import { ConfirmHost, justClosedModal, setStockQtyVisible } from './components/ui';
 import logo from './assets/logo.png';
 import { Icon } from './components/icons';
+import { IS_DUKAN } from '../../brand';
+import { ShopBar, useWide } from './dukan/Shop';
 import { NAV, navAllowed, SCREEN_PARENT, type NavItem } from './nav';
 import { QuickSearch } from './components/QuickSearch';
 import { Assistant, openAssistant } from './assistant/Assistant';
@@ -253,6 +255,7 @@ export function App() {
   const [searching, setSearching] = useState(false);
   // الموبايل: القائمة الجانبية درج بينفتح من زر ☰
   const [navOpen, setNavOpen] = useState(false);
+  const wide = useWide();
   // زر الرجوع بالجوال (زر أندرويد وسحبة الآيفون): بيرجع خطوة وحدة لورا، مش للرئيسية ولا بيطلع من التطبيق.
   // منحط خطوة «حارسة» بسجل المتصفح، وكل رجوع منمسكه: بيسكّر النافذة المفتوحة، أو القائمة، أو بيرجع للشاشة اللي قبل.
   // بالرئيسية وما في شي ورا: رجوع كمان مرة بيطلع من التطبيق.
@@ -371,6 +374,7 @@ export function App() {
     </>
   );
   const lic = info.license;
+  const shopBar = IS_DUKAN && wide;
 
   // الجوال من المتصفح (مش من الأيقونة): منطلب يضيفو عالشاشة الرئيسية، إلا رابط الاتصال عن بعد (QR)
   if (gate && !info.session && !/^#c=/.test(location.hash)) {
@@ -445,13 +449,13 @@ export function App() {
 
   return (
     <Company.Provider value={ctx}>
-      <div className={`shell ${navOpen ? 'nav-open' : ''}`} style={{ ['--activity' as string]: ctx.profile.color }}>
+      <div className={`shell ${navOpen ? 'nav-open' : ''}${shopBar ? ' shop' : ''}`} style={{ ['--activity' as string]: ctx.profile.color }}>
         {IS_MOBILE && (
           <header className="mobile-bar">
             <button className="icon menu" aria-label="القائمة" onClick={() => setNavOpen(true)}>
               <Icon name="menu" size={22} />
             </button>
-            <strong>{screens.find((n) => n.key === screen.key)?.label ?? 'وزن'}</strong>
+            <strong>{IS_DUKAN && screen.key === 'dashboard' ? ctx.state.info?.name : (screens.find((n) => n.key === screen.key)?.label ?? 'وزن')}</strong>
             <button className="icon" aria-label={moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام'} onClick={() => moneyMask.set(!moneyHidden)}>
               <Icon name={moneyHidden ? 'eye-off' : 'eye'} size={20} />
             </button>
@@ -464,6 +468,30 @@ export function App() {
           </header>
         )}
         {IS_MOBILE && navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} />}
+        {shopBar ? (
+          <ShopBar
+            company={ctx.state.info?.name ?? ''}
+            userName={ctx.user.displayName}
+            userInfo={`${ROLE_NAMES[ctx.user.role]}${ctx.session.kind === 'remote' ? ' · متصل بالجهاز الرئيسي' : ''}`}
+            items={visible}
+            current={navKeys.has(screen.key) ? screen.key : (SCREEN_PARENT[screen.key] ?? '')}
+            shortcutOf={SHORTCUT_OF}
+            alertCount={alertCount}
+            moneyHidden={moneyHidden}
+            dark={theme === 'dark'}
+            license={ctx.session.kind === 'local' ? { plan: lic.planName, daysLeft: lic.daysLeft ?? null } : null}
+            notice={!IS_WEB && <UpdateNotice update={lic.update} current={info.version} notify={notify} />}
+            onNavigate={navigate}
+            onSearch={() => setSearching(true)}
+            onAssistant={openAssistant}
+            onMoney={() => moneyMask.set(!moneyHidden)}
+            onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClose={async () => {
+              await api.close();
+              await loadInfo();
+            }}
+          />
+        ) : (
         <aside className="sidebar" onClick={(e) => IS_MOBILE && (e.target as HTMLElement).closest('nav button, .close-company') && setNavOpen(false)}>
           <div className="brand">
             <div className="logo">
@@ -525,6 +553,7 @@ export function App() {
             <Icon name="logout" size={16} /> تسجيل الخروج
           </button>
         </aside>
+        )}
         {IS_MOBILE && (
           <nav className="bottom-nav" aria-label="القائمة السريعة">
             {[
@@ -540,7 +569,7 @@ export function App() {
                   <span>{n.key === 'dashboard' ? 'الرئيسية' : n.key === 'sitejobs' ? 'المشاريع' : n.key === 'shipments' ? 'الشحنات' : n.key === 'stoneblocks' ? 'الكتل' : n.key === 'poultry' ? 'الفروج' : n.key === 'printjobs' ? 'الطلبات' : n.key === 'bookings' ? 'الحجوزات' : n.key === 'solar' ? 'المنظومات' : n.key === 'pos' || n.key === 'restaurant' || n.key === 'sale' ? 'البيع' : n.key === 'invoices' ? 'الفواتير' : n.label}</span>
                 </button>
               ))}
-            <button className={navOpen ? 'active' : ''} onClick={() => !justClosedModal() && setNavOpen(true)}>
+            <button className={navOpen ? 'active' : ''} onClick={() => !justClosedModal() && setNavOpen(!IS_DUKAN || !navOpen)}>
               <Icon name="menu" size={22} />
               <span>المزيد</span>
             </button>

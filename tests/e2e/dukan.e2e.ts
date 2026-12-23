@@ -6,7 +6,7 @@ import { brandText } from '../../brand/text';
 import { brandOf } from '../../src/brand';
 import { issueLicense } from '../../src/license/license';
 import { BACKUP_FILES, packBackup } from '../../src/app/backup-pack';
-import { activate, createCompany, launch } from './helpers';
+import { activate, createCompany, launch, navScreens, openScreen } from './helpers';
 
 // «دكان» = نفس الكود بهوية تانية. قبل: MIZAN_TEST_BUILD=1 npm run build && MIZAN_TEST_BUILD=1 npm run build:dukan
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,11 +35,10 @@ for (const act of ['سوبرماركت', 'مطعم', 'فروج'])
       await activate(page);
       await scan('البداية');
       await createCompany(page, { name: 'محل الفحص', activity: act, demo: true });
-      const nav = page.locator('.sidebar nav button');
-      for (let i = 0; i < (await nav.count()); i++) {
-        if (!(await nav.nth(i).isVisible())) continue;
-        const name = (await nav.nth(i).innerText()).replace(/\s+/g, ' ').trim();
-        await nav.nth(i).click();
+      const list = await navScreens(page);
+      expect(list.length).toBeGreaterThan(15);
+      for (const { key, label: name } of list) {
+        await openScreen(page, key);
         await page.waitForTimeout(150);
         await scan(name);
         if (/الإعدادات/.test(name)) {

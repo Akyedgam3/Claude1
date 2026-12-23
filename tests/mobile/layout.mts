@@ -63,7 +63,7 @@ for (const act of acts) {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const p = await ctx.newPage();
-  await p.addInitScript(() => localStorage.setItem('mizan.tour.off', '1'));
+  await p.addInitScript(() => ['mizan', 'dukan'].forEach((k) => localStorage.setItem(`${k}.tour.off`, '1')));
   await p.addInitScript('window.__name = (f) => f'); // tsx بيلف الدوال الداخلية بـ __name
   await p.goto('http://127.0.0.1:8790/index.html');
   await p.getByText('بصمة الجهاز', { exact: true }).waitFor({ timeout: 20000 });

@@ -9,7 +9,7 @@ import { brandColors, brandText } from './text';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** درجة لون دكان (0–360). مؤقتة لحد ما يختار صاحب المشروع؛ للتجربة: DUKAN_HUE=... */
-export const DUKAN_HUE = 222;
+export const DUKAN_HUE = 292;
 
 const hueFromEnv = () => Number(process.env['DUKAN_HUE']) || DUKAN_HUE;
 
@@ -49,7 +49,12 @@ export function brandPlugins(brand: Brand): Plugin[] {
       transform(code, id) {
         const file = id.split('?')[0]!;
         if (!file.startsWith(src) || !/\.(tsx?|css|json)$/.test(file) || file === resolve(src, 'brand.ts')) return null;
-        return { code: swap(code), map: null };
+        // تصميم دكان: بيتحمّل بعد ملفات وزن فبياخد مكانها، وما بيدخل بناء وزن أبداً
+        const theme =
+          file === resolve(src, 'renderer/src/main.tsx') ? "\nimport './dukan/theme';\n"
+          : file === resolve(src, 'mobile/intro.ts') ? "\nimport '../renderer/src/dukan/intro.css';\n"
+          : '';
+        return { code: swap(code) + theme, map: null };
       },
       transformIndexHtml: { order: 'pre', handler: (html) => swap(html) },
     },

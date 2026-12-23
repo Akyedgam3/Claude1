@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { IS_DUKAN } from '../../../brand';
 import { IS_MOBILE, useCompany } from '../api';
 import { Icon } from './icons';
 
@@ -41,6 +42,14 @@ function write(key: string): void {
   }
 }
 
+/** العنصر اللي بتأشّر عليه الخطوة. بدكان الشاشة ممكن تكون جوا قسم مسكّر، فمنأشّر على زر القسم. */
+function tourTarget(target: string): Element | null {
+  if (!IS_DUKAN) return document.querySelector(target);
+  const shown = Array.from(document.querySelectorAll(target)).find((e) => (e as HTMLElement).offsetParent !== null);
+  const key = /data-nav="([\w-]+)"/.exec(target)?.[1];
+  return shown ?? (key ? document.querySelector(`[data-has~="${key}"]`) : null);
+}
+
 export function startTour(): void {
   window.dispatchEvent(new Event('mizan-tour'));
 }
@@ -61,7 +70,7 @@ export function Tour() {
     const t2 = setTimeout(() => setMounted((x) => x + 1), 300);
     return () => (cancelAnimationFrame(t), clearTimeout(t2));
   }, [open]);
-  const steps: Step[] = IS_MOBILE ? STEPS.map(({ title, text }) => ({ title, text })) : STEPS.filter((s) => !s.target || document.querySelector(s.target));
+  const steps: Step[] = IS_MOBILE ? STEPS.map(({ title, text }) => ({ title, text })) : STEPS.filter((s) => !s.target || tourTarget(s.target));
   const step = steps[Math.min(i, steps.length - 1)]!;
 
   useEffect(() => {
@@ -76,7 +85,7 @@ export function Tour() {
 
   useLayoutEffect(() => {
     if (!open) return;
-    const el = step.target ? document.querySelector(step.target) : null;
+    const el = step.target ? tourTarget(step.target) : null;
     el?.scrollIntoView({ block: 'nearest' });
     const update = () => setRect(el ? el.getBoundingClientRect() : null);
     update();
@@ -112,7 +121,9 @@ export function Tour() {
 
   // البطاقة جنب العنصر (القائمة عاليمين، فمنحطها عشمالو)، أو بالنص
   const W = 360;
-  const style: React.CSSProperties = rect
+  const style: React.CSSProperties = rect && IS_DUKAN && !IS_MOBILE
+    ? { top: rect.bottom + 14, left: Math.max(16, Math.min(rect.right - W, window.innerWidth - W - 16)), width: W }
+    : rect
     ? { top: Math.max(16, Math.min(rect.top - 8, window.innerHeight - 260)), left: Math.max(16, rect.left - W - 20), width: W }
     : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: W + 60 };
 

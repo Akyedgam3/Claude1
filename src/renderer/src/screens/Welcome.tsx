@@ -8,6 +8,8 @@ import { Field, Modal } from '../components/ui';
 import { CloudConnectForm } from '../cloud/CloudConnect';
 import { LangSwitch } from '../components/LangSwitch';
 import { getLang } from '../i18n';
+import { IS_DUKAN } from '../../../brand';
+import { Shopfront } from '../dukan/Shop';
 
 type Tab = 'open' | 'new' | 'connect' | 'cloud';
 
@@ -190,6 +192,7 @@ const initial = (name: string) => (name.trim().replace(/^(شركة|محل|مؤس
 /** إطار شاشات البداية: لوحة الهوية على جنب والمحتوى على الجنب التاني (وعالجوال فوق بعض). */
 export function AuthShell({ info, children }: { info: AppInfo; children: React.ReactNode }) {
   const lic = info.license;
+  if (IS_DUKAN) return <Shopfront info={info}>{children}</Shopfront>;
   return (
     <div className="auth">
       <aside className="auth-brand">

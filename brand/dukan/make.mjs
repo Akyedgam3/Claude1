@@ -12,10 +12,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(process.env.OUT ?? here);
 const plugin = readFileSync(join(here, '../plugin.ts'), 'utf8');
 const hue = Number(process.env.DUKAN_HUE) || Number(/DUKAN_HUE = (\d+)/.exec(plugin)[1]);
-const c = (s, l) => `hsl(${hue} ${s}% ${l}%)`;
-const SUN = '#ffb938';
+const c = (s, l) => // نفس الدرجة بإشباع أهدى (متل brand/text.ts)
+  `hsl(${hue} ${s * 0.65}% ${l}%)`;
+const SUN = '#ffd23f';
 
-// التندة 5 شرايح (برتقالي/أبيض) بأسفل مدوّر، وتحتها المحل: باب وواجهة
+// التندة 5 شرايح (أصفر/أبيض) بأسفل مدوّر، وتحتها المحل: باب وواجهة
 const awning = () => {
   const w = 12.8;
   return [0, 1, 2, 3, 4].map((i) => `<path d="M${18 + i * w} 27h${w}v19a${w / 2} ${w / 2} 0 0 1-${w} 0z" fill="${i % 2 ? '#fff' : SUN}"/>`).join('');

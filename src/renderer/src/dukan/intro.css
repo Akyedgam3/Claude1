@@ -1,0 +1,9 @@
+/* شاشة فتح تطبيق «دكان»: الشعار والاسم بس، بلا حركة. */
+#wazn-intro { background: #f5f4f7; color: #24162b; font-family: 'IBM Plex Sans Arabic', Cairo, system-ui, sans-serif; }
+#wazn-intro :is(.wi-grid, .wi-orb, .wi-ring, .wi-bar) { display: none; }
+#wazn-intro :is(.wi-logo, .wi-name, .wi-tag) { animation: none; opacity: 1; }
+#wazn-intro .wi-center { margin-top: 0; }
+#wazn-intro .wi-logo { width: 88px; height: 88px; border-radius: 20px; box-shadow: none; }
+#wazn-intro .wi-name { margin-top: 14px; font-size: 34px; font-weight: 700; }
+#wazn-intro .wi-tag { color: #6a5f72; font-weight: 400; }
+#wazn-intro .wi-tag b { color: inherit; font-weight: inherit; }

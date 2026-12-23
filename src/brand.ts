@@ -84,6 +84,9 @@ const DUKAN: Brand = {
 /** بالبناء __BRAND__ نص ثابت، فالهوية التانية بتنشال من الملف الناتج كلياً. بالاختبارات واللوحة = وزن. */
 export const BRAND: Brand = typeof __BRAND__ !== 'undefined' && __BRAND__ === 'dukan' ? DUKAN : WAZN;
 
+/** تصميم دكان مختلف كلياً (src/renderer/src/dukan). ثابت وقت البناء، فبناء وزن ما بيوصلو ولا سطر منو. */
+export const IS_DUKAN: boolean = typeof __BRAND__ !== 'undefined' && __BRAND__ === 'dukan';
+
 /** للسكربتات والاختبارات بس (الواجهة بتستعمل BRAND). */
 export const brandOf = (id: BrandId): Brand => (id === 'dukan' ? DUKAN : WAZN);
 

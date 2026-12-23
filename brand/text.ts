@@ -62,14 +62,13 @@ function toRgb(h: number, s: number, l: number): [number, number, number] {
 function shift(r: number, g: number, b: number, hue: number): [number, number, number] | null {
   const [h, s, l] = toHsl(r, g, b);
   if (!isBrandHue(h, s)) return null;
-  // الأزرق والبنفسجي بيبيّنوا أغمق من الأخضر بنفس الدرجة، فمنفتّح الوسط (الأزرار) شوي ومنخلّي الخلفيات الغامقة
-  const light = l > 0.18 && l < 0.45 ? Math.min(0.45, l * 1.3) : l;
-  return toRgb((hue + (h - FROM_HUE) + 360) % 360, s, light);
+  // إشباع الأخضر كامل بيطلع بنفسجي فاقع، والمطلوب باذنجاني هادي
+  return toRgb((hue + (h - FROM_HUE) + 360) % 360, s * 0.6, l);
 }
 
 const hex2 = (n: number) => n.toString(16).padStart(2, '0');
 
-/** كل لون من أخضر الهوية ← نفس الإشباع تقريباً والغمق باللون الجديد. */
+/** كل لون من أخضر الهوية ← بإشباع أهدى ونفس الغمق باللون الجديد. */
 export function brandColors(text: string, hue: number): string {
   return text
     .replace(/#([0-9a-f]{6})([0-9a-f]{2})?(?![0-9a-z_-])/gi, (m, c: string, alpha: string | undefined) => {

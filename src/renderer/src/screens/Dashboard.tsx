@@ -1,4 +1,5 @@
-import { featureLocked } from '../../../brand';
+import { featureLocked, IS_DUKAN } from '../../../brand';
+import { TillHead } from '../dukan/Shop';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { cashTotals, dailyProfit, partyBalance, expiringBatches, findRate, incomeStatement, installmentState, stockReport } from '../../../core';
 import type { CompanyState } from '../../../core';
@@ -178,7 +179,7 @@ export function Dashboard() {
   const visibleStats = layout.stats.map((id) => avail.find((x) => x.id === id)).filter((x): x is (typeof STATS)[number] => !!x);
 
   return (
-    <div className="page">
+    <div className={IS_DUKAN ? 'page dash' : 'page'}>
       <div className="activity-hero">
         <span className="activity-badge">
           <Icon name={profile.icon} size={30} />
@@ -265,7 +266,7 @@ export function Dashboard() {
 
       {fin && (
         <>
-          {visibleStats.length > 0 && <div className="stats">{visibleStats.map((x) => <Fragment key={x.id}>{x.el()}</Fragment>)}</div>}
+          {visibleStats.length > 0 && <div className={IS_DUKAN ? 'stats till' : 'stats'}>{IS_DUKAN && <TillHead name={state.info?.name ?? ''} date={dateText(d)} />}{visibleStats.map((x) => <Fragment key={x.id}>{x.el()}</Fragment>)}</div>}
         </>
       )}
       {customizing && <CustomizeDash fin={fin} actions={availActions} avail={avail} layout={layout} cards={DASH_CARDS} defaultActions={availActions.filter((x) => !x.extra).map((x) => x.id)} onSave={(l) => setLayout(l)} onReset={() => setLayout(null)} onClose={() => setCustomizing(false)} />}
