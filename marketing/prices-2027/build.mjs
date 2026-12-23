@@ -31,7 +31,7 @@ for (const [file, name] of [['customers.html', 'Wazn-Prices'], ['agents.html', '
   await p.pdf({ path: path.join(out, `${name}.pdf`), width: '1080px', height: '1350px', printBackground: true, pageRanges: '1' });
   await p.close();
 }
-for (const [file, name] of [['prices-doc.html', 'Wazn-Prices-Terms'], ['agents-doc.html', 'Wazn-Agents-Agreement'], ['agents-booklet.html', 'Wazn-Agents-Booklet'], ['pos-points-doc.html', 'Wazn-Sales-Points'], ['agents-doc-installments.html', 'Wazn-Agents-Installments'], ['agents-prices-doc.html', 'Wazn-Agents-Prices-All'], ['marketer-doc.html', 'Wazn-Marketer'], ['subscribe-guide.html', 'Wazn-Subscribe-Guide'], ['cloud-agent-guide.html', 'Wazn-Cloud-Agent-Guide'], ['lan-guide.html', 'Wazn-LAN-Guide'], ['points-terms.html', 'Wazn-Sales-Point-Terms']]) {
+for (const [file, name] of [['prices-doc.html', 'Wazn-Prices-Terms'], ['agents-doc.html', 'Wazn-Agents-Agreement'], ['agents-booklet.html', 'Wazn-Agents-Booklet'], ['pos-points-doc.html', 'Wazn-Sales-Points'], ['agents-doc-installments.html', 'Wazn-Agents-Installments'], ['agents-prices-doc.html', 'Wazn-Agents-Prices-All'], ['marketer-doc.html', 'Wazn-Marketer'], ['subscribe-guide.html', 'Wazn-Subscribe-Guide'], ['cloud-agent-guide.html', 'Wazn-Cloud-Agent-Guide'], ['lan-guide.html', 'Wazn-LAN-Guide'], ['points-terms.html', 'Wazn-Sales-Point-Terms'], ['fighter-brand.html', 'Wazn-Second-Brand-Plan']]) {
   const p = await open(file);
   const pages = await p.evaluate(() => [...document.querySelectorAll('.page')].map((s) => s.scrollHeight - s.clientHeight));
   if (pages.some((d) => d > 2)) console.log('WARNING: page content overflows', file, pages);

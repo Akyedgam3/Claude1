@@ -1,0 +1,179 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>خطة البرنامج الرخيص باسم تاني</title>
+<link rel="stylesheet" href="common.css"><style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; }
+.page { width: 210mm; height: 297mm; padding: 14mm 15mm 11mm; position: relative; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 3px solid var(--g); }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; }
+.brand small { font-size: 10pt; }
+.doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
+.doc b { display: block; font-size: 13pt; color: var(--ink); }
+.hero { margin-top: 6mm; border-radius: 5mm; padding: 6mm 7mm; color: #fff; background: radial-gradient(120mm 80mm at 100% -10%, rgba(95,224,191,.3), transparent 60%), linear-gradient(150deg, #0f6e5c, #0a3a32); }
+.hero h1 { font-size: 23pt; font-weight: 900; line-height: 1.2; }
+.hero h1 span { color: #ffd486; }
+.hero p { font-size: 11pt; font-weight: 600; color: #cff3e7; margin-top: 1.5mm; line-height: 1.6; }
+.flow { display: flex; gap: 2mm; margin-top: 4mm; }
+.flow div { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 3mm; padding: 2mm 1mm; font-size: 9.5pt; font-weight: 800; }
+.flow div i { display: block; font-style: normal; font-size: 14pt; font-weight: 900; color: #ffd486; }
+.part { margin-top: 5mm; font-size: 10pt; font-weight: 900; color: #fff; background: var(--g); display: inline-block; padding: 1mm 4mm; border-radius: 2mm; align-self: flex-start; }
+.step { display: flex; gap: 5mm; margin-top: 3.8mm; }
+.num { flex: none; width: 11mm; height: 11mm; border-radius: 50%; background: var(--g); color: #fff; font-size: 15pt; font-weight: 900; display: grid; place-items: center; box-shadow: 0 3mm 5mm -3mm rgba(6,60,48,.6); }
+.body { flex: 1; }
+.body h2 { font-size: 13.5pt; font-weight: 900; color: var(--g); line-height: 1.3; margin-top: 1.3mm; }
+.body p { font-size: 10.6pt; line-height: 1.7; margin-top: 1mm; }
+.path { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin-top: 1.5mm; }
+.path span { background: var(--soft); border: 1.5px solid var(--line); border-radius: 2mm; padding: .6mm 2.5mm; font-size: 10pt; font-weight: 800; }
+.path i { font-style: normal; color: var(--g); font-weight: 900; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 2.5mm; }
+.card { border: 1.5px solid var(--line); border-radius: 3mm; padding: 3mm; background: #f7fbf9; }
+.card b { display: block; font-size: 11pt; font-weight: 900; }
+.card > span { display: block; font-size: 9.5pt; line-height: 1.6; color: var(--muted); font-weight: 600; margin-top: .8mm; }
+.card > span .ltr { display: inline-block; margin: 0; }
+ul { padding-inline-start: 5mm; margin-top: 1mm; }
+ul li { font-size: 10.6pt; line-height: 1.7; }
+b.k { font-weight: 800; }
+.tip { margin-top: 2.5mm; background: #fffaf0; border-inline-start: 4px solid var(--gold); border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.tip b { color: #a8661a; }
+.warn { margin-top: 2.5mm; background: #fff3f2; border-inline-start: 4px solid #c0392b; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.warn b { color: #c0392b; }
+h3 { font-size: 14pt; font-weight: 900; color: var(--g); margin-top: 5mm; }
+.faq { margin-top: 1.5mm; }
+.faq div { padding: 2mm 0; border-bottom: 1.5px dashed var(--line); }
+.faq b { display: block; font-size: 10.6pt; font-weight: 800; }
+.faq span { display: block; font-size: 10pt; line-height: 1.6; color: var(--muted); font-weight: 600; }
+.foot { margin-top: auto; padding-top: 4mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: 700; color: var(--muted); }
+.foot .ltr { color: var(--ink); }
+
+table { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 10pt; }
+th { background: var(--g); color: #fff; font-weight: 800; padding: 1.6mm 2mm; text-align: center; }
+th:first-child { border-radius: 0 2mm 0 0; } th:last-child { border-radius: 2mm 0 0 0; }
+td { padding: 1.4mm 2mm; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600; }
+td:first-child { text-align: right; font-weight: 800; }
+tr:nth-child(even) td { background: #f7fbf9; }
+td.g { color: var(--g); font-weight: 900; }
+td small { color: var(--muted); font-weight: 600; }
+.ttl { font-size: 12pt; font-weight: 900; color: var(--g); margin-top: 4mm; }
+.resp { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin-top: 3mm; }
+.resp div { border-radius: 3mm; padding: 3mm; border: 1.5px solid var(--line); background: #f7fbf9; }
+.resp div.me { border-color: var(--g); background: var(--soft); }
+.resp b { display: block; font-size: 11.5pt; font-weight: 900; color: var(--g); }
+.resp ul li { font-size: 9.8pt; line-height: 1.6; }
+.offer { margin-top: 3mm; border-radius: 3mm; padding: 3mm 4mm; color: #fff; background: linear-gradient(150deg, #0f6e5c, #0a3a32); display: flex; justify-content: space-between; align-items: center; }
+.offer b { font-size: 13pt; color: #ffd486; } .offer span { font-size: 10pt; font-weight: 700; color: #cff3e7; }
+.offer i { font-style: normal; font-size: 20pt; font-weight: 900; }
+ol { padding-inline-start: 5mm; margin-top: 1mm; } ol li { font-size: 10.2pt; line-height: 1.65; }
+.sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 5mm; }
+.sign div { border-bottom: 1.5px solid var(--ink); padding-bottom: 7mm; font-size: 10pt; font-weight: 800; }
+
+.cmp td:nth-child(2), .cmp td:nth-child(3) { font-weight: 700; } .cmp td { padding: 0.8mm 2mm; font-size: 9.4pt; }
+.yes { color: var(--g); font-weight: 900; } .no { color: #b3412f; font-weight: 900; }
+p.t { font-size: 10.4pt; line-height: 1.75; margin-top: 1.5mm; }
+</style></head><body>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>وثيقة داخلية، مش للنشر</small></div></div>
+    <div class="doc"><b>خطة البرنامج الرخيص باسم تاني</b>الفكرة</div>
+  </div>
+  <div class="hero">
+    <h1>برنامج تاني <span>أرخص</span>، ووزن بيضل بسعرو</h1>
+    <p>منطلّع نسخة من نفس الكود باسم وشكل وسعر تاني، ناقصة ميزات. هدفها الزبون اللي ما بيدفع 75$ وبيروح لبرامج رخيصة أو مكسورة. ولما يكبر محلو، منرقّيه لوزن.</p>
+    <div class="flow"><div><i>1</i>زبون صغير</div><div><i>2</i>بياخد الرخيص</div><div><i>3</i>بيكبر محلو</div><div><i>4</i>بيترقّى لوزن</div></div>
+  </div>
+
+  <h3>ليش منعمل هيك؟</h3>
+  <ul>
+    <li><b class="k">في سوق ما منوصلّو:</b> محلات صغيرة (بقالية، دكانة، كشك) بتشوف 75$ بالسنة كتير، فبتروح لبرامج رخيصة أو نسخ مكسورة أو دفتر.</li>
+    <li><b class="k">ما منكسر سعر وزن:</b> إذا نزّلنا سعر وزن نفسو، الوكلاء بيخسروا والزبون بيتعلّم يستنى التنزيلات. بالاسم التاني السعر الرسمي بيضل محمي.</li>
+    <li><b class="k">منسكّر الطريق عالمنافسين:</b> الزبون اللي بيدوّر عالأرخص بيلاقي برنامجنا نحن، مش برنامج تاني.</li>
+    <li><b class="k">زبون اليوم، زبون وزن بكرا:</b> بياناتو بتضل عندنا، ولما يحتاج كاشير تاني أو «عن بعد» بيترقّى بكبسة.</li>
+    <li><b class="k">كلفة قليلة:</b> نفس الكود ونفس التحديثات، فما في برنامج تاني نكتبو من الصفر.</li>
+  </ul>
+
+  <h3>القاعدة الذهبية</h3>
+  <div class="warn"><b>الرخيص لازم يكون أقل فعلاً.</b> إذا فيه كل شي فيه وزن، كل الزباين بيروحوا عليه ومنكون عم نضارب على حالنا. الفرق بالميزات لازم يكون واضح، والزبون اللي محلو شغّال وكبير لازم يحس إنو بحاجة لوزن.</div>
+  <div class="tip"><b>وما لازم يبين إنو منّا:</b> اسم تاني، لون تاني، أيقونة تانية، صفحة ورقم تانيين. إذا انعرف إنو نفس البرنامج، الزبون بيقول «ليش أدفع لوزن الضعف؟».</div>
+  <div class="foot"><span>داخلي · صفحة 1 من 4</span><span>وزن · 2026</span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>وثيقة داخلية، مش للنشر</small></div></div>
+    <div class="doc"><b>خطة البرنامج الرخيص باسم تاني</b>الميزات والأسعار</div>
+  </div>
+  <h3 style="margin-top:2mm">شو فيه وشو ما فيه</h3>
+  <table class="cmp"><thead><tr><th>الميزة</th><th>البرنامج الرخيص</th><th>وزن</th></tr></thead><tbody><tr><td>البيع والشراء والفواتير ونقطة البيع</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr><tr><td>المواد والمخزون والجرد</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr><tr><td>الزباين والموردين والديون والصندوق</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr><tr><td>التقارير الأساسية (يومي، أرباح، كشف حساب)</td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td></tr><tr><td>عدد الأجهزة</td><td>جهاز واحد</td><td>جهازين</td></tr><tr><td>عدد المستخدمين</td><td>2</td><td>بلا حد</td></tr><tr><td>عدد المستودعات</td><td>1</td><td>بلا حد</td></tr><tr><td>عملات</td><td>عملة + دولار</td><td>كل العملات</td></tr><tr><td>الشبكة المحلية (أكتر من كاشير)</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>الاتصال عن بعد</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>ربط الموقع (API) والمتجر</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>الأنشطة المتقدمة: صيانة، صرافة، حوالات، إنتاج، مطاعم</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>لوحة الإدارة والتحليلات</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>المسوّقين والعمولات</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>Google Drive والنسخ التلقائي</td><td><span class="no">✗</span></td><td><span class="yes">✓</span></td></tr><tr><td>الدعم</td><td>واتساب برسائل بس</td><td>وكيل + فريق وزن</td></tr></tbody></table>
+  <p class="t">الرخيص بيكفّي محل صغير على جهاز واحد. أول ما يحتاج كاشير تاني أو «عن بعد» أو نشاط متقدم، بيحتاج وزن.</p>
+
+  <h3>الأسعار المقترحة (بالدولار)</h3>
+  <table><thead><tr><th>النسخة</th><th>شهري</th><th>3 أشهر</th><th>سنوي</th><th>دائم</th></tr></thead><tbody><tr><td>وزن (كمبيوتر)</td><td>14.99$</td><td>34.99$</td><td>75$</td><td>115$</td></tr><tr><td>البرنامج الرخيص (كمبيوتر)</td><td>4.99$</td><td>12.99$</td><td>29.99$</td><td>49.99$</td></tr><tr><td>البرنامج الرخيص (جوال)</td><td>2.99$</td><td>7.99$</td><td>19.99$</td><td>34.99$</td></tr><tr><td>الترقية لوزن</td><td>—</td><td>—</td><td>الفرق بس</td><td>الفرق بس</td></tr></tbody></table>
+  <div class="tip"><b>الترقية:</b> الزبون بيدفع الفرق بين اللي دفعو وسعر وزن، فما بيحس إنو خسر شي. وبياناتو بتنتقل متل ما هي.</div>
+  <div class="foot"><span>داخلي · صفحة 2 من 4</span><span>وزن · 2026</span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>وثيقة داخلية، مش للنشر</small></div></div>
+    <div class="doc"><b>خطة البرنامج الرخيص باسم تاني</b>البيع والوكلاء والتنفيذ</div>
+  </div>
+  <h3 style="margin-top:4mm">مين بيبيعو؟</h3>
+  <ul>
+    <li><b class="k">الخيار الأول (المقترح):</b> منعطيه للوكلاء ونقاط البيع كمان، برصيد لحالو وبنص السعر متل وزن. هيك الوكيل بيبيع الرخيص لليّ ما معو، ووزن لليّ بدو أكتر، وما حدا بيحس إنو انضرب.</li>
+    <li><b class="k">الخيار التاني:</b> نحن بس، أونلاين (صفحة لحالها + دفع)، والوكلاء ما إلهن علاقة. أبسط، بس الوكيل ممكن يشوف الزبون عم يروح من عندو.</li>
+    <li>بالحالتين <b class="k">الدعم برسائل بس</b>، بلا دخول عن بعد ولا تدريب ببلاش. الدعم الكامل جزء من قيمة وزن.</li>
+  </ul>
+
+  <h3>التسويق</h3>
+  <ul>
+    <li>اسم بسيط وقريب من الدكانة (اقتراحات: «دفتري»، «كاشيري»، «حسبة»، «دكّاني»)، ومنتأكد إنو ما في حدا ماخدو.</li>
+    <li>صفحة ويب لحالها ورقم واتساب لحالو، وإعلانات عالفيسبوك بتستهدف المحلات الصغيرة.</li>
+    <li>الرسالة: «برنامج كاشير بسعر ربطة خبز بالشهر»، مش «أرخص من وزن».</li>
+    <li>ما منذكر وزن أبداً، لا بالإعلان ولا بالبرنامج، إلا بشاشة الترقية.</li>
+  </ul>
+
+  <h3>التنفيذ التقني (نفس الكود)</h3>
+  <ol>
+    <li><b class="k">«خطة» بالترخيص:</b> الرخصة بيكون فيها نوع (رخيص/وزن)، والبرنامج بيسكّر الميزات حسبو. الترقية = رخصة جديدة عنفس الجهاز.</li>
+    <li><b class="k">بناء تاني:</b> اسم، أيقونة، ألوان، شاشة ترحيب. ملف تنصيب ويندوز لحالو، وتطبيق أندرويد بـ applicationId تاني.</li>
+    <li><b class="k">اللوحة:</b> نوع زبون جديد، وأسعار ورصيد وكلاء للرخيص، وزر «ترقية لوزن».</li>
+    <li><b class="k">الموقع:</b> صفحة ودومين لحالهن.</li>
+    <li><b class="k">التحديثات:</b> كل نسخة وزن بتطلع منها نسخة رخيصة لحالها بنفس الوقت.</li>
+  </ol>
+  <div class="tip"><b>المدة التقريبية:</b> أسبوع لأسبوعين لأول نسخة شغّالة (الترخيص والتسكير والبناء)، وبعدها الموقع والتسويق.</div>
+  <div class="foot"><span>داخلي · صفحة 3 من 4</span><span>وزن · 2026</span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>وثيقة داخلية، مش للنشر</small></div></div>
+    <div class="doc"><b>خطة البرنامج الرخيص باسم تاني</b>المخاطر والقرار</div>
+  </div>
+  <h3 style="margin-top:4mm">المخاطر وكيف منتجنّبها</h3>
+  <div class="faq">
+    <div><b>الزباين بيروحوا كلهن عالرخيص</b><span>الميزات المسكّرة لازم تكون اللي بيحتاجها المحل الشغّال (جهاز تاني، عن بعد، الأنشطة المتقدمة). ومنراقب: إذا مبيعات وزن نزلت، منسكّر أكتر أو منرفع السعر.</span></div>
+    <div><b>ينعرف إنو نفس البرنامج</b><span>شكل مختلف فعلاً، ولا كلمة «وزن» بأي مكان. ومنجهّز جواب: «شركة شقيقة، نسخة مبسّطة للمحلات الصغيرة».</span></div>
+    <div><b>الوكلاء يزعلوا</b><span>منعطيهن الرخيص يبيعوه كمان، ومنحكيلهن الخطة قبل ما ننزل.</span></div>
+    <div><b>شغل دعم أكتر</b><span>دعم برسائل بس، وفيديوهات شرح قصيرة، والمساعد بيضل للنسخة الكاملة.</span></div>
+    <div><b>التحديثات بتصير ضعف</b><span>نفس الكود ونفس السكربت، فكل نشر بيطلّع النسختين مع بعض.</span></div>
+  </div>
+
+  <h3>كيف منعرف إذا نجحت؟ (بعد 3 أشهر)</h3>
+  <ul>
+    <li>عدد زباين الرخيص الجداد بالشهر.</li>
+    <li>مبيعات وزن ما نزلت (أو زادت).</li>
+    <li>كم زبون ترقّى من الرخيص لوزن (الهدف 10% أو أكتر بالسنة الأولى).</li>
+  </ul>
+
+  <h3>القرارات المطلوبة من صاحب المشروع</h3>
+  <ol>
+    <li>الاسم.</li>
+    <li>الأسعار (المقترحة بالصفحة 2 أو غيرها).</li>
+    <li>الميزات المسكّرة (الجدول أو تعديل عليه).</li>
+    <li>الوكلاء بيبيعوه أو لا.</li>
+    <li>كمبيوتر بس، أو كمبيوتر + جوال من الأول.</li>
+  </ol>
+  <div class="foot"><span>داخلي · صفحة 4 من 4</span><span>وزن · 2026</span></div>
+</section>
+</body></html>
