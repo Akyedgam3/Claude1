@@ -21,3 +21,16 @@ describe('قراءة الباركود من قارئ على كيبورد عربي
     expect(resolveScan(l.state, '55')?.item.id).toBe('c');
   });
 });
+
+// زبون بتركيا: القارئ على كيبورد ويندوز تركي بيكتب ı/İ و* و ç بدل i/I و- و.
+describe('قراءة الباركود من قارئ على كيبورد تركي', () => {
+  it('بيلاقي المادة', () => {
+    const { ledger: l } = newLedger();
+    l.saveItem({ id: 'a', code: 'MIC-01', name: 'مايك', kind: 'stock', unit: 'قطعة', price: 100, priceCurrency: 'SYP' });
+    l.saveItem({ id: 'b', code: '0007', barcode: 'ip.12', name: 'كفر', kind: 'stock', unit: 'قطعة', price: 100, priceCurrency: 'SYP' });
+    expect(resolveScan(l.state, 'MİC*01')?.item.id).toBe('a');
+    expect(resolveScan(l.state, 'mıc*01')?.item.id).toBe('a');
+    expect(resolveScan(l.state, 'ıpç12')?.item.id).toBe('b');
+    expect(resolveScan(l.state, '0007')?.item.id).toBe('b');
+  });
+});

@@ -33,10 +33,30 @@ export function resolveScan(state: CompanyState, code: string): ScanResult | nul
     const again = resolveExact(state, fixed);
     if (again) return again;
   }
+  // القارئ على كيبورد ويندوز تركي (Q): ı/İ بدل i/I، و* بدل -، وç بدل . ...
+  const turk = turkishScanText(c);
+  if (turk !== c) {
+    const again = resolveExact(state, turk);
+    if (again) return again;
+  }
   // الرمز بحروف صغيرة/كبيرة، أو الرمز فيه حروف ما بتنطبع بالباركود (عربي) فانطبع بدونها
-  const key = (fixed || c).toUpperCase();
-  const item = Object.values(state.items).find((i) => !i.archived && (i.code.toUpperCase() === key || barcodeText(i.code).toUpperCase() === key || (i.barcode ?? '').toUpperCase() === key));
-  return item ? { item } : null;
+  for (const key of new Set([(fixed || c).toUpperCase(), turk.toUpperCase()])) {
+    const item = Object.values(state.items).find((i) => !i.archived && (i.code.toUpperCase() === key || barcodeText(i.code).toUpperCase() === key || (i.barcode ?? '').toUpperCase() === key));
+    if (item) return { item };
+  }
+  return null;
+}
+
+// كيبورد ويندوز التركي (Q): الحرف اللي بيطلع ← زر الكيبورد الإنكليزي اللي بعتو القارئ
+const TR_KEYS: [string, string][] = [
+  ['ı', 'i'], ['İ', 'I'], ['ö', ','], ['Ö', '<'], ['ç', '.'], ['Ç', '>'], ['ş', ';'], ['Ş', ':'], ['ğ', '['], ['Ğ', '{'], ['ü', ']'], ['Ü', '}'], ['*', '-'],
+];
+
+/** قراءة قارئ على كيبورد تركي متل ما انطبعت. */
+export function turkishScanText(s: string): string {
+  let t = s.trim();
+  for (const [a, l] of TR_KEYS) t = t.split(a).join(l);
+  return t;
 }
 
 // كيبورد ويندوز العربي (101): الحرف العربي ← الزر الإنكليزي (الكبير بالـShift)
