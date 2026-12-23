@@ -41,7 +41,7 @@ import { useSticky } from '../components/sticky';
 import { drawLabel } from '../components/labelRaster';
 import { ImportFiles } from '../components/ImportFiles';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, escposJob, escposTest, type TsplOptions } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, escposJob, escposTest, resolveScan, type TsplOptions } from '../../../core';
 import { api, IS_MOBILE, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
@@ -126,6 +126,8 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
     saveItemSort(v);
   };
   useEffect(() => setShown(PAGE), [deferredQuery, category, showDeleted, hideEmpty, show, brand]);
+  // البحث بقارئ الباركود (حتى لو الكيبورد عربي/تركي/فرنسي): المادة اللي رمزها انقرا
+  const scanHit = useMemo(() => (deferredQuery.trim().length >= 3 ? resolveScan(state, deferredQuery)?.item.id : undefined), [state, deferredQuery]);
   const items = useMemo(
     () =>
       Object.values(state.items)
@@ -133,7 +135,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           (i) =>
             !i.used &&
             (showDeleted ? i.archived && !i.hidden : !i.archived) &&
-            itemMatches(i, deferredQuery) &&
+            (itemMatches(i, deferredQuery) || i.id === scanHit) &&
             (!category || i.category === category) &&
             (!hideEmpty || i.kind !== 'stock' || (state.stock[i.id]?.totalQty ?? 0) > 0) &&
             (!brand || i.brand?.trim() === brand) &&
@@ -147,7 +149,7 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
           if (ca !== cb) return ca - cb;
           return a.code.localeCompare(b.code, 'ar', { numeric: true });
         }),
-    [state.items, state.stock, deferredQuery, category, showDeleted, hideEmpty, catRank, sortBy, show, brand],
+    [state.items, state.stock, deferredQuery, scanHit, category, showDeleted, hideEmpty, catRank, sortBy, show, brand],
   );
 
   // التكلفة بعملة سعر المادة (مادة بالدولار بتبيّن تكلفتها بالدولار بسعر الصرف اليوم)، متل بطاقة المادة

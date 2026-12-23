@@ -39,8 +39,14 @@ export function resolveScan(state: CompanyState, code: string): ScanResult | nul
     const again = resolveExact(state, turk);
     if (again) return again;
   }
+  // القارئ على كيبورد فرنسي (AZERTY): à&é"'(-è_ç بدل الأرقام، وa/q وz/w متبادلين
+  const fr = frenchScanText(c);
+  if (fr !== c) {
+    const again = resolveExact(state, fr);
+    if (again) return again;
+  }
   // الرمز بحروف صغيرة/كبيرة، أو الرمز فيه حروف ما بتنطبع بالباركود (عربي) فانطبع بدونها
-  for (const key of new Set([(fixed || c).toUpperCase(), turk.toUpperCase()])) {
+  for (const key of new Set([(fixed || c).toUpperCase(), turk.toUpperCase(), fr.toUpperCase()])) {
     const item = Object.values(state.items).find((i) => !i.archived && (i.code.toUpperCase() === key || barcodeText(i.code).toUpperCase() === key || (i.barcode ?? '').toUpperCase() === key));
     if (item) return { item };
   }
@@ -57,6 +63,19 @@ export function turkishScanText(s: string): string {
   let t = s.trim();
   for (const [a, l] of TR_KEYS) t = t.split(a).join(l);
   return t;
+}
+
+// كيبورد AZERTY (فرنسي/بلجيكي): صف الأرقام بلا Shift بيطلع رموز، وبعض الحروف متبادلة
+const FR_KEYS: Record<string, string> = {
+  '&': '1', 'é': '2', '"': '3', "'": '4', '(': '5', '-': '6', '§': '6', 'è': '7', '_': '8', '!': '8', 'ç': '9', 'à': '0',
+  a: 'q', q: 'a', z: 'w', w: 'z', A: 'Q', Q: 'A', Z: 'W', W: 'Z', ',': 'm', '?': 'M', ')': '-',
+};
+
+/** قراءة قارئ على كيبورد فرنسي متل ما انطبعت (بس إذا فيها حرف من صف أرقام AZERTY). */
+export function frenchScanText(s: string): string {
+  const t = s.trim();
+  if (!/[&éè_çà§]/.test(t)) return t;
+  return [...t].map((ch) => FR_KEYS[ch] ?? ch).join('');
 }
 
 // كيبورد ويندوز العربي (101): الحرف العربي ← الزر الإنكليزي (الكبير بالـShift)

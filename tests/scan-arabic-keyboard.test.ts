@@ -34,3 +34,15 @@ describe('قراءة الباركود من قارئ على كيبورد تركي
     expect(resolveScan(l.state, '0007')?.item.id).toBe('b');
   });
 });
+
+// جيغا تك: القارئ على كيبورد فرنسي (AZERTY) بيكتب «àààé» بدل «0002»
+describe('قراءة الباركود من قارئ على كيبورد فرنسي', () => {
+  it('بيلاقي المادة', () => {
+    const { ledger: l } = newLedger();
+    l.saveItem({ id: 'a', code: '0001', name: 'راوتر', kind: 'stock', unit: 'قطعة', price: 100, priceCurrency: 'SYP' });
+    l.saveItem({ id: 'b', code: 'AZ-1290', name: 'كبل', kind: 'stock', unit: 'قطعة', price: 100, priceCurrency: 'SYP' });
+    expect(resolveScan(l.state, 'ààà&')?.item.id).toBe('a');
+    expect(resolveScan(l.state, 'QW)&éçà')?.item.id).toBe('b');
+    expect(resolveScan(l.state, 'qw)&éçà')?.item.id).toBe('b');
+  });
+});
