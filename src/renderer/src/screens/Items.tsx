@@ -227,7 +227,13 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
         // «الرصيد» و«متوسط التكلفة» = أعمدة ملف «Excel» اللي بيطلع من المواد: النقل من شركة لشركة بيمشي بدون تعديل
         const qty = num(r['الكمية'] ?? r['الرصيد']);
         const costText = String(r['التكلفة'] ?? r['متوسط التكلفة'] ?? r['سعر الشراء'] ?? '').trim();
-        const cost = costText ? (convertPrice(state, parsePrice(state, costText.replace(/[,،\s]/g, ''), fileCur), fileCur, base, rateNow) ?? 0) : 0;
+        // «التكلفة»/«سعر الشراء» بعملة السطر (عمود «العملة») متل سعر المبيع؛ «متوسط التكلفة» (ملف Excel من وزن) بالعملة الأساسية
+        const costCur = has(r, 'التكلفة') || has(r, 'سعر الشراء') ? currencyOf(r, fileCur) : fileCur;
+        if (costText && costCur !== base && !rateNow[costCur]) {
+          notify(`ما في سعر صرف مسجّل لـ${state.currencies[costCur]?.nameAr ?? costCur}. سجّله من «العملات وسعر الصرف» وعيد الاستيراد`, 'error');
+          return false;
+        }
+        const cost = costText ? (convertPrice(state, parsePrice(state, costText.replace(/[,،\s]/g, ''), costCur), costCur, base, rateNow) ?? 0) : 0;
         const codeText = String(r['الرمز'] ?? '').trim();
         const barcodeText = String(r['الباركود'] ?? '').trim();
         // المادة موجودة؟ بالرمز، وإلا بالباركود، وإلا بنفس الاسم

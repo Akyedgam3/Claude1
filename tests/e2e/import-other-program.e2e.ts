@@ -54,3 +54,36 @@ test('import a stock-count Excel from another program (USD cost, no currency col
     await close();
   }
 });
+
+// ملف بأعمدة وزن نفسها وعمود «العملة» = USD: التكلفة كانت تنحسب سوري وهي دولار
+test('the currency column applies to the cost too', async () => {
+  const { app, page, home, close } = await launch();
+  try {
+    const file = path.join(home, 'usd-cost.xlsx');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('ورقة1');
+    ws.addRow(['الاسم', 'الرمز', 'الواحدة', 'سعر المبيع', 'العملة', 'الباركود', 'التصنيف', 'الماركة', 'التعبئة', 'الكمية', 'التكلفة']);
+    ws.addRow(['اودي-طرمبة ماء فيكا', 'VIK 079121014D', 'قطعة', 15, 'USD', null, 'اودي', 'VIKA', null, 3, 11.45]);
+    ws.addRow(['مصفاة زيت', 'BRS 079198405D', 'قطعة', 9000, 'SYP', null, 'اودي', 'ADLR', null, 2, 6000]);
+    await wb.xlsx.writeFile(file);
+    await activate(page);
+    await createCompany(page, { name: 'قطع سيارات', activity: 'تجارة عامة' });
+    const call = (method: string, ...args: unknown[]) => page.evaluate(([mm, a]) => (window as any).mizan.invoke('company:call', mm, a), [method, args] as const);
+    await call('setRate', { date: new Date().toISOString().slice(0, 10), currency: 'USD', kind: 'market', rate: 120 });
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [f] })) as never;
+    }, file);
+    await nav(page, 'المواد');
+    await page.getByRole('button', { name: 'استيراد من Excel' }).click();
+    await toast(page, /تم استيراد/);
+    const st = await page.evaluate(() => (window as any).mizan.invoke('company:state'));
+    const items = Object.values(st.state.items) as { id: string; code: string; priceCurrency: string }[];
+    const pump = items.find((i) => i.code === 'VIK 079121014D')!;
+    expect(pump.priceCurrency).toBe('USD');
+    // 3 × 11.45$ × 120 = 4,122 ل.س
+    expect(st.state.stock[pump.id].value).toBe(Math.round(3 * 11.45 * 120 * 100));
+    expect(st.state.stock[items.find((i) => i.code === 'BRS 079198405D')!.id].value).toBe(2 * 6000 * 100);
+  } finally {
+    await close();
+  }
+});
