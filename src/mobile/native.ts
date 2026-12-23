@@ -39,6 +39,19 @@ export const native = {
     // الآيفون: من أيقونة الشاشة الرئيسية (تطبيق ويب مثبّت) سفاري ما بيفتح نافذة الطباعة أبداً وبدون أي رسالة.
     // إذا ما انفتحت (ما إجا beforeprint) منقول للزبون شو يعمل بدل ما يضل يكبس وما يصير شي.
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // سفاري الآيفون بيطبع الصفحة بعرض الشاشة (390px) وبيكبّرها عالورقة: الفاتورة بتطلع محشورة وخطها كبير
+    // ونصها مقصوص. منخلّي عرض الصفحة = عرض الورقة لحد ما تخلص الطباعة.
+    const vp = ios ? document.querySelector<HTMLMetaElement>('meta[name="viewport"]') : null;
+    const vpOld = vp?.content;
+    const paperPx: Record<string, number> = { a4: 794, a5: 560, a6: 397, '80mm': 302, '58mm': 219, label: 302 };
+    const pw = paperPx[document.body.dataset['paper'] ?? 'a4'] ?? 794;
+    if (vp) {
+      vp.content = `width=${pw}, initial-scale=${Math.min(1, window.innerWidth / pw).toFixed(3)}`;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    const restoreVp = () => {
+      if (vp && vpOld != null) vp.content = vpOld;
+    };
     let opened = false;
     const onBefore = () => (opened = true);
     window.addEventListener('beforeprint', onBefore);
@@ -49,6 +62,7 @@ export const native = {
         done = true;
         window.removeEventListener('afterprint', finish);
         window.removeEventListener('beforeprint', onBefore);
+        restoreVp();
         resolve();
       };
       window.addEventListener('afterprint', finish);
@@ -58,6 +72,7 @@ export const native = {
           done = true;
           window.removeEventListener('afterprint', finish);
           window.removeEventListener('beforeprint', onBefore);
+          restoreVp();
           const standalone = (navigator as { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
           reject(
             new Error(
