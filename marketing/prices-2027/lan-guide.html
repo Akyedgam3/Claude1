@@ -1,0 +1,133 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>دليل الربط على الشبكة المحلية</title>
+<link rel="stylesheet" href="common.css">
+<style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; }
+.page { width: 210mm; height: 297mm; padding: 14mm 15mm 11mm; position: relative; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 3px solid var(--g); }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; }
+.brand small { font-size: 10pt; }
+.doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
+.doc b { display: block; font-size: 13pt; color: var(--ink); }
+.hero { margin-top: 6mm; border-radius: 5mm; padding: 6mm 7mm; color: #fff; background: radial-gradient(120mm 80mm at 100% -10%, rgba(95,224,191,.3), transparent 60%), linear-gradient(150deg, #0f6e5c, #0a3a32); }
+.hero h1 { font-size: 23pt; font-weight: 900; line-height: 1.2; }
+.hero h1 span { color: #ffd486; }
+.hero p { font-size: 11pt; font-weight: 600; color: #cff3e7; margin-top: 1.5mm; line-height: 1.6; }
+.flow { display: flex; gap: 2mm; margin-top: 4mm; }
+.flow div { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 3mm; padding: 2mm 1mm; font-size: 9.5pt; font-weight: 800; }
+.flow div i { display: block; font-style: normal; font-size: 14pt; font-weight: 900; color: #ffd486; }
+.part { margin-top: 5mm; font-size: 10pt; font-weight: 900; color: #fff; background: var(--g); display: inline-block; padding: 1mm 4mm; border-radius: 2mm; align-self: flex-start; }
+.step { display: flex; gap: 5mm; margin-top: 3.8mm; }
+.num { flex: none; width: 11mm; height: 11mm; border-radius: 50%; background: var(--g); color: #fff; font-size: 15pt; font-weight: 900; display: grid; place-items: center; box-shadow: 0 3mm 5mm -3mm rgba(6,60,48,.6); }
+.body { flex: 1; }
+.body h2 { font-size: 13.5pt; font-weight: 900; color: var(--g); line-height: 1.3; margin-top: 1.3mm; }
+.body p { font-size: 10.6pt; line-height: 1.7; margin-top: 1mm; }
+.path { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin-top: 1.5mm; }
+.path span { background: var(--soft); border: 1.5px solid var(--line); border-radius: 2mm; padding: .6mm 2.5mm; font-size: 10pt; font-weight: 800; }
+.path i { font-style: normal; color: var(--g); font-weight: 900; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 2.5mm; }
+.card { border: 1.5px solid var(--line); border-radius: 3mm; padding: 3mm; background: #f7fbf9; }
+.card b { display: block; font-size: 11pt; font-weight: 900; }
+.card > span { display: block; font-size: 9.5pt; line-height: 1.6; color: var(--muted); font-weight: 600; margin-top: .8mm; }
+.card > span .ltr { display: inline-block; margin: 0; }
+ul { padding-inline-start: 5mm; margin-top: 1mm; }
+ul li { font-size: 10.6pt; line-height: 1.7; }
+b.k { font-weight: 800; }
+.tip { margin-top: 2.5mm; background: #fffaf0; border-inline-start: 4px solid var(--gold); border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.tip b { color: #a8661a; }
+.warn { margin-top: 2.5mm; background: #fff3f2; border-inline-start: 4px solid #c0392b; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.warn b { color: #c0392b; }
+h3 { font-size: 14pt; font-weight: 900; color: var(--g); margin-top: 5mm; }
+.faq { margin-top: 1.5mm; }
+.faq div { padding: 2mm 0; border-bottom: 1.5px dashed var(--line); }
+.faq b { display: block; font-size: 10.6pt; font-weight: 800; }
+.faq span { display: block; font-size: 10pt; line-height: 1.6; color: var(--muted); font-weight: 600; }
+.foot { margin-top: auto; padding-top: 4mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: 700; color: var(--muted); }
+.foot .ltr { color: var(--ink); }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل الربط على الشبكة المحلية</b>للوكلاء ونقاط البيع</div>
+  </div>
+  <div class="hero">
+    <h1>كاشير تاني بنفس المحل <span>بدون إنترنت</span></h1>
+    <p>أكتر من جهاز بالمحل (كمبيوتر أو جوال أندرويد) بيشتغلوا على نفس البيانات عبر الراوتر أو الواي فاي. ما بيحتاج إنترنت ولا تفعيل من لوحتك، وبيمشي بترخيص الجهاز الرئيسي.</p>
+    <div class="flow"><div><i>1</i>نفس الشبكة</div><div><i>2</i>وضع الخادم</div><div><i>3</i>الرمز والعنوان</div><div><i>4</i>الجهاز الفرعي</div><div><i>5</i>بيدخل بحسابو</div></div>
+  </div>
+
+  <div class="part">قبل ما تبلش</div>
+
+  <div class="step"><div class="num">1</div><div class="body">
+    <h2>كل الأجهزة على نفس الراوتر</h2>
+    <ul>
+      <li><b class="k">الجهاز الرئيسي</b> = الكمبيوتر اللي عليه البيانات (عادةً كمبيوتر الكاشير الأساسي أو المكتب).</li>
+      <li><b class="k">الجهاز الفرعي</b> = أي كمبيوتر أو جوال أندرويد تاني بالمحل، موصول على <b class="k">نفس الراوتر أو الواي فاي</b>.</li>
+      <li>الفرعي ما بيحتاج رخصة ولا كود، بيشتغل بترخيص الرئيسي. وعدد الأجهزة حسب الترخيص.</li>
+    </ul>
+    <div class="tip"><b>للآيفون:</b> الشبكة المحلية بتشتغل على الكمبيوتر وجوال أندرويد. الآيفون بيتصل بخدمة «الاتصال عن بعد» بس.</div>
+  </div></div>
+
+  <div class="part">على الجهاز الرئيسي</div>
+
+  <div class="step"><div class="num">2</div><div class="body">
+    <h2>شغّل وضع الخادم</h2>
+    <div class="path"><span>الإعدادات</span><i>←</i><span>الشبكة المحلية</span><i>←</i><span>✓ تفعيل وضع الخادم</span></div>
+    <p>بيطلع جنبو <b class="k">«يعمل»</b>، وتحتو: <b class="k">عنوان هذا الجهاز</b> (متل <span class="ltr">192.168.1.104</span>)، و<b class="k">المنفذ</b> (<span class="ltr">47100</span>)، و<b class="k">رمز الربط</b> (متل <span class="ltr">ABCD-EFGH</span>)، و<b class="k">رمز QR</b> للجوال.</p>
+    <div class="warn"><b>جدار حماية ويندوز:</b> إذا طلعت رسالة بتسأل عن السماح للبرنامج بالاتصال، اختار «سماح» (Allow) على الشبكة الخاصة. إذا ما سمحت، الجهاز الفرعي ما رح يلاقي الرئيسي.</div>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div class="body">
+    <h2>جهّز مستخدم لكل موظف</h2>
+    <p>من <b class="k">الإعدادات ← المستخدمين</b> اعمل لكل كاشير اسم مستخدم وكلمة سر بالصلاحيات اللي بدك ياها. كل جهاز فرعي بيدخل بحساب، والعمليات بتنسجّل باسمو.</p>
+  </div></div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل الربط على الشبكة المحلية</b>للوكلاء ونقاط البيع</div>
+  </div>
+
+  <div class="part">على الجهاز الفرعي</div>
+
+  <div class="step"><div class="num">4</div><div class="body">
+    <h2>اتصل بالجهاز الرئيسي</h2>
+    <div class="cards" style="grid-template-columns: 1fr 1fr">
+      <div class="card"><b>كمبيوتر تاني</b><span>نزّل وزن وفتحو ← بشاشة البداية «على نفس الشبكة» ← «بحث عن الجهاز الرئيسي بالشبكة» واختارو. إذا ما طلع، اكتب العنوان (IP) والمنفذ بإيدك. بعدها اكتب رمز الربط.</span></div>
+      <div class="card"><b>جوال أندرويد</b><span>افتح تطبيق وزن ← «على نفس الشبكة» ← «مسح QR من الكمبيوتر» وامسح الرمز اللي بشاشة الرئيسي، فبتتعبّى العنوان والمنفذ ورمز الربط لحالها.</span></div>
+    </div>
+  </div></div>
+
+  <div class="step"><div class="num">5</div><div class="body">
+    <h2>ادخل باسم المستخدم وكلمة السر</h2>
+    <ul>
+      <li>اكتب اسم المستخدم وكلمة السر ← «اتصال».</li>
+      <li>بعد أول مرة بيكفي <b class="k">كلمة السر</b> بس، وإذا تغيّر عنوان الرئيسي الفرعي بيلاقيه لحالو.</li>
+      <li>كل شي بينعمل عالفرعي بيوصل للرئيسي فوراً، وبيبيّن على كل الأجهزة.</li>
+    </ul>
+    <div class="tip"><b>حتى يضل شغّال:</b> البرنامج لازم يكون مفتوح عالجهاز الرئيسي، والجهازين على نفس الراوتر. إذا انطفى الرئيسي، الفرعي بيوقف لحد ما يرجع.</div>
+  </div></div>
+
+  <h3>مشاكل بتجيك من الزباين</h3>
+  <div class="faq">
+    <div><b>طلعتلو «ما لقينا جهاز رئيسي»؟</b><span>تأكد إنو وضع الخادم مفعّل وبيبيّن «يعمل»، وإنو الجهازين على نفس الراوتر (مش واحد على واي فاي الجوال)، وإنو جدار الحماية مسموح. أو اكتب العنوان بإيدك.</span></div>
+    <div><b>طلعتلو «رمز الربط غلط»؟</b><span>اكتبو متل ما هو بشاشة الرئيسي. إذا انكبس «تغيير رمز الربط» القديم بيبطل وكل الأجهزة بدها الرمز الجديد.</span></div>
+    <div><b>كان شغّال وفجأة وقف</b><span>غالباً الراوتر عطى الرئيسي عنوان جديد. البرنامج بيدوّر عليه لحالو، وإذا ما لقاه اكبس «جهاز تاني» وابحث من جديد. وحتى ما يتكرر، ثبّت عنوان الرئيسي من إعدادات الراوتر.</span></div>
+    <div><b>بدو يشتغل من البيت؟</b><span>هاد مش الشبكة المحلية، هاد خدمة «الاتصال عن بعد» (خدمة إضافية بتنفتح من رصيدك). شوف دليلها.</span></div>
+  </div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+</body>
+</html>
