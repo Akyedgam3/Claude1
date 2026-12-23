@@ -22,7 +22,7 @@ const norm = (h: string) => h.toLowerCase().replace(/[\s_\-.:/()]+/g, '').replac
 const KEYS: Record<keyof NetSubImportRow | 'first' | 'last', string[]> = {
   name: ['الاسم', 'اسمالمشترك', 'المشترك', 'اسمالزبون', 'الزبون', 'name', 'fullname', 'customer', 'customername', 'subscriber', 'comment1'],
   first: ['firstname', 'الاسمالاول'],
-  last: ['lastname', 'الكنيه', 'العائله'],
+  last: ['lastname', 'الكنيه', 'العائله', 'الاسمالاخير', 'اسمالعائله'],
   phone: ['الهاتف', 'الموبايل', 'الجوال', 'رقمالهاتف', 'رقمالموبايل', 'الرقم', 'واتساب', 'phone', 'mobile', 'tel', 'telephone', 'phonenumber', 'cell'],
   username: ['اسمالمستخدم', 'المستخدم', 'اليوزر', 'username', 'user', 'login', 'pppoe', 'pppoeuser', 'account'],
   plan: ['الباقه', 'الخطه', 'السرعه', 'profile', 'profilename', 'group', 'groupname', 'plan', 'package', 'service', 'speed', 'actualprofile'],
@@ -39,6 +39,27 @@ const KEYS: Record<keyof NetSubImportRow | 'first' | 'last', string[]> = {
 };
 const LOOKUP = new Map<string, string>();
 for (const [k, list] of Object.entries(KEYS)) for (const h of list) LOOKUP.set(norm(h), k);
+// إذا العنوان مش حرفياً من القائمة («الباقة الحالية»، «سعر الشهر بالدولار»، «الاسم الأخير»...): منفتّش على كلمة جوّاته
+const PARTS: [string, string[]][] = [
+  ['paidUntil', ['انتهاء', 'ينتهي', 'مدفوعل', 'صالحل', 'expir', 'until']],
+  ['start', ['بدايه', 'تاريخالاشتراك', 'start', 'activation']],
+  ['username', ['اسمالمستخدم', 'يوزر', 'username', 'login', 'pppoe']],
+  ['last', ['اخير', 'كنيه', 'عائله', 'lastname']],
+  ['first', ['الاسمالاول', 'firstname']],
+  ['plan', ['باقه', 'الخطه', 'سرعه', 'profile', 'package', 'plan', 'speed']],
+  ['currency', ['عمله', 'currency']],
+  ['price', ['سعر', 'price', 'fee', 'amount']],
+  ['phone', ['هاتف', 'موبايل', 'جوال', 'واتس', 'phone', 'mobile']],
+  ['device', ['جهاز', 'راوتر', 'mac']],
+  ['location', ['عنوان', 'منطقه', 'برج', 'موقع', 'address', 'location', 'tower']],
+  ['notes', ['ملاحظ', 'note', 'comment']],
+  ['stopped', ['حاله', 'status']],
+  ['name', ['اسمالمشترك', 'اسمالزبون', 'الاسم', 'name', 'customer', 'subscriber']],
+];
+const lookupHeader = (h: string): string | undefined => {
+  const n = norm(h);
+  return LOOKUP.get(n) ?? PARTS.find(([, words]) => words.some((w) => n.includes(w)))?.[0];
+};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -62,8 +83,14 @@ const truthyStopped = (v: string) => /^(disabled|disable|inactive|suspended|bloc
 export function parseNetSubRows(rows: Record<string, string | number>[]): { rows: NetSubImportRow[]; columns: Record<string, string>; problems: string[] } {
   const columns: Record<string, string> = {};
   const headers = new Set(rows.flatMap((r) => Object.keys(r)));
+  // الحرفي أول، وبعدين اللي فيه الكلمة (فعمود «الاسم» ما بياخد مكانه «اسم المستخدم» مثلاً)
   for (const h of headers) {
     const k = LOOKUP.get(norm(h));
+    if (k && !Object.values(columns).includes(k)) columns[h] = k;
+  }
+  for (const h of headers) {
+    if (columns[h]) continue;
+    const k = lookupHeader(h);
     if (k && !Object.values(columns).includes(k)) columns[h] = k;
   }
   const out: NetSubImportRow[] = [];

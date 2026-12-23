@@ -425,6 +425,8 @@ function ImportSubs({ onClose }: { onClose: () => void }) {
       const rows = await api.importExcel();
       if (!rows) return;
       const parsed = parseNetSubRows(rows);
+      if (!parsed.rows.length && rows.length && !Object.values(parsed.columns).includes('plan'))
+        return notify(`ما لقينا عمود الباقة. سمّي عمود الباقة «الباقة» وجرّب مرة تانية. الأعمدة بالملف: ${Object.keys(rows[0] ?? {}).join('، ')}`, 'error');
       if (!parsed.rows.length) return notify(parsed.problems[0] ?? 'ما لقينا مشتركين بالملف. لازم يكون فيه عمود «الاسم» أو «username» وعمود «الباقة» أو «profile»', 'error');
       setData(parsed);
       const plans = [...new Set(parsed.rows.filter((r) => !r.price).map((r) => r.plan.trim()))];
