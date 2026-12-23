@@ -1,0 +1,137 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>دليل تفعيل الاتصال عن بعد للوكلاء</title>
+<link rel="stylesheet" href="common.css">
+<style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; }
+.page { width: 210mm; height: 297mm; padding: 14mm 15mm 11mm; position: relative; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 3px solid var(--g); }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; }
+.brand small { font-size: 10pt; }
+.doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
+.doc b { display: block; font-size: 13pt; color: var(--ink); }
+.hero { margin-top: 6mm; border-radius: 5mm; padding: 6mm 7mm; color: #fff; background: radial-gradient(120mm 80mm at 100% -10%, rgba(95,224,191,.3), transparent 60%), linear-gradient(150deg, #0f6e5c, #0a3a32); }
+.hero h1 { font-size: 23pt; font-weight: 900; line-height: 1.2; }
+.hero h1 span { color: #ffd486; }
+.hero p { font-size: 11pt; font-weight: 600; color: #cff3e7; margin-top: 1.5mm; line-height: 1.6; }
+.flow { display: flex; gap: 2mm; margin-top: 4mm; }
+.flow div { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 3mm; padding: 2mm 1mm; font-size: 9.5pt; font-weight: 800; }
+.flow div i { display: block; font-style: normal; font-size: 14pt; font-weight: 900; color: #ffd486; }
+.part { margin-top: 5mm; font-size: 10pt; font-weight: 900; color: #fff; background: var(--g); display: inline-block; padding: 1mm 4mm; border-radius: 2mm; align-self: flex-start; }
+.step { display: flex; gap: 5mm; margin-top: 3.8mm; }
+.num { flex: none; width: 11mm; height: 11mm; border-radius: 50%; background: var(--g); color: #fff; font-size: 15pt; font-weight: 900; display: grid; place-items: center; box-shadow: 0 3mm 5mm -3mm rgba(6,60,48,.6); }
+.body { flex: 1; }
+.body h2 { font-size: 13.5pt; font-weight: 900; color: var(--g); line-height: 1.3; margin-top: 1.3mm; }
+.body p { font-size: 10.6pt; line-height: 1.7; margin-top: 1mm; }
+.path { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin-top: 1.5mm; }
+.path span { background: var(--soft); border: 1.5px solid var(--line); border-radius: 2mm; padding: .6mm 2.5mm; font-size: 10pt; font-weight: 800; }
+.path i { font-style: normal; color: var(--g); font-weight: 900; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 2.5mm; }
+.card { border: 1.5px solid var(--line); border-radius: 3mm; padding: 3mm; background: #f7fbf9; }
+.card b { display: block; font-size: 11pt; font-weight: 900; }
+.card > span { display: block; font-size: 9.5pt; line-height: 1.6; color: var(--muted); font-weight: 600; margin-top: .8mm; }
+.card > span .ltr { display: inline-block; margin: 0; }
+ul { padding-inline-start: 5mm; margin-top: 1mm; }
+ul li { font-size: 10.6pt; line-height: 1.7; }
+b.k { font-weight: 800; }
+.tip { margin-top: 2.5mm; background: #fffaf0; border-inline-start: 4px solid var(--gold); border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.tip b { color: #a8661a; }
+.warn { margin-top: 2.5mm; background: #fff3f2; border-inline-start: 4px solid #c0392b; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.warn b { color: #c0392b; }
+h3 { font-size: 14pt; font-weight: 900; color: var(--g); margin-top: 5mm; }
+.faq { margin-top: 1.5mm; }
+.faq div { padding: 2mm 0; border-bottom: 1.5px dashed var(--line); }
+.faq b { display: block; font-size: 10.6pt; font-weight: 800; }
+.faq span { display: block; font-size: 10pt; line-height: 1.6; color: var(--muted); font-weight: 600; }
+.foot { margin-top: auto; padding-top: 4mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: 700; color: var(--muted); }
+.foot .ltr { color: var(--ink); }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل تفعيل الاتصال عن بعد</b>للوكلاء ونقاط البيع</div>
+  </div>
+  <div class="hero">
+    <h1>زبونك بيشوف محلو <span>من جوالو وهو بالبيت</span></h1>
+    <p>الاتصال عن بعد خدمة إضافية بتنفتح من رصيدك. البيانات بتضل على جهاز المحل، وبتمر عالإنترنت مشفّرة بالكامل.</p>
+    <div class="flow"><div><i>1</i>تفتحها من لوحتك</div><div><i>2</i>الزبون بيفعّلها</div><div><i>3</i>بياخد الرمز</div><div><i>4</i>الجوال بيتصل</div><div><i>5</i>بيدخل بحسابو</div></div>
+  </div>
+
+  <div class="part">أولاً: من لوحة الوكيل</div>
+
+  <div class="step"><div class="num">1</div><div class="body">
+    <h2>تأكد إنو عندك رصيد «عن بعد»</h2>
+    <p>بلوحتك بأول الصفحة، بقسم <b class="k">«رصيدي»</b>، بتلاقي «عن بعد شهري / 3 أشهر / 6 أشهر / سنوي / دائم» وجنب كل وحدة الباقي منها. إذا ما في رصيد، اطلبو من وزن.</p>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div class="body">
+    <h2>افتح الخدمة لزبونك</h2>
+    <div class="path"><span>زبايني</span><i>←</i><span>ابحث عن الزبون</span><i>←</i><span>زر «عن بعد»</span><i>←</i><span>اختار المدة</span><i>←</i><span>تفعيل</span></div>
+    <ul>
+      <li>بتنخصم وحدة من رصيد المدة اللي اخترتها، وبيطلع على كرت الزبون <b class="k">«عن بعد حتى (التاريخ)»</b>.</li>
+      <li>إذا ما عندك رصيد بالمدة نفسها، اللوحة بتاخد من رصيد مدة أطول (مكتوب جنب المدة «من رصيد...»).</li>
+      <li><b class="k">التجديد:</b> نفس الخطوات، والزر بيصير «تمديد»، والمدة بتنضاف على آخر تاريخ.</li>
+    </ul>
+    <div class="tip"><b>مهم:</b> الخدمة بتنفتح على رخصة <b>الكمبيوتر</b> (أو الجهاز الرئيسي) للزبون، مش على الجوال البعيد. الجوال البعيد ما بيحتاج رخصة ولا كود.</div>
+  </div></div>
+
+  <div class="part">ثانياً: عند الزبون على الجهاز الرئيسي</div>
+
+  <div class="step"><div class="num">3</div><div class="body">
+    <h2>شغّل الخدمة وخود الرمز</h2>
+    <p>الجهاز الرئيسي = الكمبيوتر بالمحل اللي عليه البيانات. التفعيل بيوصلو خلال دقايق، وإذا ما بيّن سكّر البرنامج وافتحو.</p>
+    <div class="path"><span>الإعدادات</span><i>←</i><span>الاتصال عن بعد</span><i>←</i><span>✓ تفعيل الاتصال عن بعد</span></div>
+    <p>بيطلع <b class="k">رمز QR</b> و<b class="k">رمز اتصال</b> مكتوب، مع زر «نسخ الرمز».</p>
+    <div class="warn"><b>الرمز متل مفتاح المحل:</b> اللي معو بيقدر يتصل. ما ينبعت إلا لصاحب المحل أو للي بيوثق فيه. إذا ضاع جوال، من نفس الشاشة «رمز جديد» بيفصل كل الأجهزة.</div>
+  </div></div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل تفعيل الاتصال عن بعد</b>للوكلاء ونقاط البيع</div>
+  </div>
+
+  <div class="part">ثالثاً: على الجوال أو الكمبيوتر البعيد</div>
+
+  <div class="step"><div class="num">4</div><div class="body">
+    <h2>اتصل بالمحل</h2>
+    <div class="cards">
+      <div class="card"><b>جوال أندرويد</b><span>نزّل تطبيق وزن من الموقع ← «اتصال عن بعد» ← زر الكاميرا وامسح رمز QR.</span></div>
+      <div class="card"><b>آيفون</b><span>امسح رمز QR بكاميرا الآيفون، فبتنفتح <span class="ltr">waznsy.com/app</span> والرمز جاهز. ضيفها عالشاشة الرئيسية من زر المشاركة.</span></div>
+      <div class="card"><b>كمبيوتر تاني</b><span>نزّل وزن ← بشاشة البداية «اتصال عن بعد» ← الصق الرمز اللي نسختو من الجهاز الرئيسي.</span></div>
+    </div>
+  </div></div>
+
+  <div class="step"><div class="num">5</div><div class="body">
+    <h2>ادخل باسم المستخدم وكلمة السر</h2>
+    <ul>
+      <li>نفس اسم المستخدم وكلمة السر اللي بيدخل فيهن عالبرنامج بالمحل، وبنفس الصلاحيات.</li>
+      <li>للموظف: اعملو مستخدم من <b class="k">الإعدادات ← المستخدمين</b> بالصلاحيات اللي بدك ياها، وبيدخل فيه من جوالو.</li>
+      <li>بعد أول مرة بيكفي <b class="k">كلمة السر</b> بس.</li>
+    </ul>
+    <div class="tip"><b>حتى يضل شغّال:</b> البرنامج لازم يكون مفتوح عالجهاز الرئيسي وموصول بالإنترنت. إذا انطفى، الجوال اللي دخل قبل بيفتح آخر نسخة وبيكمّل شغل، وأول ما يرجع الرئيسي بيوصلو كل شي انعمل.</div>
+  </div></div>
+
+  <h3>أسئلة بتجيك من الزباين</h3>
+  <div class="faq">
+    <div><b>طلعتلو «هذه الخدمة غير مفعّلة في ترخيصك» شو يعمل؟</b><span>يا لسا ما وصل التفعيل (استنى دقايق وسكّر البرنامج وافتحو)، يا انفتحت على زبون غلط بلوحتك، يا خلصت المدة. شوف كرت الزبون بلوحتك.</span></div>
+    <div><b>الجوال ما عم يتصل</b><span>تأكد إنو البرنامج مفتوح عالجهاز الرئيسي وفي إنترنت عالجهازين، وإنو الرمز هو آخر رمز (إذا انعمل «رمز جديد» القديم بيبطل).</span></div>
+    <div><b>كم جهاز بيقدر يتصل؟</b><span>جهازين بعيدين عالأقل لكل محل. إذا بدو أكتر، تواصل مع وزن.</span></div>
+    <div><b>شو بيصير لما تخلص المدة؟</b><span>الاتصال عن بعد بيوقف لحالو، والبرنامج بالمحل بيضل شغّال عادي. جدّد من «عن بعد» ← «تمديد» وبيرجع.</span></div>
+    <div><b>البيانات آمنة؟</b><span>كل شي مشفّر من جهاز المحل للجوال، وما حدا بيقدر يقراه بالنص، حتى نحنا.</span></div>
+  </div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+</body>
+</html>
