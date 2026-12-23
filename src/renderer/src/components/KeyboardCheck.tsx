@@ -31,7 +31,10 @@ export function KeyboardCheck() {
         tracker !== undefined ? `react="${tracker}"` : '',
         `list=${box.current?.querySelectorAll('.picker-list li').length ?? 0}`,
       ];
-      setLog((l) => [parts.filter(Boolean).join(' '), ...l].slice(0, 40));
+      // التسجيل بعد ما تخلص الإشارة: إذا رسمنا الشاشة بنصها (عالكمبيوتر بيصير فوراً) React بيرجّع الخانة فاضية
+      // قبل ما يوصلو الحرف، فالفحص نفسو كان يخرّب الكتابة ويطلّع إنو القائمة ما بتتفلتر
+      const line = parts.filter(Boolean).join(' ');
+      setTimeout(() => setLog((l) => [line, ...l].slice(0, 40)), 0);
       // بعد شوي: شو صار بالقائمة فعلاً (React بيرسم بعد الإشارة)
       if (e.type === 'input' || e.type === 'compositionupdate' || e.type === 'keyup')
         setTimeout(() => {
