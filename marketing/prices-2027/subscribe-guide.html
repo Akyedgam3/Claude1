@@ -1,0 +1,143 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>دليل الاشتراك بوزن</title>
+<link rel="stylesheet" href="common.css">
+<style>
+@page { size: A4; margin: 0; }
+html, body { width: 210mm; }
+.page { width: 210mm; height: 297mm; padding: 14mm 15mm 11mm; position: relative; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; background: #fff; }
+.page:last-child { page-break-after: auto; }
+.head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5mm; border-bottom: 3px solid var(--g); }
+.brand img { width: 15mm; height: 15mm; border-radius: 4mm; }
+.brand b { font-size: 24pt; }
+.brand small { font-size: 10pt; }
+.doc { text-align: left; font-size: 10pt; color: var(--muted); font-weight: 600; }
+.doc b { display: block; font-size: 13pt; color: var(--ink); }
+.hero { margin-top: 6mm; border-radius: 5mm; padding: 6mm 7mm; color: #fff; background: radial-gradient(120mm 80mm at 100% -10%, rgba(95,224,191,.3), transparent 60%), linear-gradient(150deg, #0f6e5c, #0a3a32); }
+.hero h1 { font-size: 24pt; font-weight: 900; line-height: 1.2; }
+.hero h1 span { color: #ffd486; }
+.hero p { font-size: 11pt; font-weight: 600; color: #cff3e7; margin-top: 1.5mm; line-height: 1.6; }
+.flow { display: flex; gap: 2mm; margin-top: 4mm; }
+.flow div { flex: 1; text-align: center; background: rgba(255,255,255,.12); border-radius: 3mm; padding: 2mm 1mm; font-size: 9.5pt; font-weight: 800; }
+.flow div i { display: block; font-style: normal; font-size: 14pt; font-weight: 900; color: #ffd486; }
+.step { display: flex; gap: 5mm; margin-top: 6mm; }
+.num { flex: none; width: 11mm; height: 11mm; border-radius: 50%; background: var(--g); color: #fff; font-size: 15pt; font-weight: 900; display: grid; place-items: center; box-shadow: 0 3mm 5mm -3mm rgba(6,60,48,.6); }
+.body { flex: 1; }
+.body h2 { font-size: 14pt; font-weight: 900; color: var(--g); line-height: 1.3; margin-top: 1.3mm; }
+.body p { font-size: 10.8pt; line-height: 1.75; margin-top: 1mm; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 2.5mm; }
+.card { border: 1.5px solid var(--line); border-radius: 3mm; padding: 3mm; background: #f7fbf9; }
+.card b { display: block; font-size: 11pt; font-weight: 900; }
+.card > span .ltr { display: inline-block; margin: 0; }
+.card > span { display: block; font-size: 9.5pt; line-height: 1.6; color: var(--muted); font-weight: 600; margin-top: .8mm; }
+.code { display: inline-block; direction: ltr; font-family: monospace; font-size: 12pt; font-weight: 700; letter-spacing: .6mm; background: var(--soft); color: var(--g3); border: 1.5px dashed var(--g2); border-radius: 2mm; padding: .5mm 3mm; }
+ul { padding-inline-start: 5mm; margin-top: 1mm; }
+ul li { font-size: 10.8pt; line-height: 1.75; }
+b.k { font-weight: 800; }
+.tip { margin-top: 3mm; background: #fffaf0; border-inline-start: 4px solid var(--gold); border-radius: 2mm; padding: 2.5mm 4mm; font-size: 10pt; line-height: 1.65; font-weight: 600; }
+.tip b { color: #a8661a; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; margin-top: 2mm; }
+.grid div { font-size: 10.3pt; font-weight: 600; display: flex; gap: 2mm; line-height: 1.5; }
+.grid div::before { content: '✓'; color: var(--g); font-weight: 900; }
+h3 { font-size: 14pt; font-weight: 900; color: var(--g); margin-top: 6mm; }
+.faq { margin-top: 2mm; }
+.faq div { padding: 2.2mm 0; border-bottom: 1.5px dashed var(--line); }
+.faq b { display: block; font-size: 10.8pt; font-weight: 800; }
+.faq span { display: block; font-size: 10pt; line-height: 1.6; color: var(--muted); font-weight: 600; }
+.foot { margin-top: auto; padding-top: 4mm; border-top: 1.5px dashed #c9ddd6; display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: 700; color: var(--muted); }
+.foot .ltr { color: var(--ink); }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل الاشتراك</b>خطوة بخطوة للزبون</div>
+  </div>
+  <div class="hero">
+    <h1>من التحميل للتفعيل <span>بخمس خطوات</span></h1>
+    <p>وزن بيشتغل بدون إنترنت، وبياناتك مشفّرة على جهازك. جرّبو 7 أيام ببلاش، وبعدها اشترك بالمدة اللي بتناسبك.</p>
+    <div class="flow"><div><i>1</i>التحميل</div><div><i>2</i>التجربة</div><div><i>3</i>الاشتراك</div><div><i>4</i>التفعيل</div><div><i>5</i>البداية</div></div>
+  </div>
+
+  <div class="step"><div class="num">1</div><div class="body">
+    <h2>حمّل وزن على جهازك</h2>
+    <p>كل الروابط على موقعنا <b class="k ltr">waznsy.com</b> ← زر «تحميل».</p>
+    <div class="cards">
+      <div class="card"><b>كمبيوتر ويندوز</b><span>ويندوز 10 أو أحدث. اختار 64 بت (أغلب الأجهزة) أو 32 بت للأجهزة القديمة، وكمّل التنصيب.</span></div>
+      <div class="card"><b>جوال أندرويد</b><span>نزّل نسخة الجوال من الموقع، واسمح بالتثبيت من هالمصدر إذا سألك الجوال.</span></div>
+      <div class="card"><b>آيفون</b><span>افتح <span class="ltr">waznsy.com/app</span> من سفاري، ومن زر المشاركة اختار «إضافة إلى الشاشة الرئيسية».</span></div>
+    </div>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div class="body">
+    <h2>جرّب 7 أيام ببلاش</h2>
+    <p>افتح البرنامج واكبس <b class="k">«جرّب 7 أيام»</b>، واكتب اسمك ورقمك. بيشتغل فوراً بكل الميزات بدون ما تدفع شي.</p>
+    <div class="tip"><b>كود صاحبك:</b> إذا حدا من معارفك عندو وزن، اطلب منو «كود الدعوة» واكتبو بخانة «كود صاحبك (اختياري)»، فبتاخدو انتو التنين أيام زيادة مع أول اشتراك.</div>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div class="body">
+    <h2>اختار اشتراكك وادفع</h2>
+    <p>شهري، 3 أشهر، 6 أشهر، سنوي، أو <b class="k">شراء دائم</b> بدون تجديد. كل الاشتراكات فيها البرنامج كامل، والفرق بالمدة بس. بتشتري منا مباشرة أو من وكيل معتمد بمنطقتك، وبنفس السعر الرسمي.</p>
+  </div></div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+
+<section class="page">
+  <div class="head">
+    <div class="brand"><img src="logo.png" alt=""><div><b>وزن</b><small>برنامج المحاسبة وإدارة المحلات</small></div></div>
+    <div class="doc"><b>دليل الاشتراك</b>خطوة بخطوة للزبون</div>
+  </div>
+
+  <div class="step"><div class="num">4</div><div class="body">
+    <h2>فعّل بكود التفعيل</h2>
+    <p>بعد الدفع بيوصلك <b class="k">كود تفعيل</b> من 16 حرف متل: <span class="code">ABCD-EFGH-JKLM-NPQR</span></p>
+    <ul>
+      <li>افتح البرنامج ← <b class="k">«تفعيل»</b> ← الصق الكود ← تأكيد.</li>
+      <li>البرنامج بيتفعّل على جهازك فوراً، والرخصة بتشتغل على <b class="k">جهازين</b>.</li>
+      <li>إذا خلصت التجربة، شغلك كلو بيضل محفوظ وبيكمّل بعد التفعيل.</li>
+    </ul>
+    <div class="tip"><b>انتبه:</b> الكود بيتسجّل على أول جهاز بيتفعّل فيه، فلا تعطيه لحدا. وإذا بدك تغيّر جهازك، تواصل معنا ومنقلك الرخصة.</div>
+  </div></div>
+
+  <div class="step"><div class="num">5</div><div class="body">
+    <h2>ابدأ شغلك</h2>
+    <ul>
+      <li>اعمل <b class="k">شركة جديدة</b> واختار نوع نشاطك (سوبرماركت، موبايلات، ألبسة، مطعم، صيدلية...)، ووزن بيجهّزلك الحسابات والتصنيفات لحالو.</li>
+      <li>ضيف موادك يدوياً، أو استوردها من ملف <b class="k">Excel</b> أو <b class="k">PDF</b>.</li>
+      <li>من قسم <b class="k">«تعلّم وزن»</b> جوّا البرنامج: خطوات البداية والشرح، وفي مساعد بتسألو بالعربي.</li>
+      <li>فعّل <b class="k">النسخ الاحتياطي</b> من الإعدادات حتى تكون بياناتك بأمان.</li>
+    </ul>
+  </div></div>
+
+  <h3>شو بيشمل كل اشتراك</h3>
+  <div class="grid">
+    <div>البرنامج كامل بكل ميزاته</div>
+    <div>الرخصة على جهازين</div>
+    <div>بيشتغل بدون إنترنت</div>
+    <div>التحديثات مجانية</div>
+    <div>فواتير وطباعة ومشاركة عالواتساب</div>
+    <div>دعم فني عالواتساب</div>
+  </div>
+
+  <h3>خدمات إضافية (اختيارية)</h3>
+  <div class="grid">
+    <div>الاتصال عن بعد: شوف محلك من جوالك وانت بالبيت</div>
+    <div>ربط الموقع (API) لمتجرك الإلكتروني</div>
+    <div>إدخال المواد عنك</div>
+    <div>تدريب أونلاين أو بالمحل</div>
+  </div>
+
+  <h3>أسئلة سريعة</h3>
+  <div class="faq">
+    <div><b>شو بصير بآخر الاشتراك؟</b><span>بتجدد بكود جديد وبيكمّل البرنامج عادي، وبياناتك ما بتنمسح.</span></div>
+    <div><b>بدي جوال وكمبيوتر، لازم اشتراكين؟</b><span>لا، الرخصة على جهازين، فبتشغّلها عالكمبيوتر والجوال سوا.</span></div>
+  </div>
+
+  <div class="foot"><span>waznsy.com</span><span>واتساب: <span class="ltr">+963 968 037 609</span> · <span class="ltr">+963 980 072 891</span></span></div>
+</section>
+</body>
+</html>
