@@ -1,4 +1,5 @@
 // أنميشن الدخول: بيتركّب فوراً (قبل تحميل أي شي تاني) وبيضل لحتى تجهز الواجهة، بحد أدنى كم ثانية حتى يكتمل العرض.
+import { BRAND } from '../brand';
 import './intro.css';
 import logo from '../renderer/src/assets/logo.png';
 
@@ -18,7 +19,7 @@ function mount(): void {
       <div class="wi-ring"></div><div class="wi-ring r2"></div>
       <img class="wi-logo" src="${logo}" alt="" />
       <div class="wi-name">وزن</div>
-      <div class="wi-tag">حساباتك صارت <b>بوزنها</b></div>
+      <div class="wi-tag">${BRAND.introTag}</div>
     </div>
     <div class="wi-bar"><i></i></div>`;
   document.body.append(el);

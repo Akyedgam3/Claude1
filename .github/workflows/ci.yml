@@ -22,6 +22,10 @@ jobs:
       - run: npm run build
         env:
           MIZAN_TEST_BUILD: '1'
+      # «دكان»: نفس الكود بهوية تانية (tests/e2e/dukan.e2e.ts)
+      - run: npm run build:dukan
+        env:
+          MIZAN_TEST_BUILD: '1'
       - name: End-to-end tests (Electron)
         run: xvfb-run --auto-servernum npm run test:e2e
       - uses: actions/upload-artifact@v4

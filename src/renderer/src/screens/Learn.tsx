@@ -1,5 +1,6 @@
 // «تعلّم وزن»: خطوات البداية (بتتعلّم لحالها من بيانات الشركة)، نصيحة اليوم، دليل الاستخدام كامل
 // (نفس مواضيع المساعد مقسّمة وفيها بحث)، اختصارات الكيبورد، وفيديوهات الشرح.
+import { featureLocked } from '../../../brand';
 import { useMemo, useState } from 'react';
 import type { CompanyState } from '../../../core';
 import { api, IS_MOBILE, useCompany } from '../api';
@@ -77,7 +78,7 @@ const STEPS: Step[] = [
   { id: 'sale', title: 'أول فاتورة مبيع', hint: 'من فاتورة مبيع (F2) أو نقطة البيع (F3).', screen: 'sale', done: (s) => s.invoices.some((i) => i.kind === 'sale') },
   { id: 'voucher', title: 'سجّل مصروف أو قبض', hint: 'إيجار، كهربا، أو دفعة من زبون.', screen: 'vouchers', done: (s) => s.entries.some((e) => e.source?.type === 'voucher') },
   { id: 'users', title: 'حساب للكاشير', hint: 'كل موظف باسمه وصلاحياته.', screen: 'users', done: (s) => Object.keys(s.users).length > 1 },
-  { id: 'management', title: 'افتح لوحة الإدارة', hint: 'شوف شغلك كله: الربح، الأفضل، والذروة.', screen: 'management', done: () => seen('management') },
+  ...(featureLocked('management') ? [] : [{ id: 'management', title: 'افتح لوحة الإدارة', hint: 'شوف شغلك كله: الربح، الأفضل، والذروة.', screen: 'management', done: () => seen('management') }]),
 ];
 
 const seen = (k: string) => {

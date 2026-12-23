@@ -1,10 +1,11 @@
 // وزن سحابي: الشركة على السيرفر (cloud-svc). الجوال/المتصفح بيشتغل بنفس شكل اتصال الشبكة المحلية (LanRemote):
 // snapshot / call / listen. التحديث اللحظي بسؤال دوري عن العمليات الجديدة (الفرق بس).
+import { BRAND } from '../brand';
 import { applyEvent } from '../core/ledger';
 import type { CompanyState, User } from '../core/types';
 import type { EventItem } from '../app/lan-proto';
 
-export const DEFAULT_CLOUD_SERVICE = 'https://wazn-cloud.wazn.workers.dev';
+export const DEFAULT_CLOUD_SERVICE = BRAND.cloudService;
 const POLL_MS = 2500;
 
 export const cloudServiceUrl = (): string => {

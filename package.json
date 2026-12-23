@@ -12,6 +12,8 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win nsis --publish never",
+    "build:dukan": "WAZN_BRAND=dukan electron-vite build",
+    "dist:dukan": "npm run build:dukan && tsx brand/package.ts dukan",
     "admin": "tsx admin/server.ts",
     "test:e2e": "playwright test",
     "build:mobile": "vite build -c vite.mobile.config.ts && cap sync android",

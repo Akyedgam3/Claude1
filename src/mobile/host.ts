@@ -1,6 +1,7 @@
 // «العملية الرئيسية» لنسخة الموبايل: نفس قنوات window.mizan تبع الكمبيوتر، بس كلها جوا التطبيق.
 // تخزين الشركات والتشفير والترخيص والصلاحيات هو نفس كود الكمبيوتر حرفياً (src/storage، src/license، src/app/executor).
 // الموبايل نسخة مستقلة: ما في شبكة محلية ولا شاشة زبون، والطباعة والتصدير عبر أندرويد.
+import { BRAND } from '../brand';
 import { loadChunk } from './chunk-reload';
 import { Buffer } from 'buffer';
 import path from 'path-browserify';
@@ -60,10 +61,10 @@ interface Settings {
 type Listener = (payload: unknown) => void;
 const listeners = new Map<string, Set<Listener>>();
 /** صفحة التحميل بالموقع (زر للجوال وزر للكمبيوتر)، ورابط تطبيق أندرويد الثابت. */
-const UPDATE_PAGE = 'https://waznsy.com/get.html';
-const PLAY_URL = 'market://details?id=com.waznsy.wazn';
-const PLAY_WEB = 'https://play.google.com/store/apps/details?id=com.waznsy.wazn';
-const APK_URL = 'https://waznsy.com/dl/Wazn.apk';
+const UPDATE_PAGE = `${BRAND.site}/get.html`;
+const PLAY_URL = `market://details?id=${BRAND.playId}`;
+const PLAY_WEB = `https://play.google.com/store/apps/details?id=${BRAND.playId}`;
+const APK_URL = `${BRAND.site}/dl/${BRAND.apkFile}`;
 const send = (channel: string, payload?: unknown) => listeners.get(channel)?.forEach((fn) => fn(payload));
 
 let store: CompanyStore | null = null;
@@ -246,7 +247,8 @@ let autoState: { at: number; seq: number; path?: string; error?: string } | null
 
 // ───────── Google Drive (أندرويد) ─────────
 
-const driveAvailable = () => !IS_WEB_BUILD && native.canDrive();
+// بلا معرّف OAuth لهالبرنامج شاشة موافقة غوغل بتطلع باسم برنامج تاني
+const driveAvailable = () => !IS_WEB_BUILD && !!BRAND.gdriveClientId && native.canDrive();
 const drive = new MobileDrive({
   token: (interactive, account) => native.driveToken(interactive, account),
   fetch: (url, init) => fetch(url, init as RequestInit) as ReturnType<typeof fetch> as never,
@@ -434,7 +436,7 @@ function registerHandlers(): void {
   }, { allowLocked: true });
 
   handle('app:openVideos', async () => {
-    await native.openUrl('https://waznsy.com/#videos');
+    await native.openUrl(`${BRAND.site}/#videos`);
     return true;
   });
 

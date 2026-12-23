@@ -18,7 +18,9 @@ export const SELF_TRIAL_NAME = 'نسخة تجريبية';
 export const SELF_TRIAL_DAYS = 7;
 
 export interface LicensePayload {
-  v: 2;
+  /** 2 = وزن. 3 = برنامج تاني (`brand`): نسخ وزن كلها، والقديمة المنصّبة كمان، بتقبل 2 بس فبترفضو. */
+  v: 2 | 3;
+  brand?: string;
   id: string;
   customer: string;
   machineId: string;
@@ -61,6 +63,8 @@ export interface LicenseFeed {
   issuedAt: string; // وقت النشر — يُستخدم كوقت موثوق لكشف تلاعب الساعة
   entries: Record<string, FeedEntry>;
   update?: UpdateInfo;
+  /** إعلان التحديث لكل برنامج تاني لحالو (`update` لوزن بس). */
+  updates?: Record<string, UpdateInfo>;
   /** سعر الصرف من لوحة الإدارة: كم ليرة سورية جديدة بتساوي وحدة من كل عملة. */
   rates?: { date: string; values: Record<string, number> };
 }
@@ -77,8 +81,8 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /** هل في تحديث لهالنسخة؟ وهل هو إجباري؟ */
-export function updateFor(feed: LicenseFeed | null | undefined, current: string): (UpdateInfo & { mandatory: boolean }) | null {
-  const u = feed?.update;
+export function updateFor(feed: LicenseFeed | null | undefined, current: string, brand = 'wazn'): (UpdateInfo & { mandatory: boolean }) | null {
+  const u = brand === 'wazn' ? feed?.update : feed?.updates?.[brand];
   if (!u || typeof u.version !== 'string' || !/^https:\/\//.test(u.url ?? '')) return null;
   if (compareVersions(u.version, current) <= 0) return null;
   const image = typeof u.image === 'string' && /^(data:image\/|https:\/\/)/.test(u.image) && u.image.length <= 200000 ? u.image : undefined;
@@ -172,6 +176,7 @@ export interface IssueOptions {
   issuedAt?: Date;
   expiresAt?: Date | null; // لتحديد تاريخ انتهاء مخصص
   id?: string; // لإعادة إصدار نفس الترخيص بمفتاح جديد
+  brand?: string; // البرنامج (بلاه = وزن)
 }
 
 export function buildPayload(opts: IssueOptions): LicensePayload {
@@ -179,8 +184,10 @@ export function buildPayload(opts: IssueOptions): LicensePayload {
   const days = PLANS[opts.plan].days;
   const expiresAt =
     opts.expiresAt !== undefined ? (opts.expiresAt ? opts.expiresAt.toISOString() : null) : days === null ? null : new Date(issuedAt.getTime() + days * DAY).toISOString();
+  const other = opts.brand && opts.brand !== 'wazn' ? opts.brand : null;
   return {
-    v: 2,
+    v: other ? 3 : 2,
+    ...(other ? { brand: other } : {}),
     id: opts.id ?? crypto.randomUUID(),
     customer: opts.customer,
     machineId: opts.machineId.trim().toUpperCase(),
@@ -204,7 +211,7 @@ export function parseLicense(key: string, publicKeyPem: string): LicensePayload 
   const trimmed = key.trim().replace(/\s+/g, '');
   if (!trimmed.startsWith(KEY_PREFIX)) return null;
   const payload = verifyText<LicensePayload>(trimmed.slice(KEY_PREFIX.length), publicKeyPem);
-  return payload?.v === 2 ? payload : null;
+  return payload?.v === 2 || (payload?.v === 3 && payload.brand) ? payload : null;
 }
 
 export function parseFeed(text: string, publicKeyPem: string): LicenseFeed | null {

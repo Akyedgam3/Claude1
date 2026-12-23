@@ -1,6 +1,7 @@
 // node:fs للموبايل: نظام ملفات بالذاكرة (متزامن متل node) بينحفظ بـ IndexedDB بالخلفية.
 // كود تخزين الشركات (CompanyStore) والترخيص بيشتغل عليه بدون أي تعديل.
 // القراءة كلها من الذاكرة؛ كل كتابة بتنضاف لطابور حفظ متسلسل، والإضافة لآخر ملف (سجل العمليات) بتنحفظ كقطعة لحالها.
+import { BRAND } from '../../brand';
 import { Buffer } from 'buffer';
 import path from 'path-browserify';
 
@@ -18,7 +19,7 @@ let nextFd = 10;
 
 // ───────── الحفظ بـ IndexedDB ─────────
 
-const DB = 'wazn-vfs';
+const DB = BRAND.vfsDb;
 let db: IDBDatabase | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 let failed: Error | null = null;

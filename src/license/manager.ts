@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { BRAND, featureLocked } from '../brand';
 import { normalizeShortCode, SELF_TRIAL_NAME } from './format';
 import { normalizeRefCode } from './referral';
 import { cleanFeedRates, type FeedRates } from '../core/feed-rates';
@@ -171,8 +172,8 @@ export class LicenseManager {
       machineId: payload && payload.machineId === this.legacyId ? this.legacyId : this.machineId,
       locked: check.status === 'locked',
       devices: check.status === 'valid' ? check.devices : (payload?.devices ?? 1),
-      cloud: check.status === 'valid' && check.cloud,
-      ...(check.status === 'valid' && check.api ? { api: true } : {}),
+      cloud: check.status === 'valid' && check.cloud && !featureLocked('cloud'),
+      ...(check.status === 'valid' && check.api && !featureLocked('siteLink') ? { api: true } : {}),
       ...(check.status === 'valid' && check.refs ? { refs: check.refs } : {}),
       onlineEnabled: this.onlineEnabled,
       ...(data.lastOnline ? { lastOnline: data.lastOnline } : {}),
@@ -205,7 +206,7 @@ export class LicenseManager {
     for (const url of this.o.redeemUrls ?? []) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(normalizeRefCode(ref) ? { ref: normalizeRefCode(ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, machineIds: [this.machineId, this.legacyId], ...this.appInfo(), ...(normalizeRefCode(ref) ? { ref: normalizeRefCode(ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }
@@ -224,7 +225,7 @@ export class LicenseManager {
     for (const url of this.panelUrl('/api/account/login')) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password, machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password, machineIds: [this.machineId, this.legacyId], ...this.appInfo() }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }
@@ -233,6 +234,11 @@ export class LicenseManager {
       if (typeof j.key === 'string') return this.activate(j.key);
     }
     throw new Error(offline);
+  }
+
+  /** شو البرنامج اللي عم يطلب (وزن بلا `brand` متل النسخ القديمة). */
+  private appInfo(): { platform?: string; brand?: string } {
+    return { ...(this.o.platform ? { platform: this.o.platform } : {}), ...(BRAND.id === 'wazn' ? {} : { brand: BRAND.id }) };
   }
 
   /** روابط اللوحة (من رابط التفعيل بالكود). */
@@ -248,7 +254,7 @@ export class LicenseManager {
     for (const url of this.panelUrl('/api/trial')) {
       let res: Response;
       try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...(this.o.platform ? { platform: this.o.platform } : {}), ...(who.name?.trim() ? { name: who.name.trim() } : {}), ...(who.phone?.trim() ? { phone: who.phone.trim() } : {}), ...(normalizeRefCode(who.ref) ? { ref: normalizeRefCode(who.ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ machineIds: [this.machineId, this.legacyId], ...this.appInfo(), ...(who.name?.trim() ? { name: who.name.trim() } : {}), ...(who.phone?.trim() ? { phone: who.phone.trim() } : {}), ...(normalizeRefCode(who.ref) ? { ref: normalizeRefCode(who.ref) } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
         continue;
       }
@@ -272,7 +278,7 @@ export class LicenseManager {
   async contacts(refresh = true): Promise<SalesContacts | null> {
     const saved = this.read().contacts ?? null;
     if (!refresh) return saved;
-    for (const url of this.panelUrl('/api/contacts')) {
+    for (const url of this.panelUrl(BRAND.id === 'wazn' ? '/api/contacts' : `/api/contacts?brand=${BRAND.id}`)) {
       try {
         const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
         if (!res.ok) continue;

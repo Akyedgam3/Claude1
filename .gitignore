@@ -15,3 +15,9 @@ marketing/gallery/*.zip
 marketing/posters/*.zip
 apk-test/
 .wrangler/
+out-dukan/
+www-dukan/
+web-dist-dukan/
+dist-dukan/
+dist32-dukan/
+.brand-dukan/

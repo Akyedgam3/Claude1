@@ -1,3 +1,4 @@
+import { featureLocked } from '../../../brand';
 import { LangSwitch } from '../components/LangSwitch';
 import { useEffect, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_LIST, ALL_FEATURES, cashBoxes, DEFAULT_SCALE, FEATURE_INFO, findRate, healthCheck, type CompanyState, type HealthReport, type Activity, type ActivityCustomization, type Feature, type Paper, type PrintSettings, type ReceiptSettings } from '../../../core';
@@ -42,9 +43,9 @@ export function Settings({ tab: initial }: { tab?: string }) {
           { key: 'print', label: 'الطباعة والفواتير', hidden: !can('settings.manage') },
           { key: 'receipt', label: 'الإيصال وشاشة الزبون', hidden: !can('settings.manage') },
           { key: 'taxes', label: 'الضرائب والمخزون', hidden: !can('settings.manage') },
-          { key: 'lan', label: 'الشبكة المحلية', hidden: IS_MOBILE || !local || !can('settings.manage') },
-          { key: 'cloud', label: 'الاتصال عن بعد', hidden: !local || !can('settings.manage') },
-          { key: 'site', label: 'ربط الموقع (API)', hidden: !local || !can('settings.manage') },
+          { key: 'lan', label: 'الشبكة المحلية', hidden: featureLocked('lan') || IS_MOBILE || !local || !can('settings.manage') },
+          { key: 'cloud', label: 'الاتصال عن بعد', hidden: featureLocked('cloud') || !local || !can('settings.manage') },
+          { key: 'site', label: 'ربط الموقع (API)', hidden: featureLocked('siteLink') || !local || !can('settings.manage') },
           { key: 'backup', label: 'النسخ الاحتياطي', hidden: (!local && !IS_MOBILE && !session.cloud) || !can('backup.manage') },
           { key: 'period', label: 'إقفال الفترات', hidden: !can('period.close') },
           { key: 'account', label: 'حسابي' },
@@ -1121,7 +1122,7 @@ function TaxesTab() {
             </Field>
             <Field label="القيمة">
               <select name="valueType" defaultValue={scale.valueType}>
-                <option value="weight">وزن</option>
+                <option value="weight">الوزن</option>
                 <option value="price">سعر</option>
               </select>
             </Field>

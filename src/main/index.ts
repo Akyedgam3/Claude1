@@ -1,3 +1,4 @@
+import { BRAND, featureLocked } from '../brand';
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, safeStorage, screen, session as electronSession, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -118,8 +119,9 @@ function remember(name: string, dir: string): void {
 
 function companiesRoot(): string {
   // نسخة 1.2.3 (باسم معيار) كانت تعمل الشركات الجديدة بمجلد Miyar؛ منكمّل فيه إذا هو الموجود بس
-  const main = path.join(app.getPath('documents'), 'Mizan');
-  const alt = path.join(app.getPath('documents'), 'Miyar');
+  const main = path.join(app.getPath('documents'), BRAND.dataDir);
+  if (!BRAND.oldDataDir) return main;
+  const alt = path.join(app.getPath('documents'), BRAND.oldDataDir);
   return !fs.existsSync(main) && fs.existsSync(alt) ? alt : main;
 }
 
@@ -245,6 +247,7 @@ async function closeBackend(): Promise<void> {
 }
 
 async function startHosting(): Promise<void> {
+  if (featureLocked('lan')) return;
   const store = localStore();
   stopHosting();
   const s = readSettings();
@@ -703,7 +706,7 @@ function registerIpc(): void {
   // واتساب: بس روابط wa.me لرقم ورسالة، الواجهة ما بتفتح أي رابط تاني
   // صفحة فيديوهات الشرح بالموقع (رابط ثابت)
   handle('app:openVideos', async () => {
-    await shell.openExternal('https://waznsy.com/#videos');
+    await shell.openExternal(`${BRAND.site}/#videos`);
     return true;
   });
 
@@ -826,11 +829,12 @@ function registerIpc(): void {
     const res = await afterDialog(dialog.showOpenDialog(win!, {
       title: 'اختر ملف النسخة (.wazn) أو ملف company.json من مجلد النسخة',
       properties: ['openFile'],
-      filters: [{ name: 'نسخة وزن', extensions: ['wazn', 'json'] }],
+      filters: [{ name: 'نسخة وزن', extensions: [BRAND.backupExt, 'json'] }, { name: 'كل الملفات', extensions: ['*'] }],
     }));
     if (res.canceled || !res.filePaths[0]) return null;
     const picked = res.filePaths[0];
-    if (picked.toLowerCase().endsWith('.wazn')) return restoreWazn(new Uint8Array(fs.readFileSync(picked)));
+    // أي ملف غير company.json = نسخة بملف واحد مهما كانت لاحقتو (unpackBackup بيتأكد من المحتوى)
+    if (!picked.toLowerCase().endsWith('.json')) return restoreWazn(new Uint8Array(fs.readFileSync(picked)));
     const src = path.dirname(picked);
     const { meta, usernames } = peekCompany(src);
     const dir = uniqueDir(`${meta.name} (مستعادة)`);
@@ -854,7 +858,7 @@ function registerIpc(): void {
     if (backend instanceof CloudBackend) {
       // كمبيوتر بعيد: نسخة كاملة من الجهاز الرئيسي بملف .wazn
       const stamp = new Date().toISOString().slice(0, 10);
-      const res = await afterDialog(dialog.showSaveDialog(win!, { title: 'حفظ نسخة احتياطية من الجهاز الرئيسي', defaultPath: `Wazn-${safeFolderName(backend.companyName)}-${stamp}.wazn`, filters: [{ name: 'نسخة وزن', extensions: ['wazn'] }] }));
+      const res = await afterDialog(dialog.showSaveDialog(win!, { title: 'حفظ نسخة احتياطية من الجهاز الرئيسي', defaultPath: `Wazn-${safeFolderName(backend.companyName)}-${stamp}.wazn`, filters: [{ name: 'نسخة وزن', extensions: [BRAND.backupExt] }] }));
       if (res.canceled || !res.filePath) return null;
       fs.writeFileSync(res.filePath, await backend.client.backup());
       return res.filePath;
@@ -1042,7 +1046,7 @@ function registerIpc(): void {
     const client = new CloudClient(new FirestoreTransport(), await cloudRoom(code), { username: o.username, password: '', deviceId: s.deviceId, deviceName: os.hostname() });
     const { name, bytes } = await recoverFromCloud(client, { username: String(o.username ?? ''), password: String(o.password ?? ''), tmpDir: path.join(app.getPath('temp'), `wazn-recover-${Date.now()}`) });
     const stamp = new Date().toISOString().slice(0, 10);
-    const res = await afterDialog(dialog.showSaveDialog(win!, { title: 'حفظ بيانات المحل المسترجعة', defaultPath: path.join(app.getPath('documents'), `Wazn-${safeFolderName(name)}-مسترجعة-${stamp}.wazn`), filters: [{ name: 'نسخة وزن', extensions: ['wazn'] }] }));
+    const res = await afterDialog(dialog.showSaveDialog(win!, { title: 'حفظ بيانات المحل المسترجعة', defaultPath: path.join(app.getPath('documents'), `Wazn-${safeFolderName(name)}-مسترجعة-${stamp}.wazn`), filters: [{ name: 'نسخة وزن', extensions: [BRAND.backupExt] }] }));
     if (res.canceled || !res.filePath) return null;
     fs.writeFileSync(res.filePath, bytes);
     return res.filePath;
@@ -1285,7 +1289,7 @@ function createWindow(): void {
 }
 
 // مجلد البيانات (الترخيص والإعدادات) ثابت على Mizan مهما تغيّر اسم المنتج، حتى ما يضيع شي عند الزباين
-app.setPath('userData', path.join(app.getPath('appData'), 'Mizan'));
+app.setPath('userData', path.join(app.getPath('appData'), BRAND.dataDir));
 
 // صيغة التاريخ في حقول الإدخال: يوم/شهر/سنة كما هو معتاد في سوريا
 app.commandLine.appendSwitch('lang', 'en-GB');

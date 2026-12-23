@@ -1,3 +1,4 @@
+import { BRAND } from '../brand';
 // رمز الاتصال عن بعد: 20 بايت عشوائية. منه بيطلع مكان البيانات (room) ومفتاح التشفير (key).
 // اللي ما معه الرمز ما بيعرف وين البيانات، ولو عرف ما بيقدر يقراها.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // بدون 0/O و 1/I حتى ما يتلخبط الزبون
@@ -33,7 +34,7 @@ export function formatCloudCode(clean: string): string {
 }
 
 /** نسخة الويب (للآيفون): الموقع الرسمي ← app/. */
-export const CLOUD_WEB_APP = 'https://waznsy.com/app/';
+export const CLOUD_WEB_APP = `${BRAND.site}/app/`;
 
 /** رابط QR: كاميرا الآيفون بتفتحه بسفاري على نسخة الويب والرمز معبّى، وتطبيق أندرويد بيقرأ الرمز منه. */
 export function cloudCodeLink(code: string): string {

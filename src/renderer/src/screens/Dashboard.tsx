@@ -1,3 +1,4 @@
+import { featureLocked } from '../../../brand';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { cashTotals, dailyProfit, partyBalance, expiringBatches, findRate, incomeStatement, installmentState, stockReport } from '../../../core';
 import type { CompanyState } from '../../../core';
@@ -191,7 +192,7 @@ export function Dashboard() {
         </div>
         {shown('clock') && <HeroClock />}
         <div className="dash-head-actions">
-          {can('reports.financial') && (
+          {can('reports.financial') && !featureLocked('management') && (
             <button className="primary dash-mgmt" onClick={() => navigate('management')} title="تحليل كامل للشغل: الفترة، المقارنة، الأفضل، الذروة، المصاريف والديون">
               <Icon name="chart" size={18} /> لوحة الإدارة
             </button>

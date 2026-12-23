@@ -1,4 +1,5 @@
 // قائمة شاشات البرنامج (القائمة الجانبية)، ومنها بيختار المستخدم أزرار الشاشة الرئيسية كمان.
+import { featureLocked } from '../../brand';
 import type { Feature, Permission } from '../../core';
 
 /** شاشات بتنفتح من شاشات تانية (مش من القائمة) ومربوطة بشاشة بالقائمة: إذا الأصل مخفي هي كمان مخفية. */
@@ -17,7 +18,7 @@ export interface NavItem {
 
 export const NAV: (NavItem | string)[] = [
   { key: 'dashboard', label: 'الرئيسية', icon: 'home' },
-  { key: 'management', label: 'لوحة الإدارة', icon: 'chart', perm: 'reports.financial' },
+  ...(featureLocked('management') ? [] : [{ key: 'management', label: 'لوحة الإدارة', icon: 'chart', perm: 'reports.financial' } as NavItem]),
   { key: 'learn', label: 'تعلّم وزن', icon: 'learn' },
   { key: 'alerts', label: 'التنبيهات', icon: 'bell' },
   // الصندوق فوق كل شي حتى يلتقى بسرعة (F10)

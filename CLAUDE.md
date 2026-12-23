@@ -149,7 +149,12 @@
 - الاختبارات: `tests/cloud.test.ts` (بالذاكرة). مع المحاكي (`npx firebase emulators:start --only firestore` بمجلد فيه firebase.json والقواعد، بورت 8085): `FIRESTORE_EMULATOR=127.0.0.1:8085` لـ `tests/cloud-firestore.test.ts` و`tests/e2e/cloud.e2e.ts`، و`tests/mobile/cloud.mts` (جوالين بالمتصفح)، و`tests/mobile/cloud-web.mts` (آيفون بنسخة الويب: www على 8790 وweb-dist على 8791).
 
 ## دكان (Dukan)
-- نسخة تانية من وزن باسم «دكان / Dukan» (طلب صاحب المشروع 23/12/2026، «بالظبط نفس نظام وزن» بسعر أرخص ومن غير ما يبين إنو منّا). **الخطة الكاملة للتنفيذ بـ `docs/dukan/PLAN.md`** (كود وحيد + `WAZN_BRAND=dukan`، ترخيص بـ `brand`، تنصيب جنب وزن). لسا ما بلش التنفيذ.
+- نسخة تانية من وزن باسم «دكان / Dukan» (طلب صاحب المشروع 23/12/2026، «بالظبط نفس نظام وزن» بسعر أرخص ومن غير ما يبين إنو منّا). **الخطة وشو خلص وشو ضايل: `docs/dukan/PLAN.md`.** كود وحيد: `WAZN_BRAND=dukan` وقت البناء (`npm run build:dukan` ← `out-dukan/`، والويب/الجوال ← `web-dist-dukan`/`www-dukan`). بلاه = وزن.
+- **الهوية بـ `src/brand.ts`** (`BRAND`: الاسم، المجلدات، الروابط، قائمة الحالة، `lockedFeatures`، `pending` = القيم المؤقتة). أي رابط أو مجلد جديد بيختلف بين البرنامجين بينحط هون، مش مكتوب بالشاشة.
+- **النصوص والألوان بتتبدّل وقت البناء** (`brand/plugin.ts` + `brand/text.ts`)، مش وقت التشغيل: اكتب «وزن» بالشاشات عادي وبيصير «دكان» لحالو (كل `src/`: الواجهة، العملية الرئيسية، المساعد، القاموس التركي). وكلام الزبون (مادة اسمها «وزن») ما بيتغيّر أبداً. **«وزن» لحالها بمعنى الثقل** لازم سياقها يكون بـ `WEIGHT_AFTER`/`WEIGHT_BEFORE`، أو اكتب «الوزن» أحسن؛ `tests/brand.test.ts` بيعدّهن. الأخضر بيتحوّل بدرجة `DUKAN_HUE`. الصور بـ `brand/dukan/` من `node brand/dukan/make.mjs`.
+- **التنصيب**: `npm run dist:dukan` (`brand/package.ts`: نفس إعدادات `package.json` ونفس `installer.nsh` والاتفاقية، مع `appId` = `app.dukan.desktop`). `--release` بيرفض إذا `pending` مش فاضي.
+- **الترخيص**: نفس مفتاح التوقيع. مفتاح دكان `v: 3` + `brand: 'dukan'` (`issueLicense({ brand })`): نسخ وزن كلها، القديمة كمان، بتقبل `v: 2` بس فبترفضو. مفتاح وزن بيمشي على دكان. التحديثات: `update` لوزن بس و`updates.dukan` لدكان. البرنامج بيبعت `brand` بـ redeem/trial/account/contacts، **واللوحة لسا ما بتفهمها** (لازم قبل أول نسخة من دكان).
+- اختبارات: `tests/brand.test.ts`، `tests/e2e/dukan.e2e.ts` (بعد بناء التنين بـ `MIZAN_TEST_BUILD=1`: كل الشاشات بلا كلمة «وزن»، والبرنامجين جنب بعض).
 
 ## نظام وزن (Wazn OS)
 - لينكس لشاشات الكاشير (`waznos/README.md`، ISO من فرع `build/waznos-*` ← Release `waznos-<رقم>` بـ Claude1 الخاص). من waznos-9: معايرة اللمس من جوّا وزن، السهم بس إذا في ماوس، والتحديث من جوّا البرنامج بـ `WaznOS-update.tar.gz` اللي `publish-release.sh` بيحطو بكل Release (ما عاد لازم ISO جديد).

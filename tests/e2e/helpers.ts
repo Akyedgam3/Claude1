@@ -16,10 +16,10 @@ export interface Launched {
 }
 
 /** يشغّل البرنامج بمجلد مستخدم مستقل (كأنه جهاز جديد). */
-export async function launch(opts: { home?: string; feedUrl?: string } = {}): Promise<Launched> {
-  const home = opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mizan-e2e-'));
+export async function launch(opts: { home?: string; feedUrl?: string; brand?: 'dukan' } = {}): Promise<Launched> {
+  const home = opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), `${opts.brand ?? 'mizan'}-e2e-`));
   const app = await electron.launch({
-    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), root],
+    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), opts.brand ? path.join(root, `out-${opts.brand}/main/index.js`) : root],
     cwd: root,
     env: {
       ...process.env,
@@ -33,7 +33,7 @@ export async function launch(opts: { home?: string; feedUrl?: string } = {}): Pr
   const page = await app.firstWindow();
   await page.setViewportSize({ width: 1366, height: 860 });
   // الجولة التعريفية بتغطي الشاشة؛ الاختبارات بتطفيها (عدا اختبار الجولة نفسها)
-  await page.evaluate(() => localStorage.setItem('mizan.tour.off', '1'));
+  await page.evaluate(() => (localStorage.setItem('mizan.tour.off', '1'), localStorage.setItem('dukan.tour.off', '1')));
   // نوافذ الحفظ تُستبدل بمسارات داخل مجلد الاختبار، والطباعة لا تفتح نافذة الطابعة
   await app.evaluate(({ dialog, BrowserWindow }, dir) => {
     let n = 0;
