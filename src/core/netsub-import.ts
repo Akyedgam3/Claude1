@@ -25,7 +25,7 @@ const KEYS: Record<keyof NetSubImportRow | 'first' | 'last', string[]> = {
   last: ['lastname', 'الكنيه', 'العائله', 'الاسمالاخير', 'اسمالعائله'],
   phone: ['الهاتف', 'الموبايل', 'الجوال', 'رقمالهاتف', 'رقمالموبايل', 'الرقم', 'واتساب', 'phone', 'mobile', 'tel', 'telephone', 'phonenumber', 'cell'],
   username: ['اسمالمستخدم', 'المستخدم', 'اليوزر', 'username', 'user', 'login', 'pppoe', 'pppoeuser', 'account'],
-  plan: ['الباقه', 'الخطه', 'السرعه', 'profile', 'profilename', 'group', 'groupname', 'plan', 'package', 'service', 'speed', 'actualprofile'],
+  plan: ['الباقهالحاليه', 'currentprofile', 'الباقه', 'الخطه', 'السرعه', 'profile', 'profilename', 'group', 'groupname', 'plan', 'package', 'service', 'speed', 'actualprofile'],
   price: ['السعر', 'سعرالشهر', 'السعرالشهري', 'الاشتراك', 'price', 'monthly', 'fee', 'amount', 'cost'],
   currency: ['العمله', 'currency'],
   months: ['المده', 'عددالاشهر', 'اشهر', 'months', 'duration'],
@@ -50,16 +50,15 @@ const PARTS: [string, string[]][] = [
   ['currency', ['عمله', 'currency']],
   ['price', ['سعر', 'price', 'fee', 'amount']],
   ['phone', ['هاتف', 'موبايل', 'جوال', 'واتس', 'phone', 'mobile']],
+  ['ip', ['ipثابت', 'ثابتip', 'عنوانip', 'ايبي', 'ipaddress', 'framedip', 'staticip']],
   ['device', ['جهاز', 'راوتر', 'mac']],
   ['location', ['عنوان', 'منطقه', 'برج', 'موقع', 'address', 'location', 'tower']],
   ['notes', ['ملاحظ', 'note', 'comment']],
   ['stopped', ['حاله', 'status']],
   ['name', ['اسمالمشترك', 'اسمالزبون', 'الاسم', 'name', 'customer', 'subscriber']],
 ];
-const lookupHeader = (h: string): string | undefined => {
-  const n = norm(h);
-  return LOOKUP.get(n) ?? PARTS.find(([, words]) => words.some((w) => n.includes(w)))?.[0];
-};
+// عمود مؤقت («سرعة مؤقتة حتى تاريخ» بملفات SAS) مش الباقة ولا تاريخ الانتهاء
+const TEMP = /مؤقت|temp/;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -77,7 +76,7 @@ export function parseImportDate(v: unknown): string | undefined {
   return Number.isNaN(ms) ? undefined : iso(new Date(ms));
 }
 
-const truthyStopped = (v: string) => /^(disabled|disable|inactive|suspended|blocked|stopped|موقوف|مفصول|معطل|متوقف)$/i.test(v.trim());
+const truthyStopped = (v: string) => /^(disabled|disable|inactive|suspended|blocked|stopped|expired|موقوف|مفصول|معطل|متوقف|منتهي)$/i.test(v.trim().replace(/[\u064B-\u0652\u0640]/g, ''));
 
 /** صفوف الملف ← مشتركين. بيرجّع الصفوف الصالحة، والأعمدة اللي انعرفت، والمشاكل (سطر بسطر). */
 export function parseNetSubRows(
@@ -91,10 +90,16 @@ export function parseNetSubRows(
     const k = LOOKUP.get(norm(h));
     if (k && !Object.values(columns).includes(k)) columns[h] = k;
   }
-  for (const h of headers) {
-    if (columns[h]) continue;
-    const k = lookupHeader(h);
-    if (k && !Object.values(columns).includes(k)) columns[h] = k;
+  // كل حقل بياخد العمود اللي فيه أقوى كلمة إلو («الباقة» قبل «السرعة»)، مش أول عمود بالملف
+  for (const [k, words] of PARTS) {
+    if (Object.values(columns).includes(k)) continue;
+    for (const w of words) {
+      const h = [...headers].find((x) => !columns[x] && !TEMP.test(norm(x)) && norm(x).includes(w));
+      if (h) {
+        columns[h] = k;
+        break;
+      }
+    }
   }
   // الزبون اختار عمود الباقة بإيدو (ما انعرف لحالو)
   if (opts.planCol && headers.has(opts.planCol)) {
