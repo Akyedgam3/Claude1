@@ -87,3 +87,34 @@ test('the currency column applies to the cost too', async () => {
     await close();
   }
 });
+
+// ملف بأعمدة وزن (سعر المبيع، التكلفة) بلا عمود «العملة»: كان يدخل سوري بلا سؤال وهو دولار (زبون 24/12/2026)
+test('a file with our columns but no currency column asks the currency', async () => {
+  const { app, page, home, close } = await launch();
+  try {
+    const file = path.join(home, 'no-cur.xlsx');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('ورقة1');
+    ws.addRow(['الاسم', 'الرمز', 'سعر المبيع', 'الكمية', 'التكلفة']);
+    ws.addRow(['شاشة 24', 'M24', 90, 2, 70]);
+    await wb.xlsx.writeFile(file);
+    await activate(page);
+    await createCompany(page, { name: 'كمبيوترات', activity: 'تجارة عامة' });
+    const call = (method: string, ...args: unknown[]) => page.evaluate(([mm, a]) => (window as any).mizan.invoke('company:call', mm, a), [method, args] as const);
+    await call('setRate', { date: new Date().toISOString().slice(0, 10), currency: 'USD', kind: 'market', rate: 120 });
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [f] })) as never;
+    }, file);
+    await nav(page, 'المواد');
+    await page.getByRole('button', { name: 'استيراد من Excel' }).click();
+    await expect(page.locator('.modal')).toContainText('بأي عملة');
+    await page.locator('.modal button', { hasText: 'دولار' }).click();
+    await toast(page, /تم استيراد/);
+    const st = await page.evaluate(() => (window as any).mizan.invoke('company:state'));
+    const it = (Object.values(st.state.items) as { id: string; code: string; priceCurrency: string; price: number }[]).find((i) => i.code === 'M24')!;
+    expect(it.priceCurrency).toBe('USD');
+    expect(st.state.stock[it.id].value).toBe(2 * 70 * 120 * 100);
+  } finally {
+    await close();
+  }
+});

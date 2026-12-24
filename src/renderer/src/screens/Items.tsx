@@ -207,9 +207,11 @@ export function Items({ initialQuery }: { initialQuery?: string } = {}) {
       // ملف بلا عمود «العملة» (متل جرد برنامج تاني): منسأل الأسعار والتكلفة بأي عملة
       // (بس لما الأسعار جاية من أعمدة برنامج تاني: ملفات وزن والملفات اللي بأسماء أعمدتنا بتضل متل قبل)
       const moneyCols = ['التكلفة', 'متوسط التكلفة', 'سعر الشراء', 'سعر المبيع', 'سعر المفرق', 'سعر النشرة'];
-      const foreignMoney = rows.some((r) => moneyCols.some((k) => has(r, k))) && !rawRows.some((r) => moneyCols.some((k) => has(r, k)));
+      // أي ملف فيه أسعار وما فيه عمود «العملة» (حتى لو أعمدتو بأسماء وزن): منسأل، وإلا كانت الأسعار تفوت بالعملة الأساسية بالغلط
+      // (زبون 24/12/2026: «عم يدخلو بسوري ونحنا بدنا دولار»). ملف Excel من وزن فيه «العملة» دايماً فما بيسأل.
+      const anyMoney = rows.some((r) => moneyCols.some((k) => has(r, k)));
       let fileCur = base;
-      if (foreignMoney && !rows.some((r) => has(r, 'العملة')) && base !== 'USD' && state.currencies.USD) {
+      if (anyMoney && !rows.some((r) => has(r, 'العملة')) && base !== 'USD' && state.currencies.USD) {
         const picked = await askChoice('الأسعار والتكلفة بالملف بأي عملة؟', [
           { value: base, label: state.currencies[base]?.nameAr ?? base },
           { value: 'USD', label: state.currencies.USD.nameAr },
