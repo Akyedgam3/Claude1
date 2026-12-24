@@ -69,13 +69,22 @@ export function buildCsv(sheet: ExportSheet): string {
 export async function readWorkbook(data: Buffer): Promise<Record<string, string | number>[]> {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(data as unknown as ArrayBuffer);
-  const ws = wb.worksheets[0];
+  // أول ورقة فيها بيانات (بعض الملفات أول ورقة فاضية أو مخفية)
+  const ws = wb.worksheets.find((w) => w.state !== 'hidden' && w.actualRowCount > 1) ?? wb.worksheets[0];
   if (!ws) return [];
+  // سطر العناوين: أول سطر فيه أكتر من خانة وحدة (بعض الملفات فوق الجدول عنوان أو اسم المحل أو سطر فاضي)
+  const filled = (n: number) => {
+    let c = 0;
+    ws.getRow(n).eachCell((cell) => void (String(cell.text ?? '').trim() && c++));
+    return c;
+  };
+  let headRow = 1;
+  while (headRow < 10 && headRow < ws.rowCount && filled(headRow) <= 1) headRow++;
   const headers: string[] = [];
-  ws.getRow(1).eachCell((cell, col) => (headers[col] = String(cell.text ?? '').trim()));
+  ws.getRow(headRow).eachCell((cell, col) => (headers[col] = String(cell.text ?? '').replace(/\s+/g, ' ').trim()));
   const rows: Record<string, string | number>[] = [];
   ws.eachRow((row, n) => {
-    if (n === 1) return;
+    if (n <= headRow) return;
     const r: Record<string, string | number> = {};
     row.eachCell((cell, col) => {
       const h = headers[col];

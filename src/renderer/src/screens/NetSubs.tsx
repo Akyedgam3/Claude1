@@ -1,6 +1,6 @@
 // «الاشتراكات» (محلات الإنترنت والشبكات): كل مشترك بباقته وسعرها الشهري و«مدفوع لحد»، مين خلص ومين قرّب،
 // «تجديد» بيعمل فاتورة مبيع بالأشهر وبيمدّد التاريخ، وتذكير عالواتساب.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addMonthsIso, isCashBox, parseNetSubRows, type NetSubImportRow, netSubList, netSubStatus, netSubsSummary, NETSUB_STATE_NAMES, renewalStart, type NetSub, type NetSubState } from '../../../core';
 import { api, dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
 import { Icon } from '../components/icons';
@@ -414,7 +414,12 @@ function ImportSubs({ onClose }: { onClose: () => void }) {
   const { state, call, notify } = useCompany();
   const base = state.info!.baseCurrency;
   const d = today();
-  const [data, setData] = useState<ReturnType<typeof parseNetSubRows> | null>(null);
+  const [raw, setRaw] = useState<Record<string, string | number>[] | null>(null);
+  // إذا عمود الباقة ما انعرف: الزبون بيختار العمود أو بيكتب باقة للكل
+  const [planCol, setPlanCol] = useState('');
+  const [planAll, setPlanAll] = useState('');
+  const data = useMemo(() => (raw ? parseNetSubRows(raw, { planCol, planAll }) : null), [raw, planCol, planAll]);
+  const noPlanCol = !!raw && !planCol && !Object.values(parseNetSubRows(raw).columns).includes('plan');
   const [currency, setCurrency] = useState(base);
   const [busy, setBusy] = useState(false);
   // سعر الباقة إذا الملف ما فيه سعر (ملفات RADIUS غالباً بدون سعر): منعبّيه لكل باقة مرة وحدة
@@ -425,18 +430,23 @@ function ImportSubs({ onClose }: { onClose: () => void }) {
       const rows = await api.importExcel();
       if (!rows) return;
       const parsed = parseNetSubRows(rows);
-      if (!parsed.rows.length && rows.length && !Object.values(parsed.columns).includes('plan'))
-        return notify(`ما لقينا عمود الباقة. سمّي عمود الباقة «الباقة» وجرّب مرة تانية. الأعمدة بالملف: ${Object.keys(rows[0] ?? {}).join('، ')}`, 'error');
-      if (!parsed.rows.length) return notify(parsed.problems[0] ?? 'ما لقينا مشتركين بالملف. لازم يكون فيه عمود «الاسم» أو «username» وعمود «الباقة» أو «profile»', 'error');
-      setData(parsed);
-      const plans = [...new Set(parsed.rows.filter((r) => !r.price).map((r) => r.plan.trim()))];
-      setPlanPrice(Object.fromEntries(plans.map((p) => [p, known[p] ?? ''])));
+      const hasPlan = Object.values(parsed.columns).includes('plan');
+      if (!parsed.rows.length && hasPlan) return notify(parsed.problems[0] ?? 'ما لقينا مشتركين بالملف. لازم يكون فيه عمود «الاسم» أو «username»', 'error');
+      if (!rows.length) return notify('الملف فاضي', 'error');
+      setPlanCol('');
+      setPlanAll('');
+      setRaw(rows);
     } catch (e) {
       notify((e as Error).message, 'error');
     }
   };
-  const save = async () => {
+  useEffect(() => {
     if (!data) return;
+    const plans = [...new Set(data.rows.filter((r) => !r.price).map((r) => r.plan.trim()))];
+    setPlanPrice((old) => Object.fromEntries(plans.map((p) => [p, old[p] ?? known[p] ?? ''])));
+  }, [data, known]);
+  const save = async () => {
+    if (!data || !data.rows.length) return;
     let list;
     try {
       list = data.rows.map((r: NetSubImportRow) => {
@@ -491,6 +501,21 @@ function ImportSubs({ onClose }: { onClose: () => void }) {
               <span key={h} className="tag">{h} ← {k === 'notes' && !Object.values(data.columns).some((x) => x === 'name' || x === 'first') ? 'الاسم' : (COL_NAMES[k] ?? k)}</span>
             ))}
           </p>
+          {(noPlanCol || planCol) && (
+            <div className="form-grid" data-plan-pick>
+              <Field label="عمود الباقة (ما عرفناه لحالو)">
+                <select value={planCol} onChange={(e) => setPlanCol(e.target.value)}>
+                  <option value="">— اختار العمود —</option>
+                  {data.headers.map((h) => (
+                    <option key={h} value={h}>{h}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="أو باقة وحدة للكل">
+                <input value={planAll} onChange={(e) => setPlanAll(e.target.value)} placeholder="مثلاً 4 ميغا" />
+              </Field>
+            </div>
+          )}
           {data.problems.length > 0 && <p className="bad">{data.problems.length} سطر انتركوا: {data.problems.slice(0, 3).join(' · ')}</p>}
           <div className="form-grid">
             <Field label="عملة الأسعار (إذا الملف ما فيه عملة)">
@@ -530,8 +555,8 @@ function ImportSubs({ onClose }: { onClose: () => void }) {
           </div>
           {data.rows.length > 8 && <p className="muted">و{data.rows.length - 8} غيرهن…</p>}
           <div className="form-actions">
-            <button type="button" onClick={() => setData(null)}>ملف تاني</button>
-            <button className="primary" disabled={busy} onClick={() => void save()}>
+            <button type="button" onClick={() => setRaw(null)}>ملف تاني</button>
+            <button className="primary" disabled={busy || !data.rows.length} onClick={() => void save()}>
               {busy ? 'عم يستورد…' : `استيراد ${data.rows.length} مشترك`}
             </button>
           </div>

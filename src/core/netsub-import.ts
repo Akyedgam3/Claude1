@@ -80,7 +80,10 @@ export function parseImportDate(v: unknown): string | undefined {
 const truthyStopped = (v: string) => /^(disabled|disable|inactive|suspended|blocked|stopped|موقوف|مفصول|معطل|متوقف)$/i.test(v.trim());
 
 /** صفوف الملف ← مشتركين. بيرجّع الصفوف الصالحة، والأعمدة اللي انعرفت، والمشاكل (سطر بسطر). */
-export function parseNetSubRows(rows: Record<string, string | number>[]): { rows: NetSubImportRow[]; columns: Record<string, string>; problems: string[] } {
+export function parseNetSubRows(
+  rows: Record<string, string | number>[],
+  opts: { planCol?: string; planAll?: string } = {},
+): { rows: NetSubImportRow[]; columns: Record<string, string>; problems: string[]; headers: string[] } {
   const columns: Record<string, string> = {};
   const headers = new Set(rows.flatMap((r) => Object.keys(r)));
   // الحرفي أول، وبعدين اللي فيه الكلمة (فعمود «الاسم» ما بياخد مكانه «اسم المستخدم» مثلاً)
@@ -92,6 +95,11 @@ export function parseNetSubRows(rows: Record<string, string | number>[]): { rows
     if (columns[h]) continue;
     const k = lookupHeader(h);
     if (k && !Object.values(columns).includes(k)) columns[h] = k;
+  }
+  // الزبون اختار عمود الباقة بإيدو (ما انعرف لحالو)
+  if (opts.planCol && headers.has(opts.planCol)) {
+    for (const h of Object.keys(columns)) if (columns[h] === 'plan') delete columns[h];
+    columns[opts.planCol] = 'plan';
   }
   const out: NetSubImportRow[] = [];
   const problems: string[] = [];
@@ -111,7 +119,7 @@ export function parseNetSubRows(rows: Record<string, string | number>[]): { rows
     const commentAsName = noNameCol && !!get('notes');
     const name = get('name') || [get('first'), get('last')].filter(Boolean).join(' ') || (commentAsName ? get('notes') : '') || username;
     if (!name) return;
-    const plan = get('plan');
+    const plan = get('plan') || (opts.planAll ?? '').trim();
     if (!plan) {
       problems.push(`السطر ${i + 2} (${name}): ما في باقة`);
       return;
@@ -142,5 +150,5 @@ export function parseNetSubRows(rows: Record<string, string | number>[]): { rows
     };
     out.push(row);
   });
-  return { rows: out.slice(0, 10_000), columns, problems };
+  return { rows: out.slice(0, 10_000), columns, problems, headers: [...headers] };
 }

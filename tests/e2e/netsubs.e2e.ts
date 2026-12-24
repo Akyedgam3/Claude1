@@ -43,3 +43,38 @@ test('internet subscribers: add, expired, renew with invoice', async () => {
     await close();
   }
 });
+
+// ملف زبون: عنوان فوق الجدول وعمود الباقة باسم ما منعرفو («نوع الخدمة»): بيختار العمود بإيدو
+test('import subscribers: title row above the table, plan column picked by hand', async () => {
+  const path = await import('node:path');
+  const ExcelJS = (await import('exceljs')).default;
+  const { app, page, home, close } = await launch();
+  try {
+    const file = path.join(home, 'subs.xlsx');
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet('فاضية', { state: 'hidden' });
+    const ws = wb.addWorksheet('المشتركين');
+    ws.addRow(['مشتركين أبو خالد نت']);
+    ws.addRow(['الإسم الأول', 'الاسم الأخير', 'نوع الخدمة', 'السعر']);
+    ws.addRow(['العنجاري', 'للاتصالات', '5M', 10]);
+    ws.addRow(['سامر', 'حداد', '10M', 15]);
+    await wb.xlsx.writeFile(file);
+    await activate(page);
+    await createCompany(page, { name: 'أبو خالد نت', activity: 'موبايلات وكمبيوتر وإلكترونيات' });
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [f] })) as never;
+    }, file);
+    await nav(page, 'الاشتراكات');
+    await page.getByRole('button', { name: /استيراد من Excel/ }).click();
+    const m = page.locator('.modal');
+    await m.getByRole('button', { name: 'اختيار الملف…' }).click();
+    await m.locator('[data-plan-pick] select').selectOption('نوع الخدمة');
+    await m.getByRole('button', { name: 'استيراد 2 مشترك' }).click();
+    await toast(page, /انضاف 2 مشترك/);
+    const s = (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state;
+    const subs = Object.values(s.netSubs as Record<string, any>);
+    expect(subs.map((x) => x.plan).sort()).toEqual(['10M', '5M']);
+  } finally {
+    await close();
+  }
+});
