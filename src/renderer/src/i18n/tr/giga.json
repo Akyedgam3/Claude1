@@ -533,5 +533,8 @@
 "عمود الباقة (ما عرفناه لحالو)": "Paket sütunu (otomatik tanınmadı)",
 "— اختار العمود —": "— Sütun seçin —",
 "أو باقة وحدة للكل": "Veya herkes için tek paket",
-"مثلاً 4 ميغا": "örn. 4 Mega"
+"مثلاً 4 ميغا": "örn. 4 Mega",
+  "بيدخل عالصندوق": "Kasaya girer",
+  "بسعر اليوم": "bugünkü kurla",
+  "ما في سعر صرف لعملة الصندوق، حطّو من «أسعار الصرف»": "Kasa para birimi için kur yok, «Döviz kurları» ekranından girin"
 }

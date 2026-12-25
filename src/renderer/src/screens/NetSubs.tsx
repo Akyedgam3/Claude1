@@ -2,7 +2,8 @@
 // «تجديد» بيعمل فاتورة مبيع بالأشهر وبيمدّد التاريخ، وتذكير عالواتساب.
 import { useEffect, useMemo, useState } from 'react';
 import { addMonthsIso, isCashBox, parseNetSubRows, type NetSubImportRow, netSubList, netSubStatus, netSubsSummary, NETSUB_STATE_NAMES, renewalStart, type NetSub, type NetSubState } from '../../../core';
-import { api, dateText, money, parseAmount, toInput, today, uid, useCompany } from '../api';
+import { api, convertPrice, dateText, fxRates, money, parseAmount, toInput, today, uid, useCompany } from '../api';
+import { boxLabel } from './InvoiceEditor';
 import { Icon } from '../components/icons';
 import { askConfirm, CurrencySelect, Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox, Stat, Tabs } from '../components/ui';
 
@@ -316,7 +317,8 @@ function RenewForm({ sub, onClose }: { sub: NetSub; onClose: () => void }) {
   const { state, call, notify, user, can } = useCompany();
   const d = today();
   const lockedBox = user.role !== 'owner' && user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : null;
-  const boxes = Object.values(state.accounts).filter((a) => isCashBox(a) && !a.archived && !a.hidden && (!a.currency || a.currency === sub.currency));
+  // كل الصناديق: الباقة بالدولار والزبون بيدفع ليرة على صندوق الليرة، بيتحوّل بسعر اليوم (buildInvoice)
+  const boxes = Object.values(state.accounts).filter((a) => isCashBox(a) && !a.archived && !a.hidden);
   const [months, setMonths] = useState(String(sub.months));
   const [date, setDate] = useState(d);
   const [price, setPrice] = useState(toInput(state, sub.price, sub.currency));
@@ -335,6 +337,8 @@ function RenewForm({ sub, onClose }: { sub: NetSub; onClose: () => void }) {
   const from = renewalStart(sub, date);
   const to = addMonthsIso(from, n);
   const party = state.parties[sub.partyId];
+  const boxCur = state.accounts[box]?.currency;
+  const inBox = boxCur && boxCur !== sub.currency ? convertPrice(state, total, sub.currency, boxCur, fxRates(state, date)) : null;
   return (
     <Modal title={`تجديد ${party?.name ?? ''} — ${sub.plan}`} onClose={onClose}>
       <form
@@ -377,13 +381,25 @@ function RenewForm({ sub, onClose }: { sub: NetSub; onClose: () => void }) {
           <select value={box} disabled={!!lockedBox} onChange={(e) => setBox(e.target.value)}>
             {boxes.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.name}
+                {boxLabel(state, b, sub.currency)}
               </option>
             ))}
           </select>
         </Field>
         <p className="wide netsub-renew-sum">
           من <b>{dateText(from)}</b> لـ <b>{dateText(to)}</b> · المجموع <b>{money(state, total, sub.currency)}</b>
+          {boxCur && boxCur !== sub.currency && (
+            <span data-renew-box>
+              {' · '}
+              {inBox !== null ? (
+                <>
+                  بيدخل عالصندوق <b>{money(state, inBox, boxCur)}</b> بسعر اليوم
+                </>
+              ) : (
+                'ما في سعر صرف لعملة الصندوق، حطّو من «أسعار الصرف»'
+              )}
+            </span>
+          )}
         </p>
         <label className="check wide">
           <input type="checkbox" checked={paidAll} onChange={(e) => setPaidAll(e.target.checked)} />

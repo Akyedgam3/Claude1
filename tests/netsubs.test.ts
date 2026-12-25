@@ -139,3 +139,18 @@ describe('netsub import: SAS-style export', () => {
     expect(p.rows[0]!.ip).toBe('10.0.0.5');
   });
 });
+
+describe('renewing a dollar plan paid in lira', () => {
+  it('cash goes to the lira box at today\'s rate', () => {
+    const l = shop();
+    l.setRate({ date: '2026-12-25', currency: 'USD', kind: 'market', rate: 120 });
+    l.saveAccount({ id: '1112', name: 'صندوق الليرة', type: 'asset', parentId: '11', currency: 'SYP', isGroup: false });
+    l.saveNetSub({ id: 'u', partyId: 'p', plan: '4M', price: 1000, currency: 'USD', months: 1, start: '2026-11-25', paidUntil: '2026-12-25' }); // 10$
+    const { invoice } = l.renewNetSub('u', { date: '2026-12-25', months: 1, paid: 1000, cashAccountId: '1112' });
+    expect(invoice.currency).toBe('USD');
+    const box = l.state.entries.flatMap((e) => e.lines).filter((x) => x.accountId === '1112').reduce((t, x) => t + x.debit - x.credit, 0);
+    expect(box).toBe(120_000); // 1,200 ل.س
+    expect(partyBalance(l.state, 'p').base).toBe(0);
+    ok(l);
+  });
+});

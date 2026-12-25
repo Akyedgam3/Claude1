@@ -78,3 +78,34 @@ test('import subscribers: title row above the table, plan column picked by hand'
     await close();
   }
 });
+
+// زبون: الباقات بالدولار والزبون بيدفع ليرة، بدو الدفعة تدخل عصندوق الليرة
+test('renew a dollar plan into the lira box', async () => {
+  const { page, close } = await launch();
+  try {
+    await activate(page);
+    await createCompany(page, { name: 'نت الدولار', activity: 'موبايلات وكمبيوتر وإلكترونيات' });
+    const call = (m: string, ...a: unknown[]) => page.evaluate(([m, a]) => (window as any).mizan.invoke('company:call', m, a), [m, a] as const);
+    const st = async () => (await page.evaluate(() => (window as any).mizan.invoke('company:state'))).state;
+    const today = new Date().toISOString().slice(0, 10);
+    await call('setRate', { date: today, currency: 'USD', kind: 'market', rate: 120 });
+    await call('saveAccount', { id: '1119', name: 'صندوق الليرة', type: 'asset', parentId: '11', currency: 'SYP', isGroup: false });
+    await call('saveParty', { id: 'p1', kind: 'customer', name: 'أبو خالد' });
+    await call('saveNetSub', { id: 'n1', partyId: 'p1', plan: '4M', price: 1000, currency: 'USD', months: 1, start: today, paidUntil: today });
+
+    await nav(page, 'الاشتراكات');
+    const row = page.locator('table.netsubs-table tbody tr').first();
+    await row.getByRole('button', { name: 'تجديد' }).click();
+    const m = page.locator('.modal');
+    const boxSel = m.locator('.field', { hasText: 'الصندوق' }).locator('select');
+    await boxSel.selectOption('1119');
+    await expect(m.locator('[data-renew-box]')).toContainText('1,200');
+    await m.getByRole('button', { name: 'تجديد وفاتورة' }).click();
+    await toast(page, 'تجدّد لحد');
+    const s = await st();
+    const bal = s.entries.flatMap((e: any) => e.lines).filter((x: any) => x.accountId === '1119').reduce((t: number, x: any) => t + x.debit - x.credit, 0);
+    expect(bal / 10 ** s.currencies['SYP'].decimals).toBe(1200);
+  } finally {
+    await close();
+  }
+});
