@@ -482,6 +482,16 @@ function Stock({ onSheet }: SheetProps) {
   );
 }
 
+/** الرصيد بكشف الحساب: بلا إشارة ناقص، ومعه «مدين» أو «دائن» (رأس المال والموردين والإيرادات طبيعي يكونوا دائن). */
+function sideMoney(state: Parameters<typeof money>[0], v: number) {
+  if (!v) return money(state, 0);
+  return (
+    <>
+      {money(state, Math.abs(v))} <small className="muted">{v > 0 ? 'مدين' : 'دائن'}</small>
+    </>
+  );
+}
+
 function Statement({ period, onSheet, accountId, setAccountId }: { period: Period; accountId: string; setAccountId: (id: string) => void } & SheetProps) {
   const { state, navigate } = useCompany();
   const accounts = Object.values(state.accounts).sort((a, b) => a.id.localeCompare(b.id));
@@ -525,7 +535,7 @@ function Statement({ period, onSheet, accountId, setAccountId }: { period: Perio
         <tbody>
           <tr className="group-row">
             <td colSpan={5}>رصيد أول المدة</td>
-            <td className="num">{money(state, st.opening)}</td>
+            <td className="num" data-side>{sideMoney(state, st.opening)}</td>
           </tr>
           {st.rows.map((r) => (
             <tr key={r.entryId} className="clickable" title="اكبس لتفتح الحركة (وتعدّلها أو تلغيها)" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
@@ -534,14 +544,14 @@ function Statement({ period, onSheet, accountId, setAccountId }: { period: Perio
               <td>{r.memo}</td>
               <td className="num">{r.debit ? money(state, r.debit) : ''}</td>
               <td className="num">{r.credit ? money(state, r.credit) : ''}</td>
-              <td className="num">{money(state, r.running)}</td>
+              <td className="num" data-side>{sideMoney(state, r.running)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
             <td colSpan={5}>الرصيد الختامي</td>
-            <td className="num">{money(state, st.closing)}</td>
+            <td className="num" data-side>{sideMoney(state, st.closing)}</td>
           </tr>
         </tfoot>
       </table>
