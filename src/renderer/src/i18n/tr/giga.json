@@ -583,5 +583,7 @@
   "مبيعات الحمولات": "Yük satışları",
   "الحمولات بالوزن": "Tartılı yükler",
   "كل حمولة سيارة: القبان (قائم وفارغ والصافي)، رقم السيارة والسائق، شراء من المورد وبيع للعميل بنفس الوزن، أجرة النقل من الصندوق أو عحساب السائق، وربح كل حمولة": "Her araç yükü: kantar (brüt, dara, net), plaka ve şoför, tedarikçiden alış ve müşteriye aynı ağırlıkla satış, nakliye ücreti kasadan veya şoför hesabına, ve her yükün kârı",
-  "نقل {0}": "Nakliye {0}"
+  "نقل {0}": "Nakliye {0}",
+  "انضاف IMEI {0} لـ «{1}» ({2})": "IMEI {0} «{1}» ürününe eklendi ({2})",
+  "الرقم {0} مكتوب من قبل": "{0} numarası zaten yazılı"
 }

@@ -491,10 +491,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
       setLines((ls) => withEmpty(ls.filter((l) => l.key !== key).map((l) => (l.key === same.key ? { ...l, qty: String(Math.round((Number(l.qty || 0) + Number(qty || 1)) * 1000) / 1000) } : l))));
       notify(`زادت كمية «${item!.name}» بالسطر الموجود`);
       focusQty(same.key);
+      showLine({ key: same.key });
       return;
     }
     setLines((ls) => withEmpty(ls.map((l) => { if (l.key !== key) return l; const { attrs: _old, ...rest } = l; void _old; return { ...rest, itemId, unit, qty, description: item ? itemTitle(item) : '', price: price ?? (item ? priceFor(item, unit) : l.price), manualPrice: price !== undefined, ...(item?.attributes ? { attrs: { ...item.attributes } } : {}) }; })));
-    if (item) focusQty(key);
+    if (item) {
+      focusQty(key);
+      showLine({ key });
+    }
   };
 
   const scan = (code: string) => {
@@ -509,6 +513,18 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     if (m.length > 1) return setSerialChoices({ code: code.trim(), matches: m });
     const plain = kind === 'sale_return' ? resolveScan(state, code) : null;
     if (plain) return addScanned(plain);
+    // الشراء: رقم جديد مش معروف = IMEI لآخر مادة بأرقام تسلسلية بالفاتورة (متل الباركود، طلب زبون)
+    const serial = cleanSerial(code.replace(/^\s*(imei\s*\d?|s\/?n|serial(\s*no\.?)?)\s*[:：#]?\s*/i, ''));
+    const target = kind === 'purchase' && serial.length >= 6 ? [...lines].reverse().find((l) => l.itemId && state.items[l.itemId]?.trackSerial) : undefined;
+    if (target) {
+      const have = serialTokens(target.serials);
+      if (have.includes(serial)) return notify(`الرقم ${serial} مكتوب من قبل`, 'error');
+      const next = [...have, serial];
+      setLines((ls) => ls.map((l) => (l.key === target.key ? { ...l, serials: next.join('\n'), qty: String(Math.max(Number(l.qty || 0), next.length)) } : l)));
+      notify(`انضاف IMEI ${serial} لـ «${state.items[target.itemId!]!.name}» (${next.length})`);
+      showLine({ key: target.key });
+      return;
+    }
     notify(`لا توجد مادة بالرمز ${code}`, 'error');
   };
 
@@ -521,6 +537,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   };
 
   const addScanned = (r: ScanResult, sold?: { price: string; src: { amount: number; currency: string } }) => {
+    showLine({ itemId: r.item.id });
     const unit = r.unit ?? '';
     // سعر باركود الميزان مكتوب بعملة سعر المادة؛ نحوّله لعملة الفاتورة
     const scanned = r.price !== undefined ? convertPrice(state, r.price, r.item.priceCurrency, currency, fxRates(state, date)) : null;
@@ -648,6 +665,23 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     const r = el.getBoundingClientRect();
     if (r.top < 80 || r.bottom > window.innerHeight * 0.6) el.scrollIntoView({ block: 'center' });
   };
+  /**
+   * المادة اللي انضافت (أو زادت كميتها): منروح لسطرها وبيضوي أخضر، حتى الزبون يشوف إنها انضافت
+   * بدل ما يدوّر عليها (طلب زبون). بالكمبيوتر سطر الإضافة ثابت تحت فمنحسب حسابو.
+   */
+  const showLine = (sel: { key?: string; itemId?: string }) =>
+    setTimeout(() => {
+      const rows = [...document.querySelectorAll<HTMLElement>(sel.key ? `tr[data-line="${sel.key}"]` : `tr[data-item="${sel.itemId}"]`)];
+      const row = rows[rows.length - 1];
+      if (!row) return;
+      const r = row.getBoundingClientRect();
+      const sticky = !IS_MOBILE ? (document.querySelector<HTMLElement>('table.lines tr.line-new')?.getBoundingClientRect().height ?? 0) : 0;
+      const bottom = window.innerHeight - sticky - (IS_MOBILE ? 90 : 10);
+      if (r.top < 70 || r.bottom > bottom) row.scrollIntoView({ block: 'center' });
+      row.classList.remove('line-added');
+      void row.offsetWidth;
+      row.classList.add('line-added');
+    }, 40);
   const focusQty = (key: string) =>
     setTimeout(() => {
       const input = document.querySelector<HTMLInputElement>(`tr[data-line="${key}"] .qty-cell input`);
@@ -1201,6 +1235,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                 <tr
                   key={l.key}
                   data-line={l.key}
+                  data-item={l.itemId ?? undefined}
                   className={[!l.itemId && !l.description ? 'line-new' : '', serialIssues.has(l.key) ? 'line-bad' : ''].filter(Boolean).join(' ') || undefined}
                   onContextMenu={(e) => {
                     if (!l.itemId || (e.target as HTMLElement).closest('input, textarea, select')) return;

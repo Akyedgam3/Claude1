@@ -5519,3 +5519,7 @@ table.lines tr.line-flash > td { animation: line-flash 1.2s ease 2; }
 .scale-btn { min-width: 30px; font-size: 16px; line-height: 1; }
 .qty-box .scale-btn { margin-inline-start: 4px; }
 .scale-seen { font-weight: 700; color: var(--accent, #0f6e5c); direction: rtl; }
+/* المادة اللي انضافت للفاتورة: بتضوي أخضر لحظة حتى يبيّن وين صارت */
+table.lines tr.line-added > td { animation: line-added 1.4s ease; }
+@keyframes line-added { 0%, 40% { background: #bfe8cf; } }
+@media (prefers-reduced-motion: reduce) { table.lines tr.line-added > td { animation: none; background: #e3f5ea; } }
