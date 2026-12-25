@@ -1,5 +1,5 @@
 import { toBitmap, TSPL_DOTS_PER_MM, type LabelBitmap } from '../../../core';
-import { code128Pattern } from './print';
+import { barcodePattern } from './print';
 
 /** محتوى ملصق واحد (نفس اللي بينطبع عن طريق ويندوز). */
 export interface LabelContent {
@@ -68,7 +68,7 @@ export function drawLabel(c: LabelContent, wMm: number, hMm: number): LabelBitma
     top += 2;
   }
   // الباركود بالباقي (لحد 14 مم)
-  const { pattern } = code128Pattern(c.code);
+  const { pattern } = barcodePattern(c.code);
   const modules = [...pattern].reduce((s, d) => s + Number(d), 0);
   const unit = Math.max(1, Math.floor(inner / modules));
   const barW = modules * unit;

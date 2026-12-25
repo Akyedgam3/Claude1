@@ -175,6 +175,53 @@ const CODE128 = [
   '114311', '411113', '411311', '113141', '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
 ];
 
+// ───────────── EAN-13 / EAN-8 ─────────────
+// رمز المصنع (13 أو 8 أرقام برقم تحقق صحيح) بينطبع EAN متل اللي عالعلبة: كل القارئات بتقراه، وخطوطه أعرض
+// من Code128 لنفس الرقم (زبون بتركيا: «باركود العلبة بينقرا والمطبوع من البرنامج لا»).
+const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+const EAN_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+const eanR = (d: number) => [...EAN_L[d]!].map((b) => (b === '1' ? '0' : '1')).join('');
+const eanG = (d: number) => [...eanR(d)].reverse().join('');
+
+/** رقم EAN صحيح (8 أو 13 رقم) حسب رقم التحقق. (12 رقم بتضل Code128: القارئ بيرجّع UPC-A أحياناً بصفر زيادة) */
+export function eanValid(text: string): boolean {
+  if (!/^(\d{8}|\d{13})$/.test(text)) return false;
+  const d = [...text].map(Number);
+  const check = d.pop()!;
+  // الوزن 3 لآخر رقم قبل التحقق وبالتناوب لورا
+  const sum = d.reverse().reduce((s, x, i) => s + x * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
+function eanBits(text: string): string {
+  const d = [...text].map(Number);
+  if (d.length === 8) return '101' + d.slice(0, 4).map((x) => EAN_L[x]).join('') + '01010' + d.slice(4).map(eanR).join('') + '101';
+  const parity = EAN_PARITY[d[0]!]!;
+  const left = d.slice(1, 7).map((x, i) => (parity[i] === 'L' ? EAN_L[x] : eanG(x))).join('');
+  return '101' + left + '01010' + d.slice(7).map(eanR).join('') + '101';
+}
+
+/** بتات (1 = خط) ← عرض الخطوط والفراغات بالتناوب، بلّش بخط. */
+function runs(bits: string): string {
+  let out = '';
+  let n = 1;
+  for (let i = 1; i <= bits.length; i++) {
+    if (bits[i] === bits[i - 1]) n++;
+    else {
+      out += String(n);
+      n = 1;
+    }
+  }
+  return out;
+}
+
+/** نمط الباركود للطباعة: EAN إذا الرقم رمز مصنع صحيح، وإلا Code128. */
+export function barcodePattern(value: string): { text: string; pattern: string; kind: 'ean' | 'code128' } {
+  const text = barcodeText(value);
+  if (eanValid(text)) return { text, pattern: runs(eanBits(text)), kind: 'ean' };
+  return { ...code128Pattern(value), kind: 'code128' };
+}
+
 /** Code128-B: عرض كل خط وفراغ بالتناوب (بالوحدات)، والنص اللي انكتب فعلاً. */
 export function code128Pattern(value: string): { text: string; pattern: string } {
   const text = barcodeText(value);
@@ -195,7 +242,7 @@ function pairs(d: string): number[] {
 }
 
 export function Barcode({ value, height = 40 }: { value: string; height?: number }) {
-  const { text, pattern } = code128Pattern(value);
+  const { text, pattern } = barcodePattern(value);
   let x = 10;
   const bars: ReactNode[] = [];
   [...pattern].forEach((w, i) => {
