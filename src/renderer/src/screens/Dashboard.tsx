@@ -148,6 +148,7 @@ export function Dashboard() {
     { id: 'shipments', label: 'الشحنات', icon: 'container', cls: 'primary big accent', ok: feature('shipments') && can('shipments.manage'), go: () => navigate('shipments') },
     { id: 'stoneblocks', label: 'الكتل والقص', icon: 'mountain', cls: 'primary big accent', ok: feature('stoneblocks') && (can('production.manage') || can('purchases.create')), go: () => navigate('stoneblocks') },
     { id: 'woodlots', label: 'حمولات الحطب', icon: 'tree', cls: 'primary big accent', ok: feature('woodlots'), go: () => navigate('woodlots') },
+    { id: 'hauls', label: 'حمولة جديدة', icon: 'truck', cls: 'primary big accent', ok: feature('hauls') && can('purchases.create'), go: () => navigate('hauls') },
     { id: 'formulas', label: 'الخلطات والتصنيع', icon: 'flask', cls: 'primary big accent', ok: feature('production') && feature('recipes') && (can('production.manage') || can('items.manage')), go: () => navigate('formulas') },
     { id: 'fx', label: 'الصرافة', icon: 'transfer', cls: 'primary big accent', ok: feature('fxdesk') && (can('fx.manage') || can('fx.rates')), go: () => navigate('fx') },
     { id: 'remittances', label: 'الحوالات', icon: 'wallet', cls: 'primary big accent', ok: feature('remittances') && can('fx.manage'), go: () => navigate('remittances') },

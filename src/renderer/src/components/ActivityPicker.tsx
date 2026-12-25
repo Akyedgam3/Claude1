@@ -14,7 +14,7 @@ const BASE_GROUPS: { id: string; title: string; ids: Activity[] }[] = [
   { id: 'health', title: 'صحة وجمال', ids: ['pharmacy', 'pharmawarehouse', 'pharmacydealers', 'clinic', 'gym'] },
   { id: 'build', title: 'بناء وصناعة', ids: ['building', 'paints', 'furniture', 'gypsum', 'stone', 'woodmill', 'contractor', 'agri'] },
   { id: 'services', title: 'خدمات ومكاتب', ids: ['tailor', 'weddinghall', 'hotel', 'exchange', 'travel', 'realestate', 'school'] },
-  { id: 'trade', title: 'جملة ونقل', ids: ['wholesale', 'customs'] },
+  { id: 'trade', title: 'جملة ونقل', ids: ['wholesale', 'customs', 'hauling'] },
 ];
 /** الأقسام مع الأنشطة الإضافية (activities-more.ts) بآخر كل قسم. */
 export const GROUPS = BASE_GROUPS.map((g) => ({ ...g, ids: [...g.ids, ...(MORE_GROUPS[g.id] ?? [])] }));
@@ -38,6 +38,7 @@ const ALIASES: Partial<Record<Activity, string>> = {
   building: 'حديد اسمنت بلوك مواد بناء',
   electrical: 'كهربا كاميرات تمديدات انارة',
   poultry: 'فروج دجاج مدجنه دواجن',
+  hauling: 'حمولات نقليات شاحنات سيارات قبان ميزان جسر رمل بحص حصى تراب حبوب قمح شعير وزن اوزان',
   wholesale: 'جمله مندوبين توزيع',
   tailor: 'خياط تفصيل ورشه خياطه',
   clinic: 'دكتور عياده صالون حلاقه تجميل',

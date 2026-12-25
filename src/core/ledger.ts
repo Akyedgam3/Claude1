@@ -47,6 +47,7 @@ import { TRANSIT_WAREHOUSE, pendingShipments } from './warehouses';
 import type {
   WoodExpense,
   WoodLot,
+  Haul,
   Partner,
   Employee,
   PriceBoard,
@@ -524,6 +525,30 @@ export interface EntryDraft {
   appliesTo?: string;
   applies?: { entryId: string; amount: number }[];
   createdBy?: string;
+}
+
+export interface HaulDraft {
+  date: string;
+  itemId: string;
+  qty: number;
+  gross?: number;
+  tare?: number;
+  vehicle?: string;
+  driver?: string;
+  ticket?: string;
+  currency?: string;
+  rate?: number;
+  warehouseId?: string;
+  supplierId?: string;
+  buyPrice: number;
+  supplierPaid?: number;
+  customerId?: string;
+  sellPrice: number;
+  customerPaid?: number;
+  cashAccountId?: string;
+  freight?: number;
+  freightPartyId?: string;
+  notes?: string;
 }
 
 export interface VoucherDraft {
@@ -4175,6 +4200,127 @@ export class Ledger {
   private voidWoodEntry(entryId: string, date: string): void {
     const original = this.state.entries.find((e) => e.id === entryId) ?? fail('القيد غير موجود');
     this.emit({ type: 'entry.posted', entry: this.reversal(original, date) });
+  }
+
+  // ───────────── نقل الحمولات بالوزن ─────────────
+
+  /** حساب أجرة النقل: «نقل ومواصلات» إذا موجود، وإلا مصاريف متفرقة. */
+  private freightAccount(): string {
+    const a = this.state.accounts['5206'];
+    return a && !a.isGroup && !a.archived && a.type === 'expense' ? a.id : SYSTEM_ACCOUNTS.miscExpenses;
+  }
+
+  /**
+   * حمولة سيارة بالوزن: فاتورة شراء من المورد وفاتورة مبيع للعميل لنفس المادة ونفس الوزن،
+   * والدين على المورد والعميل (إلا إذا انكتب مدفوع)، وأجرة النقل من الصندوق أو على حساب السائق.
+   */
+  postHaul(d: HaulDraft, opts: { number?: number; id?: string } = {}): Haul {
+    const item = this.state.items[d.itemId] ?? fail('اختار المادة');
+    if (item.kind !== 'stock') fail('المادة لازم تكون مادة مخزنية');
+    if (!(d.qty > 0) || !Number.isFinite(d.qty)) fail('اكتب الوزن الصافي');
+    if (!(d.buyPrice > 0) || !Number.isFinite(d.buyPrice)) fail('اكتب سعر الشراء');
+    if (!(d.sellPrice > 0) || !Number.isFinite(d.sellPrice)) fail('اكتب سعر المبيع');
+    const supplier = d.supplierId ? (this.state.parties[d.supplierId] ?? fail('المورد غير موجود')) : null;
+    const customer = d.customerId ? (this.state.parties[d.customerId] ?? fail('العميل غير موجود')) : null;
+    const carrier = d.freightPartyId ? (this.state.parties[d.freightPartyId] ?? fail('السائق غير موجود')) : null;
+    const freight = d.freight ?? 0;
+    if (!Number.isSafeInteger(freight) || freight < 0) fail('أجرة النقل مش رقم صحيح');
+    const currency = d.currency ?? this.base.code;
+    if (!this.state.currencies[currency]) fail('العملة غير معروفة');
+    const id = opts.id ?? newId();
+    const number = opts.number ?? (this.state.counters['haul'] ?? 0) + 1;
+    const clean = (t?: string) => t?.trim() || undefined;
+    const vehicle = clean(d.vehicle);
+    const ticket = clean(d.ticket);
+    const label = `حمولة رقم ${number}${vehicle ? ` — سيارة ${vehicle}` : ''}${ticket ? ` — قبان ${ticket}` : ''}`;
+    const common = { date: d.date, currency, ...(d.rate ? { rate: d.rate } : {}), ...(d.warehouseId ? { warehouseId: d.warehouseId } : {}), ...(ticket ? { ref: ticket } : {}), notes: label, source: { type: 'haul', id } };
+    const paidOf = (has: boolean, paid: number | undefined, total: number) => (has ? { paid: Math.max(0, Math.min(total, paid ?? 0)) } : {});
+    const lineTotal = (price: number) => Math.round(d.qty * price);
+    const purchase = this.postInvoice({
+      kind: 'purchase',
+      ...common,
+      ...(supplier ? { partyId: supplier.id } : {}),
+      lines: [{ itemId: item.id, qty: d.qty, price: d.buyPrice }],
+      ...paidOf(!!supplier, d.supplierPaid, lineTotal(d.buyPrice)),
+      ...(d.cashAccountId ? { cashAccountId: d.cashAccountId } : {}),
+    });
+    const sale = this.postInvoice({
+      kind: 'sale',
+      ...common,
+      ...(customer ? { partyId: customer.id } : {}),
+      lines: [{ itemId: item.id, qty: d.qty, price: d.sellPrice }],
+      ...paidOf(!!customer, d.customerPaid, lineTotal(d.sellPrice)),
+      ...(d.cashAccountId ? { cashAccountId: d.cashAccountId } : {}),
+    });
+    let freightEntryId: string | undefined;
+    if (freight > 0) {
+      const fx = { currency, ...(d.rate ? { rate: d.rate } : {}) };
+      const memo = `أجرة نقل ${label}`;
+      freightEntryId = carrier
+        ? this.postEntry({
+            date: d.date,
+            memo,
+            lines: [
+              { accountId: this.freightAccount(), debit: freight, ...fx },
+              { accountId: SYSTEM_ACCOUNTS.suppliers, credit: freight, partyId: carrier.id, ...fx },
+            ],
+            source: { type: 'haul', id },
+          }).id
+        : this.postVoucher({ kind: 'payment', date: d.date, amount: freight, ...fx, accountId: this.freightAccount(), ...(d.cashAccountId ? { cashAccountId: d.cashAccountId } : {}), memo, createdBy: this.actor }).id;
+    }
+    const haul: Haul = {
+      id,
+      number,
+      date: d.date,
+      itemId: item.id,
+      qty: d.qty,
+      ...(d.gross! > 0 ? { gross: d.gross } : {}),
+      ...(d.tare! >= 0 && d.gross! > 0 ? { tare: d.tare } : {}),
+      ...(vehicle ? { vehicle } : {}),
+      ...(clean(d.driver) ? { driver: clean(d.driver) } : {}),
+      ...(ticket ? { ticket } : {}),
+      currency,
+      ...(supplier ? { supplierId: supplier.id } : {}),
+      buyPrice: d.buyPrice,
+      ...(customer ? { customerId: customer.id } : {}),
+      sellPrice: d.sellPrice,
+      purchaseId: purchase.id,
+      saleId: sale.id,
+      ...(freight > 0 ? { freight } : {}),
+      ...(carrier && freight > 0 ? { freightPartyId: carrier.id } : {}),
+      ...(freightEntryId ? { freightEntryId } : {}),
+      status: 'active',
+      ...(clean(d.notes) ? { notes: clean(d.notes) } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    this.emit({ type: 'haul.saved', haul });
+    return haul;
+  }
+
+  /** إلغاء حمولة: فاتورة المبيع والشراء وأجرة النقل بينلغوا، والحمولة بتضل ظاهرة «ملغاة». */
+  cancelHaul(id: string, date: string): Haul {
+    const h = this.state.hauls?.[id] ?? fail('الحمولة غير موجودة');
+    if (h.status === 'cancelled') return h;
+    for (const invId of [h.saleId, h.purchaseId]) {
+      const inv = this.state.invoices.find((i) => i.id === invId);
+      if (inv && !inv.voidEntryId && !inv.deleted) this.voidInvoice(invId, date);
+    }
+    if (h.freightEntryId && !this.state.voided[h.freightEntryId]) this.voidEntry(h.freightEntryId, date);
+    const next: Haul = { ...this.state.hauls![id]!, status: 'cancelled' };
+    this.emit({ type: 'haul.saved', haul: next });
+    return next;
+  }
+
+  /** تعديل حمولة: بتنلغى القديمة وبتنسجّل الجديدة بنفس الرقم (بعد ما تنجرّب). */
+  editHaul(id: string, d: HaulDraft): Haul {
+    const h = this.state.hauls?.[id] ?? fail('الحمولة غير موجودة');
+    if (h.status === 'cancelled') fail('الحمولة ملغاة');
+    const voidDate = d.date < h.date ? h.date : d.date;
+    const trial = this.trialCopy();
+    trial.cancelHaul(id, voidDate);
+    trial.postHaul(d, { number: h.number, id });
+    this.cancelHaul(id, voidDate);
+    return this.postHaul(d, { number: h.number, id });
   }
 
   /** شراء حمولة حطب بالقيمة: بتدخل المخزون بقيمتها، وبتنسجّل دين للمورد (أو من الصندوق إذا ما في مورد). */

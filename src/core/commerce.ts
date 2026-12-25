@@ -292,6 +292,19 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
       if (prev && (prev.cost !== w.cost || prev.purchaseEntryId !== w.purchaseEntryId)) fail('ما بتتغيّر قيمة الحمولة بعد تسجيلها');
       return;
     }
+    case 'haul.saved': {
+      const h = event.haul;
+      if (!DATE_RE.test(h.date)) fail('تاريخ غير صالح');
+      if (!state.items[h.itemId]) fail('المادة غير موجودة');
+      if (!(h.qty > 0) || !Number.isFinite(h.qty)) fail('الوزن لازم يكون أكبر من صفر');
+      if (!state.currencies[h.currency]) fail('العملة غير معروفة');
+      for (const p of [h.supplierId, h.customerId, h.freightPartyId]) if (p && !state.parties[p]) fail('الشخص غير موجود');
+      if (!['active', 'cancelled'].includes(h.status)) fail('حالة غير صالحة');
+      for (const t of [h.vehicle, h.driver, h.ticket, h.notes]) if (t && t.length > 300) fail('النص طويل');
+      const prev = state.hauls?.[h.id];
+      if (prev && prev.number !== h.number) fail('لا يمكن تغيير رقم الحمولة');
+      return;
+    }
     case 'woodexpense.saved': {
       const x = event.expense;
       if (!DATE_RE.test(x.date)) fail('تاريخ غير صالح');
@@ -786,6 +799,10 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
     case 'woodlot.saved':
       (state.woodLots ??= {})[event.lot.id] = { ...event.lot };
       bump(state, 'woodlot', event.lot.number);
+      return;
+    case 'haul.saved':
+      (state.hauls ??= {})[event.haul.id] = { ...event.haul };
+      bump(state, 'haul', event.haul.number);
       return;
     case 'woodexpense.saved':
       (state.woodExpenses ??= {})[event.expense.id] = { ...event.expense };

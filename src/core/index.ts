@@ -32,6 +32,7 @@ export * from './listprice';
 export * from './whatsapp';
 export * from './places';
 export * from './woodlots';
+export * from './hauls';
 export * from './health';
 export * from './analytics';
 export * from './recurring';

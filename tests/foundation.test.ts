@@ -243,8 +243,8 @@ describe('reports', () => {
 });
 
 describe('activities', () => {
-  it('provides 161 business profiles each with a valid chart', () => {
-    expect(ACTIVITY_LIST).toHaveLength(161);
+  it('provides 162 business profiles each with a valid chart', () => {
+    expect(ACTIVITY_LIST).toHaveLength(162);
     for (const a of ACTIVITY_LIST) {
       const l = company(a.id);
       expect(Object.keys(l.state.accounts).length).toBeGreaterThan(40);

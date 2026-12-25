@@ -70,6 +70,7 @@ export const NAV: (NavItem | string)[] = [
   { key: 'pricelist', label: 'نشرة الأسعار', icon: 'file', feature: 'priceList' },
   { key: 'lists', label: 'النشرات والحسومات', icon: 'file', feature: 'listPricing', perm: 'items.manage' },
   { key: 'stock', label: 'الجرد وعمليات المخزون', icon: 'transfer', perms: ['stock.adjust', 'stock.transfer'] },
+  { key: 'hauls', label: 'الحمولات', icon: 'truck', feature: 'hauls', perms: ['purchases.create', 'sales.create'] },
   { key: 'woodlots', label: 'حمولات الحطب', icon: 'tree', feature: 'woodlots', perms: ['purchases.create', 'sales.create', 'vouchers.create'] },
   { key: 'formulas', label: 'الخلطات والوصفات', icon: 'flask', feature: 'production', perms: ['production.manage', 'items.manage'] },
   { key: 'production', label: 'الإنتاج', icon: 'factory', feature: 'production', perm: 'production.manage' },

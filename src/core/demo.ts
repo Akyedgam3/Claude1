@@ -987,6 +987,24 @@ function perfumes(l: Ledger): void {
   postInvoice(l, { kind: 'sale', date: day(), partyId: 'c-maya', lines: [{ itemId: 'p-sun', qty: 1, price: P(6500) }, { itemId: 'p-cologne', qty: 2, price: P(2500) }, { itemId: 'p-soap', qty: 3, price: P(900) }] });
 }
 
+function hauling(l: Ledger): void {
+  l.saveParty({ id: 's-quarry', kind: 'supplier', name: 'مقلع الجبل', phone: '0944 218 530' });
+  l.saveParty({ id: 's-mill', kind: 'supplier', name: 'صوامع الحبوب', phone: '0933 402 117' });
+  l.saveParty({ id: 's-khaled', kind: 'supplier', name: 'السائق خالد', phone: '0955 640 281' });
+  l.saveParty({ id: 'c-build', kind: 'customer', name: 'ورشة أبو سامر', phone: '0944 771 093' });
+  l.saveParty({ id: 'c-block', kind: 'customer', name: 'معمل بلوك النور', phone: '0933 158 664' });
+  l.saveParty({ id: 'c-bakery', kind: 'customer', name: 'مطحنة الشمال', phone: '0955 309 812' });
+  for (const [id, name, cat] of [['m-sand', 'رمل', 'رمل'], ['m-gravel', 'بحص', 'بحص'], ['m-wheat', 'قمح', 'حبوب']] as const)
+    item(l, { id, code: id.slice(2).toUpperCase(), name, kind: 'stock', unit: 'طن', price: 0, category: cat });
+  const H = (date: number, itemId: string, gross: number, tare: number, vehicle: string, driver: string, supplierId: string, buy: number, customerId: string, sell: number, freight = 0, paid = 0) =>
+    l.postHaul({ date: day(date), itemId, qty: Math.round(gross - tare) / 1000, gross, tare, vehicle, driver, ticket: String(5100 + date + 40), supplierId, buyPrice: P(buy), customerId, sellPrice: P(sell), customerPaid: P(paid), ...(freight ? { freight: P(freight), freightPartyId: 's-khaled' } : {}) });
+  H(-12, 'm-sand', 42_300, 12_100, '512340 إدلب', 'خالد', 's-quarry', 900, 'c-build', 1150, 1500, 20000);
+  H(-9, 'm-gravel', 39_800, 12_100, '512340 إدلب', 'خالد', 's-quarry', 1000, 'c-block', 1300, 1500);
+  H(-6, 'm-wheat', 31_450, 11_800, '733015 حلب', 'محمود', 's-mill', 2800, 'c-bakery', 3100, 0, 30000);
+  H(-3, 'm-sand', 41_900, 12_100, '512340 إدلب', 'خالد', 's-quarry', 900, 'c-block', 1150, 1500);
+  H(0, 'm-gravel', 40_250, 12_100, '512340 إدلب', 'خالد', 's-quarry', 1000, 'c-build', 1300, 1500);
+}
+
 function woodmill(l: Ledger): void {
   l.saveParty({ id: 's-ali', kind: 'supplier', name: 'أبو علي — حطب الساحل', phone: '0944 512 300' });
   l.saveParty({ id: 's-farm', kind: 'supplier', name: 'مزرعة الزيتون — تقليم', phone: '0933 610 245' });
@@ -1231,6 +1249,7 @@ export function loadDemo(l: Ledger): void {
   else if (activity === 'foodstuff') foodstuff(l);
   else if (activity === 'perfumes') perfumes(l);
   else if (activity === 'woodmill') woodmill(l);
+  else if (activity === 'hauling') hauling(l);
   else if (activity === 'electrical') electrical(l);
   else if (activity === 'mobile') mobile(l);
   else if (activity === 'sweets') sweets(l);

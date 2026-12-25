@@ -100,6 +100,7 @@ export type Activity =
   | 'electrical'
   | 'perfumes'
   | 'woodmill'
+  | 'hauling'
   | 'cafe'
   | 'roastery'
   | 'gold'
@@ -1015,6 +1016,43 @@ export type HallPeriod = 'morning' | 'evening' | 'full';
 export type BookingStatus = 'tentative' | 'confirmed' | 'done' | 'invoiced' | 'cancelled';
 
 /** حجز صالة لمناسبة: التاريخ والفترة، عدد الضيوف، الخدمات (ضيافة بالراس، DJ، تصوير...)، العربون والفاتورة. */
+// ───────────── نقل الحمولات بالوزن ─────────────
+
+/**
+ * حمولة سيارة (رمل، بحص، حبوب...): بتنشرى من المورد وبتنباع للعميل بنفس الوزن.
+ * = فاتورة شراء + فاتورة مبيع لنفس المادة (المخزون بيرجع متل ما كان والربح مظبوط) + أجرة النقل اختيارية.
+ * الأسعار وأجرة النقل بعملة الحمولة.
+ */
+export interface Haul {
+  id: string;
+  number: number;
+  date: string;
+  itemId: string;
+  /** الصافي بوحدة المادة (طن، كيلو...) */
+  qty: number;
+  /** القبان بالكيلو: قائم وفارغ (اختياري) */
+  gross?: number;
+  tare?: number;
+  vehicle?: string;
+  driver?: string;
+  /** رقم بطاقة القبان / الإيصال */
+  ticket?: string;
+  currency: string;
+  supplierId?: string;
+  buyPrice: number;
+  customerId?: string;
+  sellPrice: number;
+  purchaseId: string;
+  saleId: string;
+  freight?: number;
+  /** أجرة النقل على حساب سائق/ناقل (وإلا انطلعت من الصندوق) */
+  freightPartyId?: string;
+  freightEntryId?: string;
+  status: 'active' | 'cancelled';
+  notes?: string;
+  createdAt: string;
+}
+
 // ───────────── معمل الحطب والخشب ─────────────
 
 /** حمولة حطب بتنشرى بالقيمة بس (بدون كمية ولا وزن)، بتنفرم وبتنباع بالقطعة أو الشوال أو الطن. */
@@ -1510,6 +1548,7 @@ export interface CompanyState {
   fxDeals?: Record<string, FxDeal>;
   remittances?: Record<string, Remittance>;
   woodLots?: Record<string, WoodLot>;
+  hauls?: Record<string, Haul>;
   woodExpenses?: Record<string, WoodExpense>;
   solarProjects?: Record<string, SolarProject>;
   /** صندوق المورد: شقد صار عليه للصيدلية عن كل فاتورة (أدويتها بسعر بيعها). */
@@ -1590,6 +1629,7 @@ export type CompanyEvent =
   | { type: 'dealer.deleted'; dealerId: string }
   | { type: 'booking.saved'; booking: HallBooking }
   | { type: 'woodlot.saved'; lot: WoodLot }
+  | { type: 'haul.saved'; haul: Haul }
   | { type: 'woodexpense.saved'; expense: WoodExpense }
   | { type: 'booking.deleted'; bookingId: string }
   | { type: 'netsub.saved'; sub: NetSub }

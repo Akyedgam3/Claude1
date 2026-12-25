@@ -35,6 +35,7 @@ import { Pos } from './screens/Pos';
 import { Production } from './screens/Production';
 import { Formulas } from './screens/Formulas';
 import { WoodLots } from './screens/WoodLots';
+import { Hauls } from './screens/Hauls';
 import { Rates } from './screens/Rates';
 import { RepairEditor } from './screens/RepairEditor';
 import { Repairs } from './screens/Repairs';
@@ -677,6 +678,8 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
       return <Formulas />;
     case 'woodlots':
       return <WoodLots />;
+    case 'hauls':
+      return <Hauls />;
     case 'parties':
       return <Parties {...(p ? { focus: p } : {})} />;
     case 'debts':

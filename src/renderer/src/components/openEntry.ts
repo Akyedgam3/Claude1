@@ -39,6 +39,7 @@ const SOURCE_SCREENS: Record<string, string> = {
   appointment: 'appointments',
   installment: 'installments',
   woodlot: 'woodlots',
+  haul: 'hauls',
   workorder: 'workshop',
   stoneblock: 'stoneblocks',
   boxtransfer: 'cashbox',

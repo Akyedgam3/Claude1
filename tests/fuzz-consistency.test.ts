@@ -65,7 +65,7 @@ function run(seed: number, steps: number) {
     const date = pick(DAYS);
     const cur = r() < 0.6 ? 'USD' : 'SYP';
     const conv = (n: number) => (cur === 'SYP' ? n * 110 * (SYP_DEC / 100) : n);
-    const op = int(0, 27);
+    const op = int(0, 28);
     const before = process.env.FUZZ_DEBUG ? structuredClone({ stock: l.state.stock, n: l.state.entries.length }) : null;
     try {
       switch (op) {
@@ -287,6 +287,25 @@ function run(seed: number, steps: number) {
             l.saveItems(ids.map((id) => ({ id, code: id, name: id, kind: 'stock' as const, unit: 'قطعة', price: 1000, priceCurrency: 'SYP' })));
             if (r() < 0.6) l.postOpeningBalances({ date, stock: [{ itemId: ids[0]!, qty: int(1, 5), unitCost: int(200, 900) }] });
             ops.push('old import');
+          }
+          break;
+        }
+        case 28: {
+          // حمولة بالوزن: شراء + مبيع لنفس المادة بنفس الوزن (+ أجرة نقل)، تعديلها أو إلغاؤها
+          const live = Object.values(l.state.hauls ?? {}).filter((h) => h.status === 'active');
+          const draft = () => ({ date, itemId: pick(items), qty: int(1, 9), currency: cur, buyPrice: conv(int(200, 900)), sellPrice: conv(int(300, 2000)), ...(r() < 0.7 ? { supplierId: pick(['s1', 's2']) } : {}), ...(r() < 0.7 ? { customerId: pick(['c1', 'c2', 'c3']) } : {}), ...(r() < 0.5 ? { freight: conv(int(20, 200)), ...(r() < 0.5 ? { freightPartyId: 's2' } : {}) } : {}) });
+          if (live.length && r() < 0.3) {
+            const h = pick(live);
+            if (r() < 0.5) {
+              l.cancelHaul(h.id, h.date > date ? h.date : date);
+              ops.push(`cancel haul ${h.number}`);
+            } else {
+              l.editHaul(h.id, { ...draft(), date: h.date });
+              ops.push(`edit haul ${h.number}`);
+            }
+          } else {
+            const h = l.postHaul(draft());
+            ops.push(`haul ${h.number} ${cur}`);
           }
           break;
         }
