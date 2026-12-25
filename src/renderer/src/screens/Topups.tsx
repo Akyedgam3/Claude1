@@ -59,14 +59,28 @@ export function Topups() {
   const recent = useMemo(() => topupInvoices(state).slice(0, 30), [state]);
   const stockOf = (i: Item) => state.stock[i.id]?.totalQty ?? 0;
 
+  // عملة البيع (الرصيد رأس مالو دولار والزبون بيدفع سوري أو تركي...): '' = عملة سعر المادة، والسعر بيتحوّل بسعر اليوم
+  const [saleCurPick, setSaleCurPick] = useState('');
+  const priceIn = (i: Item, cur: string) => (cur === i.priceCurrency ? i.price : (convertPrice(state, i.price, i.priceCurrency, cur, fxRates(state, d)) ?? 0));
   const pick = (i: Item) => {
     setItemId(i.id);
-    setUnitPrice(toInput(state, i.price, i.priceCurrency));
+    const cur = saleCurPick && state.currencies[saleCurPick] ? saleCurPick : i.priceCurrency;
+    setUnitPrice(toInput(state, priceIn(i, cur), cur));
     if (!TOPUP_KINDS[i.topup!].byAmount) setAmount('1');
     else setAmount('');
   };
   const qty = Number(amount.replace(',', '.')) || 0;
-  const price = item ? parsePrice(state, unitPrice || '0', item.priceCurrency) : 0;
+  const saleCur = item ? (saleCurPick && state.currencies[saleCurPick] ? saleCurPick : item.priceCurrency) : base;
+  const changeSaleCur = (c: string) => {
+    setSaleCurPick(c);
+    if (item) setUnitPrice(toInput(state, priceIn(item, c), c));
+  };
+  let price = 0;
+  try {
+    price = item ? parsePrice(state, unitPrice || '0', saleCur) : 0;
+  } catch {
+    price = 0;
+  }
   const total = Math.round(qty * price);
 
   const amountOf = (t: string, cur: string) => {
@@ -126,10 +140,10 @@ export function Topups() {
       kind: 'sale',
       date: d,
       partyId: partyId || null,
-      currency: item.priceCurrency,
+      currency: saleCur,
       lines: [{ itemId: item.id, qty, price, ...(target.trim() ? { note: `${info.target}: ${target.trim()}` } : {}) }],
       ...(onAccount ? { paid: 0 } : {}),
-      ...payArgs(total, item.priceCurrency),
+      ...payArgs(total, saleCur),
       notes: 'شحن',
     });
     setBusy(false);
@@ -235,7 +249,10 @@ export function Topups() {
               <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
             </Field>
             <Field label={info.byAmount ? `السعر لكل ${item?.unit ?? 'وحدة'}` : 'السعر'}>
-              <input value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} inputMode="decimal" disabled={!can('price.edit')} />
+              <input value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} inputMode="decimal" disabled={!can('price.edit')} data-topup-price />
+            </Field>
+            <Field label="عملة البيع">
+              <CurrencySelect value={saleCur} onChange={changeSaleCur} />
             </Field>
             <Field label="الزبون (اختياري)">
               <Picker options={partyOptions(state, 'customer')} value={partyId} onChange={setPartyId} placeholder="زبون نقدي" />
@@ -253,7 +270,7 @@ export function Topups() {
                 <option value="">الصندوق</option>
                 {payBoxes.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {boxLabel(state, b, free ? freeCur : (item?.priceCurrency ?? base))}
+                    {boxLabel(state, b, free ? freeCur : saleCur)}
                   </option>
                 ))}
               </select>
@@ -261,7 +278,7 @@ export function Topups() {
           )}
           <div className="topup-total">
             <span>المطلوب من الزبون</span>
-            <strong>{free ? (fPrice > 0 ? money(state, fPrice, freeCur) : '—') : item ? money(state, total, item.priceCurrency) : '—'}</strong>
+            <strong>{free ? (fPrice > 0 ? money(state, fPrice, freeCur) : '—') : item ? money(state, total, saleCur) : '—'}</strong>
           </div>
           {free && fPrice > 0 && fCost >= 0 && can('profits.view') && (
             <p className="muted">
