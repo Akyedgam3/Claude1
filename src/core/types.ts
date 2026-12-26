@@ -587,6 +587,8 @@ export interface InvoiceLine {
   outFrom?: string;
   /** رأس المال متل ما انكتب بعملة الفاتورة (للتعديل) */
   outCost?: number;
+  /** رأس المال على حساب هالمورد (outFrom = الموردين) */
+  outParty?: string;
 }
 
 /**
@@ -800,7 +802,8 @@ export interface RepairOrder {
   currency: string;
   parts: { itemId: string; qty: number; price: number }[];
   /** أجور اليد وقطع من برّا: cost = رأس مال القطعة (بعملة الأمر) بيطلع من الصندوق وقت التسليم، والربح = الأجرة − رأس المال */
-  labor: { description: string; amount: number; cost?: number }[];
+  /** cost = رأس مال قطعة من برّا؛ supplierId = أخدناها من هالمورد بالدين (بينزل على حسابو)، وإلا من صندوق الفوترة */
+  labor: { description: string; amount: number; cost?: number; supplierId?: string }[];
   invoiceId?: string;
 }
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { computeTaxes, type Invoice, type RepairOrder, type RepairStatus } from '../../../core';
 import { money, parseAmount, toInput, today, uid, useCompany, dateText } from '../api';
-import { CurrencySelect, Field, itemMatches, itemOptions, Modal, PageHeader, Picker } from '../components/ui';
+import { CurrencySelect, Field, itemMatches, itemOptions, Modal, PageHeader, partyOptions, Picker } from '../components/ui';
 import { boxLabel, cashAccounts, userPayBoxes } from './InvoiceEditor';
 import { repairTotal, STATUS_NAMES } from './Repairs';
 import { assetLabel, useAssetKind, VehicleForm } from './Vehicles';
@@ -20,6 +20,8 @@ interface LaborRow {
   amount: string;
   /** رأس مال قطعة من برّا ('' = أجرة يد بس) */
   cost: string;
+  /** أخدناها من هالمورد بالدين ('' = من الصندوق كاش) */
+  supplierId: string;
 }
 
 export function RepairEditor({ id }: { id?: string }) {
@@ -42,12 +44,13 @@ export function RepairEditor({ id }: { id?: string }) {
     existing?.parts.map((p) => ({ key: uid(), itemId: p.itemId, qty: String(p.qty), price: toInput(state, p.price, existing.currency) })) ?? [],
   );
   const [labor, setLabor] = useState<LaborRow[]>(
-    existing?.labor.map((l) => ({ key: uid(), description: l.description, amount: toInput(state, l.amount, existing.currency), cost: l.cost ? toInput(state, l.cost, existing.currency) : '' })) ?? [],
+    existing?.labor.map((l) => ({ key: uid(), description: l.description, amount: toInput(state, l.amount, existing.currency), cost: l.cost ? toInput(state, l.cost, existing.currency) : '', supplierId: l.supplierId ?? '' })) ?? [],
   );
   const [newVehicle, setNewVehicle] = useState(false);
   const [invoicing, setInvoicing] = useState(false);
 
   const vehicle = vehicleId ? state.vehicles[vehicleId] : undefined;
+  const suppliers = useMemo(() => partyOptions(state, 'supplier'), [state]);
   const items = useMemo(() => itemOptions(state), [state]);
   const vehicleOptions = useMemo(
     () =>
@@ -79,7 +82,7 @@ export function RepairEditor({ id }: { id?: string }) {
           .filter((l) => l.description.trim())
           .map((l) => {
             const cost = l.cost.trim() ? parseAmount(state, l.cost, currency) : 0;
-            return { description: l.description.trim(), amount: parseAmount(state, l.amount, currency), ...(cost > 0 ? { cost } : {}) };
+            return { description: l.description.trim(), amount: parseAmount(state, l.amount, currency), ...(cost > 0 ? { cost } : {}), ...(cost > 0 && l.supplierId ? { supplierId: l.supplierId } : {}) };
           }),
         ...(odometer ? { odometer: Number(odometer) } : {}),
         ...(diagnosis.trim() ? { diagnosis: diagnosis.trim() } : {}),
@@ -254,7 +257,8 @@ export function RepairEditor({ id }: { id?: string }) {
               <thead>
                 <tr>
                   <th>العمل / القطعة</th>
-                  <th title="قطعة اشتريتها من برّا: قديش كلّفتك (بتطلع من الصندوق وقت التسليم)">رأس المال</th>
+                  <th title="قطعة اشتريتها من برّا: قديش كلّفتك">رأس المال</th>
+                  <th title="كاش من الصندوق وقت التسليم، أو بالدين على حساب الموزع">من وين؟</th>
                   <th>على الزبون</th>
                   <th />
                 </tr>
@@ -269,6 +273,16 @@ export function RepairEditor({ id }: { id?: string }) {
                       <input className="num-input" value={l.cost} placeholder="—" onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, cost: e.target.value } : x)))} />
                     </td>
                     <td>
+                      <select value={l.supplierId} disabled={!l.cost.trim()} data-labor-from onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, supplierId: e.target.value } : x)))}>
+                        <option value="">كاش من الصندوق</option>
+                        {suppliers.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            دين على: {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
                       <input className="num-input" value={l.amount} onChange={(e) => setLabor(labor.map((x) => (x.key === l.key ? { ...x, amount: e.target.value } : x)))} />
                     </td>
                     <td>
@@ -281,14 +295,14 @@ export function RepairEditor({ id }: { id?: string }) {
               </tbody>
             </table>
             <div className="button-row">
-              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: '', amount: '', cost: '' }])}>
+              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: '', amount: '', cost: '', supplierId: '' }])}>
                 + أضف عملاً
               </button>
-              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: 'قطعة: ', amount: '', cost: '' }])}>
+              <button type="button" onClick={() => setLabor([...labor, { key: uid(), description: 'قطعة: ', amount: '', cost: '', supplierId: '' }])}>
                 + قطعة من برّا
               </button>
             </div>
-            <small className="muted">القطعة اللي ما بتدخل المخزون: اكتب رأس مالها وقديش على الزبون. وقت «تسليم وفوترة» المبلغ بينزل بالصندوق ورأس مالها بيطلع منه، والربح بيتحسب لحالو.</small>
+            <small className="muted">القطعة اللي ما بتدخل المخزون: اكتب رأس مالها وقديش على الزبون، واختار «من وين؟»: كاش من الصندوق، أو دين على الموزع (بينزل على حسابو وبتشوفو بكشف حسابو). الربح بيتحسب لحالو.</small>
           </section>
         </div>
       </fieldset>

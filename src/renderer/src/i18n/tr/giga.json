@@ -588,5 +588,12 @@
   "الرقم {0} مكتوب من قبل": "{0} numarası zaten yazılı",
   "رأس المال ({0})": "Sermaye ({0})",
   "على الزبون ({0})": "Müşteriden ({0})",
-  "انتبه: سعر البيع أكتر من رأس المال بكتير. تأكد من العملات": "Dikkat: satış fiyatı sermayeden çok fazla. Para birimlerini kontrol edin"
+  "انتبه: سعر البيع أكتر من رأس المال بكتير. تأكد من العملات": "Dikkat: satış fiyatı sermayeden çok fazla. Para birimlerini kontrol edin",
+  "من وين؟": "Nereden?",
+  "كاش من الصندوق": "Kasadan nakit",
+  "دين على: {0}": "Veresiye: {0}",
+  "كاش من الصندوق وقت التسليم، أو بالدين على حساب الموزع": "Teslimde kasadan nakit veya tedarikçi hesabına veresiye",
+  "قطعة اشتريتها من برّا: قديش كلّفتك": "Dışarıdan aldığınız parça: size maliyeti",
+  "القطعة اللي ما بتدخل المخزون: اكتب رأس مالها وقديش على الزبون، واختار «من وين؟»: كاش من الصندوق، أو دين على الموزع (بينزل على حسابو وبتشوفو بكشف حسابو). الربح بيتحسب لحالو.": "Stoğa girmeyen parça: maliyetini ve müşteriden alınacak tutarı yazın, \"Nereden?\" seçin: kasadan nakit veya tedarikçiye veresiye (onun hesabına yazılır ve ekstresinde görünür). Kâr otomatik hesaplanır.",
+  "دين على:": "Veresiye:"
 }

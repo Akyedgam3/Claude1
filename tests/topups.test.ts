@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Ledger, accountBalance, chartFor, defaultTaxes, healthCheck, invoiceProfit, startCurrencies, topupAccountId, topupInvoices, topupItems, topupSummary, trialBalance } from '../src/core';
+import { Ledger, accountBalance, chartFor, defaultTaxes, healthCheck, fullStatement, invoiceProfit, partyBalance, startCurrencies, topupAccountId, topupInvoices, topupItems, topupSummary, trialBalance } from '../src/core';
 
 // صاحب المشروع: «للشحن بدي قسم خاص: رصيد وبطاقات ألعاب وتطبيقات وتحويل عملة رقمية»
 it('mobile demo has topup items and sales that read as topups', () => {
@@ -79,4 +79,48 @@ it('repair with an outside part: price into the box, capital out of it, profit =
   const tb = trialBalance(l.state);
   expect(tb.totalDebit).toBe(tb.totalCredit);
   expect(healthCheck(l.state).issues.filter((i) => i.level === 'error')).toEqual([]);
+});
+
+// «بشتري قطعة من مركز الجملة دفع أجل… بدي حط رأسمالها باسم الموزع ويجمعلي حسابو آخر الشهر»
+it('repair outside part taken on credit from a supplier: capital goes on the supplier account', () => {
+  const l = new Ledger(() => {});
+  l.createCompany({ name: 'صيانة', activity: 'mobile', baseCurrency: 'SYP', fiscalYearStart: '01-01' }, startCurrencies('SYP'), chartFor('mobile', 'SYP'), defaultTaxes('SYP'));
+  const d = '2026-12-01';
+  l.saveParty({ id: 'p', kind: 'customer', name: 'زبون' });
+  l.saveParty({ id: 's', kind: 'supplier', name: 'مركز الجملة' });
+  l.saveVehicle({ id: 'v', kind: 'device', partyId: 'p', make: 'سامسونج', model: 'A52', plate: '' } as never);
+  expect(() => l.saveRepair({ id: 'x', vehicleId: 'v', partyId: 'p', date: d, status: 'done', complaint: '', currency: 'SYP', parts: [], labor: [{ description: 'قطعة', amount: 1, cost: 1, supplierId: 'nope' }] } as never)).toThrow();
+  l.saveRepair({ id: 'r', vehicleId: 'v', partyId: 'p', date: d, status: 'done', complaint: 'شاشة', currency: 'SYP', parts: [], labor: [{ description: 'قطعة: شاشة', amount: 30000, cost: 20000, supplierId: 's' }, { description: 'قطعة: بطارية', amount: 9000, cost: 6000 }, { description: 'تركيب', amount: 5000 }] } as never);
+  const before = accountBalance(l.state, '1101').balance;
+  const inv = l.invoiceRepair('r', { date: d, paid: 44000, cashAccountId: '1101' });
+  // الصندوق: المقبوض ناقص البطارية (كاش) بس، والشاشة على الموزع
+  expect(accountBalance(l.state, '1101').balance - before).toBe(44000 - 6000);
+  expect(partyBalance(l.state, 's').base).toBe(-20000);
+  expect(partyBalance(l.state, 'p').base).toBe(0);
+  expect(invoiceProfit(l.state, inv).profit).toBe(44000 - 26000);
+  expect(inv.lines[0]).toMatchObject({ outParty: 's', outCost: 20000, cost: 20000 });
+  let tb = trialBalance(l.state);
+  expect(tb.totalDebit).toBe(tb.totalCredit);
+  expect(healthCheck(l.state).issues.filter((i) => i.level === 'error')).toEqual([]);
+  // التسديد للموزع آخر الشهر
+  l.postVoucher({ kind: 'payment', date: d, partyId: 's', amount: 20000, cashAccountId: '1101' } as never);
+  expect(partyBalance(l.state, 's').base).toBe(0);
+  // إلغاء الفاتورة بيرجّع حساب الموزع
+  l.voidInvoice(inv.id, d);
+  expect(partyBalance(l.state, 's').base).toBe(20000);
+  tb = trialBalance(l.state);
+  expect(tb.totalDebit).toBe(tb.totalCredit);
+  expect(healthCheck(l.state).issues.filter((i) => i.level === 'error')).toEqual([]);
+});
+
+it('supplier statement names the outside parts taken on credit', () => {
+  const l = new Ledger(() => {});
+  l.createCompany({ name: 'صيانة', activity: 'mobile', baseCurrency: 'SYP', fiscalYearStart: '01-01' }, startCurrencies('SYP'), chartFor('mobile', 'SYP'), defaultTaxes('SYP'));
+  const d = '2026-12-01';
+  l.saveParty({ id: 'p', kind: 'customer', name: 'زبون' });
+  l.saveParty({ id: 's', kind: 'supplier', name: 'مركز الجملة' });
+  l.postInvoice({ kind: 'sale', date: d, partyId: 'p', lines: [{ itemId: null, description: 'شاشة A52', qty: 1, price: 30000, outCost: 20000, outParty: 's' }] });
+  const st = fullStatement(l.state, { kind: 'party', id: 's' } as never, {} as never);
+  expect(st.rows.at(-1)).toMatchObject({ credit: 20000 });
+  expect(st.rows.at(-1)!.memo).toContain('قطع بالدين: شاشة A52');
 });

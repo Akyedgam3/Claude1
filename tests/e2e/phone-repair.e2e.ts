@@ -60,16 +60,30 @@ test('phone repair shop: repairs section shows and a repair can be invoiced', as
     const labor = page.locator('section', { hasText: 'أجور اليد' }).locator('tbody tr').first();
     await labor.locator('input').nth(0).fill('أجور تركيب');
     await labor.locator('input').nth(2).fill('50000');
+    // قطعة من برّا أخدناها من الموزع بالدين: رأس مالها على حسابو
+    await page.getByRole('button', { name: '+ قطعة من برّا' }).click();
+    const ext = page.locator('section', { hasText: 'أجور اليد' }).locator('tbody tr').nth(1);
+    await ext.locator('input').nth(0).fill('قطعة: فليكس شحن');
+    await ext.locator('input').nth(1).fill('20000');
+    await ext.locator('[data-labor-from]').selectOption({ label: 'دين على: مستودع القطع' });
+    await ext.locator('input').nth(2).fill('35000');
     await page.locator('.page-header').getByRole('button', { name: 'حفظ' }).click();
     await toast(page, 'تم حفظ أمر الإصلاح رقم 1');
 
     // البيع = تسليم وفوترة
     await page.getByRole('button', { name: 'تسليم وفوترة' }).click();
     await expect(m).toContainText('المطلوب');
-    await m.locator('.field', { hasText: 'المقبوض' }).locator('input').fill('450000');
+    await m.locator('.field', { hasText: 'المقبوض' }).locator('input').fill('485000');
     await m.getByRole('button', { name: 'إصدار الفاتورة' }).click();
     await toast(page, 'تم إنشاء فاتورة رقم 1');
     await expect(page.locator('.invoice-doc')).toContainText('شاشة ايفون 11');
+    // رأس مال الفليكس نزل على حساب الموزع
+    const st = ((await page.evaluate(() => (window as any).mizan.invoke('company:state'))) as any).state;
+    const sup = Object.values(st.parties as Record<string, { id: string; name: string }>).find((p) => p.name === 'مستودع القطع')!;
+    const inv = st.invoices.at(-1);
+    expect(inv.lines.find((l: { description: string }) => l.description.includes('فليكس'))).toMatchObject({ outParty: sup.id });
+    const owed = st.entries.flatMap((e: { lines: { partyId?: string; credit?: number; debit?: number }[] }) => e.lines).filter((l: { partyId?: string }) => l.partyId === sup.id).reduce((a: number, l: { credit?: number; debit?: number }) => a + (l.credit ?? 0) - (l.debit ?? 0), 0);
+    expect(owed).toBeGreaterThan(0);
   } finally {
     await close();
   }

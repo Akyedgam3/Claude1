@@ -146,7 +146,10 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
     const type = e.voidOf ? 'إلغاء' : inv ? `${INVOICE_NAMES[inv.kind] ?? 'فاتورة'} #${invoiceNo(inv)}` : (SOURCE_NAMES[e.source?.type ?? ''] ?? 'قيد');
     // ملاحظة الفاتورة (إذا انكتبت) بدل «فاتورة مبيع رقم 6 — فلان»: الرقم أصلاً بعمود النوع (طلب زبون)
     const note = inv && !e.voidOf ? inv.notes?.trim() : '';
-    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: note || e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
+    // قطع من برّا أخدناها من هالمورد بالدين (مبيع صيانة): البيان أسماء القطع، مش فاتورة الزبون
+    const outParts = inv && !ids && inv.partyId !== target.id ? inv.lines.filter((l) => l.outParty === target.id) : [];
+    const partsMemo = outParts.length ? `قطع بالدين: ${outParts.map((l) => l.description).join('، ')}${inv?.notes ? ` (${inv.notes})` : ''}` : '';
+    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: partsMemo || note || e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
   }
   return { currencies, currency: inBase ? base : currency, opening, rows, closing: rows.length ? running : opening, totalDebit, totalCredit };
 }

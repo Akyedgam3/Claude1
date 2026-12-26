@@ -126,6 +126,7 @@ export function validateCommerceEvent(state: CompanyState, event: CompanyEvent):
         if (!(p.qty > 0)) fail('كمية القطعة يجب أن تكون أكبر من صفر');
       }
       for (const l of r.labor) if (l.cost !== undefined && (!Number.isSafeInteger(l.cost) || l.cost < 0)) fail('رأس مال القطعة غير صالح');
+      for (const l of r.labor) if (l.supplierId && !state.parties[l.supplierId]) fail('المورد اللي أخدت منه القطعة غير موجود');
       const existing = state.repairs[r.id];
       if (existing?.status === 'invoiced' && r.status !== 'invoiced' && !invoiceVoided(state, existing.invoiceId)) {
         fail('أمر الإصلاح مفوتر ولا يمكن تعديل حالته');
@@ -1009,6 +1010,8 @@ export interface InvoiceLineDraft {
   /** مبيع خدمة برأس مال يدوي (بعملة الفاتورة) طالع من حساب outFrom (صندوق أو «رصيد الشحن»): بدون مادة. */
   outCost?: number;
   outFrom?: string;
+  /** رأس المال على حساب مورّد (قطعة صيانة أخدناها من الموزع بالدين): outFrom = حساب الموردين ومعو هالمورد */
+  outParty?: string;
 }
 
 export interface InvoiceDraft {
@@ -1147,6 +1150,10 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
         if (!d.outCost) return {};
         if (draft.kind !== 'sale' || item) fail(`السطر ${n}: رأس المال اليدوي بس لسطر خدمة بفاتورة مبيع`);
         if (!Number.isSafeInteger(d.outCost) || d.outCost < 0) fail(`السطر ${n}: رأس مال غير صالح`);
+        if (d.outParty) {
+          if (!state.parties[d.outParty]) fail(`السطر ${n}: المورد اللي أخدت منه القطعة غير موجود`);
+          return { outCost: d.outCost, outFrom: SYSTEM_ACCOUNTS.suppliers, outParty: d.outParty };
+        }
         const from = d.outFrom ? state.accounts[d.outFrom] : undefined;
         if (!from || from.isGroup || from.archived) fail(`السطر ${n}: الحساب اللي طالع منه رأس المال غير موجود`);
         if (from.currency && from.currency !== (draft.currency ?? baseCode)) fail(`السطر ${n}: "${from.name}" بعملة تانية غير عملة الفاتورة`);
@@ -1288,7 +1295,8 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     if (!l.outFrom || !l.outCost) continue;
     l.cost = toBase(l.outCost);
     outsideCost += l.cost;
-    outside.set(l.outFrom, (outside.get(l.outFrom) ?? 0) + l.outCost);
+    const k = l.outParty ? `${l.outFrom}|${l.outParty}` : l.outFrom;
+    outside.set(k, (outside.get(k) ?? 0) + l.outCost);
   }
 
   const id = newId();
@@ -1346,7 +1354,10 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     const out = kind === 'sale';
     push({ accountId: SYSTEM_ACCOUNTS.cogs, ...(out ? dr(cost) : cr(cost)), ...base });
     push({ accountId: SYSTEM_ACCOUNTS.inventory, ...(out ? cr(cost - outsideCost) : dr(cost - outsideCost)), ...base });
-    for (const [acc, c] of outside) push({ accountId: acc, credit: c, ...fx });
+    for (const [k, c] of outside) {
+      const [acc, party] = k.split('|');
+      push({ accountId: acc!, credit: c, ...fx, ...(party ? { partyId: party } : {}) });
+    }
     // فرق تقريب التحويل بين رأس المال بعملة الفاتورة ومجموع التكلفة بالأساسية بيضل على التكلفة نفسها
   } else {
     push({ accountId: SYSTEM_ACCOUNTS.inventory, ...against(cost), ...base });
@@ -1416,7 +1427,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
 export function repairToInvoiceLines(state: CompanyState, repair: RepairOrder, box?: string): InvoiceLineDraft[] {
   return [
     ...repair.parts.map((p) => ({ itemId: p.itemId, description: state.items[p.itemId]?.name ?? '', qty: p.qty, price: p.price })),
-    ...repair.labor.map((l) => ({ itemId: null, description: l.description, qty: 1, price: l.amount, ...(l.cost && box ? { outCost: l.cost, outFrom: box } : {}) })),
+    ...repair.labor.map((l) => ({ itemId: null, description: l.description, qty: 1, price: l.amount, ...(l.cost && l.supplierId && state.parties[l.supplierId] ? { outCost: l.cost, outParty: l.supplierId } : l.cost && box ? { outCost: l.cost, outFrom: box } : {}) })),
   ];
 }
 

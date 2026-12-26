@@ -1539,6 +1539,7 @@ export class Ledger {
       lines: draft.lines.map((l) => {
         if (!l.outCost) return l;
         if (l.outFrom === 'topup') return { ...l, outFrom: this.topupAccount() };
+        if (l.outParty) return l;
         const a = l.outFrom ? this.state.accounts[l.outFrom] : undefined;
         if (!a || !(isCashBox(a) || a.topup)) fail('رأس المال لازم يطلع من صندوق أو من «رصيد الشحن»');
         return l;

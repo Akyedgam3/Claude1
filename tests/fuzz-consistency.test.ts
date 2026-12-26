@@ -65,7 +65,7 @@ function run(seed: number, steps: number) {
     const date = pick(DAYS);
     const cur = r() < 0.6 ? 'USD' : 'SYP';
     const conv = (n: number) => (cur === 'SYP' ? n * 110 * (SYP_DEC / 100) : n);
-    const op = int(0, 28);
+    const op = int(0, 29);
     const before = process.env.FUZZ_DEBUG ? structuredClone({ stock: l.state.stock, n: l.state.entries.length }) : null;
     try {
       switch (op) {
@@ -309,6 +309,14 @@ function run(seed: number, steps: number) {
           }
           break;
         }
+        case 29: {
+          // خدمة بسطر رأس مال من برّا: كاش من الصندوق أو دين على مورّد (قطعة صيانة من الموزع)
+          const onSupplier = r() < 0.6;
+          const cost = conv(int(100, 800));
+          const inv = l.postInvoice({ kind: 'sale', date, currency: cur, ...(r() < 0.5 ? { partyId: pick(['c1', 'c2']) } : {}), lines: [{ itemId: null, description: 'قطعة من برّا', qty: 1, price: cost + conv(int(0, 300)), outCost: cost, ...(onSupplier ? { outParty: pick(['s1', 's2']) } : { outFrom: cur === 'USD' ? Object.values(l.state.accounts).find((a) => a.currency === 'USD' && !a.isGroup)?.id ?? '1101' : '1101' }) }] });
+          ops.push(`outside part ${onSupplier ? 'supplier' : 'cash'} ${inv.number}`);
+          break;
+        }
         case 19: {
           const live = l.state.invoices.filter((i) => !i.voidEntryId);
           if (!live.length) break;
@@ -320,7 +328,7 @@ function run(seed: number, steps: number) {
       }
     } catch (e) {
       // عملية مرفوضة (رصيد ناقص، تاريخ...) طبيعي: المهم ما يخرب شي. بس تصحيح التكاليف ما لازم يفشل أبداً
-      if (op === 11) throw e;
+      if (op === 11 || op === 29) throw e;
     }
     if (process.env.FUZZ_TRACE) {
       const [it, upto] = process.env.FUZZ_TRACE.split(':');
