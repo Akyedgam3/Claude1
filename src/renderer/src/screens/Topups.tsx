@@ -95,6 +95,7 @@ export function Topups() {
   // رأس المال بعملة الفاتورة (بسعر اليوم) لأن الفاتورة بعملة وحدة
   const fCost = fCostRaw <= 0 || cCur === freeCur ? fCostRaw : (convertPrice(state, fCostRaw, cCur, freeCur, fxRates(state, d)) ?? -2);
   const fPrice = amountOf(freePrice, freeCur);
+  const curSym = (c: string) => state.currencies[c]?.symbol ?? c;
   /** الصندوق اللي بينقبض عليه: الكاشير (وأي عملة تانية) = كل المبلغ جزء على هالصندوق، والمالك بنفس العملة = صندوق الفاتورة. */
   const payArgs = (amount: number, currency: string) => {
     const b = payBoxes.find((x) => x.id === payBox);
@@ -223,18 +224,19 @@ export function Topups() {
               <Field label="شو (اختياري)">
                 <input value={freeName} onChange={(e) => setFreeName(e.target.value)} placeholder={kind === 'balance' ? 'سيريتل 100' : kind === 'game' ? 'ببجي 60 UC' : info.name} />
               </Field>
-              <Field label="العملة">
-                <CurrencySelect value={freeCur} onChange={setFreeCur} />
-              </Field>
-              <Field label="رأس المال">
-                <input value={freeCost} onChange={(e) => setFreeCost(e.target.value)} inputMode="decimal" />
+              <Field label={`رأس المال (${curSym(cCur)})`}>
+                <input value={freeCost} onChange={(e) => setFreeCost(e.target.value)} inputMode="decimal" data-free-cost />
                 {cCur !== freeCur && fCost > 0 && <small className="muted">= {money(state, fCost, freeCur)}</small>}
               </Field>
               <Field label="عملة رأس المال">
                 <CurrencySelect value={cCur} onChange={setCostCur} />
               </Field>
-              <Field label="على الزبون (سعر البيع)">
-                <input value={freePrice} onChange={(e) => setFreePrice(e.target.value)} inputMode="decimal" />
+              <Field label={`على الزبون (${curSym(freeCur)})`}>
+                <input value={freePrice} onChange={(e) => setFreePrice(e.target.value)} inputMode="decimal" data-free-price />
+                {fCost > 0 && fPrice > 0 && fPrice > fCost * 20 && <small data-free-warn style={{ color: '#c0392b', fontWeight: 700 }}>انتبه: سعر البيع أكتر من رأس المال بكتير. تأكد من العملات</small>}
+              </Field>
+              <Field label="عملة البيع">
+                <CurrencySelect value={freeCur} onChange={setFreeCur} />
               </Field>
               <Field label="الزبون (اختياري)">
                 <Picker options={partyOptions(state, 'customer')} value={partyId} onChange={setPartyId} placeholder="زبون نقدي" />

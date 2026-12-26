@@ -49,7 +49,12 @@ test('POS typed price is charged, and a dollar Sham Cash box takes payments in t
     await content.locator('.field', { hasText: 'عملة رأس المال' }).locator('select').selectOption('USD');
     await content.locator('.field', { hasText: /^رأس المال/ }).locator('input').fill('1');
     await expect(content.locator('.field', { hasText: /^رأس المال/ })).toContainText('130');
+    // العملة جنب كل خانة، وتنبيه إذا سعر البيع أكبر من رأس المال بكتير (عملات غلط)
+    await expect(content.locator('.field', { hasText: /^رأس المال/ }).locator('span').first()).toContainText('$');
+    await content.locator('.field', { hasText: 'على الزبون' }).locator('input').fill('13000');
+    await expect(content.locator('[data-free-warn]')).toBeVisible();
     await content.locator('.field', { hasText: 'على الزبون' }).locator('input').fill('150');
+    await expect(content.locator('[data-free-warn]')).toHaveCount(0);
     await content.getByRole('button', { name: 'شحن' }).click();
     await toast(page, 'تم الشحن');
     s = await st();
