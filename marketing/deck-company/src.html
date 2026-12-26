@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>وزن — عرض تقديمي</title>
+<style>
+@font-face { font-family: Cairo; font-weight: 400; src: url(img/cairo-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(img/cairo-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(img/cairo-arabic-900-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 400; src: url(img/cairo-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(img/cairo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(img/cairo-latin-900-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@page { size: 1920px 1080px; margin: 0; }
+:root { --g: #0f6e5c; --g2: #14957c; --g3: #23b391; --mint: #e3f5ea; --ink: #15201d; --muted: #5d6b67; --line: #dfe9e5; --gold: #e0a52c; --bg: #f6faf8; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Cairo, sans-serif; color: var(--ink); background: #888; }
+.s { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--bg); page-break-after: always; padding: 90px 110px; }
+.s:last-child { page-break-after: auto; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.ic { display: inline-grid; place-items: center; }
+.ic svg { width: 100%; height: 100%; }
+/* رأس وتذييل */
+.hdr { position: absolute; top: 44px; right: 110px; left: 110px; display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 700; color: var(--muted); }
+.hdr .b { display: flex; align-items: center; gap: 14px; color: var(--g); font-weight: 900; font-size: 26px; }
+.hdr .b img { width: 44px; height: 44px; border-radius: 12px; }
+.pg { position: absolute; bottom: 40px; left: 110px; font-size: 20px; font-weight: 700; color: #9aa8a4; }
+.foot { position: absolute; bottom: 40px; right: 110px; font-size: 20px; font-weight: 700; color: #9aa8a4; }
+.kick { display: inline-block; background: var(--mint); color: var(--g); font-weight: 900; font-size: 24px; padding: 6px 24px; border-radius: 40px; margin-top: 40px; }
+h2 { font-size: 64px; font-weight: 900; line-height: 1.3; margin-top: 18px; }
+h2 em { font-style: normal; color: var(--g2); }
+.lead { font-size: 28px; color: var(--muted); margin-top: 14px; max-width: 1100px; line-height: 1.6; }
+/* شبكة النقاط */
+.pts { display: grid; gap: 22px; margin-top: 44px; }
+.pt { display: flex; gap: 22px; align-items: flex-start; background: #fff; border: 2px solid var(--line); border-radius: 26px; padding: 24px 28px; }
+.pt .ic { width: 64px; height: 64px; flex: none; border-radius: 18px; background: var(--mint); color: var(--g); padding: 15px; }
+.pt b { display: block; font-size: 29px; font-weight: 900; line-height: 1.35; }
+.pt span { display: block; font-size: 22px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+/* شاشة */
+.win { position: absolute; background: #fff; border-radius: 22px; box-shadow: 0 40px 90px rgba(15, 60, 50, .22), 0 0 0 2px rgba(15, 110, 92, .08); overflow: hidden; }
+.win .bar { height: 40px; background: #eef3f1; display: flex; gap: 10px; align-items: center; padding: 0 18px; direction: ltr; }
+.win .bar i { width: 13px; height: 13px; border-radius: 50%; background: #d6dfdc; }
+.win img { display: block; width: 100%; }
+.phone { position: absolute; width: 330px; border-radius: 50px; background: #111; padding: 13px; box-shadow: 0 40px 90px rgba(0, 0, 0, .3); }
+.phone img { display: block; width: 100%; border-radius: 38px; }
+/* غلاف */
+.cover { background: radial-gradient(1200px 900px at 15% 110%, #1f9c7f 0%, rgba(31,156,127,0) 60%), radial-gradient(900px 700px at 100% -10%, #18806b 0%, rgba(24,128,107,0) 60%), #0b3f35; color: #fff; }
+.cover .logo { width: 150px; height: 150px; border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,.35); }
+.cover h1 { font-size: 150px; font-weight: 900; line-height: 1.1; margin-top: 40px; }
+.cover .sub { font-size: 46px; font-weight: 700; color: #bfeede; margin-top: 10px; }
+.cover .tags { display: flex; gap: 16px; margin-top: 50px; flex-wrap: wrap; }
+.cover .tags span { font-size: 26px; font-weight: 700; padding: 10px 28px; border-radius: 40px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); }
+.dark { background: #0b3f35; color: #fff; }
+.dark .lead, .dark .hdr { color: #a9d9cb; }
+.dark .hdr .b { color: #fff; }
+.dark .pg { color: #5f9688; }
+/* الخطوات */
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; margin-top: 60px; }
+.st { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); border-radius: 30px; padding: 34px 28px; position: relative; }
+.st .n { position: absolute; top: -26px; right: 28px; width: 52px; height: 52px; border-radius: 50%; background: var(--gold); color: #2a1a00; font-size: 28px; font-weight: 900; display: grid; place-items: center; }
+.st .ic { width: 76px; height: 76px; border-radius: 22px; background: rgba(35,179,145,.25); color: #7ee2c3; padding: 18px; margin-top: 10px; }
+.st b { display: block; font-size: 32px; font-weight: 900; margin-top: 22px; }
+.st .t { display: block; font-size: 22px; color: #b5dcd0; margin-top: 8px; line-height: 1.55; }
+.st h6 { font-size: 22px; font-weight: 700; color: var(--gold); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+.chips span { background: #fff; border: 2px solid var(--line); border-radius: 40px; font-size: 25px; font-weight: 700; padding: 10px 26px; }
+.big { font-size: 120px; font-weight: 900; line-height: 1; color: var(--g2); }
+.stat { background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 34px; }
+.stat b { display: block; font-size: 72px; font-weight: 900; color: var(--g); line-height: 1.1; }
+.stat span { display: block; font-size: 25px; color: var(--muted); font-weight: 700; margin-top: 8px; }
+.note { margin-top: 30px; font-size: 24px; color: var(--muted); border-right: 6px solid var(--g3); padding: 6px 22px; }
+</style>
+</head>
+<body>
+
+<!-- 1 الغلاف -->
+<section class="s cover">
+  <div style="width: 880px; position: relative; z-index: 3">
+  <img class="logo" src="img/icon.png" />
+  <h1>وزن</h1>
+  <div class="sub">نظام المحاسبة وإدارة المبيعات والتوزيع</div>
+  <div class="lead" style="color:#cfeee5; font-size: 32px; margin-top: 26px; max-width: 900px">نظام عربي متكامل للمحلات والشركات والموزعين: من أول فاتورة لآخر تقرير، على الكمبيوتر والجوال.</div>
+  <div class="tags"><span>بالعربي بالكامل</span><span>بيشتغل بلا إنترنت</span><span>كمبيوتر + جوال</span><span>عملات متعددة</span><span>بياناتك عندك</span></div>
+  </div>
+  <div class="phone" style="left: 70px; top: 420px; width: 280px; transform: rotate(-4deg); z-index: 2"><img src="img/m-home.jpg" /></div>
+  <div class="win" style="left: 200px; top: 250px; width: 680px"><div class="bar"><i></i><i></i><i></i></div><img src="img/d-dashboard.jpg" /></div>
+  <div class="foot" style="color:#7fbcae"><span class="ltr">waznsy.com</span></div>
+</section>
+
+<!-- 2 مين وزن -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>نظرة عامة</span></div>
+  <div class="kick">مين وزن؟</div>
+  <h2>نظام واحد بيغطي <em>كل شغل الشركة</em></h2>
+  <div class="lead">مبيعات ومشتريات، مستودعات ومخزون، مناديب، صناديق وبنوك، ديون وحسابات، وتقارير مالية كاملة. كلو مرتبط ببعضو وبيتحدّث لحظياً.</div>
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 60px">
+    <div class="stat"><b>+160</b><span>نوع نشاط جاهز بإعداداتو</span></div>
+    <div class="stat"><b>4</b><span>منصات: ويندوز، أندرويد، آيفون، جهاز كاشير</span></div>
+    <div class="stat"><b>0</b><span>إنترنت لازم للجهاز الرئيسي</span></div>
+    <div class="stat"><b>100%</b><span>عربي، ومتوفر بالتركي كمان</span></div>
+  </div>
+  <div class="pts" style="grid-template-columns: repeat(3, 1fr); margin-top: 30px">
+    <div class="pt"><span class="ic">{{icon:layers}}</span><div><b>محاسبة حقيقية</b><span>قيد مزدوج ودليل حسابات، وكل فاتورة بتعمل قيدها لحالها</span></div></div>
+    <div class="pt"><span class="ic">{{icon:zap}}</span><div><b>سهل وسريع</b><span>الموظف بيتعلّمو بساعة، ومساعد ذكي بيجاوب جوّا البرنامج</span></div></div>
+    <div class="pt"><span class="ic">{{icon:refresh-cw}}</span><div><b>تطوير مستمر</b><span>تحديثات دورية مبنية على طلبات الزباين نفسهن</span></div></div>
+  </div>
+  <div class="pg">2</div>
+</section>
+
+<!-- 3 المبيعات -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>المبيعات والفواتير</span></div>
+  <div style="width: 760px">
+    <div class="kick">المبيعات</div>
+    <h2>فاتورة بثواني،<br /><em>بأي عملة وبأي سعر</em></h2>
+    <div class="pts" style="grid-template-columns: 1fr">
+      <div class="pt"><span class="ic">{{icon:scan-barcode}}</span><div><b>باركود ونقطة بيع</b><span>بيع سريع بالقارئ أو باللمس، وفاتورة A4 أو إيصال حراري</span></div></div>
+      <div class="pt"><span class="ic">{{icon:badge-percent}}</span><div><b>شرائح وقوائم أسعار</b><span>جملة، نص جملة، مفرق، وسعر خاص لكل زبون، وكرتونة وقطعة</span></div></div>
+      <div class="pt"><span class="ic">{{icon:receipt}}</span><div><b>عروض أسعار، مرتجعات، مسودات</b><span>ومهلة دفع وتاريخ استحقاق، وتنبيه بالفواتير المتأخرة</span></div></div>
+      <div class="pt"><span class="ic">{{icon:message-circle}}</span><div><b>واتساب بكبسة</b><span>الفاتورة وكشف الحساب بيوصلوا للزبون فوراً</span></div></div>
+    </div>
+  </div>
+  <div class="win" style="left: 110px; top: 190px; width: 900px"><div class="bar"><i></i><i></i><i></i></div><img src="img/d-pos.webp" /></div>
+  <div class="pg">3</div>
+</section>
+
+<!-- 4 المخزون -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>المستودعات والمخزون</span></div>
+  <div style="width: 760px">
+    <div class="kick">المخزون</div>
+    <h2>مخزونك <em>بالحبة</em>،<br />بكل مستودع</h2>
+    <div class="pts" style="grid-template-columns: 1fr">
+      <div class="pt"><span class="ic">{{icon:database}}</span><div><b>مستودعات متعددة</b><span>تحويل بينها، وسيارة كل مندوب مستودع لحالها، ومستودعات خارج القطر</span></div></div>
+      <div class="pt"><span class="ic">{{icon:calendar-clock}}</span><div><b>دفعات وتواريخ صلاحية وأرقام تسلسلية</b><span>بتعرف كل قطعة من وين إجت ولوين راحت</span></div></div>
+      <div class="pt"><span class="ic">{{icon:trending-up}}</span><div><b>كلفة دقيقة</b><span>وسطي مرجّح بيتصحّح لحالو، مع تكاليف الشحن والجمركة على البضاعة</span></div></div>
+      <div class="pt"><span class="ic">{{icon:truck}}</span><div><b>طلبية النواقص</b><span>تنبيه قبل ما تخلص المادة، وطلبية جاهزة لكل مورّد</span></div></div>
+    </div>
+  </div>
+  <div class="win" style="left: 110px; top: 190px; width: 900px"><div class="bar"><i></i><i></i><i></i></div><img src="img/d-items.webp" /></div>
+  <div class="pg">4</div>
+</section>
+
+<!-- 5 المناديب -->
+<section class="s dark">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>المناديب والتوزيع</span></div>
+  <div class="kick" style="background: rgba(255,255,255,.1); color: #7ee2c3">يوم المندوب</div>
+  <h2>من التحميل الصبح <em style="color:#7ee2c3">للتسوية بالمسا</em></h2>
+  <div class="lead">بلا مزامنة آخر النهار وبلا ورق: كل عملية بتوصل للشركة بنفس الثانية.</div>
+  <div class="flow">
+    <div class="st"><div class="n">1</div><span class="ic">{{icon:truck}}</span><h6>الصبح</h6><b>التحميل</b><span class="t">تحويل البضاعة من المستودع الرئيسي لسيارة المندوب</span></div>
+    <div class="st"><div class="n">2</div><span class="ic">{{icon:smartphone}}</span><h6>بالسوق</h6><b>البيع من الجوال</b><span class="t">فاتورة كاش أو دين، بسعر الزبون، وبتنبعتلو عالواتساب</span></div>
+    <div class="st"><div class="n">3</div><span class="ic">{{icon:zap}}</span><h6>لحظياً</h6><b>بتوصل للشركة</b><span class="t">المخزون والديون والصندوق بيتحدّثوا قدامك وانت بمكتبك</span></div>
+    <div class="st"><div class="n">4</div><span class="ic">{{icon:hand-coins}}</span><h6>التحصيل</h6><b>سندات قبض</b><span class="t">تحصيل ديون الزباين على صندوق المندوب، ومطالبة جماعية عالواتساب</span></div>
+    <div class="st"><div class="n">5</div><span class="ic">{{icon:wallet}}</span><h6>المسا</h6><b>التسوية</b><span class="t">شو باع، شو بقي معو، وكم بصندوقو، وإيداع البنك بتحويل</span></div>
+  </div>
+  <div style="display:flex; gap: 22px; margin-top: 50px">
+    <div class="pt" style="background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); flex: 1"><span class="ic" style="background: rgba(35,179,145,.25); color:#7ee2c3">{{icon:lock}}</span><div><b>صلاحيات لكل مندوب</b><span style="color:#b5dcd0">بيشوف بس زباينو وصندوقو، وما بيشوف أسعار الشراء والأرباح</span></div></div>
+    <div class="pt" style="background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); flex: 1"><span class="ic" style="background: rgba(35,179,145,.25); color:#7ee2c3">{{icon:badge-percent}}</span><div><b>عمولات وتقارير</b><span style="color:#b5dcd0">مبيعات وأرباح كل مندوب، وعمولة من الربح أو المبيع أو مبلغ ثابت</span></div></div>
+    <div class="pt" style="background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); flex: 1"><span class="ic" style="background: rgba(35,179,145,.25); color:#7ee2c3">{{icon:wifi-off}}</span><div><b>الجهاز الرئيسي مطفي؟</b><span style="color:#b5dcd0">المندوب بيكمّل شغلو، وعملياتو بتوصل لحالها لما يرجع</span></div></div>
+  </div>
+  <div class="pg">5</div>
+</section>
+
+<!-- 6 الحسابات -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>الحسابات والديون</span></div>
+  <div style="width: 760px">
+    <div class="kick">الحسابات</div>
+    <h2>كل زبون ومورّد <em>إلو حسابو</em></h2>
+    <div class="pts" style="grid-template-columns: 1fr">
+      <div class="pt"><span class="ic">{{icon:file-spreadsheet}}</span><div><b>كشف حساب كامل</b><span>بالمواد والدفعات، طباعة أو PDF أو Excel أو واتساب</span></div></div>
+      <div class="pt"><span class="ic">{{icon:wallet}}</span><div><b>صناديق وبنوك بكل العملات</b><span>دولار، ليرة سورية، لبنانية، دينار، درهم... بسعر صرف كل يوم</span></div></div>
+      <div class="pt"><span class="ic">{{icon:hand-coins}}</span><div><b>سندات ومصاريف وقيود</b><span>قبض ودفع، مصاريف ثابتة، يومية صندوق، وأعمار ديون</span></div></div>
+      <div class="pt"><span class="ic">{{icon:users}}</span><div><b>سقف دين وتنبيهات</b><span>مهلة دفع لكل زبون، وتنبيه بالمتأخرين</span></div></div>
+    </div>
+  </div>
+  <div class="win" style="left: 110px; top: 190px; width: 900px"><div class="bar"><i></i><i></i><i></i></div><img src="img/d-statement.jpg" /></div>
+  <div class="pg">6</div>
+</section>
+
+<!-- 7 التقارير -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>التقارير ولوحة الإدارة</span></div>
+  <div style="width: 760px">
+    <div class="kick">الإدارة</div>
+    <h2>قرارك مبني <em>على أرقام</em></h2>
+    <div class="pts" style="grid-template-columns: 1fr">
+      <div class="pt"><span class="ic">{{icon:chart-column}}</span><div><b>لوحة الإدارة</b><span>المبيعات والربح، مقارنة بالفترة اللي قبل، الأكتر مبيعاً، ساعات الذروة</span></div></div>
+      <div class="pt"><span class="ic">{{icon:file-spreadsheet}}</span><div><b>قوائم مالية</b><span>قائمة الدخل، الميزانية، ميزان المراجعة، الربح اليومي</span></div></div>
+      <div class="pt"><span class="ic">{{icon:sparkles}}</span><div><b>مساعد ذكي</b><span>اسألو «قديش ربحت هالشهر؟» أو «مين أكتر زبون عليه؟» وبيجاوبك</span></div></div>
+      <div class="pt"><span class="ic">{{icon:download}}</span><div><b>تصدير لكل شي</b><span>PDF و Excel لأي تقرير أو جدول</span></div></div>
+    </div>
+  </div>
+  <div class="win" style="left: 110px; top: 190px; width: 900px"><div class="bar"><i></i><i></i><i></i></div><img src="img/d-management.jpg" /></div>
+  <div class="pg">7</div>
+</section>
+
+<!-- 8 الجوال وعن بعد -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>الجوال والاتصال عن بعد</span></div>
+  <div style="width: 820px">
+    <div class="kick">وين ما كنت</div>
+    <h2>الشركة <em>بجيبتك</em></h2>
+    <div class="lead">تطبيق أندرويد، ونسخة للآيفون من المتصفح، بنفس ميزات الكمبيوتر.</div>
+    <div class="pts" style="grid-template-columns: 1fr">
+      <div class="pt"><span class="ic">{{icon:smartphone}}</span><div><b>نسخة مستقلة أو متصلة</b><span>الجوال بيشتغل لحالو، أو بيتصل ببيانات الشركة عن بعد</span></div></div>
+      <div class="pt"><span class="ic">{{icon:network}}</span><div><b>شبكة محلية + إنترنت</b><span>أكتر من جهاز بنفس الشركة، وكل جهاز بصلاحيات المستخدم</span></div></div>
+      <div class="pt"><span class="ic">{{icon:cloud}}</span><div><b>تشفير كامل</b><span>البيانات بتمر مشفّرة، وما حدا بيقدر يقراها غير أجهزتك</span></div></div>
+    </div>
+  </div>
+  <div class="phone" style="left: 560px; top: 200px"><img src="img/m-pos.jpg" /></div>
+  <div class="phone" style="left: 330px; top: 260px; transform: rotate(-3deg)"><img src="img/m-debts.jpg" /></div>
+  <div class="phone" style="left: 100px; top: 320px; transform: rotate(-6deg)"><img src="img/m-home.jpg" /></div>
+  <div class="pg">8</div>
+</section>
+
+<!-- 9 الأمان -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>الأمان والبيانات</span></div>
+  <div class="kick">بياناتك</div>
+  <h2>البيانات <em>ملك الشركة</em>، ومحفوظة عندها</h2>
+  <div class="lead">ما في سيرفر خارجي محفوظة عليه بياناتك. كلها على جهاز الشركة الرئيسي ومشفّرة.</div>
+  <div class="pts" style="grid-template-columns: repeat(3, 1fr); margin-top: 60px">
+    <div class="pt"><span class="ic">{{icon:shield-check}}</span><div><b>تشفير على الجهاز</b><span>ملفات الشركة مشفّرة، وما بتنفتح بلا كلمة سر</span></div></div>
+    <div class="pt"><span class="ic">{{icon:copy}}</span><div><b>نسخ احتياطي تلقائي</b><span>على الجهاز، وعلى Google Drive إذا بدك</span></div></div>
+    <div class="pt"><span class="ic">{{icon:key-round}}</span><div><b>مستخدمين وصلاحيات</b><span>كل موظف بيشوف ويعمل بس اللي إلو، مع قوالب جاهزة</span></div></div>
+    <div class="pt"><span class="ic">{{icon:fingerprint}}</span><div><b>سجل لكل عملية</b><span>مين عمل شو وإيمتى، والتعديل بيترك أثر</span></div></div>
+    <div class="pt"><span class="ic">{{icon:lock}}</span><div><b>إقفال الفترات</b><span>الشهر المسكّر ما حدا بيقدر يعدّل فيه</span></div></div>
+    <div class="pt"><span class="ic">{{icon:circle-check-big}}</span><div><b>فحص البيانات</b><span>فحص داخلي بيتأكد إنو الحسابات والمخزون متطابقين</span></div></div>
+  </div>
+  <div class="pg">9</div>
+</section>
+
+<!-- 10 الربط -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>الربط والأجهزة</span></div>
+  <div class="kick">بيشتغل مع أدواتك</div>
+  <h2>ربط مع <em>الموقع والأجهزة</em></h2>
+  <div class="pts" style="grid-template-columns: repeat(3, 1fr); margin-top: 60px">
+    <div class="pt"><span class="ic">{{icon:network}}</span><div><b>API للموقع والمتجر</b><span>المواد والأسعار بتطلع عالموقع، والطلبات بتنزل فواتير</span></div></div>
+    <div class="pt"><span class="ic">{{icon:message-circle}}</span><div><b>واتساب</b><span>فواتير وكشوفات ومطالبات، ومطالبة تلقائية مجدولة</span></div></div>
+    <div class="pt"><span class="ic">{{icon:file-spreadsheet}}</span><div><b>استيراد Excel و PDF</b><span>نقل المواد والأرصدة من أي برنامج تاني أو نشرة أسعار</span></div></div>
+    <div class="pt"><span class="ic">{{icon:printer}}</span><div><b>طابعات</b><span>A4، حراري 80 و58، وملصقات باركود</span></div></div>
+    <div class="pt"><span class="ic">{{icon:scan-barcode}}</span><div><b>قارئ وميزان</b><span>قارئ باركود، ميزان موصول، وشاشة رقمية للزبون</span></div></div>
+    <div class="pt"><span class="ic">{{icon:monitor}}</span><div><b>جهاز كاشير جاهز</b><span>نظام وزن للأجهزة اللمسية، بيقلع عالبرنامج مباشرة</span></div></div>
+  </div>
+  <div class="pg">10</div>
+</section>
+
+<!-- 11 الأنشطة والدول -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>مين بيستعمل وزن</span></div>
+  <div class="kick">لكل الأنشطة</div>
+  <h2>إعدادات جاهزة <em>لكل نشاط</em></h2>
+  <div class="lead">بتختار النشاط، ووزن بيجهّزلك الحسابات والوحدات والتصنيفات والشاشات المناسبة.</div>
+  <div class="chips">
+    <span>توزيع وتجارة جملة</span><span>سوبرماركت</span><span>معامل ومصانع</span><span>مستودع أدوية</span><span>صيدليات</span><span>موبايلات وإلكترونيات</span><span>ألبسة</span><span>مطاعم ومقاهي</span><span>قطع سيارات</span><span>مواد بناء</span><span>صرافة وحوالات</span><span>محطات وقود</span><span>مكتبات</span><span>حلويات وأفران</span><span>نقل وحمولات</span><span>صيانة</span><span>عيادات وصالونات</span><span>والمزيد...</span>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 50px">
+    <div class="pt"><span class="ic">{{icon:hand-coins}}</span><div><b>عملة أساسية لأي بلد</b><span>ليرة سورية، دولار، ليرة لبنانية، دينار عراقي، درهم إماراتي، ليرة تركية، وكل العملات العربية مع ضريبة البلد</span></div></div>
+    <div class="pt"><span class="ic">{{icon:palette}}</span><div><b>لغتين</b><span>الواجهة عربي بالكامل، ومتوفرة بالتركي</span></div></div>
+  </div>
+  <div class="pg">11</div>
+</section>
+
+<!-- 12 التطبيق والدعم -->
+<section class="s">
+  <div class="hdr"><div class="b"><img src="img/icon.png" />وزن</div><span>التطبيق والدعم</span></div>
+  <div class="kick">من أول يوم</div>
+  <h2>منبلّش معكن <em>خطوة خطوة</em></h2>
+  <div class="pts" style="grid-template-columns: repeat(4, 1fr); margin-top: 60px">
+    <div class="pt" style="flex-direction: column"><span class="ic">{{icon:download}}</span><div><b>تنصيب وإعداد</b><span>على الأجهزة والجوالات، وضبط الطابعات والقارئ</span></div></div>
+    <div class="pt" style="flex-direction: column"><span class="ic">{{icon:file-spreadsheet}}</span><div><b>نقل البيانات</b><span>المواد والزباين والأرصدة من البرنامج القديم أو Excel</span></div></div>
+    <div class="pt" style="flex-direction: column"><span class="ic">{{icon:users}}</span><div><b>تدريب الفريق</b><span>للإدارة والمحاسبة والمناديب، أونلاين أو بالمكان</span></div></div>
+    <div class="pt" style="flex-direction: column"><span class="ic">{{icon:handshake}}</span><div><b>دعم مستمر</b><span>دعم فني عالواتساب وعن بعد، وتحديثات دورية</span></div></div>
+  </div>
+  <div style="display:flex; gap: 40px; align-items: center; margin-top: 70px; background: #fff; border: 2px solid var(--line); border-radius: 30px; padding: 40px 50px">
+    <div class="big">7</div>
+    <div><b style="font-size: 44px; font-weight: 900">أيام تجربة كاملة ببلاش</b><span style="display:block; font-size: 26px; color: var(--muted); margin-top: 6px">بكل الميزات وببيانات تجريبية جاهزة، والبيانات بتضل إذا كمّلتو</span></div>
+  </div>
+  <div class="pg">12</div>
+</section>
+
+<!-- 13 التواصل -->
+<section class="s cover" style="display:flex; flex-direction: column; justify-content: center; align-items: center; text-align: center">
+  <img class="logo" src="img/icon.png" />
+  <h1 style="font-size: 110px; margin-top: 34px">شكراً لوقتكن</h1>
+  <div class="sub">جاهزين نفرجيكن البرنامج شغّال مباشرة</div>
+  <div style="display:flex; gap: 26px; margin-top: 60px">
+    <div style="display:flex; align-items:center; gap: 18px; font-size: 40px; font-weight: 900; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); border-radius: 30px; padding: 20px 40px"><span class="ic" style="width: 50px; height: 50px; color:#7ee2c3">{{icon:monitor}}</span><span class="ltr">waznsy.com</span></div>
+    <div style="display:flex; align-items:center; gap: 18px; font-size: 40px; font-weight: 900; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); border-radius: 30px; padding: 20px 40px"><span class="ic" style="width: 50px; height: 50px; color:#7ee2c3">{{icon:mail}}</span><span class="ltr">info@waznsy.com</span></div>
+  </div>
+</section>
+
+</body>
+</html>
