@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>وزن — إعلان لابتوب هوم</title>
+<style>
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-arabic-900-normal.woff2); unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Cairo; font-weight: 400; src: url(fonts/cairo-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 700; src: url(fonts/cairo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: Cairo; font-weight: 900; src: url(fonts/cairo-latin-900-normal.woff2); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+:root { --g: #0f6e5c; --g2: #14957c; --mint: #5fe0bf; --gold: #e7b75a; --gold2: #ffe29a; --gold3: #c9952f; --blue: #ff4fa3; --blue2: #ffd1e8; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+body { font-family: Cairo, sans-serif; color: #fff; }
+#stage { position: absolute; inset: 0; overflow: hidden; background: #03120e; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.55; }
+#vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.7) 100%); }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.sc { position: absolute; inset: 0; opacity: 0; transform-origin: 50% 50%; }
+.a { position: absolute; opacity: 0; will-change: transform, opacity; }
+.c { left: 0; right: 0; text-align: center; }
+.ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.ic svg { width: 100%; height: 100%; display: block; }
+.h1 { font-size: 118px; font-weight: 900; line-height: 1.15; text-shadow: 0 8px 36px rgba(0, 0, 0, 0.55); }
+.h2 { font-size: 76px; font-weight: 900; line-height: 1.2; text-shadow: 0 6px 28px rgba(0, 0, 0, 0.5); }
+.h3 { font-size: 54px; font-weight: 700; line-height: 1.3; color: #d8efe8; }
+.gold { background: linear-gradient(180deg, var(--gold2), var(--gold) 55%, var(--gold3)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 6px 22px rgba(231, 183, 90, 0.45)); }
+.mint { color: var(--mint); }
+.chip { display: inline-flex; align-items: center; gap: 18px; padding: 18px 38px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.2); font-size: 50px; font-weight: 900; backdrop-filter: blur(6px); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.chip .ic { width: 56px; height: 56px; color: var(--mint); }
+.chip.solid { background: linear-gradient(135deg, var(--g2), var(--g)); border-color: rgba(255, 255, 255, 0.25); }
+.chip.goldc { background: linear-gradient(135deg, #f3cf7a, #c9952f); color: #2a1a00; border-color: rgba(255, 255, 255, 0.4); }
+.chip.goldc .ic { color: #2a1a00; }
+
+/* الأجهزة */
+.laptop { position: absolute; width: 980px; left: 50px; }
+.laptop .lid { background: #0b1210; border-radius: 34px 34px 10px 10px; padding: 18px; box-shadow: 0 50px 120px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.laptop .scr { position: relative; width: 100%; aspect-ratio: 16/10; border-radius: 12px; overflow: hidden; background: #fff; }
+.laptop .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top right; }
+.laptop .base { height: 34px; margin: 0 -46px; background: linear-gradient(180deg, #d7dde2, #8c959c); border-radius: 0 0 40px 40px; box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5); }
+.laptop .base::before { content: ''; display: block; width: 180px; height: 12px; margin: 0 auto; background: #9aa3aa; border-radius: 0 0 14px 14px; }
+.phone { position: absolute; width: 470px; background: #0a1210; border-radius: 74px; padding: 16px; box-shadow: 0 50px 120px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(255, 255, 255, 0.1); }
+.phone .scr { position: relative; width: 100%; aspect-ratio: 390/844; border-radius: 60px; overflow: hidden; background: #fff; }
+.phone .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.phone::before { content: ''; position: absolute; top: 34px; left: 50%; width: 120px; height: 30px; margin-left: -60px; background: #000; border-radius: 20px; z-index: 2; }
+
+/* A: الدفتر */
+.note { position: absolute; width: 640px; height: 760px; left: 220px; top: 820px; background: repeating-linear-gradient(180deg, #f3efe2 0 58px, #b8c7d9 58px 60px); border-radius: 10px; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6); filter: saturate(0.4) brightness(0.8); padding: 70px 70px 0 40px; color: #29408a; font-weight: 700; font-size: 44px; line-height: 60px; }
+.note::before { content: ''; position: absolute; top: 0; bottom: 0; right: 90px; width: 4px; background: #d27a7a; opacity: 0.7; }
+.note s { text-decoration-color: #c0392b; text-decoration-thickness: 5px; }
+.calc { position: absolute; width: 300px; height: 440px; left: 70px; top: 1300px; background: linear-gradient(160deg, #3a414b, #20252c); border-radius: 36px; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.7); padding: 30px; }
+.calc .lcd { height: 100px; border-radius: 14px; background: #9fb59a; color: #24331f; font: 900 60px/100px Cairo; text-align: left; padding: 0 20px; direction: ltr; letter-spacing: 4px; }
+.calc .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 24px; }
+.calc .keys i { height: 56px; border-radius: 14px; background: #4b535e; }
+.calc .keys i:nth-child(4n) { background: #b8742b; }
+.paper { position: absolute; width: 170px; height: 230px; background: #ece6d6; border-radius: 6px; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); filter: saturate(0.3) brightness(0.75); }
+.paper::after { content: ''; position: absolute; inset: 24px 18px; background: repeating-linear-gradient(180deg, rgba(60, 60, 60, 0.35) 0 4px, transparent 4px 22px); }
+
+/* B: الشعار */
+#logoB { left: 50%; top: 520px; width: 400px; height: 400px; margin-left: -200px; border-radius: 104px; box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.15), 0 0 160px rgba(95, 224, 191, 0.35); }
+
+/* تنبيه */
+.toast { width: 900px; left: 90px; display: flex; align-items: center; gap: 28px; padding: 30px 38px; border-radius: 34px; background: #fff; color: #1d2433; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5); }
+.toast .ic { width: 84px; height: 84px; flex: none; padding: 16px; border-radius: 24px; background: #fff1dc; color: #d9822b; }
+.toast b { display: block; font-size: 46px; font-weight: 900; }
+.toast span { font-size: 36px; color: #6b7385; font-weight: 700; }
+
+/* كشف الحساب الكبير */
+.stmt { width: 960px; left: 60px; border-radius: 40px; background: #fff; color: #1d2433; box-shadow: 0 50px 120px rgba(0, 0, 0, 0.55); overflow: hidden; }
+.stmt .hd { display: flex; justify-content: space-between; align-items: center; padding: 34px 44px; background: linear-gradient(135deg, var(--g2), var(--g)); color: #fff; }
+.stmt .hd b { font-size: 50px; font-weight: 900; }
+.stmt .hd span { font-size: 38px; font-weight: 700; opacity: 0.9; }
+.stmt .row { display: flex; justify-content: space-between; align-items: baseline; padding: 24px 44px; border-bottom: 2px solid #eef0f3; font-size: 40px; font-weight: 700; }
+.stmt .row em { font-style: normal; color: #6b7385; font-size: 32px; }
+.stmt .items { padding: 8px 44px 22px; background: #f5faf8; border-bottom: 2px solid #eef0f3; }
+.stmt .items div { display: flex; justify-content: space-between; font-size: 33px; font-weight: 700; color: #3d4757; padding: 10px 0; opacity: 0; }
+.stmt .items div i { font-style: normal; color: #0f6e5c; }
+.stmt .tot { display: flex; justify-content: space-between; padding: 30px 44px; background: #fff4f2; font-size: 46px; font-weight: 900; color: #c23b2e; }
+.wa { width: 720px; left: 300px; padding: 26px 34px; border-radius: 34px 34px 8px 34px; background: #1f8f4e; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); font-size: 40px; font-weight: 700; display: flex; align-items: center; gap: 22px; }
+.wa .ic { width: 64px; height: 64px; flex: none; }
+
+/* المجالات */
+.tile { width: 300px; height: 300px; border-radius: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25); }
+.tile .ic { width: 120px; height: 120px; color: #fff; }
+.tile b { font-size: 46px; font-weight: 900; }
+.coin { width: 280px; height: 280px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-weight: 900; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5), inset 0 -10px 0 rgba(0, 0, 0, 0.18), inset 0 6px 0 rgba(255, 255, 255, 0.35); }
+.coin b { display: block; font-size: 84px; line-height: 1; }
+.coin span { display: block; font-size: 36px; margin-top: 8px; }
+
+/* الوكيل */
+.dw { font-family: Cairo, sans-serif; font-weight: 900; }
+.dwmark { width: 220px; height: 220px; left: 430px; border-radius: 60px; display: grid; place-items: center; background: linear-gradient(140deg, #e91e8c, #8a0f55); box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 255, 255, 0.15), 0 0 120px rgba(255, 79, 163, 0.45); }
+.dwmark .ic { width: 130px; height: 130px; color: #fff; }
+.blue { background: linear-gradient(180deg, #fff, var(--blue2) 50%, var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 8px 26px rgba(255, 79, 163, 0.45)); }
+.pin { display: inline-flex; align-items: center; gap: 20px; padding: 26px 40px; border-radius: 36px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.2); font-size: 50px; font-weight: 900; line-height: 1.35; }
+.pin .ic { width: 70px; height: 70px; color: #ff6b5f; flex: none; }
+.digits { font-size: 150px; font-weight: 900; direction: ltr; letter-spacing: 6px; }
+.digits span { display: inline-block; opacity: 0; margin: 0 14px; }
+.callbtn { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45); }
+.callbtn .ic { width: 78px; height: 78px; color: #fff; }
+
+/* النهاية */
+.endcard { width: 960px; left: 60px; padding: 46px 50px; border-radius: 50px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04)); border: 2px solid rgba(255, 255, 255, 0.18); box-shadow: 0 50px 120px rgba(0, 0, 0, 0.5); }
+.endcard .line { display: flex; align-items: center; gap: 24px; font-size: 48px; font-weight: 900; padding: 14px 0; }
+.endcard .line .ic { width: 64px; height: 64px; flex: none; color: var(--mint); }
+.qr { width: 250px; height: 250px; padding: 18px; border-radius: 30px; background: #fff; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); }
+.qr img { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" id="b1" style="width: 900px; height: 900px; background: #0f6e5c"></div>
+  <div class="blob" id="b2" style="width: 760px; height: 760px; background: #7a0d4f"></div>
+  <div class="blob" id="b3" style="width: 600px; height: 600px; background: #14957c"></div>
+
+  <!-- A: آخر الشهر -->
+  <section class="sc" id="A" data-a="0" data-b="4.75">
+    <div class="paper a" data-in="0.1" data-fx="drop" style="left: 80px; top: 640px; transform: rotate(-14deg)"></div>
+    <div class="paper a" data-in="0.3" data-fx="drop" style="left: 820px; top: 700px; transform: rotate(12deg)"></div>
+    <div class="paper a" data-in="0.5" data-fx="drop" style="left: 760px; top: 1500px; transform: rotate(-8deg)"></div>
+    <div class="note a" data-in="0.9" data-fx="up" id="note">
+      <p>رز ١٠ × ١٦٥٠ = <s>١٦٠٠٠</s></p>
+      <p>زيت ٦ × ٢٠٥٠ = ؟؟</p>
+      <p>أبو أحمد عليه <s>٥٠٠٠</s> ٧٠٠٠</p>
+      <p>سكر ... خلص؟</p>
+      <p>الربح = ؟؟؟</p>
+    </div>
+    <div class="calc a" data-in="2.5" data-fx="up" id="calc"><div class="lcd">ERR</div><div class="keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="a c h1" data-in="0.05" data-fx="pop" style="top: 250px">آخر الشهر…</div>
+    <div class="a c h2" data-in="0.95" data-fx="up" style="top: 440px">والدفتر <span style="color: #ff6b5f">مخربط</span>؟</div>
+  </section>
+
+  <!-- A2: في حل -->
+  <section class="sc" id="A2" data-a="4.75" data-b="6.15">
+    <div class="a c h2" data-in="4.75" data-fx="up" style="top: 760px">خلص…</div>
+    <div class="a c h1" data-in="5.3" data-fx="stamp" style="top: 900px; font-size: 150px"><span class="gold">في حل</span></div>
+  </section>
+
+  <!-- B: وزن -->
+  <section class="sc" id="B" data-a="6.15" data-b="11.75">
+    <img class="a" id="logoB" src="logo.png" data-in="6.15" data-fx="zoom" />
+    <div class="a c" data-in="6.4" data-fx="up" style="top: 960px; font-size: 230px; font-weight: 900; line-height: 1.1">وزن</div>
+    <div class="a c" data-in="7.15" data-fx="up" style="top: 1270px"><span class="chip solid"><span class="ic">{{icon:chart-column}}</span>برنامج محاسبة سوري</span></div>
+    <div class="a c" data-in="9.4" data-fx="up" style="top: 1420px"><span class="chip"><span class="ic">{{icon:message-circle}}</span>بالعربي</span></div>
+    <div class="a c" data-in="10.1" data-fx="up" style="top: 1570px"><span class="chip goldc"><span class="ic">{{icon:wifi-off}}</span>بلا إنترنت</span></div>
+  </section>
+
+  <!-- C: البيع والفاتورة والمخزون -->
+  <section class="sc" id="C" data-a="11.75" data-b="17.95">
+    <div class="a c h2" data-in="11.8" data-fx="up" style="top: 230px">بتبيع <span class="mint">بالباركود</span></div>
+    <div class="laptop a" data-in="11.85" data-fx="rise" id="lapC" style="top: 470px"><div class="lid"><div class="scr"><img src="shots/d-pos.png" id="imgPos" /><img src="shots/d-invoice.png" id="imgInv" style="opacity: 0" /><img src="shots/d-items.png" id="imgItems" style="opacity: 0" /></div></div><div class="base"></div></div>
+    <div class="a" data-in="12.2" data-out="14.85" data-fx="pop" style="top: 1220px; right: 90px"><span class="chip solid"><span class="ic">{{icon:scan-barcode}}</span>بالباركود</span></div>
+    <div class="a" data-in="13.3" data-out="14.85" data-fx="pop" style="top: 1220px; left: 90px"><span class="chip"><span class="ic">{{icon:printer}}</span>الفاتورة</span></div>
+    <div class="toast a" data-in="15.0" data-fx="drop" style="top: 1230px"><span class="ic">{{icon:bell}}</span><div><b>سكر 1 كغ — باقي 5 قطع</b><span>بتعرف قديش ضايل عندك بكل لحظة</span></div></div>
+  </section>
+
+  <!-- E: الديون -->
+  <section class="sc" id="E" data-a="17.95" data-b="23.05">
+    <div class="a c h2" data-in="18.0" data-fx="up" style="top: 200px">ديونك؟</div>
+    <div class="a c h3" data-in="18.75" data-fx="up" style="top: 330px">كل زبون <span class="mint">إلو حسابو</span></div>
+    <div class="stmt a" data-in="18.2" data-fx="rise" style="top: 490px">
+      <div class="hd"><b>كشف حساب</b><span>ميني ماركت الريان</span></div>
+      <div class="row"><span>فاتورة مبيع #1</span><span class="ltr">28,800</span></div>
+      <div class="items" id="items">
+        <div><span>رز مصري 1 كغ — 10 × 1,650</span><i class="ltr">16,500</i></div>
+        <div><span>زيت دوار الشمس 1 لتر — 6 × 2,050</span><i class="ltr">12,300</i></div>
+        <div><span>انقبض مع الفاتورة</span><i class="ltr">-20,000</i></div>
+      </div>
+      <div class="row"><span>سند قبض #1 <em>دفعة</em></span><span class="ltr" style="color: #0f6e5c">-3,000</span></div>
+      <div class="tot"><span>الباقي عليه</span><span class="ltr">5,800 ل.س</span></div>
+    </div>
+    <div class="wa a" data-in="20.7" data-fx="drop" style="top: 1420px"><span class="ic">{{icon:message-circle}}</span><div>انبعت عالواتساب بكبسة ✓✓</div></div>
+  </section>
+
+  <!-- F: ليرة ودولار والربح -->
+  <section class="sc" id="F" data-a="23.05" data-b="26.95">
+    <div class="coin a" data-in="23.1" data-fx="pop" style="left: 600px; top: 300px; background: linear-gradient(150deg, #23b391, #0f6e5c)"><div><b>ل.س</b><span>ليرة</span></div></div>
+    <div class="coin a" data-in="23.5" data-fx="pop" style="left: 200px; top: 300px; background: linear-gradient(150deg, #f3cf7a, #c9952f); color: #2a1a00"><div><b>$</b><span>دولار</span></div></div>
+    <div class="a c" data-in="24.25" data-fx="pop" style="top: 800px"><div class="h2">ربحك <span class="mint">الحقيقي</span></div><div style="font-size: 150px; font-weight: 900; line-height: 1.1" class="gold"><span class="ltr" id="profit">0</span></div></div>
+    <div class="a c" data-in="25.4" data-fx="stamp" style="top: 1260px"><span class="chip solid"><span class="ic">{{icon:circle-check-big}}</span>كل يوم</span></div>
+  </section>
+
+  <!-- H: الجوال -->
+  <section class="sc" id="H" data-a="26.95" data-b="31.25">
+    <div class="a c h2" data-in="27.0" data-fx="up" style="top: 200px">وعالجوال <span class="mint">كمان</span></div>
+    <div class="phone a" data-in="27.05" data-fx="rise" style="left: 305px; top: 380px"><div class="scr"><img src="shots/m-dashboard.png" /><img src="shots/m-pos.png" id="imgMpos" style="opacity: 0" /></div></div>
+    <div class="a c" data-in="28.6" data-fx="up" style="top: 1460px"><span class="chip goldc"><span class="ic">{{icon:smartphone}}</span>محلك بجيبتك وين ما رحت</span></div>
+  </section>
+
+  <!-- J: لابتوب هوم -->
+  <section class="sc" id="J" data-a="31.25" data-b="38.8">
+    <div class="a c h2" data-in="31.3" data-fx="up" style="top: 230px">وإذا بدك <span class="gold">جهاز؟</span></div>
+    <div class="dwmark a" data-in="32.15" data-fx="zoom" style="top: 380px"><span class="ic">{{icon:laptop}}</span></div>
+    <div class="a c dw" data-in="32.2" data-fx="up" style="top: 620px; font-size: 140px; line-height: 1.2"><span class="blue">لابتوب هوم</span></div>
+    <div class="a c" data-in="33.0" data-fx="up" style="top: 830px"><span class="pin"><span class="ic">{{icon:map-pin}}</span><span>حماة</span></span></div>
+    <div class="a" data-in="34.2" data-fx="pop" style="top: 1010px; right: 110px"><span class="chip solid"><span class="ic">{{icon:laptop}}</span>لابتوب</span></div>
+    <div class="a" data-in="34.9" data-fx="pop" style="top: 1010px; left: 110px"><span class="chip solid"><span class="ic">{{icon:monitor}}</span>كمبيوتر</span></div>
+    <div class="laptop a" data-in="35.9" data-fx="rise" id="lapJ" style="top: 1170px; transform: scale(0.62); transform-origin: 50% 0"><div class="lid"><div class="scr"><img src="shots/d-mgmt.png" /></div></div><div class="base"></div></div>
+    <div class="a c" data-in="36.6" data-fx="stamp" style="top: 1700px"><span class="chip goldc"><span class="ic">{{icon:circle-check-big}}</span>وزن منصّب ومجهّز عليه</span></div>
+  </section>
+
+  <!-- J2: الخدمة والتجربة -->
+  <section class="sc" id="J2" data-a="38.8" data-b="44.5">
+    <div class="a" data-in="38.88" data-fx="pop" style="top: 420px; right: 80px"><span class="chip solid"><span class="ic">{{icon:download}}</span>تنصيب</span></div>
+    <div class="a" data-in="39.44" data-fx="pop" style="top: 420px; left: 0; right: 0; text-align: center"><span class="chip solid"><span class="ic">{{icon:cap}}</span>شرح</span></div>
+    <div class="a" data-in="40.26" data-fx="pop" style="top: 420px; left: 80px"><span class="chip solid"><span class="ic">{{icon:headphones}}</span>دعم</span></div>
+    <div class="a c h2" data-in="40.98" data-fx="up" style="top: 600px">من عندهم <span class="gold">لعندك</span></div>
+    <div class="a c" data-in="42.45" data-fx="zoom" style="top: 830px"><span style="font-size: 330px; font-weight: 900; line-height: 1" class="gold">7</span></div>
+    <div class="a c h1" data-in="42.7" data-fx="up" style="top: 1190px">أيام تجربة</div>
+    <div class="a c" data-in="43.4" data-fx="stamp" style="top: 1400px"><span class="chip goldc" style="font-size: 76px; padding: 24px 60px"><span class="ic" style="width: 80px; height: 80px">{{icon:sparkles}}</span>ببلاش!</span></div>
+  </section>
+
+  <!-- K: الرقم -->
+  <section class="sc" id="K" data-a="44.5" data-b="51.25">
+    <div class="a" data-in="44.55" data-fx="pop" style="left: 560px; top: 420px"><div class="callbtn" style="background: linear-gradient(150deg, #2fd27a, #1f8f4e)"><span class="ic">{{icon:message-circle}}</span></div></div>
+    <div class="a" data-in="44.75" data-fx="pop" style="left: 370px; top: 420px"><div class="callbtn" style="background: linear-gradient(150deg, #4aa8ff, #1d5fb8)"><span class="ic">{{icon:phone}}</span></div></div>
+    <div class="a c h2" data-in="44.6" data-fx="up" style="top: 640px">اتصل أو واتساب</div>
+    <div class="a c" data-in="45.6" data-fx="fade" style="top: 860px"><div class="digits"><span id="d1">0937</span><span id="d2">205</span><span id="d3">475</span></div></div>
+    <div class="a c dw" data-in="50.2" data-fx="up" style="top: 1180px; font-size: 84px"><span class="blue">لابتوب هوم</span></div>
+  </section>
+
+  <!-- L: النهاية -->
+  <section class="sc" id="L" data-a="51.25" data-b="80">
+    <div class="a" data-in="51.3" data-fx="zoom" style="left: 300px; top: 170px; width: 200px; height: 200px"><img src="logo.png" style="width: 200px; height: 200px; border-radius: 52px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5)" /></div>
+    <div class="a" data-in="51.5" data-fx="pop" style="left: 515px; top: 225px; font-size: 80px; font-weight: 900; color: rgba(255, 255, 255, 0.6)">×</div>
+    <div class="a" data-in="51.7" data-fx="zoom" style="left: 590px; top: 170px; width: 200px; height: 200px"><div style="width: 200px; height: 200px; border-radius: 52px; display: grid; place-items: center; background: linear-gradient(140deg, #e91e8c, #8a0f55); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5)"><span class="ic" style="width: 120px; height: 120px; color: #fff">{{icon:laptop}}</span></div></div>
+    <div class="a c" data-in="51.9" data-fx="up" style="top: 420px"><span class="dw blue" style="font-size: 80px">لابتوب هوم</span><span style="font-size: 60px; font-weight: 700; color: rgba(255, 255, 255, 0.6)"> و </span><span style="font-size: 92px; font-weight: 900">وزن</span></div>
+    <div class="a c h1" data-in="53.4" data-fx="up" style="top: 590px; font-size: 96px">حساباتك صارت <span class="gold">بوزنها</span></div>
+    <div class="endcard a" data-in="54.2" data-fx="rise" style="top: 830px">
+      <div class="line"><span class="ic">{{icon:phone}}</span><span class="ltr" style="font-size: 64px">0937 205 475</span></div>
+      <div class="line"><span class="ic" style="color: #ff6b5f">{{icon:map-pin}}</span><span>حماة</span></div>
+      <div class="line"><span class="ic">{{icon:globe}}</span><span class="ltr">waznsy.com</span></div>
+    </div>
+    <div class="qr a" data-in="54.9" data-fx="pop" style="left: 415px; top: 1330px"><img src="qr.svg" /></div>
+    <div class="a c h3" data-in="55.2" data-fx="up" style="top: 1610px; font-size: 42px">امسح ونزّل وزن — جرّبو 7 أيام ببلاش</div>
+  </section>
+
+  <div id="vig"></div>
+  <div id="flash"></div>
+</div>
+<script>
+window.DURATION = 59.5;
+const warp = (x) => x;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const scenes = [...document.querySelectorAll('.sc')].map((el) => ({ el, a: +el.dataset.a, b: +el.dataset.b }));
+const anims = [...document.querySelectorAll('.a')].map((el) => ({ el, at: +el.dataset.in, out: el.dataset.out ? +el.dataset.out : null, fx: el.dataset.fx || 'up', base: el.style.transform || '' }));
+const $ = (id) => document.getElementById(id);
+const blobs = [$('b1'), $('b2'), $('b3')];
+const FLASH = [5.3, 6.15, 32.15, 42.45];
+const fmt = (n) => Math.round(n).toLocaleString('en');
+
+function animEl(o, t) {
+  const p = (t - o.at) / 0.5;
+  let op = clamp(p * 1.6), tr = '';
+  const e = eo(p), b = back(p);
+  switch (o.fx) {
+    case 'up': tr = `translateY(${lerp(60, 0, e)}px)`; break;
+    case 'drop': tr = `translateY(${lerp(-120, 0, b)}px)`; break;
+    case 'rise': tr = `translateY(${lerp(260, 0, e)}px) scale(${lerp(0.92, 1, e)})`; op = clamp(p * 2.2); break;
+    case 'pop': tr = `scale(${lerp(0.4, 1, b)})`; break;
+    case 'zoom': tr = `scale(${lerp(1.8, 1, e)})`; break;
+    case 'stamp': tr = `scale(${lerp(2.4, 1, eo(p * 1.4))}) rotate(${lerp(-10, -3, e)}deg)`; op = clamp(p * 3); break;
+    case 'fade': tr = ''; break;
+  }
+  if (o.out != null && t > o.out) { const q = clamp((t - o.out) / 0.3); op *= 1 - q; tr += ` scale(${1 - q * 0.3})`; }
+  o.el.style.opacity = op;
+  o.el.style.transform = `${o.base} ${tr}`;
+}
+
+window.render = (t0) => {
+  const t = warp(t0);
+  // الخلفية
+  blobs[0].style.transform = `translate(${-200 + Math.sin(t * 0.21) * 160}px, ${200 + Math.cos(t * 0.17) * 220}px)`;
+  blobs[1].style.transform = `translate(${400 + Math.cos(t * 0.19) * 200}px, ${1100 + Math.sin(t * 0.23) * 200}px)`;
+  blobs[2].style.transform = `translate(${300 + Math.sin(t * 0.3) * 260}px, ${700 + Math.sin(t * 0.13) * 300}px)`;
+  const agentPart = clamp((t - 31.0) / 1.2);
+  blobs[1].style.opacity = 0.55 + 0.35 * agentPart;
+  blobs[0].style.opacity = 0.55 - 0.2 * agentPart;
+  // المشاهد: دخول وخروج ناعم مع دفشة كاميرا
+  for (const s of scenes) {
+    const fin = clamp((t - s.a + 0.05) / 0.35), fout = clamp((s.b - t) / 0.35);
+    const op = Math.min(fin, fout);
+    s.el.style.opacity = op;
+    s.el.style.display = op > 0 ? 'block' : 'none';
+    const k = clamp((t - s.a) / (s.b - s.a));
+    s.el.style.transform = `scale(${1 + 0.05 * k + (1 - fout) * 0.08})`;
+  }
+  for (const o of anims) animEl(o, t);
+  // تفاصيل خاصة
+  $('imgInv').style.opacity = clamp((t - 13.3) / 0.35);
+  $('imgItems').style.opacity = clamp((t - 14.9) / 0.35);
+  $('imgMpos').style.opacity = clamp((t - 28.6) / 0.35);
+  const it = $('items').children;
+  for (let i = 0; i < it.length; i++) { const p = clamp((t - (18.9 + i * 0.45)) / 0.35); it[i].style.opacity = p; it[i].style.transform = `translateX(${(1 - eo(p)) * -50}px)`; }
+  $('profit').textContent = fmt(8150 * eo((t - 24.4) / 1.4)) + ' ل.س';
+  [[ 'd1', 46.1 ], [ 'd2', 47.9 ], [ 'd3', 49.45 ]].forEach(([id, at]) => { const p = (t - at) / 0.4; const el = $(id); el.style.opacity = clamp(p * 2); el.style.transform = `translateY(${lerp(80, 0, back(p))}px)`; });
+  // الآلة الحاسبة بتهتز، والدفتر بيرجف
+  $('calc').style.transform += ` rotate(${Math.sin(t * 40) * 2 * clamp((t - 2.6) / 0.5) * clamp((4.6 - t) / 0.3)}deg)`;
+  // ضوء الفلاش
+  let fl = 0; for (const f of FLASH) fl = Math.max(fl, clamp(1 - Math.abs(t - f) / 0.18) * 0.55);
+  $('flash').style.opacity = fl;
+};
+document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))).then(() => { window.render(0); window.READY = true; });
+</script>
+</body>
+</html>

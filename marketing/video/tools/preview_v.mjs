@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('@playwright/test');
 const [dir, out, ...times] = process.argv.slice(2);
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.goto('file://' + dir + '/index.html');
