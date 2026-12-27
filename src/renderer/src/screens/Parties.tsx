@@ -6,6 +6,7 @@ import { api, cleanNumber, major, money, parseAmount, qtyText, toInput, today, u
 import { ExportButtons, PrintButtons, DocHeader } from '../components/print';
 import { Icon } from '../components/icons';
 import { PriceListForm } from '../components/PriceLists';
+import { PartyImportButton } from '../components/PartyImport';
 import { entryTarget } from '../components/openEntry';
 import { askConfirm, Empty, Field, matches, Modal, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
 import { MeasurementsEditor, TAILOR_STATUS } from './Tailor';
@@ -44,6 +45,7 @@ export function Parties({ focus }: { focus?: string }) {
             <Icon name="plus" size={16} /> إضافة
           </button>
         )}
+        {can('parties.manage') && <PartyImportButton />}
         <ExportButtons
           name="العملاء والموردون"
           sheets={() => [
@@ -53,9 +55,12 @@ export function Parties({ focus }: { focus?: string }) {
                 { header: 'الاسم', key: 'name' },
                 { header: 'النوع', key: 'kind' },
                 { header: 'الهاتف', key: 'phone' },
+                { header: 'العنوان', key: 'address' },
                 { header: 'الرصيد (موجب = عليه)', key: 'balance', type: 'money' },
+                { header: 'العملة', key: 'currency' },
+                { header: 'ملاحظات', key: 'notes' },
               ],
-              rows: rows.map((r) => ({ name: r.party.name, kind: KIND_NAMES[r.party.kind], phone: r.party.phone, balance: major(state, r.balance.base) })),
+              rows: rows.map((r) => ({ name: r.party.name, kind: KIND_NAMES[r.party.kind], phone: r.party.phone, address: r.party.address ?? '', balance: major(state, r.balance.base), currency: state.currencies[state.info!.baseCurrency]?.symbol ?? '', notes: r.party.notes ?? '' })),
             },
           ]}
         />

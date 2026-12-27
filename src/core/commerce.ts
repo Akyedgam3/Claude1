@@ -54,6 +54,12 @@ function invoiceVoided(state: CompanyState, invoiceId: string | undefined): bool
 
 export function validateCommerceEvent(state: CompanyState, event: CompanyEvent): void {
   switch (event.type) {
+    case 'counter.set': {
+      if (!Number.isSafeInteger(event.value) || event.value < 0) fail('الرقم غير صالح');
+      const last = Math.max(0, ...state.invoices.filter((x) => x.kind === event.key).map((x) => x.number));
+      if (event.value < last) fail('الرقم أصغر من آخر فاتورة');
+      return;
+    }
     case 'party.saved':
       if (!event.party.name.trim()) fail('الاسم مطلوب');
       if (event.party.marketerRate !== undefined && !(event.party.marketerRate > 0 && event.party.marketerRate <= 100)) fail('نسبة المسوّق بين 0 و100');
@@ -731,6 +737,9 @@ export function applyCommerceEvent(state: CompanyState, event: CompanyEvent): vo
   switch (event.type) {
     case 'party.saved':
       state.parties[event.party.id] = { ...event.party };
+      return;
+    case 'counter.set':
+      state.counters[event.key] = event.value;
       return;
     case 'item.saved':
       state.items[event.item.id] = { ...event.item };

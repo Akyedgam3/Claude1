@@ -621,6 +621,18 @@ export interface OpeningDraft {
   memo?: string;
 }
 
+/** سطر عميل/مورد من ملف Excel. balance بأصغر وحدة من currency: موجب = عليه (إلنا)، سالب = إلو (علينا). */
+export interface PartyImportRow {
+  name: string;
+  kind?: Party['kind'];
+  phone?: string;
+  address?: string;
+  notes?: string;
+  vatNumber?: string;
+  balance?: number;
+  currency?: string;
+}
+
 /** استيراد مواد من ملف Excel: المواد الجديدة، اللي تحدّثت، والكميات (بضاعة أول المدة). */
 export interface ImportDraft {
   name: string;
@@ -1250,6 +1262,62 @@ export class Ledger {
 
   saveParty(party: Party): void {
     this.emit({ type: 'party.saved', party });
+  }
+
+  /**
+   * استيراد عملاء وموردين من Excel (كله أو ولا شي): الاسم الجديد بينضاف ورصيدو بيصير «دين سابق»،
+   * والاسم الموجود بتتحدّث بياناته (الهاتف، العنوان...) بس رصيدو ما بيتغيّر، فإعادة نفس الملف ما بتكرّر الديون.
+   */
+  importParties(rows: PartyImportRow[], date: string): { added: number; updated: number; balances: number } {
+    if (!DATE_RE.test(date)) fail('تاريخ غير صالح');
+    if (!rows.length) fail('الملف ما فيه أسماء');
+    this.trialCopy().applyPartyImport(rows, date);
+    return this.applyPartyImport(rows, date);
+  }
+
+  private applyPartyImport(rows: PartyImportRow[], date: string): { added: number; updated: number; balances: number } {
+    const norm = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+    const byName = new Map(Object.values(this.state.parties).filter((p) => !p.archived).map((p) => [norm(p.name), p.id]));
+    let added = 0, updated = 0, balances = 0;
+    rows.forEach((r, i) => {
+      const name = String(r.name ?? '').trim().slice(0, 120);
+      if (!name) fail(`السطر ${i + 1}: الاسم فاضي`);
+      const fields = {
+        ...(r.phone?.trim() ? { phone: r.phone.trim().slice(0, 40) } : {}),
+        ...(r.address?.trim() ? { address: r.address.trim().slice(0, 200) } : {}),
+        ...(r.notes?.trim() ? { notes: r.notes.trim().slice(0, 500) } : {}),
+        ...(r.vatNumber?.trim() ? { vatNumber: r.vatNumber.trim().slice(0, 40) } : {}),
+      };
+      const id = byName.get(norm(name));
+      if (id) {
+        const old = this.state.parties[id]!;
+        const kind: Party['kind'] = r.kind && r.kind !== old.kind ? 'both' : old.kind;
+        this.saveParty({ ...old, ...fields, kind });
+        updated++;
+        return;
+      }
+      const party: Party = { id: newId(), kind: r.kind ?? (r.balance && r.balance < 0 ? 'supplier' : 'customer'), name, ...fields };
+      this.saveParty(party);
+      byName.set(norm(name), party.id);
+      added++;
+      const amount = Math.round(r.balance ?? 0);
+      if (!amount) return;
+      const currency = r.currency || this.base.code;
+      if (!this.state.currencies[currency]) fail(`السطر ${i + 1}: العملة ${currency} مش معرّفة`);
+      this.postDebt({ direction: amount > 0 ? 'owed' : 'owe', partyId: party.id, date, amount: Math.abs(amount), currency, reason: 'old', memo: 'استيراد من Excel', ...(this.actor ? { createdBy: this.actor } : {}) });
+      balances++;
+    });
+    return { added, updated, balances };
+  }
+
+  /**
+   * الرقم الجاي لنوع فاتورة (المبيع يبلّش من 1000 مثلاً). ما بينزل تحت آخر رقم انعمل حتى ما يتكرّر رقم.
+   */
+  setInvoiceStart(kind: Invoice['kind'], next: number): void {
+    if (!Number.isSafeInteger(next) || next < 1 || next > 1e9) fail('الرقم غير صالح');
+    const last = Math.max(0, ...this.state.invoices.filter((x) => x.kind === kind).map((x) => x.number));
+    if (next <= last) fail(`آخر فاتورة من هالنوع رقمها ${last}، فالرقم الجاي لازم يكون أكبر منو`);
+    this.emit({ type: 'counter.set', key: kind, value: next - 1 });
   }
 
   /**

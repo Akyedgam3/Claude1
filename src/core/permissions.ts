@@ -147,6 +147,9 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   closeYear: 'period.close',
   saveParty: 'parties.manage',
   mergeParty: 'parties.manage',
+  // بالأرصدة = ديون سابقة، فبدها السندات كمان (المنفّذ بيتأكد)
+  importParties: 'parties.manage',
+  setInvoiceStart: 'settings.manage',
   saveItem: 'items.manage',
   saveItems: 'items.manage',
   renameCategory: 'items.manage',
