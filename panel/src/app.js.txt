@@ -1178,7 +1178,7 @@ async function ownerBot(el) {
         <label>الموديل<select name="model">${d.models.map((m) => `<option value="${m}" ${(st?.model || d.models[0]) === m ? 'selected' : ''}>${esc(MN[m] || m)}</option>`).join('')}</select></label>
         <label>أرقام التواصل اللي بيعطيها<input name="contacts" dir="ltr" value="${esc(st?.contacts || '+963 968 037 609 ، +963 980 072 891')}" /></label>
         <label>معلومات زيادة للبوت (عروض، أوقات الدوام، أي شي بدك ياه يعرفو)<textarea name="notes" rows="4">${esc(st?.notes || '')}</textarea></label>
-        <label class="chk"><input type="checkbox" name="prices" ${st?.prices ? 'checked' : ''} /> يعطي الأسعار (وإلا بيقول «السعر عالواتساب»)</label>
+        <label class="chk"><input type="checkbox" name="prices" ${!st || st.prices ? 'checked' : ''} /> يعطي الأسعار (وإلا بيقول «السعر عالواتساب»)</label>
         <label class="chk"><input type="checkbox" name="enabled" ${st?.enabled ? 'checked' : ''} /> البوت شغّال</label>
         <div class="row"><button class="primary">حفظ</button></div>
       </form></div>
