@@ -5560,3 +5560,7 @@ body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: s
 :where(body:not(.mobile)) .pos.cart-only .pos-cart { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-auto-rows: min-content; column-gap: 18px; align-content: start; max-width: none; overflow: auto; }
 :where(body:not(.mobile)) .pos.cart-only .pos-cart > * { grid-column: 2; }
 :where(body:not(.mobile)) .pos.cart-only .pos-cart > .pos-lines { grid-column: 1; grid-row: 1 / span 30; max-height: none; min-height: 200px; }
+/* «مجموع الكمية» بكذا وحدة (65 قطعة + 3 كرتونة + 72 كيس + 5 كيلو) كان يطلع برّا الورقة: بينزل لسطر تاني */
+.thermal-doc .t-totals div { gap: 6px; }
+.thermal-doc .t-totals div > span { flex: 0 0 auto; }
+.thermal-doc .t-totals div > strong { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: end; }
