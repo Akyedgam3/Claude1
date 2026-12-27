@@ -72,6 +72,7 @@ export function Debts({ param }: { param?: string } = {}) {
   const [view, setView] = useSticky<View>('debts.view', 'owed');
   const [query, setQuery] = useSticky('debts.query', '', undefined, false, true);
   const [newDebt, setNewDebt] = useState<{ direction: 'owed' | 'owe'; partyId?: string } | null>(null);
+  const [transfer, setTransfer] = useState(false);
   const [paying, setPaying] = useState<{ party: Party; direction: 'in' | 'out' } | null>(null);
   const [showing, setShowing] = useSticky<string | null>('debts.showing', null, undefined, false, true);
   const rows = useMemo(() => debtRows(state), [state]);
@@ -103,6 +104,9 @@ export function Debts({ param }: { param?: string } = {}) {
             </button>
             <button className="danger-soft" onClick={() => setNewDebt({ direction: 'owe' })}>
               <Icon name="plus" size={16} /> تسجيل دين علينا
+            </button>
+            <button onClick={() => setTransfer(true)} data-debt-transfer>
+              <Icon name="transfer" size={16} /> تحويل دين
             </button>
           </>
         )}
@@ -253,6 +257,7 @@ export function Debts({ param }: { param?: string } = {}) {
       </section>
 
       {collect && <CollectDialog onClose={() => setCollect(false)} />}
+      {transfer && <TransferForm onClose={() => setTransfer(false)} />}
       {newDebt && <DebtForm direction={newDebt.direction} {...(newDebt.partyId ? { partyId: newDebt.partyId } : {})} onClose={() => setNewDebt(null)} />}
       {paying && <PayForm party={paying.party} direction={paying.direction} onClose={() => setPaying(null)} />}
       {current && !paying && !newDebt && (
@@ -286,6 +291,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
   const debts = useMemo(() => partyDebts(state, party.id), [state, party.id]);
   // تعديل حركة من الكشف: دين مباشر هون، سند بشاشة السندات، فاتورة بشاشتها
   const [editingDebt, setEditingDebt] = useState<JournalEntry | null>(null);
+  const [editingMove, setEditingMove] = useState<JournalEntry | null>(null);
   const canEdit = can('vouchers.void') && can('vouchers.create');
   const openMove = (m: DebtItem, inv?: Invoice) => {
     if (inv) return navigate('invoice', inv.id);
@@ -293,6 +299,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
     const e = state.entries.find((x) => x.id === m.entryId);
     if (!e || state.voided[e.id] || e.voidOf) return;
     if (e.source?.type === 'debt') return setEditingDebt(e);
+    if (e.source?.type === 'debtmove') return setEditingMove(e);
     if (e.source?.type === 'receipt' || e.source?.type === 'payment') return navigate('vouchers', `edit:${e.id}`);
   };
   const invoices = useMemo(() => Object.fromEntries(state.invoices.map((i) => [i.id, i])), [state.invoices]);
@@ -491,6 +498,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
         </div>
       </div>
       {editingDebt && <DebtForm direction="owed" edit={editingDebt} onClose={() => setEditingDebt(null)} />}
+      {editingMove && <TransferForm edit={editingMove} onClose={() => setEditingMove(null)} />}
     </Modal>
   );
 }
@@ -544,6 +552,99 @@ const REASONS: Record<'owed' | 'owe', { key: 'old' | 'cash' | 'goods'; title: st
     { key: 'goods', title: 'بضاعة أو خدمة دون فاتورة', hint: 'يُسجَّل المبلغ مصروفاً' },
   ],
 };
+
+/** تحويل دين: زبون دفع لزبون تاني (أو لمندوب) عن حسابنا. الدين بينقص عن الأول وبيزيد عالتاني، والصندوق ما بيتأثر. */
+function TransferForm({ onClose, edit }: { onClose: () => void; edit?: JournalEntry }) {
+  const { state, call, notify } = useCompany();
+  const base = state.info!.baseCurrency;
+  const toLine = edit?.lines.find((l) => l.partyId && l.debit > 0);
+  const fromLine = edit?.lines.find((l) => l.partyId && l.credit > 0);
+  const [fromId, setFromId] = useState<string | null>(fromLine?.partyId ?? null);
+  const [toId, setToId] = useState<string | null>(toLine?.partyId ?? null);
+  const [amount, setAmount] = useState(toLine ? toInput(state, toLine.debit, toLine.currency) : '');
+  const [currency, setCurrency] = useState(toLine?.currency ?? base);
+  const [date, setDate] = useState(edit?.date ?? today());
+  const [memo, setMemo] = useState(edit ? (edit.memo.split(': ').slice(1).join(': ') ?? '') : '');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ from: Party; to: Party; text: string } | null>(null);
+  const owes = fromId ? partyBalance(state, fromId).byCurrency[currency] ?? 0 : 0;
+  let minor = 0;
+  try {
+    minor = parseAmount(state, amount, currency);
+  } catch {
+    minor = -1;
+  }
+
+  const save = async () => {
+    if (!fromId) return notify('اختار اللي دفع', 'error');
+    if (!toId) return notify('اختار اللي قبض', 'error');
+    if (fromId === toId) return notify('اختار شخصين مختلفين', 'error');
+    if (!(minor > 0)) return notify('أدخل المبلغ', 'error');
+    setBusy(true);
+    const draft = { fromId, toId, date, amount: minor, currency, ...(memo.trim() ? { memo: memo.trim() } : {}) };
+    const res = edit ? await call<JournalEntry>('editDebtTransfer', edit.id, draft) : await call<JournalEntry>('transferDebt', draft);
+    setBusy(false);
+    if (!res) return;
+    notify(edit ? 'تم تعديل التحويل' : 'تم تحويل الدين');
+    const from = state.parties[fromId]!;
+    const to = state.parties[toId]!;
+    const amt = money(state, minor, currency);
+    setDone({ from, to, text: `${dateText(date)}: ${from.name} دفع ${amt} لـ ${to.name} عن حسابنا${memo.trim() ? ` (${memo.trim()})` : ''}.` });
+  };
+
+  if (done) {
+    return (
+      <Modal title="تم تحويل الدين" onClose={onClose} width={540}>
+        <p data-transfer-done>{done.text}</p>
+        <div className="form-actions">
+          {[done.from, done.to].map((p) => (
+            <button key={p.id} className="whatsapp" onClick={() => void remindParty(p, `${state.info!.name}\n${done.text}\nرصيدك هلق: ${money(state, partyBalance(state, p.id).byCurrency[currency] ?? 0, currency)}`, notify)}>
+              <Icon name="message" size={16} /> ابعت لـ {p.name}
+            </button>
+          ))}
+          <button onClick={onClose}>تم</button>
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal title={edit ? 'تعديل تحويل الدين' : 'تحويل دين'} onClose={onClose} width={640}>
+      <p className="muted">زبون دفع لشخص تاني عن حسابك (متل زبون بحمص سلّم المصاري لفلان): الدين بينقص عن اللي دفع وبيصير على اللي قبض، والصندوق ما بيتأثر.</p>
+      <div className="form-grid">
+        <Field label="مين دفع؟ (بينقص عنه الدين)" wide>
+          <Picker options={partyOptions(state)} value={fromId} onChange={setFromId} placeholder="اختر الشخص..." />
+        </Field>
+        <Field label="مين قبض؟ (بيصير المبلغ عليه)" wide>
+          <Picker options={partyOptions(state)} value={toId} onChange={setToId} placeholder="اختر الشخص..." />
+        </Field>
+        <Field label="المبلغ">
+          <input className="num-input big-input" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" data-transfer-amount />
+        </Field>
+        <Field label="العملة">
+          <CurrencySelect value={currency} onChange={setCurrency} />
+        </Field>
+        <Field label="التاريخ">
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label="ملاحظة" wide>
+          <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="مثال: سلّمها لفلان بحمص" />
+        </Field>
+      </div>
+      {fromId && !edit && (
+        <p className={minor > owes ? 'error-text' : 'muted'} data-transfer-owes>
+          {owes > 0 ? `عليه هلق ${money(state, owes, currency)}` : 'ما عليه دين بهالعملة'}
+          {minor > 0 && minor > owes ? '. المبلغ أكبر من دينه، رح يصير إلو الفرق' : ''}
+        </p>
+      )}
+      <div className="form-actions">
+        <button className="primary big" disabled={busy} onClick={save} data-transfer-save>
+          {edit ? 'حفظ التعديل' : 'تحويل الدين'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
 
 function DebtForm({ direction: initial, partyId: presetParty, onClose, edit }: { direction: 'owed' | 'owe'; partyId?: string; onClose: () => void; edit?: JournalEntry }) {
   const { state, call, notify, can } = useCompany();

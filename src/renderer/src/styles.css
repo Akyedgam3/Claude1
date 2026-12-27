@@ -5379,7 +5379,7 @@ label.check.wide { display: flex; align-items: flex-start; gap: 6px; line-height
 .pdf-import .pdf-rows input.pdf-cat { width: 130px; }
 .pdf-import .pdf-rows input.pdf-price { width: 80px; }
 .pdf-import .pdf-rows tr.muted input { opacity: 0.5; }
-.pdf-import .error-text { color: var(--danger, #c62828); }
+.pdf-import .error-text, .error-text { color: var(--danger, #c62828); }
 
 /* الدفع على أكتر من صندوق بالفاتورة: الصندوق ومبلغه بنفس السطر */
 .kv > .split-row { display: flex; gap: 6px; align-items: center; min-width: 0; }

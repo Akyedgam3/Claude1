@@ -55,3 +55,41 @@ describe('setInvoiceStart', () => {
     expect(l.postInvoice({ kind: 'purchase', date: d, lines: [{ itemId: 's', qty: 1, price: 100 }] }).number).toBe(1);
   });
 });
+
+describe('transferDebt', () => {
+  it('moves a debt from one customer to another without touching the cash box', async () => {
+    const { fullStatement } = await import('../src/core');
+    const l = shop();
+    l.saveParty({ id: 'a', kind: 'customer', name: 'أبو أحمد' });
+    l.saveParty({ id: 'b', kind: 'customer', name: 'فلان حمص' });
+    l.postDebt({ direction: 'owed', partyId: 'a', date: d, amount: 100000, reason: 'old' });
+    const cash = () => l.state.entries.flatMap((e) => e.lines).filter((x) => x.accountId === '1101').reduce((s, x) => s + x.debit - x.credit, 0);
+    const before = cash();
+    const e = l.transferDebt({ fromId: 'a', toId: 'b', date: d, amount: 60000, memo: 'سلّمو بحمص' });
+    expect(partyBalance(l.state, 'a').base).toBe(40000);
+    expect(partyBalance(l.state, 'b').base).toBe(60000);
+    expect(cash()).toBe(before);
+    const sa = fullStatement(l.state, { kind: 'party', id: 'a' });
+    expect(sa.rows.at(-1)).toMatchObject({ type: 'تحويل دين', credit: 60000 });
+    expect(sa.rows.at(-1)!.memo).toContain('دفع لـ فلان حمص');
+    expect(fullStatement(l.state, { kind: 'party', id: 'b' }).rows.at(-1)!.memo).toContain('قبض من أبو أحمد');
+    const e2 = l.editDebtTransfer(e.id, { fromId: 'a', toId: 'b', date: d, amount: 100000 });
+    expect(partyBalance(l.state, 'a').base).toBe(0);
+    expect(partyBalance(l.state, 'b').base).toBe(100000);
+    l.voidEntry(e2.id, d);
+    expect(partyBalance(l.state, 'a').base).toBe(100000);
+    expect(partyBalance(l.state, 'b').base).toBe(0);
+    expect(() => l.transferDebt({ fromId: 'a', toId: 'a', date: d, amount: 1 })).toThrow();
+  });
+
+  it('a supplier who collected for us: his account goes down', () => {
+    const l = shop();
+    l.saveParty({ id: 'a', kind: 'customer', name: 'زبون' });
+    l.saveParty({ id: 's', kind: 'supplier', name: 'مورد' });
+    l.postDebt({ direction: 'owe', partyId: 's', date: d, amount: 50000, reason: 'old' });
+    l.postDebt({ direction: 'owed', partyId: 'a', date: d, amount: 30000, reason: 'old' });
+    l.transferDebt({ fromId: 'a', toId: 's', date: d, amount: 30000 });
+    expect(partyBalance(l.state, 'a').base).toBe(0);
+    expect(partyBalance(l.state, 's').base).toBe(-20000);
+  });
+});

@@ -185,6 +185,8 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   editEntry: 'vouchers.void',
   editAdjustment: 'stock.adjust',
   postDebt: 'vouchers.create',
+  transferDebt: 'vouchers.create',
+  editDebtTransfer: 'vouchers.void',
   settleDebt: 'vouchers.create',
   // أرصدة الحسابات والذمم الافتتاحية قيد مالي؛ أرصدة المخزون وحدها لأمين المستودع
   postOpeningBalances: (args) => {

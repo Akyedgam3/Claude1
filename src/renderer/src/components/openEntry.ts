@@ -16,6 +16,7 @@ export function entryTarget(state: CompanyState, entryId: string): { screen: str
   if (s.type === 'receipt' || s.type === 'payment') return live ? { screen: 'vouchers', param: `edit:${orig.id}` } : { screen: 'vouchers' };
   if (s.type === 'manual') return live ? { screen: 'journal', param: `edit:${orig.id}` } : { screen: 'journal' };
   if (s.type === 'debt') return { screen: 'debts' };
+  if (s.type === 'debtmove') return { screen: 'debts' };
   if (s.type === 'adjustment' || s.type === 'recost') return { screen: 'stock', param: 'history' };
   // باقي الأقسام: منفتح شاشتها (منها بيتعدّل أو بينلغى)
   if (s.type === 'employee') return { screen: 'partners', param: 'employees' };

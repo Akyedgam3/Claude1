@@ -128,7 +128,7 @@ export function ExportButtons({ name, sheets }: { name: string; sheets: () => Ex
     }
   };
   return (
-    <span className="button-row">
+    <span className="button-row" data-export>
       <button onClick={() => run('xlsx')}>Excel</button>
       <button className="ghost" onClick={() => run('csv')}>
         CSV

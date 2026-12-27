@@ -587,6 +587,18 @@ export interface DebtDraft {
   createdBy?: string;
 }
 
+/** تحويل دين: from دفع لـ to عن حسابنا (أو to قبض من from): الدين بينقص عن from وبيزيد على to، والصندوق ما بيتأثر. */
+export interface DebtTransferDraft {
+  fromId: string;
+  toId: string;
+  date: string;
+  amount: number; // بأصغر وحدة من العملة
+  currency?: string;
+  rate?: number;
+  memo?: string;
+  createdBy?: string;
+}
+
 /** تسديد دين: قبضت من حدا أو دفعت لحدا. */
 export interface DebtPaymentDraft {
   /** القبض من جوّا فاتورة: قيد الفاتورة، فبتنسدّ هي أول */
@@ -1170,7 +1182,7 @@ export class Ledger {
   voidEntry(entryId: string, date: string): JournalEntry {
     const original = this.state.entries.find((e) => e.id === entryId) ?? fail('القيد غير موجود');
     const writeOff = original.source?.type === 'commission' && original.source.id.startsWith('over:');
-    if (original.source && !writeOff && !['receipt', 'payment', 'manual', 'opening', 'work-adjust', 'debt', 'boxtransfer', 'debtfx'].includes(original.source.type)) {
+    if (original.source && !writeOff && !['receipt', 'payment', 'manual', 'opening', 'work-adjust', 'debt', 'debtmove', 'boxtransfer', 'debtfx'].includes(original.source.type)) {
       fail('هذا القيد تابع لمستند؛ ألغِ المستند نفسه');
     }
     const entry = this.reversal(original, date);
@@ -2226,6 +2238,37 @@ export class Ledger {
     trial.postVoucher(next);
     this.voidEntry(e.id, e.date);
     return this.postVoucher(next);
+  }
+
+  /** تحويل دين من شخص لشخص (زبون دفع لزبون تاني أو لمندوب عن حسابنا). */
+  transferDebt(d: DebtTransferDraft): JournalEntry {
+    if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
+    const from = this.state.parties[d.fromId] ?? fail('اختار اللي دفع');
+    const to = this.state.parties[d.toId] ?? fail('اختار اللي قبض');
+    if (from.id === to.id) fail('اختار شخصين مختلفين');
+    const currency = d.currency ?? this.base.code;
+    const fx = { currency, ...(d.rate ? { rate: d.rate } : {}) };
+    const acc = (p: Party) => (p.kind === 'supplier' ? SYSTEM_ACCOUNTS.suppliers : SYSTEM_ACCOUNTS.customers);
+    const note = d.memo?.trim() ? `: ${d.memo.trim()}` : '';
+    return this.postEntry({
+      date: d.date,
+      memo: `تحويل دين من ${from.name} إلى ${to.name}${note}`,
+      lines: [
+        { accountId: acc(to), debit: d.amount, ...fx, partyId: to.id, memo: `تحويل دين: قبض من ${from.name} عن حسابنا${note}` },
+        { accountId: acc(from), credit: d.amount, ...fx, partyId: from.id, memo: `تحويل دين: دفع لـ ${to.name} عن حسابه${note}` },
+      ],
+      source: { type: 'debtmove', id: newId() },
+      ...(d.createdBy ? { createdBy: d.createdBy } : {}),
+    });
+  }
+
+  editDebtTransfer(entryId: string, d: DebtTransferDraft): JournalEntry {
+    const e = this.editable(entryId, ['debtmove']);
+    const trial = this.trialCopy();
+    trial.voidEntry(e.id, e.date);
+    trial.transferDebt(d);
+    this.voidEntry(e.id, e.date);
+    return this.transferDebt(d);
   }
 
   /** تعديل دين مسجّل مباشرة (دين قديم، سلفة، بضاعة بدون فاتورة). */

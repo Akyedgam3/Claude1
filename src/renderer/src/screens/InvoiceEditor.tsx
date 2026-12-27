@@ -1113,8 +1113,8 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             <input type="date" value={dueValue} min={date} onChange={(e) => setDueOverride(e.target.value)} aria-label="تاريخ الاستحقاق" />
           </Field>
         )}
-        <Field label={kind === 'purchase' || kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الورقة / المرجع'}>
-          <input value={refNo} onChange={(e) => setRefNo(e.target.value)} maxLength={40} placeholder="اختياري" aria-label="رقم المرجع" />
+        <Field label={kind === 'purchase' || kind === 'purchase_return' ? 'رقم فاتورة المورد' : 'رقم الفاتورة'}>
+          <input value={refNo} onChange={(e) => setRefNo(e.target.value)} maxLength={40} placeholder={kind === 'purchase' || kind === 'purchase_return' ? 'اختياري' : `تلقائي: ${editing?.number ?? (state.counters[kind] ?? 0) + 1}`} aria-label="رقم المرجع" title="اكتب رقم تاني إذا بدك غير الرقم التلقائي (رقم الدفتر مثلاً)" />
         </Field>
         <Field label="العملة">
           <CurrencySelect value={currency} onChange={changeCurrency} />

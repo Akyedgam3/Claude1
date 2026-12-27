@@ -46,6 +46,7 @@ const SOURCE_NAMES: Record<string, string> = {
   closing: 'إقفال سنة',
   boxtransfer: 'تحويل بين الصناديق',
   debt: 'دين',
+  debtmove: 'تحويل دين',
   installment: 'قسط',
   employee: 'راتب / سلفة',
   adjustment: 'جرد / تالف',
@@ -149,7 +150,7 @@ export function fullStatement(state: CompanyState, target: StatementTarget, peri
     // قطع من برّا أخدناها من هالمورد بالدين (مبيع صيانة): البيان أسماء القطع، مش فاتورة الزبون
     const outParts = inv && !ids && inv.partyId !== target.id ? inv.lines.filter((l) => l.outParty === target.id) : [];
     const partsMemo = outParts.length ? `قطع بالدين: ${outParts.map((l) => l.description).join('، ')}${inv?.notes ? ` (${inv.notes})` : ''}` : '';
-    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: partsMemo || note || e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
+    rows.push({ entryId: e.id, date: e.date, number: e.number, type, memo: partsMemo || note || (e.source?.type === 'debtmove' && !ids ? e.lines.find((l) => l.partyId === target.id)?.memo : '') || e.memo, ...(inv ? { invoiceId: inv.id } : {}), debit, credit, running, ...(isVoided ? { voided: true } : {}), ...(cash ? { cash: true } : {}) });
   }
   return { currencies, currency: inBase ? base : currency, opening, rows, closing: rows.length ? running : opening, totalDebit, totalCredit };
 }

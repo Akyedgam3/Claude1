@@ -4,6 +4,7 @@ import { itemColor, itemTitle, type CompanyState, type Item, type Party } from '
 import { api, Company, currencyName, IS_MOBILE, shownCurrencies, useCompany, type CompanyCtx } from '../api';
 import { createPortal } from 'react-dom';
 import { Icon } from './icons';
+import { AutoExport } from './AutoExport';
 
 export function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -89,7 +90,10 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
         )
       )}
       <h2>{title}</h2>
-      <div className="actions">{children}</div>
+      <div className="actions">
+        {children}
+        {ctx && <AutoExport title={title} />}
+      </div>
     </div>
   );
 }

@@ -878,9 +878,46 @@ function PrintTab() {
         </div>
       </form>
     </section>
+    <InvoiceNumbersCard />
     <ReminderCard />
     <CollectAutoCard />
     </>
+  );
+}
+
+/** ترقيم الفواتير: الرقم الجاي لكل نوع (المبيع يبلّش من 1000 مثلاً). ما بينزل تحت آخر رقم انعمل. */
+function InvoiceNumbersCard() {
+  const { state, call, notify, can } = useCompany();
+  const kinds = [
+    ['sale', 'فواتير المبيع'],
+    ['purchase', 'فواتير الشراء'],
+    ['sale_return', 'مرتجع المبيع'],
+    ['purchase_return', 'مرتجع الشراء'],
+  ] as const;
+  const next = (k: string) => String((state.counters[k] ?? 0) + 1);
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(kinds.map(([k]) => [k, next(k)])));
+  if (!can('settings.manage')) return null;
+  const save = async (k: string) => {
+    const n = Number(vals[k]);
+    if (await call('setInvoiceStart', k, n)) notify(`الفاتورة الجاية رقمها ${n}`);
+  };
+  return (
+    <section className="card" data-invoice-numbers>
+      <h3>ترقيم الفواتير</h3>
+      <p className="muted">الرقم اللي بتاخدو الفاتورة الجاية. فيك تبلّش من أي رقم أكبر من آخر فاتورة. ولتغيّر رقم فاتورة وحدة، اكتب الرقم اللي بدك ياه بخانة «رقم الفاتورة» جوّا الفاتورة.</p>
+      <div className="form-grid">
+        {kinds.map(([k, label]) => (
+          <Field key={k} label={label}>
+            <div className="with-button">
+              <input value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value.replace(/[^\d]/g, '') })} inputMode="numeric" data-next-number={k} />
+              <button onClick={() => void save(k)} disabled={vals[k] === next(k)}>
+                حفظ
+              </button>
+            </div>
+          </Field>
+        ))}
+      </div>
+    </section>
   );
 }
 
