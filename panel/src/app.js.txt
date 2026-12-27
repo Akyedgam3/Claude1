@@ -374,9 +374,10 @@ function render() {
     updates: svg('<path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/>'),
     rates: svg('<path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/>'),
     shop: svg('<path d="M3 4h2.5l2 11h11l2-8H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>'),
+    bot: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>'),
     settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M18.7 5.3l-2 2M7.3 16.7l-2 2"/>'),
   };
-  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['settings', 'الإعدادات']];
+  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['bot', 'بوت ماسنجر'], ['settings', 'الإعدادات']];
   const top = `<header class="top"><div class="brand"><span class="logo">و</span><div><b>وزن</b></div></div><span class="role">${role}</span><span class="who"><span class="av">${esc((me.name || '؟').trim()[0] || '؟')}</span>${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header>`;
   app.innerHTML = owner
     ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${IC[k]}</span><span>${n}</span></button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
@@ -386,7 +387,7 @@ function render() {
   const m = $('#m');
   if (!owner) return renderAgent(m);
   app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); window.scrollTo(0, 0); }));
-  ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, settings: ownerSettings })[tab]($('#body'));
+  ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, bot: ownerBot, settings: ownerSettings })[tab]($('#body'));
 }
 function changePassword() {
   const m = modal(`<h2>تغيير كلمة السر</h2><form class="list" id="f"><label>كلمة السر الحالية<input name="old" type="password" required /></label><label>كلمة السر الجديدة<input name="new" type="password" required minlength="8" /></label><div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
@@ -1145,6 +1146,76 @@ function ownerShop(el) {
   if (pmoff) pmoff.onclick = async () => { if (confirm('إيقاف الدفع ببطاقة محلية؟')) { await run(() => api('/api/settings/paymera', { apiKey: '', terminalId: '' }), 'انطفى'); await load(); } };
   const off = $('#ppoff');
   if (off) off.onclick = async () => { if (confirm('إيقاف الدفع بالموقع؟ الزباين بيشوفوا «تواصل معنا» بداله.')) { await run(() => api("/api/settings/paypal", { clientId: "", secret: "" }), "انطفى الدفع"); await load(); } };
+}
+// ───────────── بوت ماسنجر ─────────────
+let botTest = [];
+let botOpen = null;
+async function ownerBot(el) {
+  el.innerHTML = '<div class="card"><p class="muted">عم حمّل…</p></div>';
+  let d;
+  try { d = await api('/api/messenger'); } catch (e) { el.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; return; }
+  const st = d.settings;
+  const MN = { 'claude-opus-5-6': 'Claude Opus 5.6 (الأذكى)', 'claude-sonnet-5-6': 'Claude Sonnet 5.6 (أرخص)', 'claude-haiku-5-5': 'Claude Haiku 5.5 (الأرخص)' };
+  const waiting = d.convs.filter((c) => c.handoff).length;
+  const when = (t) => new Date(t).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' });
+  const who = (r) => (r === 'user' ? 'الزبون' : r === 'bot' ? 'البوت' : 'إنت');
+  const conv = (c) => `<div class="card bot-conv" data-psid="${esc(c.psid)}">
+      <div class="row" style="justify-content:space-between"><b>${esc(c.name || 'زبون ' + c.psid.slice(-4))}</b>
+        <span>${c.handoff ? `<span class="tag off">${esc(c.handoff)}</span> ` : ''}${c.paused ? `<span class="tag suspended">البوت ساكت لـ ${when(c.paused)}</span>` : '<span class="tag">البوت شغّال</span>'} <span class="muted">${when(c.updated)}</span></span></div>
+      ${botOpen === c.psid ? `<div class="bot-msgs">${c.msgs.map((m) => `<div class="bot-m ${m.role}"><small class="muted">${who(m.role)}</small><div>${esc(m.text).replace(/\n/g, '<br />')}</div></div>`).join('')}</div>
+      <form class="row bot-reply"><input name="text" placeholder="اكتب ردك (بيوصل من الصفحة والبوت بيسكت 24 ساعة)" style="flex:1" required /><button class="primary">إرسال</button></form>
+      <div class="row">${c.paused ? '<button class="small" data-a="resume">رجّع البوت</button>' : '<button class="small" data-a="pause">سكّت البوت لهالزبون</button>'}${c.handoff ? '<button class="small" data-a="seen">شفتها</button>' : ''}<button class="small danger" data-a="delete">حذف المحادثة</button></div>`
+      : `<p class="muted" style="margin:6px 0 0">${esc((c.msgs[c.msgs.length - 1]?.text || '').slice(0, 140))}</p><button class="small" data-open>فتح المحادثة</button>`}
+    </div>`;
+  el.innerHTML = `<div class="card"><h2>بوت ماسنجر ${st?.enabled ? `<span class="tag itag">${ic('check', 13)} شغّال</span>` : '<span class="tag off">موقوف</span>'}</h2>
+      <p class="muted">البوت بيرد على رسائل صفحة فيسبوك بالسوري من معلومات وزن. إذا الزبون جاهز يشتري أو سؤالو صعب، بيقلّو «حدا من الفريق رح يرد عليك» وبيسكت لهالمحادثة 24 ساعة وبتطلع هون «بدو رد منك». وإذا رديت إنت من الصفحة البوت بيسكت لحالو.</p>
+      <form id="botf" class="list">
+        <label>رابط الـ Webhook (بتحطو بفيسبوك)<input readonly dir="ltr" value="${esc(d.webhook)}" data-copy /></label>
+        ${st ? `<label>Verify Token (بتحطو بفيسبوك)<input readonly dir="ltr" value="${esc(st.verifyToken)}" data-copy /></label>` : '<p class="muted">احفظ مرة أول وبيطلعلك الـ Verify Token.</p>'}
+        <label><span>رمز الصفحة (Page Access Token) ${st?.hasPage ? '<span class="tag">محفوظ</span>' : ''}</span><input name="pageToken" type="password" dir="ltr" placeholder="${st?.hasPage ? 'خليه فاضي إذا ما بدك تغيّرو' : 'EAA...'}" /></label>
+        <label><span>سر التطبيق (App Secret) ${st?.hasSecret ? '<span class="tag">محفوظ</span>' : ''}</span><input name="appSecret" type="password" dir="ltr" placeholder="${st?.hasSecret ? 'خليه فاضي إذا ما بدك تغيّرو' : ''}" /></label>
+        <label><span>مفتاح Claude (من platform.claude.com) ${st?.hasKey ? '<span class="tag">محفوظ</span>' : ''}</span><input name="anthropicKey" type="password" dir="ltr" placeholder="${st?.hasKey ? 'خليه فاضي إذا ما بدك تغيّرو' : 'sk-ant-...'}" /></label>
+        <label>الموديل<select name="model">${d.models.map((m) => `<option value="${m}" ${(st?.model || d.models[0]) === m ? 'selected' : ''}>${esc(MN[m] || m)}</option>`).join('')}</select></label>
+        <label>أرقام التواصل اللي بيعطيها<input name="contacts" dir="ltr" value="${esc(st?.contacts || '+963 968 037 609 ، +963 980 072 891')}" /></label>
+        <label>معلومات زيادة للبوت (عروض، أوقات الدوام، أي شي بدك ياه يعرفو)<textarea name="notes" rows="4">${esc(st?.notes || '')}</textarea></label>
+        <label class="chk"><input type="checkbox" name="prices" ${st?.prices ? 'checked' : ''} /> يعطي الأسعار (وإلا بيقول «السعر عالواتساب»)</label>
+        <label class="chk"><input type="checkbox" name="enabled" ${st?.enabled ? 'checked' : ''} /> البوت شغّال</label>
+        <div class="row"><button class="primary">حفظ</button></div>
+      </form></div>
+    <div class="card"><h2>جرّب البوت</h2><p class="muted">اكتب متل الزبون وشوف شو بيرد (ما بيوصل لحدا).</p>
+      <div class="bot-msgs">${botTest.map((m) => `<div class="bot-m ${m.role}"><small class="muted">${who(m.role)}</small><div>${esc(m.text).replace(/\n/g, '<br />')}</div></div>`).join('')}</div>
+      <form id="bott" class="row"><input name="text" placeholder="قديش سعر الاشتراك؟" style="flex:1" required /><button class="primary">إرسال</button>${botTest.length ? '<button type="button" id="botclr">مسح</button>' : ''}</form></div>
+    <div class="card"><h2>المحادثات ${waiting ? `<span class="tag off">${waiting} بدها رد منك</span>` : ''}</h2>${d.convs.length ? '' : '<p class="muted">لسا ما وصلت رسائل.</p>'}</div>
+    ${d.convs.sort((a, b) => (b.handoff ? 1 : 0) - (a.handoff ? 1 : 0) || b.updated - a.updated).map(conv).join('')}`;
+  el.querySelectorAll('[data-copy]').forEach((i) => (i.onclick = () => copy(i.value)));
+  $('#botf').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    f.enabled = !!f.enabled; f.prices = !!f.prices;
+    await run(() => api('/api/settings/messenger', f), 'انحفظ');
+  };
+  $('#bott').onsubmit = async (e) => {
+    e.preventDefault();
+    const text = new FormData(e.target).get('text');
+    botTest.push({ role: 'user', text });
+    const r = await run(() => api('/api/messenger/test', { msgs: botTest }));
+    if (r) botTest.push({ role: 'bot', text: r.text + (r.handoff ? '\n(هون بيحوّل لعندك وبيسكت)' : '') });
+    else botTest.pop();
+    render();
+  };
+  const clr = $('#botclr');
+  if (clr) clr.onclick = () => { botTest = []; render(); };
+  el.querySelectorAll('.bot-conv').forEach((card) => {
+    const psid = card.dataset.psid;
+    const o = card.querySelector('[data-open]');
+    if (o) o.onclick = () => { botOpen = psid; render(); };
+    card.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
+      if (b.dataset.a === 'delete' && !confirm('حذف المحادثة من اللوحة؟')) return;
+      run(() => api('/api/messenger/conv', { psid, action: b.dataset.a }));
+    }));
+    const f = card.querySelector('.bot-reply');
+    if (f) f.onsubmit = (e) => { e.preventDefault(); run(() => api('/api/messenger/conv', { psid, action: 'reply', text: new FormData(f).get('text') }), 'انبعت'); };
+  });
 }
 function ownerSettings(el) {
   const st = S.settings;

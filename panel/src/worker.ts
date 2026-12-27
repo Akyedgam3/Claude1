@@ -11,6 +11,7 @@ import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
 import { LinkDO, parseLinkToken, tokenOf } from './link';
 export { LinkDO };
+import { BOT_MODELS, PAUSE_MS, askClaude, newConv, parseEvents, pushMsg, remember, sendText, signatureOk, typing, userName, type BotSettings, type Conv } from './messenger';
 import { fulfillOrder, money, priceCart, shopCatalog, type Buyer, type OrderResult, type PricedLine } from '../../admin/shop-core';
 
 export interface Env {
@@ -36,6 +37,9 @@ export interface Env {
   PAYPAL_API?: string;
   /** للتجربة بس: عنوان Paymera eGate وهمي */
   PAYMERA_API?: string;
+  /** للتجربة بس: Claude API وفيسبوك Graph وهميين (بوت ماسنجر) */
+  ANTHROPIC_API?: string;
+  GRAPH_API?: string;
 }
 
 /** طلب من متجر الموقع */
@@ -242,7 +246,7 @@ const MAX_USER_FAILS = 20;
 const RATE_PER_MIN = 240;
 const LOCK_MINUTES = 15;
 /** عمليات المدير اللي بدها تأكيد كلمة السر من جديد (إذا مر أكتر من ربع ساعة عالدخول أو آخر تأكيد) */
-const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github|paypal|paymera)|agents|agents\/[^/]+\/(reset|login|delete))$/;
+const SENSITIVE = /^\/api\/(backup|import|settings\/(key|github|paypal|paymera|messenger)|agents|agents\/[^/]+\/(reset|login|delete))$/;
 const REAUTH_MS = 15 * 60_000;
 const PUBLISH_DELAY_MS = 4000;
 const DAILY_MS = 24 * 60 * 60_000;
@@ -268,6 +272,7 @@ export class RegistryDO extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS invoices (n INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, v TEXT NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS mconv (psid TEXT PRIMARY KEY, updated INTEGER NOT NULL, v TEXT NOT NULL)`);
     try {
       this.sql.exec(`ALTER TABLE users ADD COLUMN totp TEXT`);
     } catch {
@@ -550,6 +555,8 @@ export class RegistryDO extends DurableObject<Env> {
   override async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     try {
+      // فيسبوك بيبعت من عناوين كتير ومش من صفحتنا، فقبل حد الطلبات وفحص X-Wazn
+      if (url.pathname === '/api/messenger/webhook') return await this.messengerWebhook(req, url);
       // حد الطلبات لكل عنوان (حماية من الإغراق)
       const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
       const now = Date.now();
@@ -589,6 +596,167 @@ export class RegistryDO extends DurableObject<Env> {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       return json({ error: (e as Error).message || 'خطأ' }, 400);
     }
+  }
+
+  // ── بوت ماسنجر ──
+
+  private async botSettings(): Promise<BotSettings | null> {
+    const s = this.kvGet('secret:messenger');
+    return s ? (JSON.parse(await unseal(this.env.SECRET_KEY, s)) as BotSettings) : null;
+  }
+
+  private convGet(psid: string): Conv | null {
+    const r = this.sql.exec<{ v: string }>(`SELECT v FROM mconv WHERE psid = ?`, psid).toArray()[0];
+    return r ? (JSON.parse(r.v) as Conv) : null;
+  }
+  private convPut(c: Conv): void {
+    this.sql.exec(`INSERT INTO mconv (psid, updated, v) VALUES (?, ?, ?) ON CONFLICT(psid) DO UPDATE SET updated = excluded.updated, v = excluded.v`, c.psid, c.updated, JSON.stringify(c));
+  }
+  /** رسائل نفس الزبون ورا بعض (ما يجاوب على رسالتين بنفس الوقت) */
+  private convQueue = new Map<string, Promise<void>>();
+
+  private async botInfo(s: BotSettings) {
+    return { prices: s.prices, contacts: s.contacts, notes: s.notes, agents: (await this.registry()).salesContacts().agents };
+  }
+
+  private async messengerWebhook(req: Request, url: URL): Promise<Response> {
+    const s = await this.botSettings();
+    if (req.method === 'GET') {
+      const ok = s && url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === s.verifyToken;
+      return ok ? new Response(url.searchParams.get('hub.challenge') ?? '', { headers: { 'Content-Type': 'text/plain' } }) : new Response('forbidden', { status: 403 });
+    }
+    if (req.method !== 'POST') return new Response('', { status: 405 });
+    const raw = await req.text();
+    if (raw.length > 200_000) return new Response('', { status: 413 });
+    if (!s || !(await signatureOk(s.appSecret, raw, req.headers.get('X-Hub-Signature-256')))) return new Response('bad signature', { status: 403 });
+    let body: unknown = null;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return new Response('', { status: 400 });
+    }
+    // فيسبوك بدو 200 بسرعة، فالجواب بيكمل بالخلفية
+    for (const ev of parseEvents(body)) {
+      const prev = this.convQueue.get(ev.psid) ?? Promise.resolve();
+      const next = prev.then(() => this.botHandle(s, ev)).catch((e) => this.botError(ev.psid, e));
+      this.convQueue.set(ev.psid, next);
+      this.ctx.waitUntil(next.finally(() => { if (this.convQueue.get(ev.psid) === next) this.convQueue.delete(ev.psid); }));
+    }
+    return new Response('EVENT_RECEIVED');
+  }
+
+  private botError(psid: string, e: unknown): void {
+    const c = this.convGet(psid);
+    if (!c) return;
+    c.handoff = `البوت ما قدر يرد: ${(e as Error).message?.slice(0, 200) ?? 'خطأ'}`;
+    c.updated = Date.now();
+    this.convPut(c);
+  }
+
+  private async botHandle(s: BotSettings, ev: { psid: string; mid: string; text: string; echo: boolean; attachment: boolean }): Promise<void> {
+    const c = this.convGet(ev.psid) ?? newConv(ev.psid);
+    const at = new Date().toISOString();
+    if (ev.echo) {
+      // رسالة طالعة من الصفحة: إذا مش من البوت فصاحب الصفحة رد بنفسو، فالبوت بيسكت
+      if (c.sent.includes(ev.mid) || !ev.text) return;
+      pushMsg(c, { role: 'owner', text: ev.text, at });
+      c.pausedUntil = Date.now() + PAUSE_MS;
+      delete c.handoff;
+      this.convPut(c);
+      return;
+    }
+    if (ev.mid && c.seen.includes(ev.mid)) return;
+    if (ev.mid) remember(c.seen, ev.mid);
+    if (!c.name && !c.msgs.length) c.name = await userName(s.pageToken, ev.psid, this.env.GRAPH_API);
+    pushMsg(c, { role: 'user', text: ev.text || (ev.attachment ? '(بعت صورة أو ملف)' : ''), at });
+    this.convPut(c);
+    if (!s.enabled || (c.pausedUntil ?? 0) > Date.now() || !ev.text) {
+      if (ev.attachment && !ev.text && s.enabled && !((c.pausedUntil ?? 0) > Date.now())) {
+        c.handoff = 'بعت صورة أو ملف';
+        this.convPut(c);
+      }
+      return;
+    }
+    await typing(s.pageToken, ev.psid, this.env.GRAPH_API);
+    const r = await askClaude(s, await this.botInfo(s), c.msgs, this.env.ANTHROPIC_API);
+    if (!r.text) return;
+    const mids = await sendText(s.pageToken, ev.psid, r.text, this.env.GRAPH_API);
+    const cur = this.convGet(ev.psid) ?? c;
+    for (const m of mids) remember(cur.sent, m);
+    pushMsg(cur, { role: 'bot', text: r.text, at: new Date().toISOString() });
+    if (r.handoff) {
+      cur.handoff = r.reason ?? 'بدو رد منك';
+      cur.pausedUntil = Date.now() + PAUSE_MS;
+    }
+    this.convPut(cur);
+  }
+
+  private convList(): Conv[] {
+    return this.sql.exec<{ v: string }>(`SELECT v FROM mconv ORDER BY updated DESC LIMIT 300`).toArray().map((r) => JSON.parse(r.v) as Conv);
+  }
+
+  private async messengerRoute(path: string, body: Record<string, unknown>, origin: string): Promise<Response | null> {
+    const str = (k: string, max = 500) => (typeof body[k] === 'string' ? (body[k] as string).trim().slice(0, max) : '');
+    if (path === '/api/messenger' ) {
+      const s = await this.botSettings();
+      const convs = this.convList().map((c) => ({ psid: c.psid, name: c.name ?? null, msgs: c.msgs, paused: (c.pausedUntil ?? 0) > Date.now() ? c.pausedUntil : null, handoff: c.handoff ?? null, updated: c.updated }));
+      return json({
+        webhook: `${origin}/api/messenger/webhook`,
+        models: BOT_MODELS,
+        settings: s ? { enabled: s.enabled, prices: s.prices, model: s.model, contacts: s.contacts, notes: s.notes, verifyToken: s.verifyToken, hasPage: !!s.pageToken, hasSecret: !!s.appSecret, hasKey: !!s.anthropicKey } : null,
+        convs,
+      });
+    }
+    if (path === '/api/settings/messenger') {
+      const old = await this.botSettings();
+      const model = str('model');
+      const s: BotSettings = {
+        pageToken: str('pageToken', 1000) || old?.pageToken || '',
+        appSecret: str('appSecret', 200) || old?.appSecret || '',
+        anthropicKey: str('anthropicKey', 300) || old?.anthropicKey || '',
+        verifyToken: old?.verifyToken || randomHex(16),
+        model: (BOT_MODELS as readonly string[]).includes(model) ? model : old?.model || BOT_MODELS[0],
+        enabled: body['enabled'] === true || body['enabled'] === 'on',
+        prices: body['prices'] === true || body['prices'] === 'on',
+        contacts: str('contacts', 300) || old?.contacts || '+963 968 037 609 ، +963 980 072 891',
+        notes: str('notes', 4000),
+      };
+      if (s.enabled && (!s.pageToken || !s.appSecret || !s.anthropicKey)) throw new HttpError(400, 'لتشغيل البوت لازم رمز الصفحة وسر التطبيق ومفتاح Claude');
+      this.kvSet('secret:messenger', await seal(this.env.SECRET_KEY, JSON.stringify(s)));
+      (await this.registry()).record(`بوت ماسنجر: ${s.enabled ? 'شغّال' : 'موقوف'}${s.prices ? '، بيعطي الأسعار' : ''}`);
+      return json({ ok: true });
+    }
+    if (path === '/api/messenger/test') {
+      const s = await this.botSettings();
+      if (!s?.anthropicKey) throw new HttpError(400, 'حط مفتاح Claude أول');
+      const msgs = (Array.isArray(body['msgs']) ? body['msgs'] : []).slice(-20).map((m) => ({ role: (m as { role?: string }).role === 'bot' ? ('bot' as const) : ('user' as const), text: String((m as { text?: string }).text ?? '').slice(0, 2000), at: '' }));
+      const r = await askClaude(s, await this.botInfo(s), msgs, this.env.ANTHROPIC_API);
+      return json(r);
+    }
+    if (path === '/api/messenger/conv') {
+      const c = this.convGet(str('psid'));
+      if (!c) throw new HttpError(404, 'المحادثة مش موجودة');
+      const action = str('action');
+      if (action === 'reply') {
+        const s = await this.botSettings();
+        const text = str('text', 2000);
+        if (!s?.pageToken || !text) throw new HttpError(400, 'اكتب الرد');
+        const mids = await sendText(s.pageToken, c.psid, text, this.env.GRAPH_API);
+        // الـ echo تبع هالرسالة بيوصل بعدين: منسجّلها نحنا هون وما منعيدها
+        for (const m of mids) remember(c.sent, m);
+        pushMsg(c, { role: 'owner', text, at: new Date().toISOString() });
+        c.pausedUntil = Date.now() + PAUSE_MS;
+        delete c.handoff;
+      } else if (action === 'pause') c.pausedUntil = Date.now() + PAUSE_MS * 30;
+      else if (action === 'resume') { delete c.pausedUntil; delete c.handoff; }
+      else if (action === 'seen') delete c.handoff;
+      else if (action === 'delete') { this.sql.exec(`DELETE FROM mconv WHERE psid = ?`, c.psid); return json({ ok: true }); }
+      else throw new HttpError(400, 'شو بدك تعمل؟');
+      c.updated = Date.now();
+      this.convPut(c);
+      return json({ ok: true });
+    }
+    return null;
   }
 
   // ── «ربط الموقع (API)» ──
@@ -1538,6 +1706,11 @@ export class RegistryDO extends DurableObject<Env> {
       this.kvSet('secret:github', await seal(this.env.SECRET_KEY, token));
       // منجرّب ننشر فوراً حتى ما تضل رسالة «ما في رمز» القديمة
       return json({ ok: true, publish: await this.publish() });
+    }
+    if (path === '/api/messenger' || path === '/api/settings/messenger' || path.startsWith('/api/messenger/')) {
+      if (path !== '/api/messenger' && req.method !== 'POST') throw new HttpError(405, 'غير مسموح');
+      const out = await this.messengerRoute(path, body, new URL(req.url).origin);
+      if (out) return out;
     }
     if (path === '/api/settings/paymera' && req.method === 'POST') {
       const apiKey = str('apiKey');

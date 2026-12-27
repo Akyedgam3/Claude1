@@ -42,6 +42,11 @@ label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weig
 .item { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .item .top { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .item b.name { font-size: 16px; }
+.bot-msgs { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 420px; overflow: auto; }
+.bot-m { max-width: 80%; padding: 6px 11px; border-radius: 12px; background: var(--soft); }
+.bot-m.user { align-self: flex-start; background: #eef1f4; }
+.bot-m.bot, .bot-m.owner { align-self: flex-end; }
+.bot-m.owner { background: #fff4e0; }
 .tag { display: inline-block; font-size: 12px; font-weight: 900; padding: 1px 9px; border-radius: 999px; background: var(--soft); color: var(--g); }
 .tag.suspended { background: #fff4e0; color: var(--warn); }
 .tag.revoked, .tag.off { background: #fde8e6; color: var(--bad); }
