@@ -1518,10 +1518,10 @@ export class RegistryDO extends DurableObject<Env> {
         ownerPass: str('ownerPass'),
       }));
     }
-    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|api|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
+    const mc = /^\/api\/customers\/([^/]+)\/(extend|status|update|cloud|api|lite|phone|onphone|reissue|transfer|remove|rebind|move)$/.exec(path);
     if (mc && req.method === 'POST') {
       const [, id, action] = mc;
-      if (action !== 'status' && action !== 'cloud' && action !== 'api' && action !== 'onphone') needKey();
+      if (action !== 'status' && action !== 'cloud' && action !== 'api' && action !== 'lite' && action !== 'onphone') needKey();
       if (action === 'api') {
         const c = reg.setApiPlan(id!, (str('plan') || 'off') as Plan | 'off');
         await this.linkState(c);
@@ -1543,6 +1543,7 @@ export class RegistryDO extends DurableObject<Env> {
       }
       if (action === 'phone') return touch(reg.addPhone(id!, str('machineId')));
       if (action === 'onphone') return touch(reg.setOnPhone(id!, body['on'] === true));
+      if (action === 'lite') return touch(reg.setLite(id!, body['on'] === true));
       // امسح وفعّل من جديد: نفس البصمة (أو بصمة جديدة إذا انبعتت)، كود تفعيل جديد
       if (action === 'reissue') {
         const c = reg.reissue(id!, str('machineId') || undefined);
@@ -1571,7 +1572,7 @@ export class RegistryDO extends DurableObject<Env> {
       );
     }
     if (path === '/api/cards' && req.method === 'POST') {
-      return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: str('plan') as Plan, mobile: body['mobile'] === true, only: cardOnly(), ...(num('devices') ? { devices: num('devices')! } : {}) })));
+      return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: str('plan') as Plan, mobile: body['mobile'] === true, only: cardOnly(), ...(body['lite'] === true || str('lite') === 'on' ? { lite: true } : {}), ...(num('devices') ? { devices: num('devices')! } : {}) })));
     }
     const mcv = /^\/api\/cards\/([^/]+)\/void$/.exec(path);
     if (mcv && req.method === 'POST') return json(reg.voidCard(mcv[1]!));

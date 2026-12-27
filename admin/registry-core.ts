@@ -44,6 +44,8 @@ export interface Customer {
   agentId?: string;
   /** خدمة الاتصال عن بعد (إضافية). */
   cloud?: boolean;
+  /** «وزن المبسّط»: رخصة أرخص بتفتح الشاشات السريعة بس. بتنشال (ترقية للكامل) بزر باللوحة أو بكود كامل. */
+  lite?: boolean;
   /** اشتراك «عن بعد» (من 22/11/2026): المدة، وتاريخ الانتهاء (null أو بدونه = دائم، متل القدام). */
   cloudPlan?: Plan;
   cloudUntil?: string | null;
@@ -105,6 +107,8 @@ export interface Card {
   only?: 'mobile' | 'pc';
   /** اشتراك «الاتصال عن بعد» بينفتح مع التفعيل */
   cloud?: Plan;
+  /** «وزن المبسّط»: الرخصة اللي بتنعمل منه مبسّطة */
+  lite?: boolean;
   /** طلب المتجر (PayPal) اللي انعمل منه */
   order?: string;
   cloudDone?: boolean;
@@ -1011,6 +1015,19 @@ export class RegistryCore {
   }
 
   /** المدير بيعلّم رخصة إنها على جوال (للي تفعّلوا قبل 2.0.22 أو بالمفتاح الطويل). */
+  /** «وزن المبسّط» (on) أو ترقية للكامل (off). بيوصل للبرنامج بالقائمة الموقّعة (`lite: true`)، والجوال التابع بياخدها من الكمبيوتر. */
+  setLite(id: string, on: boolean): Customer {
+    const c = this.find(id);
+    if (c.phoneOf) throw new Error('النسخة المبسّطة بتنحدد على رخصة الكمبيوتر');
+    if (!!c.lite === on) return c;
+    if (on) c.lite = true;
+    else delete c.lite;
+    c.history.push({ at: new Date().toISOString(), action: on ? 'وزن المبسّط' : 'ترقية لوزن الكامل' });
+    this.note(`${c.name}: ${on ? 'صارت نسخة مبسّطة' : 'ترقية لوزن الكامل'}`, { customerId: c.id, ...(c.agentId ? { agentId: c.agentId } : {}) });
+    this.save();
+    return c;
+  }
+
   setOnPhone(id: string, on: boolean): Customer {
     const c = this.find(id);
     if (c.phoneOf) throw new Error('هاد مفتاح جوال أصلاً');
@@ -1141,7 +1158,7 @@ export class RegistryCore {
   // ───────────── أكواد التفعيل القصيرة ─────────────
 
   /** كرت تفعيل بدون بصمة. للوكيل بينخصم من رصيده هلق، وبيرجع إذا انلغى قبل ما ينستعمل. */
-  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean; only?: 'mobile' | 'pc'; cloud?: Plan; order?: string }): Card {
+  createCard(input: { name?: string; phone?: string; plan: Plan; mobile?: boolean; devices?: number; agentId?: string; flex?: boolean; only?: 'mobile' | 'pc'; cloud?: Plan; order?: string; lite?: boolean }): Card {
     const only = input.only === 'mobile' || input.only === 'pc' ? input.only : undefined;
     if (only) input = { ...input, mobile: false };
     const agent = input.agentId ? this.agent(input.agentId) : null;
@@ -1164,13 +1181,14 @@ export class RegistryCore {
       ...(agent ? { agentId: agent.id } : {}),
       ...(only ? { only } : {}),
       ...(input.cloud ? { cloud: input.cloud } : {}),
+      ...(input.lite ? { lite: true } : {}),
       ...(input.order ? { order: input.order } : {}),
       createdAt: new Date().toISOString(),
       used: [],
     };
     this.cards.push(card);
     if (agent && charged) agent.uses.push({ at: card.createdAt, customerId: card.id, action: 'issue', ...charged, plan });
-    this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : only === 'mobile' ? '، جوال بس' : only === 'pc' ? '، كمبيوتر بس' : ''})`, agent ? { agentId: agent.id } : {});
+    this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : only === 'mobile' ? '، جوال بس' : only === 'pc' ? '، كمبيوتر بس' : ''}${card.lite ? '، مبسّطة' : ''})`, agent ? { agentId: agent.id } : {});
     this.save();
     return card;
   }
@@ -1248,7 +1266,15 @@ export class RegistryCore {
     const pending = this.cards.find((x) => x.code === normalizeShortCode(codeText) && !x.void && !x.used.length);
     if (pending?.only === 'mobile' && platform !== 'mobile') throw new Error('هالكود لنسخة الجوال بس: فعّله من تطبيق وزن عالجوال.');
     if (pending?.only === 'pc' && platform === 'mobile') throw new Error('هالكود لنسخة الكمبيوتر بس: فعّله من برنامج وزن عالكمبيوتر.');
+    const fresh = pending ? this.data.customers.length : -1;
     const c = this.redeemInner(codeText, machineIds);
+    // «وزن المبسّط»: كرت مبسّط بيعمل رخصة مبسّطة، وكرت كامل على رخصة مبسّطة بيرقّيها
+    if (pending && pending.used.includes(c.id)) {
+      const pc = c.phoneOf ? this.find(c.phoneOf) : c;
+      const created = this.data.customers.length > fresh && pending.used[0] === pc.id;
+      if (pending.lite && created && !pc.lite) this.setLite(pc.id, true);
+      else if (!pending.lite && pc.lite) this.setLite(pc.id, false);
+    }
     // كرت معه «الاتصال عن بعد» (من المتجر): بينفتح أول ما يتفعّل
     if (pending?.cloud && pending.used.includes(c.id) && !pending.cloudDone) {
       pending.cloudDone = true;
@@ -1673,13 +1699,14 @@ export class RegistryCore {
     // مفتاح الجوال التابع بياخد «عن بعد» من رخصة الكمبيوتر تبعه (إذا الجوال هو الجهاز الرئيسي)
     const byId = new Map(this.data.customers.map((c) => [c.id, c]));
     const cloudOn = (c: Customer) => cloudActive(c) || (!!c.phoneOf && !!byId.get(c.phoneOf) && cloudActive(byId.get(c.phoneOf)!));
+    const liteOn = (c: Customer) => !!(c.phoneOf ? byId.get(c.phoneOf)?.lite : c.lite);
     const feed: LicenseFeed = {
       v: 1,
       issuedAt: new Date().toISOString(),
       entries: Object.fromEntries(
         this.data.customers.map((c) => [
           c.id,
-          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudOn(c) ? { cloud: true } : {}), ...(apiActive(c) ? { api: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
+          { status: c.status, expiresAt: c.expiresAt, devices: c.devices, ...(c.message ? { message: c.message } : {}), ...(cloudOn(c) ? { cloud: true } : {}), ...(apiActive(c) ? { api: true } : {}), ...(liteOn(c) ? { lite: true } : {}), ...(c.refs ? { refs: c.refs } : {}) },
         ]),
       ),
       ...(this.data.update ? { update: this.data.update } : {}),

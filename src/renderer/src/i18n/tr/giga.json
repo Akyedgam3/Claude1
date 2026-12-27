@@ -684,5 +684,8 @@
   "طريقة طباعة الإيصال": "Fiş yazdırma yöntemi",
   "تلقائي: مباشر لطابعات الكاشير المعروفة": "Otomatik: bilinen fiş yazıcılarına doğrudan",
   "مباشر للطابعة دايماً (بلا إعدادات ورق، بتقص لحالها)": "Her zaman doğrudan yazıcıya (kağıt ayarı yok, kendisi keser)",
-  "عبر تعريف الطابعة (ويندوز)": "Yazıcı sürücüsü üzerinden (Windows)"
+  "عبر تعريف الطابعة (ويندوز)": "Yazıcı sürücüsü üzerinden (Windows)",
+  "هالقسم مش بوزن المبسّط": "Bu bölüm Wazn Basit sürümünde yok",
+  "نسختك «وزن المبسّط» فيها الأشياء السريعة: البيع، الديون، العملاء، الصندوق والمواد. لتفتح كل الأقسام رقّي لوزن الكامل من عند البائع، وبياناتك كلها بتضل متل ما هي.": "«Wazn Basit» sürümünüzde hızlı işlemler var: satış, borçlar, müşteriler, kasa ve ürünler. Tüm bölümleri açmak için satıcınızdan tam Wazn'a yükseltin; tüm verileriniz olduğu gibi kalır.",
+  "مبسّط": "Basit"
 }

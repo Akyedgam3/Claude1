@@ -39,6 +39,8 @@ export interface LicenseStatus {
   cloud: boolean;
   /** «ربط الموقع (API)» مفعّل لهالترخيص (من القائمة الموقّعة). */
   api?: boolean;
+  /** «وزن المبسّط»: الشاشات السريعة بس (من القائمة الموقّعة). */
+  lite?: boolean;
   onlineEnabled: boolean;
   lastOnline?: string;
   /** وقت نشر آخر قائمة حالة وصلت لهالجهاز (حتى يتأكد البائع إنو التعديل وصل). */
@@ -174,6 +176,7 @@ export class LicenseManager {
       cloud: check.status === 'valid' && check.cloud,
       ...(check.status === 'valid' && check.api ? { api: true } : {}),
       ...(check.status === 'valid' && check.refs ? { refs: check.refs } : {}),
+      ...(check.status === 'valid' && check.lite ? { lite: true } : {}),
       onlineEnabled: this.onlineEnabled,
       ...(data.lastOnline ? { lastOnline: data.lastOnline } : {}),
       ...(this.feedOf(data) ? { feedIssuedAt: this.feedOf(data)!.issuedAt } : {}),

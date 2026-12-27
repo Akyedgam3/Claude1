@@ -9,7 +9,7 @@ import logoSmall from './assets/logo-64.png';
 import { ConfirmHost, justClosedModal, setStockQtyVisible } from './components/ui';
 import logo from './assets/logo.png';
 import { Icon } from './components/icons';
-import { NAV, navAllowed, SCREEN_PARENT, type NavItem } from './nav';
+import { liteBlocked, NAV, navAllowed, SCREEN_PARENT, setLiteNav, type NavItem } from './nav';
 import { QuickSearch } from './components/QuickSearch';
 import { Assistant, openAssistant } from './assistant/Assistant';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -424,6 +424,8 @@ export function App() {
   if (!ctx) return splash;
   // قوائم اختيار المواد (itemOptions) بتخفي الكمية إذا المستخدم ما إلو «رؤية كميات المخزون»
   setStockQtyVisible(ctx.can('stock.qty'));
+  // «وزن المبسّط»: الرخصة بتفتح الشاشات السريعة بس
+  setLiteNav(ctx.session.kind === 'local' && !!lic.lite);
 
   const visible = NAV.filter((n) => {
     if (typeof n === 'string') return true;
@@ -504,6 +506,7 @@ export function App() {
           {ctx.session.kind === 'local' && (
             <div className={`license-badge ${lic.daysLeft !== null && lic.daysLeft !== undefined && lic.daysLeft <= 7 ? 'warn' : ''}`}>
               {lic.planName}
+              {lic.lite && <small data-lite> · مبسّط</small>}
               {lic.daysLeft !== null && lic.daysLeft !== undefined && <small> · متبقٍ {lic.daysLeft} يوم</small>}
             </div>
           )}
@@ -561,7 +564,12 @@ export function App() {
           {ctx.session.viaRecovery && <div className="banner bad">دخلت برمز الاسترداد. غيّر كلمة السر الآن من الإعدادات ← حسابي.</div>}
           <OpenInvoices />
           <ErrorBoundary resetKey={`${screen.key}:${screen.param ?? ''}`}>
-            {hiddenFor(screen.key) ? (
+            {liteBlocked(screen.key) ? (
+              <div className="empty-state card" data-lite-locked>
+                <h3>هالقسم مش بوزن المبسّط</h3>
+                <p className="muted">نسختك «وزن المبسّط» فيها الأشياء السريعة: البيع، الديون، العملاء، الصندوق والمواد. لتفتح كل الأقسام رقّي لوزن الكامل من عند البائع، وبياناتك كلها بتضل متل ما هي.</p>
+              </div>
+            ) : hiddenFor(screen.key) ? (
               <div className="empty-state card">
                 <h3>هالقسم مقفول على حسابك</h3>
                 <p className="muted">صاحب المحل مخبّيه عنك من المستخدمين والصلاحيات.</p>

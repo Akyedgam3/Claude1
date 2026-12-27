@@ -50,6 +50,8 @@ export interface FeedEntry {
   api?: boolean;
   /** «جيب جارك»: كم زبون اشترك بكود الدعوة تبع هالرخصة (البرنامج بيبارك لما يزيد). */
   refs?: number;
+  /** «وزن المبسّط»: رخصة أرخص بتفتح الشاشات السريعة بس (البيع، الديون، العملاء، الصندوق...). بتترقّى للكامل من اللوحة. */
+  lite?: boolean;
 }
 
 /** إعلان نسخة جديدة من البرنامج، ينشر مع قائمة الحالة الموقّعة فلا يمكن تزويره. */
@@ -237,7 +239,7 @@ export function parseFeed(text: string, publicKeyPem: string): LicenseFeed | nul
 }
 
 export type LicenseCheck =
-  | { status: 'valid'; payload: LicensePayload; expiresAt: string | null; daysLeft: number | null; devices: number; cloud: boolean; api?: boolean; refs?: number; message?: string }
+  | { status: 'valid'; payload: LicensePayload; expiresAt: string | null; daysLeft: number | null; devices: number; cloud: boolean; api?: boolean; lite?: boolean; refs?: number; message?: string }
   | { status: 'locked'; reason: 'none' | 'invalid' | 'machine' | 'expired' | 'suspended' | 'revoked' | 'offline' | 'clock'; message: string; payload?: LicensePayload };
 
 export interface VerifyOptions {
@@ -292,8 +294,9 @@ export function checkLicense(key: string | undefined, publicKeyPem: string, opts
   const api = entry?.api === true ? { api: true } : {};
   const message = entry?.message;
   const refs = entry?.refs ? { refs: entry.refs } : {};
-  if (expiresAt === null) return { status: 'valid', payload, expiresAt, daysLeft: null, devices, cloud, ...api, ...refs, ...(message ? { message } : {}) };
+  const lite = entry?.lite === true ? { lite: true } : {};
+  if (expiresAt === null) return { status: 'valid', payload, expiresAt, daysLeft: null, devices, cloud, ...api, ...lite, ...refs, ...(message ? { message } : {}) };
   const left = new Date(expiresAt).getTime() - now.getTime();
   if (left <= 0) return { status: 'locked', reason: 'expired', message: 'انتهى الاشتراك. يرجى التجديد للمتابعة.', payload };
-  return { status: 'valid', payload, expiresAt, daysLeft: Math.ceil(left / DAY), devices, cloud, ...api, ...refs, ...(message ? { message } : {}) };
+  return { status: 'valid', payload, expiresAt, daysLeft: Math.ceil(left / DAY), devices, cloud, ...api, ...lite, ...refs, ...(message ? { message } : {}) };
 }

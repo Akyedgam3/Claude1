@@ -87,8 +87,25 @@ export const NAV: (NavItem | string)[] = [
   { key: 'settings', label: 'الإعدادات', icon: 'settings' },
 ];
 
+/**
+ * «وزن المبسّط» (رخصة `lite` للمحلات الصغيرة): الشاشات السريعة بس. الشاشات المربوطة (`SCREEN_PARENT`)
+ * بتمشي مع أصلها. البيانات ما بتتغيّر، والترقية للكامل بتفتح الباقي فوراً.
+ */
+export const LITE_SCREENS = new Set(['dashboard', 'learn', 'alerts', 'cashbox', 'pos', 'sale', 'purchase', 'debts', 'statement', 'vouchers', 'invoices', 'items', 'parties', 'reports', 'users', 'settings']);
+let liteMode = false;
+export function setLiteNav(on: boolean): void {
+  liteMode = on;
+}
+export const isLiteNav = (): boolean => liteMode;
+/** الشاشة (أو أصلها) مقفولة بالنسخة المبسّطة؟ */
+export function liteBlocked(key: string): boolean {
+  if (!liteMode) return false;
+  return !LITE_SCREENS.has(SCREEN_PARENT[key] ?? key);
+}
+
 /** الشاشة مسموحة لهالمستخدم وهالنشاط؟ */
 export function navAllowed(n: NavItem, ctx: { feature: (f: Feature) => boolean; can: (p: Permission) => boolean; user?: { role: string; hiddenScreens?: string[] } }): boolean {
+  if (liteBlocked(n.key)) return false;
   if (n.key !== 'dashboard' && ctx.user && ctx.user.role !== 'owner' && ctx.user.hiddenScreens?.includes(n.key)) return false;
   if (n.feature && !ctx.feature(n.feature)) return false;
   if (n.features && !n.features.some(ctx.feature)) return false;
