@@ -5548,3 +5548,15 @@ table.lines tr.line-added > td { animation: line-added 1.4s ease; }
 .reserve-ticket .rt-code { font-family: monospace; letter-spacing: 2px; font-size: 14px; }
 .reserve-ticket .rt-row { display: flex; justify-content: space-between; margin-top: 1.5mm; }
 .reserve-ticket .rt-foot { margin-top: 3mm; border-top: 1px dashed #000; padding-top: 2mm; }
+/* زر ↩ له خانته جنب الحذف، وعلامة «راجعة» تحت الاسم */
+body:not(.mobile) .pos-line.cart-line {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'name total total total' 'meta qty ret close' 'tag tag tag tag' 'cost cost cost cost' 'serial serial serial serial';
+}
+body:not(.mobile) .pos-line.cart-line > button.icon.line-ret { grid-area: ret; }
+body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: start; }
+.line-ret { font-size: 16px; line-height: 1; }
+/* «سلة بس» عالكمبيوتر: السطور بعمود عريض والمجاميع والدفع بعمود جنبها */
+:where(body:not(.mobile)) .pos.cart-only .pos-cart { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-auto-rows: min-content; column-gap: 18px; align-content: start; max-width: none; overflow: auto; }
+:where(body:not(.mobile)) .pos.cart-only .pos-cart > * { grid-column: 2; }
+:where(body:not(.mobile)) .pos.cart-only .pos-cart > .pos-lines { grid-column: 1; grid-row: 1 / span 30; max-height: none; min-height: 200px; }

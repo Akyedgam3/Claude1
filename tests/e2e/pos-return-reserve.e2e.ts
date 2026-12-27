@@ -1,9 +1,28 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { activate, createCompany, launch, nav, toast } from './helpers';
 
 // زبون ألبسة: ترجيع وتبديل من نقطة البيع، شكل «سلة بس»، وحجز بكود بينطبع ويلزق عالكيس والكاشير بيقراه
 test('POS: exchange, return, cart-only and reservation by code', async () => {
-  const { page, close } = await launch();
+  const { app, page, close } = await launch();
+  // بدل الطابعة: كل إيصال PDF بنفس مقاسه
+  const dir = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pos-reserve-'));
+  await app.evaluate((_e, d) => {
+    const g = globalThis as any;
+    g.__printedN = 0;
+    g.__waznPrint = async (wc: any, o: any, cb: (ok: boolean) => void) => {
+      const data = await wc.printToPDF({ printBackground: true, pageSize: { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 }, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
+      (process as any).getBuiltinModule('node:fs').writeFileSync(`${d}/printed-${++g.__printedN}.pdf`, data);
+      cb(true);
+    };
+  }, dir);
+  const printed = async () => {
+    const n = await app.evaluate(() => (globalThis as any).__printedN as number);
+    return Array.from({ length: n }, (_, i) => execFileSync('pdftotext', ['-layout', `${dir}/printed-${i + 1}.pdf`, '-']).toString());
+  };
   try {
     await activate(page);
     await createCompany(page, { name: 'ألبسة التبديل', activity: 'سوبرماركت' });
@@ -25,6 +44,7 @@ test('POS: exchange, return, cart-only and reservation by code', async () => {
     await page.locator('[data-ret-mode]').click();
     await scan('JK1');
     await expect(page.locator('[data-ret-total]')).toContainText('500');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pos-exchange.png` });
     await expect(page.locator('[data-pay-total]')).toContainText('300');
     await page.locator('[data-pay]').click();
     await toast(page, 'تم التبديل');
@@ -54,8 +74,16 @@ test('POS: exchange, return, cart-only and reservation by code', async () => {
 
     // حجز: بينحفظ مسودة وبتنطبع ورقة بلا أسماء المواد
     await scan('JK1');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pos-cart-only.png` });
     await page.locator('[data-reserve-btn]').click();
     await toast(page, 'انحفظ الحجز رقم');
+    // ورقة الحجز: الرقم والكود، بلا أسماء المواد
+    await expect.poll(async () => (await printed()).length).toBe(1);
+    const ticket = (await printed())[0]!;
+    expect(ticket).toContain('حجز رقم');
+    expect(ticket).toMatch(/D\d{5}/);
+    expect(ticket).not.toContain('جاكيت');
+    expect(ticket).not.toContain('كنزة');
     await expect(page.locator('.pos-line-wrap')).toHaveCount(0);
     st = await state();
     const d = Object.values(st.drafts) as any[];
