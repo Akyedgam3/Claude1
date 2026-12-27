@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIVITIES, can, chartFor, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
+import { ACTIVITIES, can, chartFor, escposReceipt, isReceiptPrinterName, RECEIPT_DOTS, toBitmap, type LabelBitmap, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
 import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
 import { cleanScaleConfig, readScale, readScaleConfig, scalePorts, scaleScan, writeScaleConfig } from './scale-reader';
 import { printRaw } from './raw-print';
@@ -413,7 +413,7 @@ async function printTestReceipt(name: string, width: 80 | 58 | null): Promise<bo
   }
 }
 
-async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean }): Promise<boolean | null> {
+async function printThermalIsolated(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean; direct?: 'auto' | 'on' | 'off' }): Promise<boolean | null> {
   const width = opts.paper === '58mm' ? 58 : 80;
   const dbg = contents.debugger;
   let attached = false;
@@ -461,6 +461,19 @@ async function printThermalIsolated(contents: WebContents, opts: { paper: string
 <body class="${esc(got.bodyClass)}"${attrs(data)}>${got.html}</body></html>`;
   const file = path.join(os.tmpdir(), `wazn-receipt-${process.pid}.html`);
   fs.writeFileSync(file, html, 'utf8');
+  // مباشر للطابعة (ESC/POS): بلا مقاس ورق بالتعريف، والطابعة بتقص بآخر كل إيصال
+  const direct = await directReceiptPrinter(contents, opts);
+  if (direct) {
+    try {
+      const bmp = await rasterReceipt(file, width, opts.paper === '58mm' ? '58mm' : '80mm');
+      await printRaw(direct, escposReceipt(bmp, { copies: opts.copies ?? 1 }));
+      refocus();
+      fs.rm(file, { force: true }, () => {});
+      return true;
+    } catch (e) {
+      console.error('[print] direct receipt failed, using the driver:', e);
+    }
+  }
   const pw = new BrowserWindow({ show: false, width: Math.round(width * PX_PER_MM) + 16, height: 600, useContentSize: true, webPreferences: { javascript: true, sandbox: true, contextIsolation: true } });
   try {
     await pw.loadFile(file);
@@ -497,7 +510,67 @@ async function printThermalIsolated(contents: WebContents, opts: { paper: string
   }
 }
 
-async function printOrPdf(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean; pdf?: string; size?: { w: number; h: number }; fit?: boolean }): Promise<string | boolean> {
+/** اسم الطابعة اللي منبعتلها الإيصال مباشرة، أو null = عبر التعريف. */
+async function directReceiptPrinter(contents: WebContents, opts: { printer?: string; direct?: 'auto' | 'on' | 'off' }): Promise<string | null> {
+  const mode = opts.direct ?? 'auto';
+  if (mode === 'off') return null;
+  let name = opts.printer ?? '';
+  if (!name) {
+    try {
+      // ما في طابعة مختارة: الافتراضية (لينكس بيقول)، وإلا إذا في طابعة كاشير وحدة بس على الجهاز
+      const all = await contents.getPrintersAsync();
+      const def = all.find((p) => (p.options as Record<string, string> | undefined)?.['is-default'] === 'true');
+      const pos = all.filter((p) => isReceiptPrinterName(p.name));
+      name = def?.name ?? (pos.length === 1 ? pos[0]!.name : '');
+    } catch {
+      name = '';
+    }
+  }
+  if (!name) return null;
+  return mode === 'on' || isReceiptPrinterName(name) ? name : null;
+}
+
+/** الإيصال صورة أبيض وأسود بعرض رأس الطابعة (576 نقطة لـ80 مم، 384 لـ58 مم). */
+async function rasterReceipt(file: string, widthMm: number, paper: '80mm' | '58mm'): Promise<LabelBitmap> {
+  const dots = RECEIPT_DOTS[paper];
+  const zoom = dots / (widthMm * PX_PER_MM);
+  const pw = new BrowserWindow({ show: false, width: dots, height: 800, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true, javascript: true, sandbox: true, contextIsolation: true, zoomFactor: zoom } });
+  try {
+    await pw.loadFile(file);
+    const wc = pw.webContents;
+    wc.setZoomFactor(zoom);
+    wc.debugger.attach('1.3');
+    await wc.debugger.sendCommand('Emulation.setEmulatedMedia', { media: 'print' });
+    const css = (await wc.executeJavaScript(`(async () => {
+      await document.fonts.ready.catch(() => {});
+      await Promise.all([...document.images].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 1500); }))));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const el = document.querySelector('.print-area');
+      let bottom = el ? el.getBoundingClientRect().bottom : 0;
+      for (const t of document.querySelectorAll('.thermal-doc, .print-area *')) if (t.getClientRects().length) bottom = Math.max(bottom, t.getBoundingClientRect().bottom);
+      return Math.ceil(Math.max(bottom, el ? el.scrollHeight : 0));
+    })()`)) as number;
+    const total = Math.min(16000, Math.max(40, Math.ceil(css * zoom) + 8));
+    pw.setContentSize(dots, total);
+    await new Promise((r) => setTimeout(r, 150));
+    await wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))');
+    let img = await wc.capturePage({ x: 0, y: 0, width: dots, height: total });
+    if (img.getSize().width !== dots) img = img.resize({ width: dots, quality: 'best' });
+    const { width, height } = img.getSize();
+    const bgra = img.toBitmap();
+    // BGRA ← RGBA
+    for (let i = 0; i < bgra.length; i += 4) {
+      const b = bgra[i]!;
+      bgra[i] = bgra[i + 2]!;
+      bgra[i + 2] = b;
+    }
+    return toBitmap(bgra, width, height, 170);
+  } finally {
+    if (!pw.isDestroyed()) pw.destroy();
+  }
+}
+
+async function printOrPdf(contents: WebContents, opts: { paper: string; printer?: string; copies?: number; roll?: boolean; direct?: 'auto' | 'on' | 'off'; pdf?: string; size?: { w: number; h: number }; fit?: boolean }): Promise<string | boolean> {
   if ((opts.paper === '80mm' || opts.paper === '58mm') && !opts.pdf && !opts.size) {
     try {
       const r = await printThermalIsolated(contents, opts);
@@ -1203,7 +1276,7 @@ function registerIpc(): void {
   // ── الطباعة والتصدير ──
   handle('print:raw', (printer: string, data: Uint8Array) => printRaw(String(printer ?? ''), new Uint8Array(data)));
   handle('print:printers', async () => (await win!.webContents.getPrintersAsync()).map((p) => ({ name: p.name, label: p.displayName || p.name })));
-  handle('print:run', (opts: { paper: string; printer?: string; copies?: number; roll?: boolean; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
+  handle('print:run', (opts: { paper: string; printer?: string; copies?: number; roll?: boolean; direct?: 'auto' | 'on' | 'off'; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
   handle('export:pdf', (opts: { paper: string; name: string; fit?: boolean }) => printOrPdf(win!.webContents, { paper: opts.paper, pdf: opts.name, ...(opts.fit === false ? { fit: false } : {}) }));
 
   handle('export:excel', async (name: string, sheets: ExportSheet[], format: 'xlsx' | 'csv' = 'xlsx') => {

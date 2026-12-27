@@ -265,7 +265,7 @@ export const api = {
   printers: () => inv<{ name: string; label: string }[]>('print:printers'),
   /** بايتات خام للطابعة (أوامر TSPL للملصقات، بدون تعريف ويندوز). */
   printRaw: (printer: string, data: Uint8Array) => inv<void>('print:raw', printer, data),
-  print: (o: { paper: string; printer?: string; copies?: number; roll?: boolean; size?: { w: number; h: number }; fit?: boolean }) => inv<boolean>('print:run', o),
+  print: (o: { paper: string; printer?: string; copies?: number; roll?: boolean; direct?: 'auto' | 'on' | 'off'; size?: { w: number; h: number }; fit?: boolean }) => inv<boolean>('print:run', o),
   exportPdf: (o: { paper: string; name: string; fit?: boolean }) => inv<string | false>('export:pdf', o),
   exportExcel: (name: string, sheets: ExportSheet[], format: 'xlsx' | 'csv' = 'xlsx') => inv<string | null>('export:excel', name, sheets, format),
   importExcel: () => inv<Record<string, string | number>[] | null>('import:excel'),

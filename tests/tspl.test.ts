@@ -80,3 +80,21 @@ describe('TSPL label printing', () => {
     expect(text(t).split('\x1dv0').length - 1).toBe(4);
   });
 });
+
+describe('receipt straight to the printer', () => {
+  it('knows receipt printers by name and leaves label printers alone', async () => {
+    const { isReceiptPrinterName } = await import('../src/core/tspl');
+    for (const n of ['Xprinter XP-365B (Copy 1)', 'POS-80', 'POS58 Printer', 'EPSON TM-T20II Receipt', 'RONGTA RP80', 'Wazn-80', '80mm Series Printer']) expect(isReceiptPrinterName(n), n).toBe(true);
+    for (const n of ['HP LaserJet Pro M404', 'Canon iR2520', 'Microsoft Print to PDF', 'Xprinter XP-365B Label', 'TSC TTP-244']) expect(isReceiptPrinterName(n), n).toBe(false);
+  });
+  it('trims blank rows and ends with a cut', async () => {
+    const { escposReceipt } = await import('../src/core/tspl');
+    const bits = new Uint8Array(2 * 10);
+    bits[4 * 2] = 0xff; // سطر حبر وحيد بالنص
+    const out = escposReceipt({ widthBytes: 2, height: 10, bits }, { copies: 2 });
+    const bands = [...out].filter((v, i, a) => v === 0x1d && a[i + 1] === 0x76).length;
+    expect(bands).toBe(2);
+    expect([...out.subarray(out.length - 4)]).toEqual([0x1d, 0x56, 0x42, 0x10]);
+    expect(out[11]).toBe(1); // ارتفاع الشريحة = سطر واحد بعد القص
+  });
+});

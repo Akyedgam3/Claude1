@@ -210,3 +210,40 @@ function concat(parts: Uint8Array[]): Uint8Array {
   for (const p of parts) (out.set(p, at), (at += p.length));
   return out;
 }
+
+/** عرض رأس الطباعة بالنقاط (203 dpi): 80 مم = 72 مم طباعة (576)، 58 مم = 48 مم (384). */
+export const RECEIPT_DOTS: Record<'80mm' | '58mm', number> = { '80mm': 576, '58mm': 384 };
+
+/**
+ * الإيصال مباشرة لطابعة الكاشير (ESC/POS) بلا تعريف: صورة الإيصال بطولها الحقيقي + لفّ لمكان القص + قص.
+ * هيك ما في مقاس ورق بالتعريف (لا فراغات بالنص ولا ذيل فاضي) والطابعة بتقص بين كل إيصال والتاني.
+ */
+export function escposReceipt(bitmap: LabelBitmap, o: { copies?: number; cut?: boolean } = {}): Uint8Array {
+  const img = trimBitmap(bitmap);
+  const copies = Math.round(num(o.copies ?? 1, 1, 5, 1));
+  const one = concat([...rasterBands(img), feed(3 * TSPL_DOTS_PER_MM), o.cut === false ? new Uint8Array() : new Uint8Array([0x1d, 0x56, 0x42, 0x10])]); // GS V 66 n: لفّ لمكان القص وقص
+  const parts: Uint8Array[] = [new Uint8Array([0x1b, 0x40, 0x1b, 0x33, 0x00])];
+  for (let c = 0; c < copies; c++) parts.push(one);
+  return concat(parts);
+}
+
+/** شيل الأسطر البيضا من فوق وتحت (الإيصال بيبلش وبيخلص بالحبر). */
+export function trimBitmap(b: LabelBitmap): LabelBitmap {
+  const blank = (y: number) => {
+    for (let i = y * b.widthBytes, e = i + b.widthBytes; i < e; i++) if (b.bits[i]) return false;
+    return true;
+  };
+  let top = 0;
+  let bottom = b.height;
+  while (top < bottom && blank(top)) top++;
+  while (bottom > top && blank(bottom - 1)) bottom--;
+  if (bottom <= top) return { widthBytes: b.widthBytes, height: 1, bits: new Uint8Array(b.widthBytes) };
+  return { widthBytes: b.widthBytes, height: bottom - top, bits: b.bits.slice(top * b.widthBytes, bottom * b.widthBytes) };
+}
+
+/** اسم طابعة كاشير معروفة (بتفهم ESC/POS)، فالوضع التلقائي بيبعتلها الإيصال مباشرة. */
+export function isReceiptPrinterName(name: string): boolean {
+  const n = name.toLowerCase();
+  if (/label|ملصق|barcode|zebra|tsc|godex|zd\d/.test(n)) return false;
+  return /xprinter|xp-?\d|pos[- ]?(80|58)|80\s?mm|58\s?mm|thermal|receipt|حراري|كاشير|tm-?[tm]\d|epson tm|rongta|rp\d{2,3}|gprinter|sewoo|bixolon|srp-|hprt|zjiang|zj-?\d|sunmi|star tsp|tsp\d{3}|citizen ct|ct-s\d|wazn-80|wazn-58|printer-80|printer80|black copper|bc-?\d{2}/.test(n);
+}

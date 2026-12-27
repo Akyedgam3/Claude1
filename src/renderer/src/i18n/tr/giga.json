@@ -680,5 +680,9 @@
   "تبديل": "Değişim",
   "بتنحفظ السلة حجز وبتنطبع ورقة بكود: الكاشير بيقراها فبتنفتح الفاتورة": "Sepet rezervasyon olarak kaydedilir ve kodlu fiş basılır: kasiyer okutunca fatura açılır",
   "حجز وطباعة كود": "Rezerve et ve kod bas",
-  "قدّم هالورقة للكاشير": "Bu fişi kasiyere verin"
+  "قدّم هالورقة للكاشير": "Bu fişi kasiyere verin",
+  "طريقة طباعة الإيصال": "Fiş yazdırma yöntemi",
+  "تلقائي: مباشر لطابعات الكاشير المعروفة": "Otomatik: bilinen fiş yazıcılarına doğrudan",
+  "مباشر للطابعة دايماً (بلا إعدادات ورق، بتقص لحالها)": "Her zaman doğrudan yazıcıya (kağıt ayarı yok, kendisi keser)",
+  "عبر تعريف الطابعة (ويندوز)": "Yazıcı sürücüsü üzerinden (Windows)"
 }

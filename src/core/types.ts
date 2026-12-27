@@ -151,6 +151,8 @@ export interface PrintSettings {
   showUsdEquivalent?: boolean; // إظهار المقابل بالدولار
   /** الإيصال الحراري على ورق الطابعة نفسه (بدون طول محسوب): لطابعات تعريفها بيقطّع الإيصال قطع صغيرة فاضية */
   thermalRoll?: boolean;
+  /** الإيصال الحراري مباشرة للطابعة (ESC/POS + قص) بلا مقاس ورق بالتعريف: auto = إذا اسم الطابعة طابعة كاشير معروفة */
+  thermalDirect?: 'auto' | 'on' | 'off';
   showAmountInWords?: boolean; // التفقيط
   invoicePaper?: Paper;
   receiptPaper?: Paper;

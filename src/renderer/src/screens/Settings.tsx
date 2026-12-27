@@ -789,6 +789,15 @@ function PrintTab() {
         {!IS_MOBILE && printerSelect('invoice', 'طابعة الفواتير')}
         {!IS_MOBILE && printerSelect('receipt', 'طابعة الإيصالات (حرارية)')}
         {!IS_MOBILE && (
+          <Field label="طريقة طباعة الإيصال">
+            <select data-thermal-direct value={p.thermalDirect ?? 'auto'} onChange={(e) => setP({ ...p, thermalDirect: e.target.value as 'auto' | 'on' | 'off' })}>
+              <option value="auto">تلقائي: مباشر لطابعات الكاشير المعروفة</option>
+              <option value="on">مباشر للطابعة دايماً (بلا إعدادات ورق، بتقص لحالها)</option>
+              <option value="off">عبر تعريف الطابعة (ويندوز)</option>
+            </select>
+          </Field>
+        )}
+        {!IS_MOBILE && p.thermalDirect === 'off' && (
           <label className="check" title="إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها">
             <input type="checkbox" checked={!!p.thermalRoll} onChange={(e) => setP({ ...p, thermalRoll: e.target.checked })} />
             الطابعة الحرارية بتقطّع الورق قطع فاضية؟ اطبع على مقاس ورق الطابعة
