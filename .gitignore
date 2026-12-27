@@ -9,6 +9,8 @@ playwright-report/
 www/
 web-dist/
 dist32/
+distw7/
+distw7-32/
 .claude/settings.local.json
 marketing/play-store/*.aab
 marketing/gallery/*.zip

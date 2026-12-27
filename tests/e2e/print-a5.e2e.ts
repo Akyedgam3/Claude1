@@ -23,7 +23,7 @@ test('A5 invoice fits one page, centred, in every design', async () => {
         const wc = w.webContents as any;
         wc.print = async (o: any, cb?: (ok: boolean) => void) => {
           const data = await wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: o.pageSize, ...(o.scaleFactor ? { scale: o.scaleFactor / 100 } : {}) });
-          (process as any).getBuiltinModule('node:fs').writeFileSync(`${dir}/a5-${++n}.pdf`, data);
+          ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs')).writeFileSync(`${dir}/a5-${++n}.pdf`, data);
           cb?.(true);
         };
       }

@@ -37,7 +37,7 @@ test('barcode label fills the label page exactly, and the paid stamp never cover
         const wc = w.webContents as any;
         wc.print = async (o: any, cb?: (ok: boolean) => void) => {
           const data = await wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 }, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
-          (process as any).getBuiltinModule('node:fs').writeFileSync(file, data);
+          ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs')).writeFileSync(file, data);
           cb?.(true);
         };
       }

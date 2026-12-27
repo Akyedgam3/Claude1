@@ -14,7 +14,7 @@ test('POS thermal receipt prints alone, one piece of receipt length', async () =
   await app.evaluate((_e, d) => {
     (globalThis as any).__waznPrint = async (wc: any, o: any, cb: (ok: boolean) => void) => {
       const data = await wc.printToPDF({ printBackground: true, pageSize: { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 }, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
-      (process as any).getBuiltinModule('node:fs').writeFileSync(`${d}/receipt.pdf`, data);
+      ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs')).writeFileSync(`${d}/receipt.pdf`, data);
       cb(true);
     };
   }, dir);

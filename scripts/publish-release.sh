@@ -27,6 +27,14 @@ CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/eb-nowine.cjs --win nsis --ia32 -
 ls -la dist32/Wazn-Setup-32bit.exe
 # تحديث نظام وزن (شاشات الكاشير): بيتركّب من جوّا البرنامج بدل ISO جديد
 scripts/waznos-update-bundle.sh dist/WaznOS-update.tar.gz
+# نسخة ويندوز 7 و8 (Electron 22، آخر نسخة بتشتغل عليهن): نفس الكود ببناء WAZN_LEGACY=1 (عملية رئيسية CJS + بدائل Node 16)
+rm -rf out distw7 distw7-32
+WAZN_LEGACY=1 npx electron-vite build >/dev/null
+if grep -rq MCowBQYDK2VwAyEAWu46 out/main; then echo "خطأ: مفتاح التطوير موجود بنسخة ويندوز 7!"; exit 1; fi
+W7=(-c.electronVersion=22.3.27 -c.extraMetadata.main=out/main/index.cjs)
+CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/eb-nowine.cjs --win nsis --x64 --publish never "${W7[@]}" -c.directories.output=distw7 '-c.nsis.artifactName=Wazn-Setup-Win7.${ext}' >/dev/null
+CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/eb-nowine.cjs --win nsis --ia32 --publish never "${W7[@]}" -c.directories.output=distw7-32 '-c.nsis.artifactName=Wazn-Setup-Win7-32bit.${ext}' >/dev/null
+ls -la distw7/Wazn-Setup-Win7.exe distw7-32/Wazn-Setup-Win7-32bit.exe
 
 # فرع مؤقت فوق main فيه الملف؛ الـ workflow بالمستودع العام بينشره وبيحذف الفرع
 [ -d "$UPDATES/.git" ] || git clone --depth 1 https://github.com/Akyedgam3/mizan-updates "$UPDATES"
@@ -35,6 +43,7 @@ git fetch -q --depth 1 origin main && git checkout -q -B upload-tmp FETCH_HEAD
 mkdir -p release
 cp "$OLDPWD/dist/Wazn-Setup.exe" release/
 cp "$OLDPWD/dist32/Wazn-Setup-32bit.exe" release/
+cp "$OLDPWD/distw7/Wazn-Setup-Win7.exe" "$OLDPWD/distw7-32/Wazn-Setup-Win7-32bit.exe" release/
 cp "$OLDPWD/dist/WaznOS-update.tar.gz" release/
 # تطبيق أندرويد موقّع لنفس النسخة (اختياري): WAZN_APK=/path/Wazn.apk — كل Release لازم يكون فيه Wazn.apk وإلا رابط الجوال بيخرب
 [ -n "${WAZN_APK:-}" ] && cp "$WAZN_APK" release/Wazn.apk

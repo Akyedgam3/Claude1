@@ -768,7 +768,10 @@ function registerIpc(): void {
       return 'installing';
     }
     // نسخة 32 بت: نفس الرابط بس لملف 32 بت (Wazn-Setup.exe ← Wazn-Setup-32bit.exe)
-    const url = process.arch === 'ia32' ? u.url.replace(/(Wazn|Mizan|Miyar)-Setup\.exe/i, 'Wazn-Setup-32bit.exe') : u.url;
+    // نسخة ويندوز 7/8 (Electron 22): ملفها لحالو (Wazn-Setup-Win7.exe / Wazn-Setup-Win7-32bit.exe)
+    const legacy = Number(process.versions.electron.split('.')[0]) < 23;
+    const file = `Wazn-Setup${legacy ? '-Win7' : ''}${process.arch === 'ia32' ? '-32bit' : ''}.exe`;
+    const url = u.url.replace(/(Wazn|Mizan|Miyar)-Setup\.exe/i, file);
     await shell.openExternal(url);
     return true;
   }, { allowLocked: true });

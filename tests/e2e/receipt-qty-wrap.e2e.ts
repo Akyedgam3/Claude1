@@ -13,7 +13,7 @@ test('thermal receipt: long quantity total wraps inside the paper', async () => 
     (globalThis as any).__waznPrint = async (wc: any, o: any, cb: (ok: boolean) => void) => {
       const fit = await wc.executeJavaScript(`[...document.querySelectorAll('.t-totals div')].every((d) => d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= document.documentElement.clientWidth + 1)`);
       const data = await wc.printToPDF({ printBackground: true, pageSize: { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 }, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
-      const fs = (process as any).getBuiltinModule('node:fs');
+      const fs = ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs'));
       fs.writeFileSync(`${d}/receipt.pdf`, data);
       fs.writeFileSync(`${d}/fit.txt`, String(fit));
       cb(true);
@@ -51,7 +51,7 @@ test('thermal receipt goes straight to a known receipt printer with its real len
   const dir = process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'direct-'));
   const { app, page, close } = await launch();
   await app.evaluate((_e, d) => {
-    const fs = (process as any).getBuiltinModule('node:fs');
+    const fs = ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs'));
     (globalThis as any).__waznRaw = (printer: string, data: Uint8Array) => {
       fs.writeFileSync(`${d}/raw.bin`, Buffer.from(data));
       fs.writeFileSync(`${d}/printer.txt`, printer);

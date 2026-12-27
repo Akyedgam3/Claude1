@@ -18,8 +18,11 @@ export interface Launched {
 /** يشغّل البرنامج بمجلد مستخدم مستقل (كأنه جهاز جديد). */
 export async function launch(opts: { home?: string; feedUrl?: string } = {}): Promise<Launched> {
   const home = opts.home ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mizan-e2e-'));
+  // نسخة ويندوز 7/8: WAZN_E2E_ELECTRON = Electron 22، و WAZN_E2E_APP = مجلد البناء (out فيه package.json لحالو)
+  const legacyExe = process.env['WAZN_E2E_ELECTRON'];
   const app = await electron.launch({
-    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), root],
+    ...(legacyExe ? { executablePath: legacyExe } : {}),
+    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), process.env['WAZN_E2E_APP'] ?? root],
     cwd: root,
     env: {
       ...process.env,

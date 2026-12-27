@@ -11,7 +11,7 @@ test('labels print directly to the printer with TSPL', async () => {
   const { app, page, close } = await launch();
   await app.evaluate((_e, d) => {
     (globalThis as any).__waznRaw = (printer: string, data: Uint8Array) => {
-      const fs = (process as any).getBuiltinModule('node:fs');
+      const fs = ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs'));
       fs.writeFileSync(`${d}/${printer}-${Date.now()}.bin`, Buffer.from(data));
     };
   }, dir);
@@ -49,7 +49,7 @@ test('labels print on a receipt (ESC/POS) printer with a right shift', async () 
   const { app, page, close } = await launch();
   await app.evaluate((_e, d) => {
     (globalThis as any).__waznRaw = (printer: string, data: Uint8Array) => {
-      const fs = (process as any).getBuiltinModule('node:fs');
+      const fs = ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs'));
       fs.writeFileSync(`${d}/${printer}-${Date.now()}.bin`, Buffer.from(data));
     };
   }, dir);

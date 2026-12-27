@@ -25,7 +25,7 @@ test('customized invoice prints on one page in every design and paper', async ()
       let n = 0;
       const toPdf = async (wc: any, o: any, cb?: (ok: boolean) => void) => {
           const data = await wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: typeof o.pageSize === 'object' ? { width: o.pageSize.width / 25400, height: o.pageSize.height / 25400 } : o.pageSize, ...(typeof o.pageSize === 'object' ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}), ...(o.scaleFactor ? { scale: o.scaleFactor / 100 } : {}) });
-          (process as any).getBuiltinModule('node:fs').writeFileSync(`${dir}/p-${++n}.pdf`, data);
+          ((process as any).getBuiltinModule?.('node:fs') ?? (process as any).mainModule.require('fs')).writeFileSync(`${dir}/p-${++n}.pdf`, data);
           cb?.(true);
       };
       // الحراري بينطبع بنافذة لحالها (__waznPrint)، والباقي من نافذة البرنامج
