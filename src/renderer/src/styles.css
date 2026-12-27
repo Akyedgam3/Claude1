@@ -5523,3 +5523,28 @@ table.lines tr.line-flash > td { animation: line-flash 1.2s ease 2; }
 table.lines tr.line-added > td { animation: line-added 1.4s ease; }
 @keyframes line-added { 0%, 40% { background: #bfe8cf; } }
 @media (prefers-reduced-motion: reduce) { table.lines tr.line-added > td { animation: none; background: #e3f5ea; } }
+
+/* نقطة البيع: ترجيع/تبديل، «سلة بس»، الحجز بكود */
+.pos-modes { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.pos-modes button.on { background: var(--accent-soft, #e6f2ec); }
+.pos-ret-btn { border: 1px solid #d9a3a3; color: #a33; background: transparent; }
+.pos-ret-btn.on { background: #c0392b !important; color: #fff; border-color: #c0392b; }
+.pos-ret-banner { background: #fdecea; color: #a33; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; }
+.pos-line-wrap.ret { background: #fdf1f0; border-radius: 8px; }
+.ret-tag { display: inline-block; font-size: 11px; color: #fff; background: #c0392b; border-radius: 6px; padding: 0 6px; margin-inline-end: 6px; }
+.line-ret { opacity: 0.45; }
+.line-ret.on { opacity: 1; color: #c0392b; }
+.pos-reserve-open { background: #eef6ff; color: #1d4f91; border-radius: 8px; padding: 6px 10px; margin: 6px 0; font-size: 13px; }
+.held-chip.on { outline: 2px solid var(--accent, #1f7a4d); }
+.pos-quick-results { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; max-height: 320px; overflow: auto; }
+.pos-quick-results button { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: start; }
+:where(body:not(.mobile)) .pos.cart-only { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+:where(body:not(.mobile)) .pos.cart-only .pos-products { min-height: auto; }
+:where(body:not(.mobile)) .pos.cart-only .pos-cart { width: 100%; max-width: 980px; justify-self: center; min-height: 0; }
+.reserve-ticket { text-align: center; padding: 4mm 2mm; font-size: 13px; }
+.reserve-ticket .rt-shop { font-weight: 700; font-size: 15px; }
+.reserve-ticket .rt-title { font-size: 20px; font-weight: 800; margin: 2mm 0; }
+.reserve-ticket .barcode { width: 90%; height: 16mm; }
+.reserve-ticket .rt-code { font-family: monospace; letter-spacing: 2px; font-size: 14px; }
+.reserve-ticket .rt-row { display: flex; justify-content: space-between; margin-top: 1.5mm; }
+.reserve-ticket .rt-foot { margin-top: 3mm; border-top: 1px dashed #000; padding-top: 2mm; }

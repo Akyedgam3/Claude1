@@ -4,10 +4,11 @@ import { compareItems, getItemSort } from '../components/itemSort';
 import { autoSendInvoice } from '../components/whatsapp';
 import { checkBelowCost } from '../components/cashGuard';
 import { invoiceText } from './InvoiceView';
-import { cashAccountFor, findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, type Invoice, type Item } from '../../../core';
+import { cashAccountFor, findRate, serialTokens, itemTitle, itemUnitCost, partyBalance, resolveScan, scanText, type Invoice, type Item, type SavedDraft } from '../../../core';
 import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, shownCurrencies, today, toInput, uid, useCompany } from '../api';
 import { usePrinter } from '../components/print';
 import { DiscountPair } from '../components/DiscountMode';
+import { Barcode } from '../components/print';
 import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
 import { boxLabel, cashAccounts, itemPrice, userPayBoxes } from './InvoiceEditor';
@@ -26,6 +27,15 @@ interface CartLine {
   note?: string;
   /** سعر كتبه البائع بإيده (مش سعر المادة): ما بيندمج مع سطر تاني وما بيتغيّر لحاله */
   custom?: boolean;
+  /** قطعة راجعة (ترجيع/تبديل): بتنحسب بالسالب وبتنسجّل مرتجع مبيع */
+  ret?: boolean;
+}
+
+/** حجز من نقطة البيع: مسودة مبيع بكود بينطبع ويلزق عالكيس، والكاشير بيقراه فبتنفتح السلة. */
+export const reserveCode = (n: number) => `D${String(n).padStart(5, '0')}`;
+export function reserveNumber(code: string): number | null {
+  const m = /^D0*(\d{1,9})$/i.exec(scanText(code).replace(/\s+/g, ''));
+  return m ? Number(m[1]) : null;
 }
 
 /**
@@ -119,6 +129,34 @@ export function Pos() {
     try { localStorage.setItem('wazn.pos.autoPrint', on ? '1' : '0'); } catch { /* تخزين المتصفح مقفول */ }
   };
   const [last, setLast] = useState<Invoice | null>(null);
+  // ترجيع/تبديل: القطع اللي بتنقرا بهالوضع بتنزل بالسالب
+  const [retMode, setRetMode] = useState(false);
+  const canReturn = can('returns.create');
+  // «سلة بس»: بلا شبكة المواد (البحث والقارئ والسلة)
+  const [cartOnly, setCartOnlyState] = useState(() => {
+    try {
+      return localStorage.getItem('wazn.pos.cartOnly') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setCartOnly = (v: boolean) => {
+    setCartOnlyState(v);
+    try {
+      localStorage.setItem('wazn.pos.cartOnly', v ? '1' : '0');
+    } catch {
+      /* تخزين مقفول */
+    }
+  };
+  // الحجز المفتوح بالسلة (بينحذف لما ينقبض) وورقة الحجز للطباعة
+  const [reserveId, setReserveId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(`${cartKey}.reserve`) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [ticket, setTicket] = useState<SavedDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [amountFor, setAmountFor] = useState<string | null>(null);
@@ -134,6 +172,15 @@ export function Pos() {
       /* تخزين الجهاز مقفول: السلة بتضل بالذاكرة بس */
     }
   }, [cart, partyId, discount, cur, cartKey]);
+  useEffect(() => {
+    if (!cart.length && reserveId) setReserveId(null);
+    try {
+      if (reserveId && cart.length) localStorage.setItem(`${cartKey}.reserve`, reserveId);
+      else localStorage.removeItem(`${cartKey}.reserve`);
+    } catch {
+      /* تخزين مقفول */
+    }
+  }, [cart.length, reserveId, cartKey]);
   const rates = fxRates(state, today());
   const currencies = shownCurrencies(state, cur);
   const otherCur = cur !== state.info!.baseCurrency ? state.info!.baseCurrency : (currencies.find((c) => c.code === 'USD' && c.code !== cur) ?? currencies.find((c) => c.code !== cur))?.code;
@@ -218,6 +265,7 @@ export function Pos() {
 
   const add = (item: Item, opts: { unit?: string; qty?: number; price?: number; serial?: string } = {}) => {
     const unit = opts.unit ?? '';
+    const ret = retMode && canReturn;
     // مادة بالكيلو والميزان موصول: الكمية من الميزان
     if (scaleOn && !opts.qty && !opts.serial && !item.trackSerial && isWeightUnit(unit || item.unit)) {
       void weighFor(unit || item.unit, notify).then((q) => add(item, { ...opts, qty: q ?? 1 }));
@@ -241,18 +289,22 @@ export function Pos() {
           opts = { ...opts, serial: `${opts.serial}#${n}` };
         }
         // جهاز بنفس الصنف بدون رقم بعد: منعبّي رقمه بدل ما نفتح سطر جديد
-        const empty = c.find((l) => l.itemId === item.id && l.serials.length < l.qty);
+        const empty = c.find((l) => l.itemId === item.id && !l.ret === !ret && l.serials.length < l.qty);
         if (empty) return c.map((l) => (l === empty ? { ...l, serials: [...l.serials, opts.serial!] } : l));
-        return [...c, { key: uid(), itemId: item.id, unit, qty: 1, price, serials: [opts.serial!] }];
+        return [...c, { key: uid(), itemId: item.id, unit, qty: 1, price, serials: [opts.serial!], ...(ret ? { ret: true } : {}) }];
       }
-      const same = !opts.qty && !item.trackSerial && c.find((l) => l.itemId === item.id && l.unit === unit && !l.note && !l.custom);
+      const same = !opts.qty && !item.trackSerial && c.find((l) => l.itemId === item.id && l.unit === unit && !l.note && !l.custom && !l.ret === !ret);
       if (same) return c.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l));
-      return [...c, { key: uid(), itemId: item.id, unit, qty: opts.qty ?? 1, price, serials: [] }];
+      return [...c, { key: uid(), itemId: item.id, unit, qty: opts.qty ?? 1, price, serials: [], ...(ret ? { ret: true } : {}) }];
     });
   };
   const setLine = (key: string, patch: Partial<CartLine>) => setCart((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
   const scan = (code: string) => {
+    const rn = reserveNumber(code);
+    const rv = rn !== null ? Object.values(state.drafts ?? {}).find((d) => d.number === rn && d.kind === 'sale') : undefined;
+    if (rv && !resolveScan(state, code)) return openReserve(rv);
+    if (rn !== null && !rv && !resolveScan(state, code)) return notify(`الحجز رقم ${rn} مش موجود (يمكن انقبض أو انحذف)`, 'error');
     const r = resolveScan(state, code);
     if (!r) return notify(`لا توجد مادة بالرمز ${code}`, 'error');
     if (r.item.dealerId) return notify(`«${r.item.name}» من بضاعة المورّد ${state.dealers?.[r.item.dealerId]?.name ?? ''}، بتنباع من شاشة الموردين`, 'error');
@@ -267,17 +319,24 @@ export function Pos() {
   };
 
   const mobileTab = useCartTab();
-  const subtotal = cart.reduce((s, l) => s + Math.round(l.qty * l.price), 0);
+  const saleLines = cart.filter((l) => !l.ret);
+  const retLines = cart.filter((l) => l.ret);
+  const hasRet = retLines.length > 0;
+  const subtotal = saleLines.reduce((s, l) => s + Math.round(l.qty * l.price), 0);
   const disc = parseDiscount(state, discount, cur, subtotal);
   const discountError = discountProblem(state, discount, cur, subtotal, user.role === 'owner');
   const taxes = Object.values(state.taxes).filter((t) => t.active && t.percent > 0);
   const net = subtotal - disc;
   const total = net + taxes.reduce((s, t) => s + Math.round((net * t.percent) / 100), 0);
+  // القطع الراجعة (بنفس الضرايب) بتنطرح: payTotal = الفرق اللي بيدفعه الزبون (بالسالب = منرجّعله)
+  const retSub = retLines.reduce((s, l) => s + Math.round(l.qty * l.price), 0);
+  const retTotal = retSub + taxes.reduce((s, t) => s + Math.round((retSub * t.percent) / 100), 0);
+  const payTotal = total - retTotal;
   // الصندوق الأساسي للبيع (نفس executor): العملة اللي إلها صندوق خاص بتنزل فيه، وإلا صندوق المستخدم
   const curBox = cur !== base ? cashAccountFor(state, cur) : '';
   const mainBox = curBox && curBox !== '1101' ? curBox : user.cashAccountId && state.accounts[user.cashAccountId] ? user.cashAccountId : cashAccountFor(state, cur);
   // المالك: كل الصناديق؛ الكاشير: بس اللي سمحلو فيها المالك (شام كاش...)
-  const otherBoxes = userPayBoxes(state, user).filter((b) => b.id !== mainBox && (user.role === 'owner' || (user.payBoxes ?? []).includes(b.id))); // بأي عملة: بيتحوّل بسعر اليوم
+  const otherBoxes = hasRet ? [] : userPayBoxes(state, user).filter((b) => b.id !== mainBox && (user.role === 'owner' || (user.payBoxes ?? []).includes(b.id))); // بأي عملة: بيتحوّل بسعر اليوم
   // «كامل من البنك/شام كاش» = all:<الصندوق> (كل المبلغ من هالصندوق، بدون كاش)
   const splitAll = splitBox.startsWith('all:');
   const splitId = splitAll ? splitBox.slice(4) : splitBox;
@@ -288,7 +347,7 @@ export function Pos() {
   } catch {
     splitMinor = 0;
   }
-  const cashDue = Math.max(0, total - splitMinor);
+  const cashDue = Math.max(0, payTotal - splitMinor);
   let receivedMinor = 0;
   try {
     receivedMinor = received ? parseAmount(state, received, cur) : cashDue;
@@ -296,14 +355,14 @@ export function Pos() {
     receivedMinor = 0;
   }
   // استلام حر: المجموع المطلوب = المستلم (+ جزء الصندوق التاني)، والفرق عن المجموع زيادة أو خصم
-  const freeOn = freeRecv && !taxes.length && !splitAll && cart.length > 0 && !!received.trim() && receivedMinor > 0;
+  const freeOn = freeRecv && !hasRet && !taxes.length && !splitAll && cart.length > 0 && !!received.trim() && receivedMinor > 0;
   const freeTarget = receivedMinor + splitMinor;
   const freeDiff = freeOn ? freeTarget - subtotal : 0;
   const change = freeOn ? 0 : receivedMinor - cashDue;
 
   // أزرار المبلغ المستلم: المضبوط، وأقرب مبالغ مدوّرة فوقه
   const cashSteps = useMemo(() => {
-    if (total <= 0) return [];
+    if (payTotal <= 0) return [];
     const unit = 10 ** (state.currencies[cur]?.decimals ?? 0);
     const out: number[] = [];
     // الدولار والليرة متل ما هن؛ العملات المضافة حسب قيمتها مقابل الدولار (اليورو متل الدولار، اللبنانية بالآلاف)
@@ -313,12 +372,12 @@ export function Pos() {
       steps = [5, 10, 20, 50, 100].map((x) => x * scale);
     }
     for (const step of steps) {
-      const v = Math.ceil(total / (step * unit)) * step * unit;
-      if (v > total && !out.includes(v)) out.push(v);
+      const v = Math.ceil(payTotal / (step * unit)) * step * unit;
+      if (v > payTotal && !out.includes(v)) out.push(v);
       if (out.length >= 3) break;
     }
     return out;
-  }, [total, cur, state.currencies, rates]);
+  }, [payTotal, cur, state.currencies, rates]);
 
   // سعر أقل من الكلفة: بيحمرّ بالسلة فوراً
   const belowCost = (l: CartLine): boolean => {
@@ -360,48 +419,77 @@ export function Pos() {
       payingRef.current = false;
     }
   };
+  const invoiceLines = (lines: CartLine[]) =>
+    lines.map((l) => ({
+      itemId: l.itemId,
+      qty: l.qty,
+      price: l.price,
+      ...(l.unit ? { unit: l.unit } : {}),
+      ...(serialTokens(l.serials.join(' ')).length ? { serials: serialTokens(l.serials.join(' ')) } : {}),
+      ...(l.note?.trim() ? { note: l.note.trim() } : {}),
+    }));
   const payInner = async (credit: boolean) => {
     if (!cart.length || busy) return;
     if (discountError) return notify(discountError, 'error');
     if (credit && !partyId) return notify('اختار الزبون من فوق أول، البيع على الحساب لازمه اسم', 'error');
     if (!credit && splitMinor > total) return notify('الجزء من الصندوق التاني أكبر من الإجمالي', 'error');
-    if (!credit && change < 0) return notify('المبلغ المستلم أقل من المطلوب', 'error');
+    if (!credit && payTotal > 0 && change < 0) return notify('المبلغ المستلم أقل من المطلوب', 'error');
+    if (hasRet && !canReturn) return notify('ما عندك صلاحية ترجيع', 'error');
     // استلام حر: الزيادة بتنزل على سعر أكبر سطر، والخصم خصم الفاتورة
-    const free = !credit && freeOn ? freePlan(cart, freeTarget) : null;
+    const free = !credit && freeOn ? freePlan(saleLines, freeTarget) : null;
     if (free) {
       if (free.discount > 0 && freeDiff < 0 && !can('discount.give')) return notify('ما عندك صلاحية خصم، فما فيك تستلم أقل من المجموع', 'error');
       const fp = free.discount > 0 ? discountProblem(state, toInput(state, free.discount, cur), cur, free.subtotal, user.role === 'owner') : null;
       if (fp && freeDiff < 0) return notify(fp, 'error');
     }
-    const lines = free ? free.lines : cart;
-    if (!(await checkBelowCost(state, can as (p: string) => boolean, notify, lines, cur, today()))) return;
+    const lines = free ? free.lines : saleLines;
+    if (lines.length && !(await checkBelowCost(state, can as (p: string) => boolean, notify, lines, cur, today()))) return;
     const saleTotal = free ? freeTarget : total;
     const saleDisc = free ? free.discount : disc;
     setBusy(true);
-    const res = await call<Invoice>('postInvoice', {
-      kind: 'sale',
-      date: today(),
-      partyId,
-      ...(cur !== base ? { currency: cur } : {}),
-      lines: lines.map((l) => ({
-        itemId: l.itemId,
-        qty: l.qty,
-        price: l.price,
-        ...(l.unit ? { unit: l.unit } : {}),
-        ...(serialTokens(l.serials.join(' ')).length ? { serials: serialTokens(l.serials.join(' ')) } : {}),
-        ...(l.note?.trim() ? { note: l.note.trim() } : {}),
-      })),
-      ...(saleDisc ? { discount: saleDisc } : {}),
-      taxIds: taxes.map((t) => t.id),
-      paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : saleTotal,
-      ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitId, amount: splitMinor }] } : {}),
-      notes: 'نقطة البيع',
-    });
+    const common = { date: today(), partyId, ...(cur !== base ? { currency: cur } : {}), taxIds: taxes.map((t) => t.id) };
+    let sold: Invoice | null = null;
+    if (lines.length) {
+      const res = await call<Invoice>('postInvoice', {
+        kind: 'sale',
+        ...common,
+        lines: invoiceLines(lines),
+        ...(saleDisc ? { discount: saleDisc } : {}),
+        // بالتبديل الزبون بيدفع الفرق بس، بس فاتورة المبيع بتنقبض كاملة والمرتجع بيطلع كامل من نفس الصندوق
+        paid: credit ? Math.min(Math.max(0, received ? receivedMinor : 0), total) : saleTotal,
+        ...(!credit && splitMinor > 0 ? { split: [{ cashAccountId: splitId, amount: splitMinor }] } : {}),
+        notes: hasRet ? 'نقطة البيع — تبديل' : 'نقطة البيع',
+      });
+      if (!res) return setBusy(false);
+      sold = res.value;
+      if (reserveId && state.drafts?.[reserveId]) await call('deleteDraft', reserveId, 'sale', sold.id);
+    }
+    let back: Invoice | null = null;
+    if (hasRet) {
+      const res = await call<Invoice>('postInvoice', {
+        kind: 'sale_return',
+        ...common,
+        lines: invoiceLines(retLines),
+        paid: credit ? 0 : retTotal,
+        notes: sold ? 'نقطة البيع — تبديل' : 'نقطة البيع — ترجيع',
+      });
+      if (!res) {
+        setBusy(false);
+        // البيع انسجّل والمرتجع لا: منخلّي القطع الراجعة بالسلة لحتى يعيد المحاولة
+        if (sold) {
+          setCart(retLines);
+          setLast(sold);
+        }
+        return;
+      }
+      back = res.value;
+    }
     setBusy(false);
-    if (!res) return;
-    setLast(res.value);
+    setLast(sold ?? back);
+    setRetMode(false);
     mobileTab.setTab('items');
     setCart([]);
+    setReserveId(null);
     setNoteFor(null);
     setAmountFor(null);
     refocus();
@@ -410,11 +498,116 @@ export function Pos() {
     setSplitText('');
     setDiscount('');
     setPartyId(null);
-    showThanks(state, money(state, saleTotal, cur), !credit && received ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null);
-    notify(change > 0 && !credit ? `تم البيع — الباقي للزبون: ${money(state, change, cur)}` : 'تم البيع');
-    if (autoPrint) setTimeout(() => void printer.print('receipt'), 50);
-    autoSendInvoice(state, res.value, invoiceText, notify);
+    const shown = hasRet ? payTotal : saleTotal;
+    showThanks(state, money(state, Math.abs(shown), cur), !credit && received && shown > 0 ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null);
+    if (hasRet && !credit && payTotal < 0) notify(`${sold ? 'تم التبديل' : 'تم الترجيع'} — رجّع للزبون: ${money(state, -payTotal, cur)}`);
+    else if (hasRet) notify(`${sold ? 'تم التبديل' : 'تم الترجيع'}${!credit && payTotal > 0 ? ` — الفرق: ${money(state, payTotal, cur)}${change > 0 ? ` · الباقي للزبون: ${money(state, change, cur)}` : ''}` : ''}`);
+    else notify(change > 0 && !credit ? `تم البيع — الباقي للزبون: ${money(state, change, cur)}` : 'تم البيع');
+    if (autoPrint) {
+      setTimeout(() => {
+        void (async () => {
+          await printer.print('receipt');
+          // التبديل: إيصال المبيع وبعده إيصال المرتجع
+          if (sold && back) {
+            setLast(back);
+            await new Promise((r) => setTimeout(r, 120));
+            await printer.print('receipt');
+            setLast(sold);
+          }
+        })();
+      }, 50);
+    }
+    if (sold) autoSendInvoice(state, sold, invoiceText, notify);
   };
+
+  /** فتح حجز (مسودة مبيع) بالسلة: من الكود المطبوع أو من قائمة الحجوزات. */
+  const openReserve = (d: SavedDraft) => {
+    type PosData = { pos?: { cart: CartLine[]; discount?: string } };
+    const raw = d.data as (PosData & { lines?: { itemId: string | null; unit: string; qty: string; price: string; serials: string; note?: string }[] }) | undefined;
+    let lines: CartLine[] = [];
+    if (raw?.pos?.cart) lines = raw.pos.cart.filter((l) => state.items[l.itemId]).map((l) => ({ ...l, key: uid() }));
+    else if (raw?.lines)
+      // مسودة من شاشة الفاتورة: منحوّل أسطرها
+      lines = raw.lines
+        .filter((l) => l.itemId && state.items[l.itemId] && Number(cleanNumber(l.qty || '0')) > 0)
+        .map((l) => ({ key: uid(), itemId: l.itemId!, unit: l.unit, qty: Number(cleanNumber(l.qty)), price: parsePrice(state, l.price || '0', d.currency), serials: l.serials ? l.serials.split(/\s+/).filter(Boolean) : [], ...(l.note ? { note: l.note } : {}), custom: true }));
+    if (!lines.length) return notify(`الحجز رقم ${d.number} فاضي أو موادو انحذفت`, 'error');
+    if (reserveId === d.id) return notify(`الحجز رقم ${d.number} مفتوح بالسلة`);
+    if (cart.length) setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
+    setCart(lines);
+    setCur(state.currencies[d.currency] ? d.currency : base);
+    setPartyId(d.partyId && state.parties[d.partyId] ? d.partyId : null);
+    setDiscount(raw?.pos?.discount ?? '');
+    setReceived('');
+    setRetMode(false);
+    setReserveId(d.id);
+    mobileTab.setTab('cart');
+    notify(`انفتح الحجز رقم ${d.number}${cart.length ? ' (والسلة اللي كانت انعلّقت)' : ''}`);
+    refocus();
+  };
+
+  /** «حجز وطباعة كود»: السلة بتنحفظ مسودة مبيع بالشركة، وبتنطبع ورقة فيها باركود الحجز بلا أسماء المواد. */
+  const reserve = async () => {
+    if (!cart.length || busy) return;
+    if (hasRet) return notify('شيل القطع الراجعة من السلة قبل الحجز', 'error');
+    if (discountError) return notify(discountError, 'error');
+    const wh = Object.keys(state.warehouses)[0] ?? 'main';
+    setBusy(true);
+    const res = await call<SavedDraft>('saveDraft', {
+      id: reserveId && state.drafts?.[reserveId] ? reserveId : uid(),
+      kind: 'sale',
+      date: today(),
+      partyId: partyId ?? null,
+      title: (partyId && state.parties[partyId]?.name) || 'زبون نقدي',
+      currency: cur,
+      lines: cart.map((l) => {
+        const it = state.items[l.itemId];
+        return { description: it ? itemTitle(it) : '', qty: l.qty, unit: l.unit || it?.unit || '', price: l.price, ...(l.note?.trim() ? { note: l.note.trim() } : {}) };
+      }),
+      subtotal,
+      discount: disc,
+      taxes: taxes.map((t) => ({ name: t.name, amount: Math.round((net * t.percent) / 100) })),
+      total,
+      notes: 'حجز من نقطة البيع',
+      // نفس شكل مسودة شاشة الفاتورة (بتنفتح من «المسودات» كمان) + السلة متل ما هي
+      data: {
+        partyId,
+        date: today(),
+        currency: cur,
+        rateText: '',
+        warehouseId: wh,
+        lines: cart.map((l) => ({ key: uid(), itemId: l.itemId, description: '', unit: l.unit, qty: String(l.qty), price: toInput(state, l.price, cur), discount: '', batch: '', expiry: '', serials: l.serials.join(' '), manualPrice: true, ...(l.note ? { note: l.note } : {}) })),
+        discount,
+        taxIds: taxes.map((t) => t.id),
+        paidText: null,
+        payMode: 'cash',
+        cashAccountId: '',
+        salesman: '',
+        notes: 'حجز من نقطة البيع',
+        pos: { cart, discount },
+      },
+    });
+    setBusy(false);
+    if (!res) return;
+    setTicket(res.value);
+    setCart([]);
+    setReserveId(null);
+    setPartyId(null);
+    setDiscount('');
+    setReceived('');
+    setNoteFor(null);
+    notify(`انحفظ الحجز رقم ${res.value.number} — الصق الورقة عالكيس وابعتها عالكاشير`);
+    setTimeout(() => {
+      void (async () => {
+        await printer.print('receipt');
+        setTicket(null);
+      })();
+    }, 80);
+    refocus();
+  };
+  const reservations = Object.values(state.drafts ?? {})
+    .filter((d) => d.kind === 'sale' && d.notes === 'حجز من نقطة البيع')
+    .sort((a, b) => a.number - b.number);
 
   const hold = () => {
     if (!cart.length) return;
@@ -442,10 +635,10 @@ export function Pos() {
       ? {
           lines: cart.map((l) => {
             const it = state.items[l.itemId];
-            return { name: `${it ? itemTitle(it) : ''}${l.unit ? ` (${l.unit})` : ''}`, qty: qtyText(l.qty), total: money(state, Math.round(l.qty * l.price), cur), ...(l.note ? { note: l.note } : {}) };
+            return { name: `${l.ret ? '↩ ' : ''}${it ? itemTitle(it) : ''}${l.unit ? ` (${l.unit})` : ''}`, qty: qtyText(l.qty), total: money(state, (l.ret ? -1 : 1) * Math.round(l.qty * l.price), cur), ...(l.note ? { note: l.note } : {}) };
           }),
-          totals: disc ? [{ label: 'المجموع', value: money(state, subtotal, cur) }, { label: 'الخصم', value: money(state, disc, cur) }] : [],
-          grand: money(state, total, cur),
+          totals: [...(disc ? [{ label: 'المجموع', value: money(state, subtotal, cur) }, { label: 'الخصم', value: money(state, disc, cur) }] : []), ...(hasRet ? [{ label: 'مرتجع', value: money(state, -retTotal, cur) }] : [])],
+          grand: money(state, payTotal, cur),
           paid: received && receivedMinor > 0 ? { received: money(state, receivedMinor, cur), change: money(state, Math.max(0, change), cur) } : null,
         }
       : null,
@@ -455,14 +648,36 @@ export function Pos() {
   const quickNotes = profile.quickNotes ?? [];
 
   return (
-    <div className={`pos ${mobileTab.className}`}>
+    <div className={`pos ${mobileTab.className} ${cartOnly ? 'cart-only' : ''}`} data-cart-only={cartOnly ? '1' : undefined}>
       <CartTabs tab={mobileTab.tab} setTab={mobileTab.setTab} count={cart.length} />
       <div className="pos-products">
         <div className="pos-search">
           <ScanInput onScan={scan} placeholder="امسح الباركود أو باركود الميزان..." autoFocus inputRef={scanRef} />
           <input placeholder="بحث بالاسم..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="pos-modes">
+            {canReturn && (
+              <button type="button" className={`pos-ret-btn ${retMode ? 'on' : ''}`} data-ret-mode={retMode ? '1' : '0'} onClick={() => (setRetMode(!retMode), refocus())} title="القطع اللي بتقراها بعدها بترجع (ترجيع أو تبديل)">
+                ↩ {retMode ? 'وضع الترجيع شغّال' : 'ترجيع / تبديل'}
+              </button>
+            )}
+            <button type="button" className={`ghost ${cartOnly ? 'on' : ''}`} data-cart-only-btn onClick={() => (setCartOnly(!cartOnly), refocus())} title="إخفاء/إظهار شبكة المواد">
+              <Icon name={cartOnly ? 'package' : 'receipt'} size={14} /> {cartOnly ? 'إظهار المواد' : 'سلة بس'}
+            </button>
+          </div>
         </div>
-        {categories.length > 0 && (
+        {retMode && <div className="pos-ret-banner">وضع الترجيع: كل قطعة بتقراها أو بتختارها بتنزل راجعة (بالسالب). اكبس الزر تاني لترجع للبيع.</div>}
+        {cartOnly && query.trim() && (
+          <div className="pos-quick-results">
+            {matching.slice(0, 8).map((i) => (
+              <button key={i.id} type="button" onClick={() => (add(i), setQuery(''))}>
+                <ItemName item={i} strong />
+                {i.price > 0 && priceOf(i) !== null && <small>{money(state, priceOf(i)!, cur)}</small>}
+              </button>
+            ))}
+            {!matching.length && <span className="muted">ما في مادة بهالاسم</span>}
+          </div>
+        )}
+        {!cartOnly && categories.length > 0 && (
           <div className="pos-cats">
             <button className={!category ? 'active' : ''} onClick={() => setCategory('')}>
               الكل
@@ -474,7 +689,7 @@ export function Pos() {
             ))}
           </div>
         )}
-        <div className="pos-grid">
+        {!cartOnly && <div className="pos-grid">
           {grid.map((i) => {
             const p = i.price > 0 ? priceOf(i) : null;
             return (
@@ -535,16 +750,26 @@ export function Pos() {
               </div>
             );
           })}
-        </div>
-        {matching.length > grid.length && (
+        </div>}
+        {!cartOnly && matching.length > grid.length && (
           <button type="button" className="ghost pos-more" onClick={() => setLimit(limit + 120)}>
             عرض المزيد ({matching.length - grid.length} مادة كمان) — أو ابحث بالاسم أو الباركود
           </button>
         )}
       </div>
 
-      <CartBar tab={mobileTab.tab} setTab={mobileTab.setTab} count={cart.length} total={money(state, total, cur)} />
+      <CartBar tab={mobileTab.tab} setTab={mobileTab.setTab} count={cart.length} total={money(state, payTotal, cur)} />
       <div className="pos-cart card">
+        {reservations.length > 0 && (
+          <div className="held-bar reserve-bar">
+            <span className="muted">حجوزات:</span>
+            {reservations.slice(0, 12).map((d) => (
+              <button key={d.id} className={`held-chip ${reserveId === d.id ? 'on' : ''}`} data-reserve={d.number} onClick={() => openReserve(d)} title="افتح الحجز بالسلة">
+                <Icon name="package" size={14} /> {d.number} · {d.lines.length}
+              </button>
+            ))}
+          </div>
+        )}
         {held.length > 0 && (
           <div className="held-bar">
             <span className="muted">معلّقة:</span>
@@ -612,6 +837,11 @@ export function Pos() {
           );
         })()}
         </div>
+        {reserveId && state.drafts?.[reserveId] && (
+          <div className="pos-reserve-open" data-reserve-open>
+            حجز رقم {state.drafts[reserveId]!.number} — بينشال من الحجوزات لما ينقبض
+          </div>
+        )}
         <div className="pos-lines">
           {cart.length === 0 && <p className="muted center">السلة فارغة</p>}
           {cart.map((l) => {
@@ -620,9 +850,10 @@ export function Pos() {
             const notes = (l.note ?? '').split('،').map((x) => x.trim()).filter(Boolean);
             const toggleNote = (n: string) => setLine(l.key, { note: (notes.includes(n) ? notes.filter((x) => x !== n) : [...notes, n]).join('، ') });
             return (
-              <div key={l.key} className="pos-line-wrap">
+              <div key={l.key} className={`pos-line-wrap ${l.ret ? 'ret' : ''}`} data-ret={l.ret ? '1' : undefined}>
                 <div className="pos-line cart-line">
                   <div>
+                    {l.ret && <span className="ret-tag">↩ راجعة</span>}
                     <ItemName item={item} strong />
                     <small>
                       {can('price.edit') ? (
@@ -660,7 +891,12 @@ export function Pos() {
                     <button onClick={() => setLine(l.key, { qty: l.qty + 1 })}>+</button>
                     <ScaleButton unit={l.unit || item.unit} onWeight={(q) => setLine(l.key, { qty: q })} />
                   </div>
-                  <strong className="num">{money(state, Math.round(l.qty * l.price), cur)}</strong>
+                  <strong className={`num ${l.ret ? 'bad' : ''}`}>{money(state, (l.ret ? -1 : 1) * Math.round(l.qty * l.price), cur)}</strong>
+                  {canReturn && (
+                    <button className={`icon line-ret ${l.ret ? 'on' : ''}`} title={l.ret ? 'رجّعها بيع' : 'خليها راجعة (ترجيع/تبديل)'} aria-label={l.ret ? 'بيع' : 'راجعة'} onClick={() => setLine(l.key, { ret: !l.ret })}>
+                      ↩
+                    </button>
+                  )}
                   <button className="icon line-remove" aria-label="شيل من السلة" onClick={() => setCart(cart.filter((x) => x.key !== l.key))}>
                     <Icon name="close" size={16} />
                   </button>
@@ -755,12 +991,18 @@ export function Pos() {
               <strong>{t.percent}%</strong>
             </span>
           ))}
-          <span className="grand">الإجمالي</span>
-          <strong className="grand">{money(state, total, cur)}</strong>
-          {otherCur && total > 0 && convert(total, cur, otherCur) !== null && (
+          {hasRet && (
+            <>
+              <span>مرتجع</span>
+              <strong className="bad" data-ret-total>{money(state, -retTotal, cur)}</strong>
+            </>
+          )}
+          <span className="grand">{hasRet ? (payTotal < 0 ? 'منرجّع للزبون' : 'الفرق') : 'الإجمالي'}</span>
+          <strong className={`grand ${payTotal < 0 ? 'bad' : ''}`} data-pay-total>{money(state, Math.abs(payTotal), cur)}</strong>
+          {otherCur && payTotal > 0 && convert(payTotal, cur, otherCur) !== null && (
             <>
               <span className="muted">يعادل</span>
-              <strong className="muted">{money(state, convert(total, cur, otherCur)!, otherCur)}</strong>
+              <strong className="muted">{money(state, convert(payTotal, cur, otherCur)!, otherCur)}</strong>
             </>
           )}
           {otherBoxes.length > 0 && (
@@ -781,8 +1023,8 @@ export function Pos() {
               {splitOn && !splitAll && <input className="num-input" style={{ width: '38%' }} value={splitText} placeholder="المبلغ" onChange={(e) => setSplitText(e.target.value)} inputMode="decimal" aria-label="مبلغ الصندوق التاني" />}
             </div>
           )}
-          <span>{splitOn ? 'المستلم كاش' : 'المستلم'}</span>
-          <input
+          {payTotal > 0 && <span>{splitOn ? 'المستلم كاش' : 'المستلم'}</span>}
+          {payTotal > 0 && <input
             className="num-input big-input"
             value={received}
             placeholder={toInput(state, cashDue, cur)}
@@ -790,8 +1032,8 @@ export function Pos() {
             onKeyDown={(e) => e.key === 'Enter' && void pay(false)}
             inputMode="decimal"
             title="Enter = دفع نقداً"
-          />
-          {freeOn ? (
+          />}
+          {payTotal <= 0 ? null : freeOn ? (
             <>
               <span>{freeDiff >= 0 ? 'زيادة عالسعر' : 'خصم'}</span>
               <strong className={freeDiff >= 0 ? 'good' : 'bad'} data-free-diff>
@@ -804,7 +1046,7 @@ export function Pos() {
               <strong className={change < 0 ? 'bad' : 'good'}>{money(state, Math.max(0, change), cur)}</strong>
             </>
           )}
-          {!taxes.length && (
+          {!taxes.length && !hasRet && (
             <label className="check pos-free" style={{ gridColumn: '1 / -1' }} title="المبلغ اللي بتكتبو بالمستلم بيصير سعر البيعة: إذا أكتر من المجموع بينحسب زيادة عالسعر، وإذا أقل بينحسب خصم">
               <input type="checkbox" checked={freeRecv} onChange={(e) => setFreeRecv(e.target.checked)} data-free-recv /> استلام حر (المستلم هو السعر)
             </label>
@@ -821,8 +1063,8 @@ export function Pos() {
           )}
         </div>
         <div className="pos-pay">
-          <button className="primary big" disabled={busy || !cart.length} onClick={() => pay(false)}>
-            دفع نقداً
+          <button className="primary big" disabled={busy || !cart.length} onClick={() => pay(false)} data-pay>
+            {hasRet ? (payTotal < 0 ? 'رجّع للزبون' : saleLines.length ? 'تبديل' : 'ترجيع') : 'دفع نقداً'}
           </button>
           {can('sales.credit') && (
             <button className="big" disabled={busy || !cart.length} title={partyId ? undefined : 'اختار الزبون أول'} onClick={() => pay(true)}>
@@ -835,6 +1077,11 @@ export function Pos() {
             <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} />
             طباعة الإيصال تلقائياً
           </label>
+          {cart.length > 0 && !hasRet && can('sales.create') && (
+            <button className="ghost" onClick={() => void reserve()} disabled={busy} data-reserve-btn title="بتنحفظ السلة حجز وبتنطبع ورقة بكود: الكاشير بيقراها فبتنفتح الفاتورة">
+              <Icon name="printer" size={14} /> حجز وطباعة كود
+            </button>
+          )}
           {cart.length > 0 && (
             <button className="ghost" onClick={hold} title="خلّي هالفاتورة على جنب وخدم زبون تاني">
               <Icon name="prev" size={14} /> تعليق الفاتورة
@@ -861,11 +1108,44 @@ export function Pos() {
           </span>
         </div>
       </div>
-      {last && (
+      {ticket ? (
         <div className="print-only">
-          <InvoiceDocument inv={last} />
+          <ReserveTicket draft={ticket} />
         </div>
+      ) : (
+        last && (
+          <div className="print-only">
+            <InvoiceDocument inv={last} />
+          </div>
+        )
       )}
+    </div>
+  );
+}
+
+/** ورقة الحجز اللي بتنلزق عالكيس: رقم وباركود وعدد القطع، بلا أسماء المواد (خصوصية الزبون). */
+function ReserveTicket({ draft }: { draft: SavedDraft }) {
+  const { state } = useCompany();
+  const pieces = draft.lines.reduce((s, l) => s + l.qty, 0);
+  return (
+    <div className="thermal-doc print-area reserve-ticket" data-reserve-ticket>
+      <div className="rt-shop">{state.info?.name}</div>
+      <div className="rt-title">حجز رقم {draft.number}</div>
+      <Barcode value={reserveCode(draft.number)} height={50} />
+      <div className="rt-code">{reserveCode(draft.number)}</div>
+      <div className="rt-row">
+        <span>عدد القطع</span>
+        <b>{qtyText(pieces)}</b>
+      </div>
+      <div className="rt-row">
+        <span>المبلغ</span>
+        <b>{money(state, draft.total, draft.currency)}</b>
+      </div>
+      <div className="rt-row muted">
+        <span>{state.users[draft.createdBy]?.displayName ?? ''}</span>
+        <span>{new Date(draft.createdAt).toLocaleString('ar-SY-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</span>
+      </div>
+      <div className="rt-foot">قدّم هالورقة للكاشير</div>
     </div>
   );
 }
