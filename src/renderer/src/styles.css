@@ -5564,3 +5564,6 @@ body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: s
 .thermal-doc .t-totals div { gap: 6px; }
 .thermal-doc .t-totals div > span { flex: 0 0 auto; }
 .thermal-doc .t-totals div > strong { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: end; }
+
+/* بحث بعمليات الإنتاج */
+.production-search { width: 100%; margin: 4px 0 10px; }

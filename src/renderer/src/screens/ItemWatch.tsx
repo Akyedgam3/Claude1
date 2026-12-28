@@ -30,7 +30,7 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   const categories = useMemo(() => [...new Set(Object.values(state.items).map((i) => i.category).filter(Boolean) as string[])].sort(), [state.items]);
 
   const rows = useMemo(() => {
-    const list = all.filter((r) => itemMatches(r.item, query) && (!category || r.item.category === category)).filter((r) => (show === 'sold' ? r.soldQty !== 0 : show === 'loss' ? r.profit < 0 : show === 'nocost' ? r.noCost : true));
+    const list = all.filter((r) => itemMatches(r.item, query) && (!category || r.item.category === category)).filter((r) => (show === 'sold' ? r.soldQty !== 0 : show === 'loss' ? isLoss(r) : show === 'nocost' ? r.noCost : true));
     const by: Record<Sort, (a: ItemSummary, b: ItemSummary) => number> = {
       profit: (a, b) => b.profit - a.profit,
       loss: (a, b) => a.profit - b.profit,
@@ -43,7 +43,7 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   }, [all, query, category, sort, show]);
 
   const t = rows.reduce((s, r) => ({ revenue: s.revenue + r.revenue, cost: s.cost + r.cost, profit: s.profit + r.profit }), { revenue: 0, cost: 0, profit: 0 });
-  const losing = all.filter((r) => r.profit < 0).length;
+  const losing = all.filter(isLoss).length;
   const noCost = all.filter((r) => r.noCost).length;
 
   if (open && state.items[open]) return <ItemDetail itemId={open} onBack={() => setOpen(null)} period={period} setPeriod={setPeriod} warehouse={wh} setWarehouse={setWarehouse} />;
@@ -130,7 +130,8 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
               <tr key={r.item.id} className="clickable" onClick={() => setOpen(r.item.id)}>
                 <td>
                   <ItemName item={r.item} />
-                  {showCost && r.profit < 0 && <span className="tag bad">خسارة</span>}
+                  {showCost && isLoss(r) && <span className="tag bad">خسارة</span>}
+                  {r.soldQty < 0 && <span className="tag warn" data-net-return title="المرتجع بهالفترة أكتر من المبيع">مرتجع أكتر من المبيع</span>}
                   {showCost && r.noCost && <span className="tag bad">بلا تكلفة</span>}
                   <small className="muted"> {r.item.code}</small>
                 </td>
@@ -288,4 +289,9 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
       </div>
     </div>
   );
+}
+
+/** خسارة حقيقية = انباعت بأقل من تكلفتها؛ مش لما المرتجع بالفترة أكتر من المبيع (الربح بيطلع سالب بس هو ربح فواتير قديمة رجع) */
+function isLoss(r: { profit: number; soldQty: number }): boolean {
+  return r.profit < 0 && r.soldQty > 0;
 }

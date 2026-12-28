@@ -1,7 +1,7 @@
 // لوحة الإدارة (2.0): أرقام فترة كاملة مع مقارنة بالفترة اللي قبلها، اتجاه المبيعات والربح، ساعات وأيام الذروة،
 // أفضل المواد والزباين والموظفين، المواد الراكدة، طرق الدفع، المصاريف، وأعمار الديون.
 // كله قراءة بس من الحالة (ما في ولا حدث جديد)، والربح من نفس قيود قائمة الدخل حتى تطابق التقارير حرفياً.
-import { cashBoxes, dailyProfit, receivablesAging, salesByItem, salesByPerson } from './reports';
+import { cashBoxes, dailyProfit, invoiceProfit, receivablesAging, salesByItem, salesByPerson } from './reports';
 import type { CompanyState, Invoice } from './types';
 
 export interface Range {
@@ -199,17 +199,24 @@ export function topItems(state: CompanyState, r: Range, by: 'revenue' | 'profit'
     .slice(0, n);
 }
 
-/** أفضل الزباين بالفترة (صافي المبيع بعد المرتجع) */
-export function topCustomers(state: CompanyState, r: Range, n = 8): TopRow[] {
-  const map = new Map<string, TopRow>();
+/** أفضل الزباين بالفترة (صافي المبيع بعد المرتجع): حسب المبلغ أو الربح أو عدد الفواتير */
+export function topCustomers(state: CompanyState, r: Range, n = 8, by: 'revenue' | 'profit' | 'count' = 'revenue'): (TopRow & { revenue: number; profit: number; count: number })[] {
+  const map = new Map<string, TopRow & { revenue: number; profit: number; count: number }>();
   for (const inv of state.invoices) {
     if (!live(inv) || !inv.partyId || !inRange(inv.date, r) || (inv.kind !== 'sale' && inv.kind !== 'sale_return')) continue;
-    const row = map.get(inv.partyId) ?? { id: inv.partyId, name: state.parties[inv.partyId]?.name ?? '', value: 0, extra: 0 };
-    row.value += (inv.kind === 'sale' ? 1 : -1) * invoiceBase(state, inv);
-    if (inv.kind === 'sale') row.extra = (row.extra ?? 0) + 1;
+    const row = map.get(inv.partyId) ?? { id: inv.partyId, name: state.parties[inv.partyId]?.name ?? '', value: 0, extra: 0, revenue: 0, profit: 0, count: 0 };
+    const sign = inv.kind === 'sale' ? 1 : -1;
+    row.revenue += sign * invoiceBase(state, inv);
+    if (by === 'profit') row.profit += sign * invoiceProfit(state, inv).profit;
+    if (inv.kind === 'sale') row.count++;
     map.set(inv.partyId, row);
   }
-  return [...map.values()].filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, n);
+  const rows = [...map.values()].filter((x) => x.revenue > 0);
+  for (const x of rows) {
+    x.extra = x.count;
+    x.value = by === 'profit' ? x.profit : by === 'count' ? x.count : x.revenue;
+  }
+  return rows.filter((x) => x.value > 0).sort((a, b) => b.value - a.value || b.revenue - a.revenue).slice(0, n);
 }
 
 /** مبيعات كل موظف (اللي عمل الفاتورة) */

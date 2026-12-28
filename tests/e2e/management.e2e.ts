@@ -16,6 +16,12 @@ test('management dashboard with demo data: kpis, chart, notes, period switch', a
     await expect(page.locator('.mgmt-chart svg')).toBeVisible();
     expect(await page.locator('.mgmt-chart svg rect.bar-rev').count()).toBe(90);
     await expect(page.locator('.mgmt-notes li').first()).toBeVisible();
+    // أفضل الزباين: بالمبلغ / بالربح / بعدد الفواتير
+    const cust = page.locator('section.card', { has: page.locator('[data-cust-by]') });
+    await cust.getByRole('button', { name: 'بعدد الفواتير' }).click();
+    await expect(cust.locator('.mgmt-seg .active')).toHaveText('بعدد الفواتير');
+    await cust.getByRole('button', { name: 'بالربح' }).click();
+    await expect(cust).toContainText('فاتورة');
     if (process.env.SHOT) {
       for (let i = 0; i < 4; i++) {
         await page.evaluate((y) => document.querySelector('.page.mgmt')?.closest('main, .content, .main')?.scrollTo(0, y), i * 780);

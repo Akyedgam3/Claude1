@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { dateText, money, qtyText, today, uid, useCompany } from '../api';
-import { askConfirm, Empty, Field, itemOptions, Modal, PageHeader, Picker } from '../components/ui';
+import { askConfirm, Empty, Field, itemOptions, Modal, normalize, PageHeader, Picker } from '../components/ui';
 import { DocHeader, PrintButtons } from '../components/print';
 import type { Production as ProductionRec } from '../../../core';
 import { Icon } from '../components/icons';
@@ -15,6 +15,7 @@ export function Production() {
   const [viewing, setViewing] = useState<string | null>(null);
   // البيان (تفاصيل الطبخة) والتكاليف غير المخزنية (كهربا، أجار...)
   const [memo, setMemo] = useState('');
+  const [search, setSearch] = useState('');
   const [extras, setExtras] = useState<ExtraCostRow[]>([]);
   // الكميات الحقيقية اللي دخلت بالطبخة (null = حسب الوصفة)
   const [custom, setCustom] = useState<{ key: string; itemId: string; qty: string }[] | null>(null);
@@ -163,6 +164,7 @@ export function Production() {
       </section>
       <section className="card">
         <h3>آخر عمليات الإنتاج</h3>
+        {state.productions.length > 0 && <input className="production-search" data-production-search type="search" placeholder="ابحث برقم العملية أو المنتج أو المادة الخام أو البيان..." value={search} onChange={(e) => setSearch(e.target.value)} />}
         {state.productions.length === 0 ? (
           <p className="muted">لا يوجد</p>
         ) : (
@@ -177,7 +179,7 @@ export function Production() {
               </tr>
             </thead>
             <tbody>
-              {[...state.productions].filter((p) => !(p.voided && state.productions.some((x) => x.replaces === p.id))).sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0, 100).map((p) => (
+              {[...state.productions].filter((p) => !(p.voided && state.productions.some((x) => x.replaces === p.id))).filter((p) => productionMatches(state, p, search)).sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0, search.trim() ? 500 : 100).map((p) => (
                 <tr key={p.id} className={p.voided ? 'voided' : ''}>
                   <td>{p.number}</td>
                   <td>{dateText(p.date)}</td>
@@ -336,4 +338,13 @@ function ProductionView({ p, showCost, onClose }: { p: ProductionRec; showCost: 
       </div>
     </Modal>
   );
+}
+
+/** البحث بعمليات الإنتاج: الرقم، التاريخ، المنتجات، المواد الخام، البيان (كل الكلمات لازم تكون موجودة) */
+function productionMatches(state: ReturnType<typeof useCompany>['state'], p: ProductionRec, q: string): boolean {
+  const words = q.split(/\s+/).map(normalize).filter(Boolean);
+  if (!words.length) return true;
+  const names = [...p.outputs, ...p.inputs].map((x) => { const it = state.items[x.itemId]; return `${it?.name ?? ''} ${it?.code ?? ''}`; });
+  const hay = normalize([String(p.number), p.date, dateText(p.date), p.memo ?? '', ...names].join(' '));
+  return words.every((w) => hay.includes(w));
 }

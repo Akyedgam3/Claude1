@@ -61,6 +61,7 @@ export function Management() {
   const [custom, setCustom] = useState<Range>(() => presetRange('month', d));
   const [compare, setCompare] = useState(true);
   const [itemsBy, setItemsBy] = useState<'revenue' | 'profit' | 'qty'>('revenue');
+  const [custBy, setCustBy] = useState<'revenue' | 'profit' | 'count'>('revenue');
   const range: Range = preset === 'custom' ? (custom.from <= custom.to ? custom : { from: custom.to, to: custom.from }) : presetRange(preset, d);
   const prev = previousRange(range);
   const pickPreset = (p: Preset) => {
@@ -90,7 +91,7 @@ export function Management() {
       trend: trend(state, range),
       rhythm,
       items: { revenue: topItems(state, range, 'revenue'), profit: topItems(state, range, 'profit'), qty: topItems(state, range, 'qty') },
-      customers: topCustomers(state, range),
+      customers: { revenue: topCustomers(state, range), profit: profits ? topCustomers(state, range, 8, 'profit') : [], count: topCustomers(state, range, 8, 'count') },
       users: topUsers(state, range),
       slow: slowItems(state, range, 6),
       mix: paymentMix(state, range),
@@ -101,7 +102,7 @@ export function Management() {
       stockValue: sr.reduce((t, r) => t + r.value, 0),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, range.from, range.to, d]);
+  }, [state, range.from, range.to, d, profits]);
 
   const m = (v: number) => money(state, v);
   const { now, before } = data;
@@ -208,8 +209,33 @@ export function Management() {
           </section>
 
           <section className="card">
-            <h3>أفضل الزباين</h3>
-            <Bars rows={data.customers.map((r) => ({ id: r.id, name: r.name, value: r.value, label: m(r.value), sub: `${r.extra} فاتورة` }))} empty="ما في مبيعات لزباين بأسماءهن" onRow={() => navigate('parties')} />
+            <div className="mgmt-head">
+              <h3>أفضل الزباين</h3>
+              <div className="mgmt-seg" data-cust-by>
+                <button type="button" className={custBy === 'revenue' ? 'active' : ''} onClick={() => setCustBy('revenue')}>
+                  بالمبلغ
+                </button>
+                {profits && (
+                  <button type="button" className={custBy === 'profit' ? 'active' : ''} onClick={() => setCustBy('profit')}>
+                    بالربح
+                  </button>
+                )}
+                <button type="button" className={custBy === 'count' ? 'active' : ''} onClick={() => setCustBy('count')}>
+                  بعدد الفواتير
+                </button>
+              </div>
+            </div>
+            <Bars
+              rows={data.customers[custBy === 'profit' && !profits ? 'revenue' : custBy].map((r) => ({
+                id: r.id,
+                name: r.name,
+                value: r.value,
+                label: custBy === 'count' ? `${r.count} فاتورة` : m(r.value),
+                sub: custBy === 'count' ? m(r.revenue) : custBy === 'profit' ? `${m(r.revenue)} · ${r.count} فاتورة` : `${r.count} فاتورة`,
+              }))}
+              empty="ما في مبيعات لزباين بأسماءهن"
+              onRow={() => navigate('parties')}
+            />
           </section>
 
           <section className="card">

@@ -51,6 +51,13 @@ test('due date from party terms, overdue in red; production preview', async () =
     await page.screenshot({ path: 'test-results/production-view.png' });
     await page.keyboard.press('Escape');
     await expect(page.locator('body')).toContainText('طبخة الصبح');
+    // البحث بعمليات الإنتاج (طلب زبون حلويات)
+    const prodRows = page.locator('tr', { has: page.getByRole('button', { name: 'معاينة' }) });
+    const allRows = await prodRows.count();
+    await page.locator('[data-production-search]').fill('طبخة الصبح');
+    await expect(prodRows).toHaveCount(1);
+    await page.locator('[data-production-search]').fill('');
+    await expect(prodRows).toHaveCount(allRows);
     await page.locator('tr', { hasText: 'طبخة الصبح' }).getByRole('button', { name: 'معاينة' }).click();
     await expect(page.locator('.modal')).toContainText('تكاليف غير مخزنية');
     await expect(page.locator('.modal')).toContainText('كهربا');

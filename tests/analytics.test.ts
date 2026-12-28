@@ -57,6 +57,12 @@ describe('management dashboard analytics', () => {
     expect(trend(l.state, { from: '2026-01-01', to: '2026-11-30' }).map((p) => p.key)).toHaveLength(11);
     expect(topItems(l.state, r, 'revenue')[0]).toMatchObject({ id: 'a', value: 7500 });
     expect(topCustomers(l.state, r).map((c) => c.id)).toEqual(['c1', 'c2']);
+    // حسب الربح وعدد الفواتير: نفس الزباين، والقيمة = الربح / عدد فواتير المبيع
+    const byProfit = topCustomers(l.state, r, 8, 'profit');
+    expect(byProfit.every((c) => c.value === c.profit && c.profit > 0)).toBe(true);
+    const byCount = topCustomers(l.state, r, 8, 'count');
+    expect(byCount.every((c) => c.value === c.count && c.count > 0)).toBe(true);
+    expect(byCount.reduce((t, c) => t + c.count, 0)).toBe(l.state.invoices.filter((i) => i.kind === 'sale' && i.partyId && i.date >= r.from && i.date <= r.to).length);
     expect(paymentMix(l.state, r)).toEqual({ cash: 10500, partial: 0, credit: 6000 });
     expect(slowItems(l.state, r).map((s) => s.id)).toEqual(['z']);
     expect(salesRhythm(l.state, r).weekdays.reduce((a, b) => a + b, 0)).toBe(16500);

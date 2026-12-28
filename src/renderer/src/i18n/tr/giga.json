@@ -687,5 +687,10 @@
   "عبر تعريف الطابعة (ويندوز)": "Yazıcı sürücüsü üzerinden (Windows)",
   "هالقسم مش بوزن المبسّط": "Bu bölüm Wazn Basit sürümünde yok",
   "نسختك «وزن المبسّط» فيها الأشياء السريعة: البيع، الديون، العملاء، الصندوق والمواد. لتفتح كل الأقسام رقّي لوزن الكامل من عند البائع، وبياناتك كلها بتضل متل ما هي.": "«Wazn Basit» sürümünüzde hızlı işlemler var: satış, borçlar, müşteriler, kasa ve ürünler. Tüm bölümleri açmak için satıcınızdan tam Wazn'a yükseltin; tüm verileriniz olduğu gibi kalır.",
-  "مبسّط": "Basit"
+  "مبسّط": "Basit",
+  "بعدد الفواتير": "Fatura sayısına göre",
+  "{0} · {1} فاتورة": "{0} · {1} fatura",
+  "مرتجع أكتر من المبيع": "İade satıştan fazla",
+  "المرتجع بهالفترة أكتر من المبيع": "Bu dönemde iade satıştan fazla",
+  "ابحث برقم العملية أو المنتج أو المادة الخام أو البيان...": "İşlem no, ürün, hammadde veya açıklama ile ara..."
 }
