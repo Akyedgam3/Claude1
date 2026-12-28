@@ -23,6 +23,10 @@ test('lite edition: only the quick screens, then upgrade opens everything', asyn
     await expect(page.locator('[data-lite]')).toBeVisible({ timeout: 20_000 });
     for (const k of ['pos', 'sale', 'debts', 'parties', 'cashbox', 'items']) await expect(side.locator(`[data-nav="${k}"]`)).toBeVisible();
     for (const k of ['journal', 'accounts', 'management', 'stock']) await expect(side.locator(`[data-nav="${k}"]`)).toHaveCount(0);
+    // الرئيسية: ما في أزرار لشاشات مقفولة (لوحة الإدارة، عرض سعر)
+    await expect(page.locator('.dash-mgmt')).toHaveCount(0);
+    await expect(page.locator('.quick-actions button', { hasText: 'عرض سعر' })).toHaveCount(0);
+    await expect(page.locator('.quick-actions button', { hasText: 'نقطة البيع' })).toBeVisible();
     await nav(page, 'الديون');
     await page.screenshot({ path: 'test-results/screens/lite-edition.png' });
     // الترقية من اللوحة: القائمة الجديدة بتوصل وبتنفتح الأقسام

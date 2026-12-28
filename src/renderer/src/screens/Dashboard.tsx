@@ -12,7 +12,7 @@ import { useAlerts } from './Alerts';
 import { Modal } from '../components/ui';
 import { AdhkarStrip, HeroClock } from '../components/HeroClock';
 import { DASH_CARDS, useDashLayout, type DashLayout } from './dashboard-layout';
-import { NAV, navAllowed, type NavItem } from '../nav';
+import { liteBlocked, NAV, navAllowed, type NavItem } from '../nav';
 
 export function Dashboard() {
   const ctx = useCompany();
@@ -173,7 +173,9 @@ export function Dashboard() {
     { id: 'count', label: 'الجرد', icon: 'check', cls: 'big', ok: can('stock.adjust'), go: () => navigate('stock', 'count'), extra: true },
     ...NAV.filter((n): n is NavItem => typeof n !== 'string' && n.key !== 'dashboard' && navAllowed(n, ctx)).map((n) => ({ id: `nav:${n.key}`, label: n.label, icon: n.icon, cls: 'big', ok: true, go: () => navigate(n.key), extra: true })),
   ];
-  const availActions = ACTIONS.filter((x) => x.ok).filter((x, i, arr) => !x.id.startsWith('nav:') || !arr.some((y) => !y.extra && y.id === x.id.slice(4)));
+  // «وزن المبسّط»: أزرار الشاشات المقفولة ما بتطلع
+  const actionScreen = (id: string) => (id.startsWith('nav:') ? id.slice(4) : id === 'addStock' || id === 'count' ? 'stock' : id);
+  const availActions = ACTIONS.filter((x) => x.ok && !liteBlocked(actionScreen(x.id))).filter((x, i, arr) => !x.id.startsWith('nav:') || !arr.some((y) => !y.extra && y.id === x.id.slice(4)));
   const visibleActions = (layout.actions ?? availActions.filter((x) => !x.extra).map((x) => x.id)).map((id) => availActions.find((x) => x.id === id)).filter((x): x is (typeof ACTIONS)[number] => !!x);
   const visibleStats = layout.stats.map((id) => avail.find((x) => x.id === id)).filter((x): x is (typeof STATS)[number] => !!x);
 
@@ -192,7 +194,7 @@ export function Dashboard() {
         </div>
         {shown('clock') && <HeroClock />}
         <div className="dash-head-actions">
-          {can('reports.financial') && (
+          {can('reports.financial') && !liteBlocked('management') && (
             <button className="primary dash-mgmt" onClick={() => navigate('management')} title="تحليل كامل للشغل: الفترة، المقارنة، الأفضل، الذروة، المصاريف والديون">
               <Icon name="chart" size={18} /> لوحة الإدارة
             </button>
