@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:A;src:url(../fonts/alexandria-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:A;src:url(../fonts/alexandria-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;font-family:A}
+.pg{position:relative;width:1080px;overflow:hidden;direction:rtl;background:linear-gradient(158deg,#fbfdfb 0%,#eef5f0 52%,#dcefe6 100%);color:#0b2a24}
+.orb{position:absolute;border-radius:50%}
+.crop{position:absolute;overflow:hidden;background:#fff;box-shadow:0 40px 80px -30px rgba(6,50,40,.45),0 14px 30px -14px rgba(6,50,40,.3)}
+.crop img{position:absolute;max-width:none}
+.t{position:absolute;left:0;right:0;text-align:center;font-weight:900;white-space:nowrap;letter-spacing:-.01em}
+.hl{background:linear-gradient(135deg,#17a587,#0f7a65);color:#fff;border-radius:.26em;padding:0 .22em;box-shadow:0 .12em .3em -.08em rgba(15,110,92,.55)}
+.bub{position:absolute;background:#fff;border-radius:60px;box-shadow:0 40px 80px -30px rgba(6,50,40,.45);font-weight:900;padding:34px 60px;white-space:nowrap}
+.bub:after{content:'';position:absolute;bottom:-34px;right:110px;border:22px solid transparent;border-top:34px solid #fff;border-right:26px solid #fff}
+.tag{position:absolute;font-weight:800;color:#fff;border-radius:999px;padding:0 .6em;white-space:nowrap;box-shadow:0 14px 26px -10px rgba(15,110,92,.6)}
+.g{background:linear-gradient(135deg,#17a587,#0f7a65)}.r{background:linear-gradient(135deg,#f0524f,#d92d2a);box-shadow:0 14px 26px -10px rgba(217,45,42,.6)}.w{background:#fff;color:#0f6e5c}
+.chips{position:absolute;left:60px;right:60px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.chip{background:#fff;border-radius:999px;padding:12px 28px;font-weight:800;font-size:34px;color:#0f6e5c;box-shadow:0 16px 30px -18px rgba(6,50,40,.45);white-space:nowrap}
+.chip b{color:#14957c}
+.foot{position:absolute;left:0;right:0;bottom:0;background:radial-gradient(120% 140% at 30% 0%,#1fb393 0%,#12806a 45%,#0b5b4b 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 60px}
+.foot .site{background:#fff;color:#0f6e5c;border-radius:999px;padding:10px 34px;font-weight:900;direction:ltr}
+.foot .ph{direction:ltr;font-weight:800;text-align:left;line-height:1.35}
+.foot .wa{font-weight:700;opacity:.85}
+.phone{position:absolute;width:408px;height:862px;border-radius:54px;background:linear-gradient(145deg,#313c38,#0c1210 38%,#161d1a 70%,#2a3430);box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.2),0 70px 120px -34px rgba(6,50,40,.5);transform-origin:50% 50%}
+.phone img{position:absolute;left:9px;top:9px;width:390px;height:844px;border-radius:45px}
+.menu{position:absolute;width:320px;border-radius:34px;overflow:hidden;background:#0d3a30;box-shadow:0 60px 110px -34px rgba(6,50,40,.55);transform-origin:50% 0}
+.menu img{width:320px;display:block}
+.strike{position:absolute;height:16px;background:#e0403d;border-radius:10px;box-shadow:0 6px 14px rgba(217,45,42,.4)}
+.logo{position:absolute;border-radius:22%;box-shadow:0 30px 50px -20px rgba(0,40,30,.5)}
+</style></head><body><div id="root"></div>
+<script>
+const IM={pos2:[1170,2532],'debts-tall':[1170,6198],'cash-tall':[1170,4773],'stmt-tall':[1170,3837]};
+const BOX=__BOX__; // من shots/boxes.json
+function crop(name,b,x,y,k,rot=0,offY=0){const ih=IM[name][1]*(390/IM[name][0]);return `<div class="crop" style="left:${x}px;top:${y}px;width:${b.w}px;height:${b.h}px;border-radius:${b.r||16}px;transform:scale(${k}) rotate(${rot}deg);transform-origin:0 0"><img src="../shots/${name}.png" style="width:390px;height:${ih}px;left:${-b.x}px;top:${-(b.y+offY)}px"></div>`}
+const orbs=(h)=>`<div class="orb" style="width:1100px;height:1100px;left:420px;top:-300px;background:radial-gradient(closest-side,rgba(95,224,191,.55),rgba(255,255,255,0))"></div><div class="orb" style="width:900px;height:900px;left:-380px;top:${h*0.45}px;background:radial-gradient(closest-side,rgba(255,216,134,.45),rgba(255,255,255,0))"></div>`;
+const foot=(h,s=1)=>`<div class="foot" style="height:${h}px"><div><div style="font-weight:900;font-size:${46*s}px">وزن المبسّط</div><div class="site" style="font-size:${40*s}px;margin-top:10px">waznsy.com</div></div><div class="ph" style="font-size:${40*s}px"><div class="wa" style="font-size:${26*s}px;text-align:right">واتساب</div>0968 037 609<br>0980 072 891</div></div>`;
+const mode=location.hash.slice(1); let html='';
+if(mode==='story'){const H=1920; html=`<div class="pg" style="height:${H}px">${orbs(H)}
+<div class="t" style="top:120px;font-size:64px;color:#14957c;font-weight:800">أبو خالد…</div>
+<div class="bub" style="top:220px;right:140px;font-size:96px">ادّيش صار عليّ؟</div>
+${crop('debts-tall',BOX.debts.row[0],215,470,1.7,-2,66)}${crop('debts-tall',BOX.debts.row[1],225,790,1.7,1.5,66)}
+<div class="tag r" style="top:540px;left:70px;font-size:54px;line-height:96px;transform:rotate(-5deg)">ادّيش</div>
+<div class="tag w" style="top:900px;left:60px;font-size:50px;line-height:92px;transform:rotate(4deg)">من إيمتى</div>
+<div class="tag g" style="top:440px;right:60px;font-size:50px;line-height:92px;transform:rotate(3deg)">مين عليه</div>
+<img class="logo" src="../shots/icon.png" style="left:475px;top:1215px;width:130px">
+<div class="t" style="top:1380px;font-size:118px"><span>وزن</span> <span class="hl">المبسّط</span></div>
+<div class="t" style="top:1545px;font-size:56px;color:#14957c;font-weight:800">كبسة وحدة… وبتعرف كل شي</div>
+${foot(250)}</div>`}
+if(mode==='feed'){const H=1350; html=`<div class="pg" style="height:${H}px">${orbs(H)}
+<div class="t" style="top:70px;font-size:92px">بلا تعقيد… <span class="hl">بلا مية زر</span></div>
+<div class="t" style="top:205px;font-size:50px;color:#14957c;font-weight:800">بس الشي اللي بتحتاجو</div>
+<div class="menu" style="left:600px;top:330px;height:790px;transform:scale(.95) rotate(-4deg);filter:saturate(.6) brightness(.85)"><img src="../shots/menu-full.png" style="margin-top:-460px"></div>
+<div class="strike" style="left:570px;top:720px;width:440px;transform:rotate(-58deg)"></div><div class="strike" style="left:570px;top:720px;width:440px;transform:rotate(58deg)"></div>
+<div class="tag r" style="left:760px;top:300px;font-size:52px;line-height:94px;transform:rotate(-6deg)">29 زر</div>
+<div class="menu" style="left:150px;top:330px;height:780px;transform:scale(1) rotate(3deg)"><img src="../shots/menu-lite.png" style="margin-top:-250px"></div>
+<div class="tag g" style="left:110px;top:300px;font-size:52px;line-height:94px;transform:rotate(5deg)">16 بس</div>
+${foot(200,.9)}</div>`}
+if(mode==='square'){const H=1080; html=`<div class="pg" style="height:${H}px">${orbs(H)}
+<div class="t" style="top:56px;font-size:80px">بتبيع… بتقبض… <span class="hl">بكبسة</span></div>
+<div class="phone" style="left:640px;top:200px;transform:scale(.74) rotate(4deg);transform-origin:0 0"><img src="../shots/pos2.png"></div>
+${crop('cash-tall',BOX.cash.card[0],50,320,1.12,-3,66)}
+<div class="tag g" style="left:80px;top:220px;font-size:44px;line-height:82px;transform:rotate(-4deg)">الصندوق بيعدّ لحالو</div>
+<div style="position:absolute;left:50px;top:520px;width:560px;align-items:flex-start;display:flex;flex-direction:column;gap:18px">
+<div class="chip">✓ الديون: مين عليه وادّيش</div><div class="chip">✓ كشف حساب عالواتساب</div><div class="chip">✓ بيشتغل بلا إنترنت</div><div class="chip">✓ كودو أرخص</div></div>
+${foot(170,.85)}</div>`}
+document.getElementById('root').innerHTML=html;
+document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>
