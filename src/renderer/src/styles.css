@@ -5567,3 +5567,16 @@ body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: s
 
 /* بحث بعمليات الإنتاج */
 .production-search { width: 100%; margin: 4px 0 10px; }
+
+/* الفاتورة: سطر قصير لكل مادة عالكمبيوتر (طلب صاحب المشروع، متل «شركاتي»): الاسم والتفاصيل بسطر، والخصم والمكان ورا زر */
+:where(body:not(.mobile)) table.lines tbody td { padding-top: 5px; padding-bottom: 5px; }
+:where(body:not(.mobile)) table.lines .line-item { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+:where(body:not(.mobile)) table.lines .line-item > strong { flex: 0 1 auto; }
+:where(body:not(.mobile)) table.lines .line-item > :is(.line-attrs, .cost-parts, .sell-prices, .line-place, .line-extra, .serials-wrap, .line-note, .weigh-note) { flex-basis: 100%; }
+:where(body:not(.mobile)) table.lines .line-item > :is(.line-note-add, .line-attrs-more, .line-place-add) { margin-top: 0; font-size: 12px; }
+:where(body:not(.mobile)) table.lines .line-place-add, :where(body:not(.mobile)) table.lines .line-disc-add { font-size: 12px; padding: 0; }
+:where(body:not(.mobile)) table.lines .disc-pair { flex-direction: row !important; align-items: center; }
+:where(body:not(.mobile)) table.lines .disc-pair > input { min-width: 64px; }
+:where(body:not(.mobile)) table.lines .last-price { display: inline-block; margin-top: 1px; font-size: 11px; }
+:where(body:not(.mobile)) table.lines tr.line-new .line-new-pick { display: grid; grid-template-columns: 3fr 2fr; gap: 6px; align-items: center; }
+:where(body:not(.mobile)) table.lines tr.line-new .line-desc { margin-top: 0; }

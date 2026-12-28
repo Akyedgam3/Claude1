@@ -2,6 +2,7 @@ import { invoiceNo, PRICE_SCALE, roundPrice, type InvoiceLine, amountInWords, di
 import { sendToParty } from '../components/whatsapp';
 import { api, convertPrice, dateText, fxRates, IS_MOBILE, money, parsePrice, plainMoney, qtyText, qtyTotalText, rateLine, today, useCompany } from '../api';
 import { itemPrice } from './InvoiceEditor';
+import { invoiceLabelItems, LabelSheet } from './Items';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { invoiceBrowseScope, setInvoiceBrowseScope } from '../components/sticky';
 import { CommercialDoc, type DocModel } from '../components/CommercialDoc';
@@ -185,6 +186,8 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
         : { t: inv.kind === 'sale' || inv.kind === 'purchase_return' ? 'آجل (ما انقبض شي)' : 'آجل (ما اندفع شي)', c: 'credit' };
   // من كشف حساب الشخص أو الديون: السابقة/التالية على فواتيرو هو بس (كل الأنواع، حسب التاريخ)
   const [onlyParty, setOnlyParty] = useState(() => invoiceBrowseScope() === 'party' && !!inv.partyId);
+  const [labels, setLabels] = useState(false);
+  const labelData = invoiceLabelItems(state, inv.lines);
   const sameKind = onlyParty
     ? state.invoices.filter((x) => x.partyId === inv.partyId && !x.deleted).sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.number - b.number)
     : state.invoices.filter((x) => x.kind === inv.kind && !x.deleted).sort((a, b) => a.number - b.number);
@@ -246,6 +249,12 @@ function InvoiceInfoBar({ inv }: { inv: Invoice }) {
             كشف حسابه
           </button>
         )}
+        {!IS_MOBILE && inv.kind === 'purchase' && labelData.items.length > 0 && (
+          <button className="ghost small" data-invoice-labels onClick={() => setLabels(true)}>
+            <Icon name="printer" size={15} /> طباعة ملصقات
+          </button>
+        )}
+        {labels && <LabelSheet items={labelData.items} qty={labelData.qty} onClose={() => setLabels(false)} />}
         <span className="inv-nav">
           {party && (
             <label className="check small" title="السابقة والتالية على فواتير هالشخص بس">

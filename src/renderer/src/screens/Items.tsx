@@ -41,7 +41,7 @@ import { useSticky } from '../components/sticky';
 import { drawLabel } from '../components/labelRaster';
 import { ImportFiles } from '../components/ImportFiles';
 import { commitTyping } from '../components/commitTyping';
-import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, escposJob, escposTest, resolveScan, type TsplOptions } from '../../../core';
+import { applyListPricing, attributesFor, ATTRIBUTE_SUGGESTIONS, niceUnitCost, buyDiscountOf, generateVariants, itemPlace, itemPlacesText, listPrices, withPlace, type Item, type ItemKind, type ItemUnit, type RecipeLine, type StockLevel, type TopupKind, TOPUP_KIND_LIST, TOPUP_KINDS, warehouseLabel, tsplJob, tsplTest, escposJob, escposTest, resolveScan, type TsplOptions, type CompanyState } from '../../../core';
 import { api, IS_MOBILE, convertPrice, dateText, fxRates, major, money, unitMoney, parseAmount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { Barcode, ExportButtons, usePrinter } from '../components/print';
 import { askChoice, askConfirm, CameraScanButton, ColorPicker, ConfirmButton, CurrencySelect, ItemName, Empty, Field, itemMatches, itemOptions, Modal, PageHeader, Picker, SearchBox, Tabs } from '../components/ui';
@@ -1583,7 +1583,8 @@ function readLabelPrefs(): LabelPrefs {
  * ملصقات الباركود: كل مادة بعدد النسخ اللي بدك ياه (0 = ما بتنطبع). على طابعة الملصقات كل ملصق صفحة لحالها
  * بمقاس الورقة الحقيقي (40×30، 50×25...) فما بتزحط، أو على ورق A4 جدول.
  */
-export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => void }) {
+/** `qty`: عدد الملصقات لكل مادة من البداية (من فاتورة الشراء: الكمية اللي دخلت) */
+export function LabelSheet({ items, onClose, qty }: { items: Item[]; onClose: () => void; qty?: Record<string, number> }) {
   const { state, notify } = useCompany();
   const printer = usePrinter();
   const [prefs, setPrefsState] = useState<LabelPrefs>(readLabelPrefs);
@@ -1598,7 +1599,7 @@ export function LabelSheet({ items, onClose }: { items: Item[]; onClose: () => v
       return next;
     });
   const [q, setQ] = useState('');
-  const [counts, setCounts] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, items.length === 1 ? '1' : ''])));
+  const [counts, setCounts] = useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, qty?.[i.id] ? String(Math.min(500, Math.ceil(qty[i.id]!))) : items.length === 1 ? '1' : ''])));
   const toNum = (t: string) => Math.min(500, Math.max(0, Number(t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))) || 0));
   const list = items.flatMap((i) => Array.from({ length: toNum(counts[i.id] ?? '0') }, () => i));
   const shown = q.trim() ? items.filter((i) => i.name.includes(q.trim()) || (i.barcode ?? '').includes(q.trim()) || i.code.includes(q.trim())) : items;
@@ -1856,4 +1857,15 @@ function PlacesBulk({ items, onClose }: { items: Item[]; onClose: () => void }) 
       </div>
     </Modal>
   );
+}
+
+/** الملصقات من الفاتورة: كل مادة مخزون وعدد ملصقاتها = كميتها بالوحدة الأساسية (طلب صاحب المشروع، «طباعة اللصاقات من قلب فاتورة الشراء») */
+export function invoiceLabelItems(state: CompanyState, lines: { itemId?: string | null; qty: number; factor?: number }[]): { items: Item[]; qty: Record<string, number> } {
+  const qty: Record<string, number> = {};
+  for (const l of lines) {
+    const it = l.itemId ? state.items[l.itemId] : undefined;
+    if (!it || !(l.qty > 0)) continue;
+    qty[it.id] = (qty[it.id] ?? 0) + l.qty * (l.factor ?? 1);
+  }
+  return { items: Object.keys(qty).map((id) => state.items[id]!), qty };
 }

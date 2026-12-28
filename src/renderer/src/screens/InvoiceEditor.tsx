@@ -7,7 +7,7 @@ import { SYSTEM_ACCOUNTS, cashAccountFor, partyBalance, isMarketer, marketerTerm
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany, IS_MOBILE } from '../api';
 import { askConfirm, CameraScanButton, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts, takeInvoicePrefill } from '../drafts';
-import { ItemForm } from './Items';
+import { invoiceLabelItems, ItemForm, LabelSheet } from './Items';
 import { PartyForm } from './Parties';
 import { Icon } from '../components/icons';
 import { PriceListSelect } from '../components/PriceLists';
@@ -314,6 +314,10 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const [newParty, setNewParty] = useState(false);
   const typedParty = useRef('');
   const [openAttrs, setOpenAttrs] = useState<Set<string>>(() => new Set());
+  // السطر القصير (طلب صاحب المشروع، متل «شركاتي»): الخصم والمكان مطويين ورا زر لحد ما ينكبسوا أو يكون فيهن شي
+  const [openDisc, setOpenDisc] = useState<Set<string>>(() => new Set());
+  const [labelSheet, setLabelSheet] = useState<ReturnType<typeof invoiceLabelItems> | null>(null);
+  const [openPlace, setOpenPlace] = useState<Set<string>>(() => new Set());
   const [serialChoices, setSerialChoices] = useState<{ code: string; matches: SerialMatch[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -1046,7 +1050,13 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           </button>
         )}
         {!editing && returnKind && can(returnKind === 'sale_return' ? 'returns.create' : 'purchases.create') && <button onClick={() => navigate(returnKind)}>{INVOICE_KIND_NAMES[returnKind]}</button>}
+        {!IS_MOBILE && kind === 'purchase' && lines.some((l) => l.itemId) && (
+          <button data-editor-labels onClick={() => setLabelSheet(invoiceLabelItems(state, lines.map((l) => ({ itemId: l.itemId, qty: Number(cleanNumber(l.qty || '0')) || 0, factor: l.itemId ? (state.items[l.itemId]?.units?.find((u) => u.name === l.unit)?.factor ?? 1) : 1 }))))}>
+            <Icon name="printer" size={16} /> طباعة ملصقات
+          </button>
+        )}
       </PageHeader>
+      {labelSheet && <LabelSheet items={labelSheet.items} qty={labelSheet.qty} onClose={() => setLabelSheet(null)} />}
       {savedDraft && !editing && (
         <div className="banner draft-banner">
           عم تشتغل على <b>المسودة رقم {savedDraft.number}</b>. «حفظ الفاتورة» بيعتمدها (بتصير فاتورة حقيقية وبتتحرّك البضاعة والحسابات)، و«حفظ كمسودة» بيحفظ التعديلات بس.
@@ -1311,8 +1321,8 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                           const names = openAttrs.has(l.key) ? all : filled;
                           if (!names.length)
                             return (
-                              <button type="button" className="link line-attrs-more" onClick={() => setOpenAttrs((x) => new Set(x).add(l.key))}>
-                                + تفاصيل ({all.join('، ')})
+                              <button type="button" className="link line-attrs-more" title={all.join('، ')} onClick={() => setOpenAttrs((x) => new Set(x).add(l.key))}>
+                                {IS_MOBILE ? `+ تفاصيل (${all.join('، ')})` : '+ تفاصيل'}
                               </button>
                             );
                           return (
@@ -1355,12 +1365,17 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                             </label>
                           </span>
                         )}
-                        {kind === 'purchase' && item?.kind === 'stock' && can('items.manage') && (
-                          <label className="line-place">
-                            المكان
-                            <PlaceInput warehouseId={warehouseId} selfId={item.id} value={placeEdits[l.key] ?? itemPlace(item, warehouseId)} onChange={(v) => setPlaceEdits((p) => ({ ...p, [l.key]: v }))} />
-                          </label>
-                        )}
+                        {kind === 'purchase' && item?.kind === 'stock' && can('items.manage') &&
+                          (IS_MOBILE || openPlace.has(l.key) ? (
+                            <label className="line-place">
+                              المكان
+                              <PlaceInput warehouseId={warehouseId} selfId={item.id} value={placeEdits[l.key] ?? itemPlace(item, warehouseId)} onChange={(v) => setPlaceEdits((p) => ({ ...p, [l.key]: v }))} />
+                            </label>
+                          ) : (
+                            <button type="button" className="link line-place-add" data-place-open onClick={() => setOpenPlace((x) => new Set(x).add(l.key))}>
+                              {(placeEdits[l.key] ?? itemPlace(item, warehouseId)) ? `المكان: ${placeEdits[l.key] ?? itemPlace(item, warehouseId)}` : '+ المكان'}
+                            </button>
+                          ))}
                         {l.weighing && <small className="weigh-note">{weighingText(l.weighing, l.unit || item?.unit || 'كغ')}</small>}
                         {item?.trackExpiry &&
                           (stockIn ? (
@@ -1411,7 +1426,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                         )}
                       </div>
                     ) : (
-                      <>
+                      <div className="line-new-pick">
                         <div className="with-button" onFocus={(e) => bringUp(e.currentTarget)}>
                           <Picker options={items} value={null} onChange={(id) => chooseItem(l.key, id)} placeholder="ابحث عن مادة..." filter={(o, q) => itemMatches((o as (typeof items)[number]).item, q)} />
                           {can('items.manage') && (
@@ -1426,7 +1441,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                           value={l.description}
                           onChange={(e) => setLines((ls) => withEmpty(ls.map((x) => (x.key === l.key ? { ...x, description: e.target.value } : x))))}
                         />
-                      </>
+                      </div>
                     )}
                   </td>
                   <td data-label="الوحدة">
@@ -1500,7 +1515,15 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                   </td>
                   {allowDiscount && (
                     <td data-label="الخصم">
-                      <DiscountPair state={state} currency={currency} of={Math.round(Number(cleanNumber(l.qty || '0')) * parsePrice(state, l.price, currency))} value={l.discount} onChange={(v) => setLine(l.key, { discount: v })} />
+                      {IS_MOBILE || l.discount || openDisc.has(l.key) ? (
+                        <DiscountPair state={state} currency={currency} of={Math.round(Number(cleanNumber(l.qty || '0')) * parsePrice(state, l.price, currency))} value={l.discount} onChange={(v) => setLine(l.key, { discount: v })} />
+                      ) : (
+                        (l.itemId || l.description) && (
+                          <button type="button" className="link line-disc-add" data-disc-open onClick={() => setOpenDisc((x) => new Set(x).add(l.key))}>
+                            + خصم
+                          </button>
+                        )
+                      )}
                     </td>
                   )}
                   <td className="num" data-label="المجموع">
