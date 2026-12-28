@@ -4,7 +4,7 @@
 // كل تغيير بيأثر على قائمة الحالة بينشر feed.txt لحالو على GitHub (mizan-updates) بعد ثواني.
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
-import { agentBalance, agentPlan as agentPlanOf, agentCloud, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
+import { agentBalance, agentPlan as agentPlanOf, agentCloud, agentApi, agentLite, type AgentSvc, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -1322,12 +1322,12 @@ export class RegistryDO extends DurableObject<Env> {
         return c;
       };
       if (path === '/api/agent/state' && req.method === 'GET') {
-        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '', ...(agent.point ? { point: true } : {}) }, balance: agentBalance(agent), cloud: agentCloud(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), points: reg.agents.filter((x) => x.parentId === agent.id).map((x) => ({ id: x.id, name: x.name, phone: x.phone ?? '', city: x.city ?? '', active: x.active, balance: agentBalance(x), cloud: agentCloud(x), customers: reg.customers.filter((c) => c.agentId === x.id && !c.phoneOf && !c.removed).length })), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
+        return json({ agent: { name: agent.name, city: agent.city ?? '', phone: agent.phone ?? '', ...(agent.point ? { point: true } : {}) }, balance: agentBalance(agent), cloud: agentCloud(agent), api: agentApi(agent), lite: agentLite(agent), customers: mine(), cards: reg.cards.filter((c) => c.agentId === agent.id), points: reg.agents.filter((x) => x.parentId === agent.id).map((x) => ({ id: x.id, name: x.name, phone: x.phone ?? '', city: x.city ?? '', active: x.active, balance: agentBalance(x), cloud: agentCloud(x), customers: reg.customers.filter((c) => c.agentId === x.id && !c.phoneOf && !c.removed).length })), tiers: AGENT_TIERS, devices: AGENT_DEFAULT_DEVICES, canSign });
       }
       // أي مدة (شهر، 3، 6، سنة، دائم): الدائم بيغطي كل شي والسنوي بيغطي سنة وأقل؛ flex = الوكيل اختار يصرف من المرن
       const agentPlan = (): Plan => agentPlanOf(str('plan'));
       if (path === '/api/agent/cards' && req.method === 'POST') {
-        return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true, only: cardOnly() })));
+        return json(makeCards(() => reg.createCard({ name: str('name'), phone: str('phone'), plan: agentPlan(), mobile: body['mobile'] === true, agentId: agent.id, flex: body['flex'] === true, only: cardOnly(), ...(body['lite'] === true ? { lite: true } : {}) })));
       }
       // نقاط البيع التابعة للوكيل: بيعملها وبيعطيها أكواد من رصيده
       if (path === '/api/agent/points' && req.method === 'POST') {
@@ -1367,7 +1367,7 @@ export class RegistryDO extends DurableObject<Env> {
         needKey();
         const plan = agentPlan();
         const mobile = body['mobile'] === true;
-        const c = reg.add({ name: str('name'), machineId: str('machineId'), plan, agentId: agent.id, mobile, flex: body['flex'] === true, ...(body['onPhone'] === true ? { onPhone: true } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
+        const c = reg.add({ name: str('name'), machineId: str('machineId'), plan, agentId: agent.id, mobile, flex: body['flex'] === true, ...(body['onPhone'] === true ? { onPhone: true } : {}), ...(body['lite'] === true ? { lite: true } : {}), ...(str('phone') ? { phone: str('phone') } : {}), ...(str('notes') ? { notes: str('notes') } : {}) });
         let phone: Customer | null = null;
         if (mobile && str('phoneMachineId')) phone = reg.addPhone(c.id, str('phoneMachineId'));
         this.schedulePublish();
@@ -1389,9 +1389,14 @@ export class RegistryDO extends DurableObject<Env> {
       }
       const ma = /^\/api\/agent\/customers\/([^/]+)\/account$/.exec(path);
       if (ma && req.method === 'POST') return json(await this.makeAccount(reg, own(ma[1]!).id, str('username'), body['remove'] === true, agent.id, str('password')));
-      const m = /^\/api\/agent\/customers\/([^/]+)\/(renew|lifetime|phone|cloud|rebind|move)$/.exec(path);
+      const m = /^\/api\/agent\/customers\/([^/]+)\/(renew|lifetime|phone|cloud|api|rebind|move)$/.exec(path);
       if (m && req.method === 'POST') {
         const c = own(m[1]!);
+        if (m[2] === 'api') {
+          const out = reg.agentSetApi(agent.id, c.id, (str('plan') || 'annual') as Plan | 'off');
+          this.schedulePublish();
+          return json(out);
+        }
         if (m[2] === 'cloud') {
           // plan: شهري/3/6/سنوي/دائم من رصيده، أو off (القديم on=false)
           const plan = str('plan') || (body['on'] === false ? 'off' : 'lifetime');
@@ -1415,7 +1420,7 @@ export class RegistryDO extends DurableObject<Env> {
       const users = agentUsers();
       return json({
         customers: reg.customers,
-        agents: reg.agents.map((a) => ({ ...a, balance: agentBalance(a), cloudBalance: agentCloud(a), username: users[a.id] ?? null })),
+        agents: reg.agents.map((a) => ({ ...a, balance: agentBalance(a), cloudBalance: agentCloud(a), apiBalance: agentApi(a), liteBalance: agentLite(a), username: users[a.id] ?? null })),
         update: reg.appUpdate ?? null,
         rates: reg.rates ?? null,
         cards: reg.cards,
@@ -1589,7 +1594,7 @@ export class RegistryDO extends DurableObject<Env> {
       }
       return json({ agent: a, username, password });
     }
-    const ma = /^\/api\/agents\/([^/]+)\/(package|deduct|update|reset|login|cloud|delete)$/.exec(path);
+    const ma = /^\/api\/agents\/([^/]+)\/(package|deduct|update|reset|login|cloud|apibal|litebal|delete)$/.exec(path);
     if (ma && req.method === 'POST') {
       const [, id, action] = ma;
       const a = reg.agent(id!);
@@ -1608,7 +1613,7 @@ export class RegistryDO extends DurableObject<Env> {
           }),
         );
       }
-      if (action === 'cloud') return json(reg.addCloud(a.id, num('count') ?? 0, str('note') || undefined, (str('plan') || 'lifetime') as Plan));
+      if (action === 'cloud' || action === 'apibal' || action === 'litebal') return json(reg.addSvc(a.id, (action === 'apibal' ? 'api' : action === 'litebal' ? 'lite' : 'cloud') as AgentSvc, num('count') ?? 0, str('note') || undefined, (str('plan') || 'lifetime') as Plan));
       if (action === 'deduct') {
         return json(
           reg.deductPackage(a.id, {

@@ -135,7 +135,20 @@ export interface Agent {
   cloud?: { at: string; count: number; note?: string; plan?: Plan }[];
   /** كل اشتراك «عن بعد» فتحه أو جدده الوكيل من رصيده. القديم بدون plan = دائم. */
   cloudUses?: { at: string; customerId: string; plan?: Plan; /** المدة اللي انفتحت فعلاً إذا انصرفت من رصيد أطول. */ as?: Plan }[];
+  /** رصيد «ربط الموقع (API)» لكل مدة (متل «عن بعد»). */
+  api?: SvcEntry[];
+  apiUses?: SvcUse[];
+  /** رصيد «وزن المبسّط» لكل مدة: كل رخصة مبسّطة (تفعيل أو تجديد) بتنصرف منه بدل رصيد الرخص الكاملة. */
+  lite?: SvcEntry[];
+  liteUses?: SvcUse[];
 }
+/** إضافة/إنقاص رصيد خدمة بمدة (عن بعد، ربط الموقع، المبسّط). */
+export type SvcEntry = { at: string; count: number; note?: string; plan?: Plan };
+/** صرف من رصيد خدمة: plan = الرصيد اللي انصرف منه، as = المدة الفعلية إذا أقصر. customerId = الزبون أو الكرت. */
+export type SvcUse = { at: string; customerId: string; plan?: Plan; as?: Plan; action?: 'issue' | 'renew' };
+/** أرصدة الخدمات عند الوكيل */
+export type AgentSvc = 'cloud' | 'api' | 'lite';
+export const SVC_NAME: Record<AgentSvc, string> = { cloud: 'الاتصال عن بعد', api: 'ربط الموقع', lite: 'وزن المبسّط' };
 
 /**
  * الوكيل بيبيع سنوي (بيتجدد كل سنة من رصيده) أو دائم، والرخصة الوحدة بتشتغل على جهازين افتراضياً.
@@ -241,14 +254,29 @@ const BUCKET_NAME: Record<Bucket, string> = { annual: 'السنوي', lifetime: 
 export const CLOUD_PLANS: Plan[] = ['monthly', 'quarterly', 'semiannual', 'annual', 'lifetime'];
 /** رصيد «الاتصال عن بعد» عند الوكيل: المجموع، ولكل مدة لحالها. */
 export function agentCloud(a: Agent): Balance & { plans: Record<Plan, Balance> } {
+  return svcBalance(a.cloud, a.cloudUses);
+}
+/** رصيد خدمة بمدة: المجموع، ولكل مدة لحالها (القديم بدون مدة = دائم). */
+function svcBalance(entries: SvcEntry[] | undefined, uses: SvcUse[] | undefined): Balance & { plans: Record<Plan, Balance> } {
   const of = (plan: Plan): Balance => {
-    const total = (a.cloud ?? []).filter((x) => (x.plan ?? 'lifetime') === plan).reduce((s, x) => s + x.count, 0);
-    const used = (a.cloudUses ?? []).filter((x) => (x.plan ?? 'lifetime') === plan).length;
+    const total = (entries ?? []).filter((x) => (x.plan ?? 'lifetime') === plan).reduce((s, x) => s + x.count, 0);
+    const used = (uses ?? []).filter((x) => (x.plan ?? 'lifetime') === plan).length;
     return { total, used, left: total - used };
   };
   const plans = Object.fromEntries(CLOUD_PLANS.map((p) => [p, of(p)])) as Record<Plan, Balance>;
   const sum = (k: keyof Balance) => CLOUD_PLANS.reduce((s, p) => s + plans[p][k], 0);
   return { total: sum('total'), used: sum('used'), left: sum('left'), plans };
+}
+export const agentApi = (a: Agent) => svcBalance(a.api, a.apiUses);
+export const agentLite = (a: Agent) => svcBalance(a.lite, a.liteUses);
+export const agentSvc = (a: Agent, svc: AgentSvc) => (svc === 'cloud' ? agentCloud(a) : svc === 'api' ? agentApi(a) : agentLite(a));
+/** الرصيد الأطول بيغطي الأقصر: من أي مدة بينصرف (أو غلط واضح). */
+function svcPick(a: Agent, svc: AgentSvc, plan: Plan): Plan {
+  if (!CLOUD_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
+  const bal = agentSvc(a, svc).plans;
+  const from = CLOUD_PLANS.slice(CLOUD_PLANS.indexOf(plan)).find((p) => bal[p].left > 0);
+  if (!from) throw new Error(`رصيد «${SVC_NAME[svc]}» (${PLANS[plan].nameAr} أو أطول) خلص عند ${a.name}. تواصل مع وزن لتزيده.`);
+  return from;
 }
 /** «وزن سحابي» شغّال (مو منتهي)؟ بالانتهاء الشركة بتصير للقراءة بس. */
 export function svcActive(c: Customer, now = Date.now()): boolean {
@@ -451,7 +479,7 @@ export class RegistryCore {
     );
   }
 
-  add(input: { name: string; phone?: string; notes?: string; machineId: string; plan: Plan; devices?: number; offlineDays?: number; agentId?: string; force?: boolean; mobile?: boolean; flex?: boolean; /** نسخة جوال لحالها: بتنصرف من الرصيد العادي وإلا «+ جوال»، وبتتعلّم onPhone */ onPhone?: boolean }, opts: { prepaid?: boolean; free?: boolean } = {}): Customer {
+  add(input: { name: string; phone?: string; notes?: string; machineId: string; plan: Plan; devices?: number; offlineDays?: number; agentId?: string; force?: boolean; mobile?: boolean; flex?: boolean; /** نسخة جوال لحالها: بتنصرف من الرصيد العادي وإلا «+ جوال»، وبتتعلّم onPhone */ onPhone?: boolean; /** «وزن المبسّط» (الوكيل: من رصيد المبسّط) */ lite?: boolean }, opts: { prepaid?: boolean; free?: boolean } = {}): Customer {
     if (!input.name?.trim()) throw new Error('اسم العميل مطلوب');
     input = { ...input, machineId: normMachineId(input.machineId) };
     // التجربة بتنتهي لما يشتري: منلغي رخصة التجربة على نفس الجهاز ومنكمّل التفعيل عادي
@@ -471,7 +499,11 @@ export class RegistryCore {
       // الوكيل بيفعّل أي مدة: الدائم من رصيد الدائم، وسنة أو أقل من السنوي (أو الدائم/المرن إذا خلص)
       const plan: Plan = agentPlan(input.plan);
       // كرت مدفوع سلف: الرصيد انخصم لما انعمل الكرت. free: المدير بيسجّل الزبون للوكيل بدون خصم من رصيده
-      if (!opts.prepaid && !opts.free) charged = agentCharge(agent, plan, input.mobile, input.flex, input.onPhone && !input.mobile);
+      if (input.lite && (input.mobile || input.onPhone)) throw new Error('وزن المبسّط بيتفعّل على كمبيوتر (بلا جوال)');
+      if (!opts.prepaid && !opts.free) {
+        if (input.lite) svcPick(agent, 'lite', plan);
+        else charged = agentCharge(agent, plan, input.mobile, input.flex, input.onPhone && !input.mobile);
+      }
       input = { ...input, plan, devices: input.devices ?? AGENT_DEFAULT_DEVICES };
     }
     if (!/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/i.test(input.machineId?.trim() ?? '')) throw new Error('بصمة الجهاز غير صحيحة (مثال: 1A2B-3C4D-5E6F-7A8B)');
@@ -505,9 +537,11 @@ export class RegistryCore {
     if (!input.force && this.data.customers.some((x) => x.machineId === c.machineId && x.status !== 'revoked')) {
       throw new Error('هالجهاز إله ترخيص من قبل. استعمل التمديد بدل إصدار ترخيص جديد.');
     }
+    if (input.lite) c.lite = true;
     c.key = this.sign(c);
     this.data.customers.push(c);
     if (agent && charged) agent.uses.push({ at: c.issuedAt, customerId: c.id, action: 'issue', ...charged, plan: input.plan });
+    if (agent && input.lite && !opts.prepaid && !opts.free) this.liteCharge(agent, input.plan, c.id, 'issue');
     this.rewardReferral(c);
     this.note(`تفعيل ${c.name} (${PLANS[c.plan].nameAr}${c.mobile ? ' + جوال' : ''})${agent && opts.free ? ` للوكيل ${agent.name} بدون خصم من رصيده` : ''}`, { customerId: c.id, ...(agent ? { agentId: agent.id } : {}) });
     this.save();
@@ -607,7 +641,8 @@ export class RegistryCore {
       if (c.plan === 'lifetime') throw new Error('هالزبون اشتراكه دائم، ما بيحتاج تجديد');
       if (charge) {
         plan = agentPlan(plan);
-        charged = agentCharge(charge, plan, c.mobile, opts.flex, !!c.onPhone && !c.mobile);
+        if (c.lite) svcPick(charge, 'lite', plan);
+        else charged = agentCharge(charge, plan, c.mobile, opts.flex, !!c.onPhone && !c.mobile);
       }
     }
     const days = PLANS[plan].days;
@@ -630,6 +665,7 @@ export class RegistryCore {
     c.history.push({ at: new Date().toISOString(), action: `تمديد ${PLANS[plan].nameAr} حتى ${c.expiresAt?.slice(0, 10) ?? 'دائم'}` });
     if (wasTrial) this.rewardReferral(c);
     if (charge && charged) charge.uses.push({ at: new Date().toISOString(), customerId: c.id, action: plan === 'lifetime' ? 'upgrade' : 'renew', ...charged, plan });
+    if (charge && c.lite) this.liteCharge(charge, plan, c.id, 'renew');
     // مفتاح الجوال بيمشي مع رخصة الكمبيوتر
     for (const ph of this.data.customers.filter((x) => x.phoneOf === c.id && x.status !== 'revoked')) {
       ph.plan = c.plan;
@@ -1167,7 +1203,10 @@ export class RegistryCore {
     if (agent) {
       if (!agent.active) throw new Error('هذا الوكيل موقوف');
       plan = agentPlan(plan);
-      charged = agentCharge(agent, plan, input.mobile, input.flex, only === 'mobile');
+      if (input.lite) {
+        if (input.mobile || only === 'mobile') throw new Error('وزن المبسّط بيتفعّل على كمبيوتر (بلا جوال)');
+        svcPick(agent, 'lite', plan); // بيرمي غلط قبل ما يتسجّل شي إذا الرصيد خلص
+      } else charged = agentCharge(agent, plan, input.mobile, input.flex, only === 'mobile');
     }
     if (!(plan in PLANS)) throw new Error('نوع الاشتراك غير معروف');
     const card: Card = {
@@ -1188,6 +1227,7 @@ export class RegistryCore {
     };
     this.cards.push(card);
     if (agent && charged) agent.uses.push({ at: card.createdAt, customerId: card.id, action: 'issue', ...charged, plan });
+    if (agent && input.lite) this.liteCharge(agent, plan, card.id, 'issue');
     this.note(`كود تفعيل ${card.code} لـ ${card.name} (${PLANS[plan].nameAr}${card.mobile ? ' + جوال' : only === 'mobile' ? '، جوال بس' : only === 'pc' ? '، كمبيوتر بس' : ''}${card.lite ? '، مبسّطة' : ''})`, agent ? { agentId: agent.id } : {});
     this.save();
     return card;
@@ -1225,7 +1265,10 @@ export class RegistryCore {
     if (card.used.length) throw new Error('الكود انستعمل، ما بينلغى. أوقف الزبون بداله.');
     card.void = true;
     const agent = card.agentId ? this.agents.find((a) => a.id === card.agentId) : undefined;
-    if (agent) agent.uses = agent.uses.filter((u) => u.customerId !== card.id);
+    if (agent) {
+      agent.uses = agent.uses.filter((u) => u.customerId !== card.id);
+      if (agent.liteUses) agent.liteUses = agent.liteUses.filter((u) => u.customerId !== card.id);
+    }
     this.note(`إلغاء الكود ${card.code}`, agent ? { agentId: agent.id } : {});
     this.save();
     return card;
@@ -1592,15 +1635,42 @@ export class RegistryCore {
 
   /** المدير بيعطي الوكيل تفعيلات «اتصال عن بعد» (أي عدد)، أو بينقص (عدد سالب، ما بينزل تحت المستعمل). */
   addCloud(id: string, count: number, note?: string, plan: Plan = 'lifetime'): Agent {
+    return this.addSvc(id, 'cloud', count, note, plan);
+  }
+
+  /** المدير بيعطي الوكيل رصيد خدمة بمدة (عن بعد، ربط الموقع، المبسّط)، أو بينقص (عدد سالب، ما بينزل تحت المستعمل). */
+  addSvc(id: string, svc: AgentSvc, count: number, note?: string, plan: Plan = 'lifetime'): Agent {
     const a = this.agent(id);
+    if (!(svc in SVC_NAME)) throw new Error('نوع الرصيد غير معروف');
     if (!Number.isInteger(count) || count === 0 || Math.abs(count) > 10_000) throw new Error('العدد غير صحيح');
     if (!CLOUD_PLANS.includes(plan)) throw new Error('مدة الاشتراك غير معروفة');
-    const left = agentCloud(a).plans[plan].left;
-    if (count < 0 && -count > left) throw new Error(`رصيد ${a.name} عن بعد (${PLANS[plan].nameAr}) ${left} بس، ما فيك تنقص ${-count}`);
-    (a.cloud ??= []).push({ at: new Date().toISOString(), count, plan, ...(note?.trim() ? { note: note.trim() } : {}) });
-    this.note(`${count > 0 ? 'إضافة' : 'إنقاص'} ${Math.abs(count)} اشتراك عن بعد (${PLANS[plan].nameAr}) ${count > 0 ? 'لـ' : 'من'} ${a.name}`, { agentId: a.id });
+    const left = agentSvc(a, svc).plans[plan].left;
+    if (count < 0 && -count > left) throw new Error(`رصيد ${a.name} من «${SVC_NAME[svc]}» (${PLANS[plan].nameAr}) ${left} بس، ما فيك تنقص ${-count}`);
+    (a[svc] ??= []).push({ at: new Date().toISOString(), count, plan, ...(note?.trim() ? { note: note.trim() } : {}) });
+    this.note(`${count > 0 ? 'إضافة' : 'إنقاص'} ${Math.abs(count)} ${SVC_NAME[svc]} (${PLANS[plan].nameAr}) ${count > 0 ? 'لـ' : 'من'} ${a.name}`, { agentId: a.id });
     this.save();
     return a;
+  }
+
+  /** الوكيل بيفتح «ربط الموقع» لزبون من زباينه من رصيده (الأطول بيغطي الأقصر)، أو بيسكّره. */
+  agentSetApi(agentId: string, customerId: string, plan: Plan | 'off'): Customer {
+    const a = this.agent(agentId);
+    if (!a.active) throw new Error('هذا الوكيل موقوف');
+    const c = this.find(customerId);
+    if (c.agentId !== a.id) throw new Error('هالزبون مش من زباينك');
+    if (c.phoneOf) throw new Error('ربط الموقع بينفتح على رخصة الكمبيوتر');
+    if (plan === 'off') return this.setApiPlan(c.id, 'off');
+    const from = svcPick(a, 'api', plan);
+    const out = this.setApiPlan(c.id, plan);
+    (a.apiUses ??= []).push({ at: new Date().toISOString(), customerId: c.id, plan: from, ...(from !== plan ? { as: plan } : {}) });
+    this.save();
+    return out;
+  }
+
+  /** رخصة مبسّطة من الوكيل: بتنصرف من رصيد «المبسّط» (مش من رصيد الرخص الكاملة). */
+  private liteCharge(a: Agent, plan: Plan, customerId: string, action: 'issue' | 'renew'): void {
+    const from = svcPick(a, 'lite', plan);
+    (a.liteUses ??= []).push({ at: new Date().toISOString(), customerId, plan: from, ...(from !== plan ? { as: plan } : {}), action });
   }
 
   /** الوكيل بيفتح الاتصال عن بعد لزبون من زباينه (بينخصم تفعيل من رصيده)، أو بيسكّره. */

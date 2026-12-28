@@ -38,11 +38,12 @@ const cloudTag = (c) => (c.onPhone ? `<span class="tag mob itag">${ic('mobile', 
 const apiOn = (c) => !!c.apiPlan && (c.apiUntil == null || new Date(c.apiUntil) > new Date());
 const liteTag = (c) => (c.lite ? '<span class="tag suspended" title="وزن المبسّط: الشاشات السريعة بس">مبسّط</span>' : '');
 const apiTag = (c) => (!c.apiPlan ? '' : apiOn(c) ? `<span class="tag">API ${c.apiUntil ? 'حتى ' + fmtDate(c.apiUntil) : 'دائم'}</span>` : '<span class="tag off">API منتهي</span>');
-function apiModal(c, url) {
+function apiModal(c, url, bal) {
+  const opts = CLOUD_PLANS.filter(([k]) => !bal || cloudFrom(bal, k)).map(([k, n]) => { const f = bal && cloudFrom(bal, k); return `<option value="${k}">${n}${bal ? (f === k ? ` (رصيدك ${bal.plans[k].left})` : ` (من رصيد ${CLOUD_PLANS.find(([x]) => x === f)[1]})`) : ''}</option>`; }).join('');
   const m = modal(`<h2>ربط الموقع (API): ${esc(c.name)}</h2>
     <p class="muted">موقع المحل بيقرا المواد والأسعار من البرنامج وبيبعت طلبات بتوصل كمسودات فواتير. ${apiOn(c) ? `مفعّل ${c.apiUntil ? 'حتى <b>' + fmtDate(c.apiUntil) + '</b>. التمديد بينضاف على آخر تاريخ.' : '<b>دائم</b>.'}` : c.apiPlan ? 'خلصت مدته. اختار مدة جديدة.' : 'مش مفعّل.'} بيوصل للزبون خلال دقايق.</p>
-    <form class="list" id="f"><label>المدة<select name="plan">${CLOUD_PLANS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-    <div class="row">${!(apiOn(c) && c.apiUntil == null) ? `<button class="primary">${apiOn(c) ? 'تمديد' : 'تفعيل'}</button>` : ''}${c.apiPlan ? '<button type="button" class="danger" id="off">إيقاف</button>' : ''}<button type="button" id="x">إلغاء</button></div></form>`);
+    <form class="list" id="f">${opts ? `<label>المدة<select name="plan">${opts}</select></label>` : '<p class="muted">ما عندك رصيد «ربط الموقع». تواصل مع وزن لتزيده.</p>'}
+    <div class="row">${opts && !(apiOn(c) && c.apiUntil == null) ? `<button class="primary">${apiOn(c) ? 'تمديد' : 'تفعيل'}</button>` : ''}${c.apiPlan ? '<button type="button" class="danger" id="off">إيقاف</button>' : ''}<button type="button" id="x">إلغاء</button></div></form>`);
   $('#x', m).onclick = m.close;
   if ($('#off', m)) $('#off', m).onclick = async () => { if (!confirm('إيقاف ربط الموقع لهالزبون؟ موقعه بيوقف يقرا المواد.')) return; if (await run(() => api(url, { plan: 'off' }), 'انطفى ربط الموقع')) m.close(); };
   $('#f', m).onsubmit = async (e) => { e.preventDefault(); const plan = new FormData(e.target).get('plan'); if (await run(() => api(url, { plan }), 'تم، وبيوصل للزبون خلال دقايق')) m.close(); };
@@ -74,6 +75,10 @@ function creditFor(b, plan, mobile, preferFlex, phoneOnly) {
   if (phoneOnly && !mobile) for (const k of plan === 'lifetime' ? ['lifetime'] : ['annual', 'lifetime']) if (b[k + 'Mobile']?.left > 0) return k + 'Mobile';
   return null;
 }
+/** أرصدة الخدمات بمدة عند الوكيل: [مفتاح، اسم] */
+const SVCS = [['cloud', 'عن بعد'], ['api', 'ربط الموقع'], ['lite', 'المبسّط']];
+/** خانات رصيد خدمة لكل مدة (بس المدد اللي إلها رصيد) */
+const svcCells = (bal, name) => CLOUD_PLANS.filter(([k]) => bal?.plans?.[k]?.total).map(([k, n]) => `<div class="${bal.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">${name} ${n}</span><b>${bal.plans[k].left} <small class="muted">/ ${bal.plans[k].total}</small></b></div>`).join('');
 /** نافذة الرصيد الأطول بيغطي الأقصر لـ «عن بعد» */
 const cloudFrom = (bal, plan) => CLOUD_PLANS.map(([k]) => k).slice(CLOUD_PLANS.findIndex(([k]) => k === plan)).find((k) => bal.plans?.[k]?.left > 0) ?? null;
 /** الرصيد ← نوع الرخص ببيانات الطلب */
@@ -246,7 +251,8 @@ function openActivation(owner) {
   const steps = () => `<div class="wz-steps">${[['الطريقة', w.how ? HOW.find((x) => x[0] === w.how)[2] : ''], ['الجهاز', w.dev ? DEV.find((x) => x[0] === w.dev)[2] : ''], ['البيانات', '']].map(([t, v], i) => `<button type="button" class="wz-step ${i === stepNo() ? 'on' : ''} ${i < stepNo() ? 'done' : ''}" data-go="${i}" ${i < stepNo() ? '' : 'disabled'}><span class="n">${i < stepNo() ? ic('check', 14) : i + 1}</span><span>${t}${v ? `<small>${esc(v)}</small>` : ''}</span></button>`).join('')}</div>`;
   const stepNo = () => (!w.how ? 0 : !w.dev ? 1 : 2);
   // الوكيل: الجهاز اللي ما إلو رصيد بأي مدة بيطلع مطفي
-  const noBal = (key, v) => !owner && key === 'dev' && !AGENT_PLANS.some(([p]) => creditFor(bal, p, v === 'both', true, v === 'mobile') || creditFor(bal, p, v === 'both', false, v === 'mobile'));
+  const liteOk = (p) => !owner && !!(S.lite && cloudFrom(S.lite, p));
+  const noBal = (key, v) => !owner && key === 'dev' && !(v === 'pc' && AGENT_PLANS.some(([p]) => liteOk(p))) && !AGENT_PLANS.some(([p]) => creditFor(bal, p, v === 'both', true, v === 'mobile') || creditFor(bal, p, v === 'both', false, v === 'mobile'));
   const tiles = (list, key) => `<div class="tiles ${list.length === 3 ? 'three' : ''}">${list.map(([v, icon, t, d]) => { const off = noBal(key, v); return `<button type="button" class="tile" data-${key}="${v}" ${off ? 'disabled' : ''}><span class="tile-ic">${ic(icon, 30)}</span><b>${t}</b><span class="muted">${off ? 'ما في رصيد لهالنوع' : d}</span></button>`; }).join('')}</div>`;
   const planOpts = owner ? Object.entries(S.plans).map(([k, p]) => [k, p.nameAr]) : AGENT_PLANS;
   const form = () => {
@@ -262,6 +268,7 @@ function openActivation(owner) {
       ${owner ? '<label class="chk" title="الشاشات السريعة بس: البيع، الديون، العملاء، الصندوق. بتترقّى للكامل بكبسة من كرت الزبون."><input type="checkbox" name="lite" /> وزن المبسّط (للمحلات الصغيرة)</label>' : ''}
       ${owner && fp && agents.length ? `<label>تابع لوكيل (هو بيتحكم فيه من لوحته)<select name="agentId" id="nca"><option value="">لا، زبون مباشر</option>${agents.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
         <label id="ncc" class="hidden chk"><input type="checkbox" name="charge" /> خصم رخصة من رصيد الوكيل</label>` : ''}
+      ${!owner && w.dev === 'pc' && S.lite?.left > 0 ? '<label class="chk" title="الشاشات السريعة بس: البيع، الديون، العملاء، الصندوق"><input type="checkbox" name="lite" /> وزن المبسّط (من رصيد المبسّط)</label>' : ''}
       ${!owner && bal.flex.left > 0 && w.dev !== 'both' ? '<label class="chk aflex"><input type="checkbox" name="flex" /> اصرف من المرن</label>' : ''}
       ${owner ? '' : '<p class="muted afrom" style="grid-column:1/-1;margin:0"></p>'}
       <div class="row wz-actions" style="grid-column:1/-1"><button type="button" class="ghost" id="wzback">${ic('back', 16)} رجوع</button><button class="primary" id="wzgo">${fp ? 'تفعيل' : 'إنشاء الكود'}</button></div>
@@ -271,6 +278,12 @@ function openActivation(owner) {
     const f = $('#wz', box);
     if (!f || owner) return;
     const cnt = Math.max(1, Number(f.count?.value) || 1);
+    if (f.lite?.checked) {
+      const fr = cloudFrom(S.lite, f.plan.value);
+      $('.afrom', f).innerHTML = fr ? `بتنخصم ${cnt > 1 ? cnt + ' رخص' : 'رخصة'} من رصيد «<b>المبسّط ${CLOUD_PLANS.find(([x]) => x === fr)[1]}</b>» (باقي ${S.lite.plans[fr].left}).${cnt > S.lite.plans[fr].left ? ' <span style="color:var(--bad)">الرصيد ما بيكفي لكل العدد.</span>' : ''}` : '<span style="color:var(--bad)">ما في رصيد مبسّط بيغطي هالمدة.</span>';
+      $('#wzgo', f).disabled = !fr || (w.how === 'fp' && !S.canSign);
+      return;
+    }
     const cr = creditFor(bal, f.plan.value, w.dev === 'both', f.flex?.checked, w.dev === 'mobile');
     $('.afrom', f).innerHTML = cr ? `بتنخصم ${cnt > 1 ? cnt + ' رخص' : 'رخصة'} من رصيد «<b>${BNAME[cr]}</b>» (باقي ${bal[cr].left}).${cnt > bal[cr].left ? ' <span style="color:var(--bad)">الرصيد ما بيكفي لكل العدد.</span>' : ''}` : '<span style="color:var(--bad)">ما في رصيد بيغطي هالمدة. تواصل مع وزن لتزيد رصيدك.</span>';
     $('#wzgo', f).disabled = !cr || (w.how === 'fp' && !S.canSign);
@@ -297,7 +310,7 @@ function openActivation(owner) {
       go.disabled = true;
       try {
         if (w.how === 'code') {
-          const body = { name: v.name, phone: v.phone, plan: v.plan, ...(w.dev === 'both' ? { mobile: true } : { only: w.dev }), ...(Number(v.count) > 1 ? { count: Number(v.count) } : {}), ...(owner ? { devices: v.devices, ...(v.lite === 'on' ? { lite: true } : {}) } : { flex: v.flex === 'on' }) };
+          const body = { name: v.name, phone: v.phone, plan: v.plan, ...(w.dev === 'both' ? { mobile: true } : { only: w.dev }), ...(Number(v.count) > 1 ? { count: Number(v.count) } : {}), ...(owner ? { devices: v.devices, ...(v.lite === 'on' ? { lite: true } : {}) } : { flex: v.flex === 'on', ...(v.lite === 'on' ? { lite: true } : {}) }) };
           const r = await run(() => api(owner ? '/api/cards' : '/api/agent/cards', body));
           if (r) { m.close(); showCards(r); }
           return;
@@ -314,7 +327,7 @@ function openActivation(owner) {
           if (c && v.lite === 'on') c = (await api(`/api/customers/${c.id}/lite`, { on: true }).catch((x) => (toast('تفعّل، بس ما صار مبسّط: ' + x.message, true), null))) ?? c;
           if (c) await load();
         } else {
-          const r = await run(() => api('/api/agent/customers', { name: v.name, phone: v.phone, machineId: v.machineId, plan: v.plan, mobile: w.dev === 'both', onPhone: w.dev === 'mobile', flex: v.flex === 'on', phoneMachineId: w.dev === 'both' ? v.phoneMachineId : '' }), 'تم التفعيل');
+          const r = await run(() => api('/api/agent/customers', { name: v.name, phone: v.phone, machineId: v.machineId, plan: v.plan, mobile: w.dev === 'both', onPhone: w.dev === 'mobile', flex: v.flex === 'on', ...(v.lite === 'on' ? { lite: true } : {}), phoneMachineId: w.dev === 'both' ? v.phoneMachineId : '' }), 'تم التفعيل');
           if (r) ({ customer: c, phone } = r);
         }
         if (!c) return;
@@ -680,10 +693,10 @@ function agentCard(a) {
   const b = a.balance;
   const n = S.customers.filter((c) => c.agentId === a.id && !c.phoneOf && !c.removed).length;
   return `<div class="item"><div class="top"><div><b class="name">${esc(a.name)}</b> ${a.point ? `<span class="tag mob">نقطة بيع${a.parentId ? ' · تابعة لـ ' + esc(S.agents.find((x) => x.id === a.parentId)?.name || '') : ''}</span>` : ''} ${a.active ? '' : '<span class="tag off">موقوف</span>'}<div class="muted">${esc(a.city)} ${a.phone ? '· <span class="mono">' + esc(a.phone) + '</span>' : ''} · دخول: <span class="mono">${esc(a.username ?? 'ما في')}</span> · زباين: ${n}</div></div></div>
-    <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${CLOUD_PLANS.filter(([k]) => a.cloudBalance?.plans?.[k]?.total).map(([k, n]) => `<div><span class="muted">عن بعد ${n}</span><b>${a.cloudBalance.plans[k].left} <small class="muted">/ ${a.cloudBalance.plans[k].total}</small></b></div>`).join('')}</div>
+    <div class="bal ${b.left <= 0 ? 'zero' : ''}">${BUCKETS.filter(([k]) => b[k].total).map(([k, nm]) => `<div><span class="muted">${nm}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('') || '<div><span class="muted">الرصيد</span><b>0</b></div>'}${svcCells(a.cloudBalance, 'عن بعد')}${svcCells(a.apiBalance, 'ربط الموقع')}${svcCells(a.liteBalance, 'المبسّط')}</div>
     <div class="row">
       <button class="primary" data-act="custom" data-id="${a.id}" style="flex:1;min-width:150px;font-size:16px;padding:10px">+ إضافة رصيد</button>
-      <button data-act="cloud" data-id="${a.id}">عن بعد</button>
+      <button data-act="cloud" data-id="${a.id}">± عن بعد / ربط الموقع / المبسّط</button>
       <details class="more"><summary class="btn">⋯ المزيد</summary><div class="row" style="margin-top:8px">
       ${b.left > 0 ? `<button class="small danger" data-act="deduct" data-id="${a.id}">− إنقاص رصيد</button>` : ''}
       ${a.username ? `<button class="small" data-act="reset" data-id="${a.id}">كلمة سر جديدة</button>` : `<button class="small" data-act="login" data-id="${a.id}">إنشاء حساب دخول</button>`}
@@ -713,10 +726,10 @@ async function agentAction(act, id) {
     const DUR = { annual: 'سنوي (يغطي سنة وأقل)', lifetime: 'دائم' };
     const chip = (name, items) => `<div class="chips" data-for="${name}">${items.map(([v, n]) => `<button type="button" class="chip" data-v="${v}">${n}</button>`).join('')}</div>`;
     const m = modal(`<h2>إضافة رصيد لـ ${esc(a.name)}</h2><style>.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:10px 16px;border-radius:12px;font-size:15px}.chip.on{background:var(--accent,#0a7d4b);color:#fff;border-color:transparent}.sel{display:none}</style><form class="list" id="f">
-      <div><b>النوع</b>${chip('type', [['pc', 'كمبيوتر'], ['pcMobile', 'كمبيوتر + جوال'], ['phone', 'جوال'], ['cloud', 'عن بعد']])}</div>
+      <div><b>النوع</b>${chip('type', [['pc', 'كمبيوتر'], ['pcMobile', 'كمبيوتر + جوال'], ['phone', 'جوال'], ['cloud', 'عن بعد'], ['api', 'ربط الموقع'], ['lite', 'وزن المبسّط']])}</div>
       <div><b>المدة</b><div id="durc"></div></div>
       <div><b>العدد</b>${chip('count', [[1, '1'], [5, '5'], [10, '10'], [25, '25'], [50, '50']])}<input name="count" type="number" min="1" value="10" required style="margin-top:8px" /></div>
-      <select name="type" class="sel"><option value="pc"></option><option value="pcMobile"></option><option value="phone"></option><option value="cloud"></option></select><select name="dur" class="sel"></select>
+      <select name="type" class="sel"><option value="pc"></option><option value="pcMobile"></option><option value="phone"></option><option value="cloud"></option><option value="api"></option><option value="lite"></option></select><select name="dur" class="sel"></select>
       <div id="pl" class="muted"></div><input name="price" type="hidden" value="0" />
       ${a.point ? '' : '<label>المبلغ المدفوع (ل.س جديدة، اختياري)<input name="price2" type="number" min="0" step="any" value="" /></label>'}
       <label>ملاحظة (اختياري)<input name="note" /></label>
@@ -725,13 +738,14 @@ async function agentAction(act, id) {
     const fill = () => {
       const t = f.type.value;
       const keep = f.dur.value;
-      f.dur.innerHTML = t === 'cloud' ? AGENT_PLANS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') : Object.entries(DUR).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + (t === 'pc' && !a.point ? '<option value="flex">مرن (أي مدة)</option>' : '');
+      const svc = t === 'cloud' || t === 'api' || t === 'lite';
+      f.dur.innerHTML = svc ? AGENT_PLANS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') : Object.entries(DUR).map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + (t === 'pc' && !a.point ? '<option value="flex">مرن (أي مدة)</option>' : '');
       if ([...f.dur.options].some((o) => o.value === keep)) f.dur.value = keep;
       price();
       sync();
     };
     const price = () => {
-      if (!a.point || f.type.value === 'cloud' || f.dur.value === 'flex') { $('#pl', m).textContent = ''; return; }
+      if (!a.point || ['cloud', 'api', 'lite'].includes(f.type.value) || f.dur.value === 'flex') { $('#pl', m).textContent = ''; return; }
       const k = f.dur.value;
       const t = f.type.value;
       const u = t === 'phone' ? unit.mobile?.[k] : t === 'pcMobile' ? (unit.pc?.[k] ?? 0) + (unit.mobile?.[k] ?? 0) : unit.pc?.[k];
@@ -754,6 +768,7 @@ async function agentAction(act, id) {
       const v = Object.fromEntries(new FormData(f));
       let r;
       if (v.type === 'cloud') r = await run(() => api(`/api/agents/${id}/cloud`, { count: v.count, note: v.note, plan: v.dur }), 'انضاف رصيد عن بعد');
+      else if (v.type === 'api' || v.type === 'lite') r = await run(() => api(`/api/agents/${id}/${v.type}bal`, { count: v.count, note: v.note, plan: v.dur }), v.type === 'api' ? 'انضاف رصيد ربط الموقع' : 'انضاف رصيد المبسّط');
       else {
         const bk = v.dur === 'flex' ? 'flex' : v.dur + (v.type === 'pcMobile' ? 'Mobile' : v.type === 'phone' ? 'Phone' : '');
         r = await run(() => api(`/api/agents/${id}/package`, { count: v.count, price: a.point ? v.price : (v.price2 || 0), note: v.note, ...bkKind(bk), ...(a.point ? { currency: 'USD' } : {}) }), 'انضاف الرصيد');
@@ -776,8 +791,11 @@ async function agentAction(act, id) {
       if (r) m.close();
     };
   } else if (act === 'cloud') {
-    const cb = a.cloudBalance ?? { total: 0, used: 0, left: 0 };
-    const m = modal(`<h2>رصيد «الاتصال عن بعد» لـ ${esc(a.name)}</h2><p class="muted">الوكيل بيفتح أو بيجدد الخدمة لزباينه، وكل اشتراك بينخصم من رصيد مدته. عنده هلق: ${CLOUD_PLANS.map(([k, n]) => `${n} <b>${cb.plans?.[k]?.left ?? 0}</b>`).join(' · ')}.</p><form class="list" id="f">
+    const bals = { cloud: a.cloudBalance, api: a.apiBalance, lite: a.liteBalance };
+    const have = (svc) => CLOUD_PLANS.map(([k, n]) => `${n} <b>${bals[svc]?.plans?.[k]?.left ?? 0}</b>`).join(' · ');
+    const m = modal(`<h2>رصيد الخدمات لـ ${esc(a.name)}</h2><p class="muted">الوكيل بيفتح أو بيجدد الخدمة لزباينه، وكل اشتراك بينخصم من رصيد مدته (الأطول بيغطي الأقصر). «المبسّط»: كل رخصة مبسّطة بتنصرف منه بدل رصيد الرخص الكاملة.</p>
+      ${SVCS.map(([k, n]) => `<p class="muted" style="margin:4px 0">${n}: ${have(k)}</p>`).join('')}<form class="list" id="f">
+      <label>الخدمة<select name="svc">${SVCS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
       <label>المدة<select name="plan">${CLOUD_PLANS.map(([k, n]) => `<option value="${k}" ${k === 'annual' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>العدد (موجب = إضافة، سالب = إنقاص)<input name="count" type="number" value="10" required /></label>
       <div class="row"><button type="button" class="small" data-n="5">5</button><button type="button" class="small" data-n="10">10</button><button type="button" class="small" data-n="25">25</button><button type="button" class="small" data-n="50">50</button></div>
@@ -785,7 +803,7 @@ async function agentAction(act, id) {
       <div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
     m.querySelectorAll('[data-n]').forEach((bt) => (bt.onclick = () => ($('[name=count]', m).value = bt.dataset.n)));
     $('#x', m).onclick = m.close;
-    $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const r = await run(() => api(`/api/agents/${id}/cloud`, { count: Number(f.count), note: f.note, plan: f.plan }), 'تم'); if (r) m.close(); };
+    $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const r = await run(() => api(`/api/agents/${id}/${f.svc === 'cloud' ? 'cloud' : f.svc + 'bal'}`, { count: Number(f.count), note: f.note, plan: f.plan }), 'تم'); if (r) m.close(); };
   } else if (act === 'reset') {
     if (!confirm(`كلمة سر جديدة لـ ${a.name}؟ القديمة بتبطل فوراً.`)) return;
     const r = await run(() => api(`/api/agents/${id}/reset`, {}));
@@ -852,6 +870,7 @@ function customerRow(c, owner) {
         ${c.status !== 'revoked' ? `<button class="small danger" data-c="revoke" data-id="${c.id}">إلغاء</button>` : `<button class="small danger" data-c="remove" data-id="${c.id}">حذف نهائي</button>`}`
       : c.trial ? '<span class="muted">لما يشتري: فعّله عادي بنفس البصمة</span>' : `${!c.phoneOf && c.plan !== 'lifetime' ? `<button class="small primary" data-c="renew" data-id="${c.id}">تجديد / تحويل</button>` : ''}
         ${!c.phoneOf ? `<button class="small" data-c="acloud" data-id="${c.id}">عن بعد</button>` : ''}
+        ${!c.phoneOf && (S.api?.total || c.apiPlan) ? `<button class="small" data-c="aapi" data-id="${c.id}">ربط الموقع</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' && !c.trial ? `<button class="small" data-c="svc" data-id="${c.id}">${c.svcCompany ? 'وزن سحابي' + (c.svcUntil ? ' حتى ' + fmtDate(c.svcUntil) : ' دائم') : 'وزن سحابي (جديد)'}</button>` : ''}
         ${!c.phoneOf && c.status !== 'revoked' ? `<button class="small" data-c="move" data-id="${c.id}">نقل لجهاز جديد (فرمت)</button>` : ''}`}
     </div></div>`;
@@ -948,6 +967,14 @@ async function customerAction(act, id, owner) {
   } else if (act === 'rebind') {
     if (!confirm(`نقل رخصة ${c.name} للجهاز ${c.tried?.machineId}؟ الجهاز القديم (${c.machineId}) بيوقف، ونفس الكود بيشتغل عالجديد.`)) return;
     await run(() => api(owner ? `/api/customers/${id}/rebind` : `/api/agent/customers/${id}/rebind`, {}), 'انتقلت الرخصة. خلّي الزبون يحط الكود مرة تانية');
+  } else if (act === 'renew' && c.lite) {
+    const lb = S.lite;
+    const opts = AGENT_PLANS.filter(([k]) => k !== 'lifetime' || c.plan !== 'lifetime').map(([k, n]) => { const fr = lb && cloudFrom(lb, k); return `<option value="${k}" ${fr ? '' : 'disabled'} ${k === (c.plan === 'lifetime' ? 'annual' : c.plan) ? 'selected' : ''}>${k === 'lifetime' ? 'تحويل لدائم' : 'تجديد ' + n}${fr ? (fr === k ? ` (رصيدك ${lb.plans[k].left})` : ` (من رصيد ${CLOUD_PLANS.find(([x]) => x === fr)[1]})`) : ' (ما في رصيد)'}</option>`; }).join('');
+    const m = modal(`<h2>تجديد ${esc(c.name)} (مبسّط)</h2><p class="muted">بتنخصم من رصيد «المبسّط». ${c.expiresAt ? 'بينتهي ' + fmtDate(c.expiresAt) + '. التجديد بينضاف على آخر تاريخ.' : ''}</p>
+      <form class="list" id="f"><label>المدة<select name="plan">${opts}</select></label><div class="row"><button class="primary">تجديد</button><button type="button" id="x">إلغاء</button></div></form>`);
+    const f = $('#f', m);
+    $('#x', m).onclick = m.close;
+    f.onsubmit = async (e) => { e.preventDefault(); const r = await run(() => api(`/api/agent/customers/${id}/renew`, { plan: f.plan.value }), 'تم التجديد'); if (r) { m.close(); showKey(r); } };
   } else if (act === 'renew') {
     const b = S.balance;
     const opts = AGENT_PLANS.map(([k, n]) => { const cr = creditFor(b, k, c.mobile); return `<option value="${k}" ${cr ? '' : 'disabled'} ${k === (c.plan === 'lifetime' ? 'annual' : c.plan) ? 'selected' : ''}>${k === 'lifetime' ? 'تحويل لدائم' : 'تجديد ' + n}${cr ? '' : ' (ما في رصيد)'}</option>`; }).join('');
@@ -966,6 +993,8 @@ async function customerAction(act, id, owner) {
     await run(() => api(`/api/customers/${id}/onphone`, { on }), on ? 'صارت نسخة جوال' : 'انشالت العلامة');
   } else if (act === 'acloud') {
     cloudModal(c, `/api/agent/customers/${id}/cloud`, S.cloud);
+  } else if (act === 'aapi') {
+    apiModal(c, `/api/agent/customers/${id}/api`, S.api);
   } else if (act === 'lifetime') {
     if (!confirm(`تحويل ${c.name} لاشتراك دائم؟ بتنخصم رخصة من رصيدك الدائم${c.mobile ? ' مع الجوال' : ''}.`)) return;
     await run(() => api(`/api/agent/customers/${id}/lifetime`, {}), 'صار اشتراكه دائم');
@@ -1316,8 +1345,8 @@ function renderAgent(m) {
   const mine = S.customers;
   const soon = mine.filter((c) => { const d = daysLeft(c); return !c.phoneOf && d !== null && d <= 30; });
   m.innerHTML = `${S.canSign ? '' : '<div class="banner bad">اللوحة لسا عم تتجهّز. جرّب بعد شوي.</div>'}
-    <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => b[k].total || k === 'annual' || k === 'lifetime').map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${CLOUD_PLANS.filter(([k]) => S.cloud?.plans?.[k]?.total).map(([k, n]) => `<div class="${S.cloud.plans[k].left <= 0 ? 'zero' : ''}"><span class="muted">عن بعد ${n}</span><b>${S.cloud.plans[k].left} <small class="muted">/ ${S.cloud.plans[k].total}</small></b></div>`).join('')}</div>
-      <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}
+    <div class="card"><h2>رصيدي</h2><div class="bal">${BUCKETS.filter(([k]) => b[k].total || k === 'annual' || k === 'lifetime').map(([k, n]) => `<div class="${b[k].left <= 0 ? 'zero' : ''}"><span class="muted">${n}</span><b>${b[k].left} <small class="muted">/ ${b[k].total}</small></b></div>`).join('')}${svcCells(S.cloud, 'عن بعد')}${svcCells(S.api, 'ربط الموقع')}${svcCells(S.lite, 'المبسّط')}</div>
+      <p class="muted">رخصة <b>الدائم</b> بتفعّل أي مدة (دائم، سنة، 6 أشهر، 3 أشهر، شهر)، ورخصة <b>السنوي</b> بتفعّل سنة أو أقل.${b.flex.total ? ' و<b>المرن</b> أي مدة.' : ''} البرنامج بيصرف من أرخص رصيد بيغطي المدة.</p>${S.cloud?.total ? '<p class="muted">الاتصال عن بعد: من «زبايني» اكبس «عن بعد» عند الزبون واختار المدة، وبتنخصم من رصيد هالمدة. التمديد بينضاف على آخر تاريخ.</p>' : ''}${S.api?.total ? '<p class="muted">ربط الموقع: من «زبايني» اكبس «ربط الموقع» عند الزبون واختار المدة.</p>' : ''}${S.lite?.total ? '<p class="muted">وزن المبسّط: بالتفعيل (كمبيوتر) علّم «وزن المبسّط»، وبتنخصم من رصيد المبسّط مش من رصيد الرخص.</p>' : ''}
       <p class="muted">لزيادة رصيدك تواصل مع وزن. سقف سعر البيع للزبون: 60$ للسنوي و120$ للدائم.</p></div>
     ${activationCard()}
     ${S.agent.point ? '' : pointsCard()}
