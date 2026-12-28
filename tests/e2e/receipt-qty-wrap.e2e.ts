@@ -66,7 +66,7 @@ test('thermal receipt goes straight to a known receipt printer with its real len
     await createCompany(page, { name: 'مركز التجربة', activity: 'سوبرماركت' });
     const call = (method: string, ...args: unknown[]) => page.evaluate(([mm, a]) => (window as any).mizan.invoke('company:call', mm, a), [method, args] as const);
     const st = await page.evaluate(() => (window as any).mizan.invoke('company:state'));
-    await call('updateCompany', { print: { ...(st?.state?.info?.print ?? st?.info?.print ?? {}), printers: { receipt: 'Xprinter XP-365B (Copy 1)' } } });
+    await call('updateCompany', { print: { ...(st?.state?.info?.print ?? st?.info?.print ?? {}), printers: { receipt: 'Xprinter XP-80C (Copy 1)' } } });
     await call('saveItem', { id: 'a', code: 'A', name: 'مادة تجربة', kind: 'stock', unit: 'قطعة', price: 1000, priceCurrency: 'SYP' });
     await call('adjustStock', { kind: 'opening', date: '2026-01-01', lines: [{ itemId: 'a', qty: 50, unitCost: 500 }] });
     await nav(page, 'نقطة البيع');
@@ -77,7 +77,7 @@ test('thermal receipt goes straight to a known receipt printer with its real len
     await page.getByRole('button', { name: 'دفع نقداً' }).click();
     await toast(page, 'تم البيع');
     await expect.poll(() => fs.existsSync(`${dir}/raw.bin`), { timeout: 15000 }).toBe(true);
-    expect(fs.readFileSync(`${dir}/printer.txt`, 'utf8')).toBe('Xprinter XP-365B (Copy 1)');
+    expect(fs.readFileSync(`${dir}/printer.txt`, 'utf8')).toBe('Xprinter XP-80C (Copy 1)');
     expect(fs.existsSync(`${dir}/driver.txt`)).toBe(false);
     const b = fs.readFileSync(`${dir}/raw.bin`);
     expect([...b.subarray(0, 2)]).toEqual([0x1b, 0x40]);

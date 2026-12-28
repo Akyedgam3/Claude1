@@ -84,8 +84,8 @@ describe('TSPL label printing', () => {
 describe('receipt straight to the printer', () => {
   it('knows receipt printers by name and leaves label printers alone', async () => {
     const { isReceiptPrinterName } = await import('../src/core/tspl');
-    for (const n of ['Xprinter XP-365B (Copy 1)', 'POS-80', 'POS58 Printer', 'EPSON TM-T20II Receipt', 'RONGTA RP80', 'Wazn-80', '80mm Series Printer']) expect(isReceiptPrinterName(n), n).toBe(true);
-    for (const n of ['HP LaserJet Pro M404', 'Canon iR2520', 'Microsoft Print to PDF', 'Xprinter XP-365B Label', 'TSC TTP-244']) expect(isReceiptPrinterName(n), n).toBe(false);
+    for (const n of ['Xprinter XP-80C (Copy 1)', 'XP-58IIH', 'POS-80', 'POS58 Printer', 'EPSON TM-T20II Receipt', 'RONGTA RP80', 'Wazn-80', '80mm Series Printer']) expect(isReceiptPrinterName(n), n).toBe(true);
+    for (const n of ['HP LaserJet Pro M404', 'Canon iR2520', 'Microsoft Print to PDF', 'Xprinter XP-365B Label', 'Xprinter XP-365B (Copy 1)', 'XP-365B', 'XP-420B', 'TSC TTP-244']) expect(isReceiptPrinterName(n), n).toBe(false);
   });
   it('trims blank rows and ends with a cut', async () => {
     const { escposReceipt } = await import('../src/core/tspl');

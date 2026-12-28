@@ -245,5 +245,7 @@ export function trimBitmap(b: LabelBitmap): LabelBitmap {
 export function isReceiptPrinterName(name: string): boolean {
   const n = name.toLowerCase();
   if (/label|ملصق|barcode|zebra|tsc|godex|zd\d/.test(n)) return false;
+  // Xprinter «B» (XP-365B، XP-360B، XP-420B...) طابعات باركود بتشتغل بوضع ملصقات (TSPL) وبتتجاهل أوامر الإيصال
+  if (/xp-?\d{3}b\b|xp-?dt\d{3}b/.test(n)) return false;
   return /xprinter|xp-?\d|pos[- ]?(80|58)|80\s?mm|58\s?mm|thermal|receipt|حراري|كاشير|tm-?[tm]\d|epson tm|rongta|rp\d{2,3}|gprinter|sewoo|bixolon|srp-|hprt|zjiang|zj-?\d|sunmi|star tsp|tsp\d{3}|citizen ct|ct-s\d|wazn-80|wazn-58|printer-80|printer80|black copper|bc-?\d{2}/.test(n);
 }
