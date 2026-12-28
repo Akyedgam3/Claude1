@@ -9,7 +9,7 @@ import { discountProblem, convertPrice, fxRates, money, cleanNumber, parseAmount
 import { usePrinter } from '../components/print';
 import { DiscountPair } from '../components/DiscountMode';
 import { Barcode } from '../components/print';
-import { ItemName, matches, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
+import { ItemName, matches, invoicePartyOptions, Modal, Picker, ScanInput } from '../components/ui';
 import { InvoiceDocument } from './InvoiceView';
 import { boxLabel, cashAccounts, itemPrice, userPayBoxes } from './InvoiceEditor';
 import { Icon } from '../components/icons';
@@ -149,6 +149,8 @@ export function Pos() {
     }
   };
   // الحجز المفتوح بالسلة (بينحذف لما ينقبض) وورقة الحجز للطباعة
+  const [cancelAsk, setCancelAsk] = useState<string | null>(null);
+  const [reserveList, setReserveList] = useState(false);
   const [reserveId, setReserveId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(`${cartKey}.reserve`) || null;
@@ -609,6 +611,17 @@ export function Pos() {
     .filter((d) => d.kind === 'sale' && d.notes === 'حجز من نقطة البيع')
     .sort((a, b) => a.number - b.number);
 
+  const cancelReserve = async (d: SavedDraft) => {
+    if (cancelAsk !== d.id) return setCancelAsk(d.id);
+    setCancelAsk(null);
+    if (!(await call('deleteDraft', d.id, 'sale'))) return;
+    notify(`انلغى الحجز رقم ${d.number}`);
+    if (reserveId === d.id) {
+      setCart([]);
+      setReserveId(null);
+    }
+  };
+
   const hold = () => {
     if (!cart.length) return;
     setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
@@ -763,6 +776,9 @@ export function Pos() {
         {reservations.length > 0 && (
           <div className="held-bar reserve-bar">
             <span className="muted">حجوزات:</span>
+            <button type="button" className="held-chip" data-reserve-list onClick={() => setReserveList(true)} title="كل الحجوزات وشو فيها">
+              <Icon name="file" size={14} /> القائمة ({reservations.length})
+            </button>
             {reservations.slice(0, 12).map((d) => (
               <button key={d.id} className={`held-chip ${reserveId === d.id ? 'on' : ''}`} data-reserve={d.number} onClick={() => openReserve(d)} title="افتح الحجز بالسلة">
                 <Icon name="package" size={14} /> {d.number} · {d.lines.length}
@@ -837,9 +853,51 @@ export function Pos() {
           );
         })()}
         </div>
+        {reserveList && (
+          <Modal title={`الحجوزات (${reservations.length})`} onClose={() => (setReserveList(false), setCancelAsk(null))} width={760}>
+            {reservations.length === 0 ? (
+              <p className="muted center">ما في حجوزات</p>
+            ) : (
+              <table className="data" data-reserve-table>
+                <thead>
+                  <tr>
+                    <th>رقم</th>
+                    <th>الوقت</th>
+                    <th>المواد</th>
+                    <th>القطع</th>
+                    <th>المبلغ</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservations.map((d) => (
+                    <tr key={d.id} data-reserve-row={d.number}>
+                      <td className="num">{d.number}</td>
+                      <td className="muted">{new Date(d.createdAt).toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td>{d.lines.map((l) => `${l.description} × ${qtyText(l.qty)}`).join('، ')}</td>
+                      <td className="num">{qtyText(d.lines.reduce((t, l) => t + l.qty, 0))}</td>
+                      <td className="num">{money(state, d.total, d.currency)}</td>
+                      <td className="row-actions">
+                        <button type="button" className="small" onClick={() => (openReserve(d), setReserveList(false))}>
+                          فتح
+                        </button>
+                        <button type="button" className="ghost small danger" data-reserve-del={d.number} onClick={() => void cancelReserve(d)}>
+                          {cancelAsk === d.id ? 'متأكد؟' : 'إلغاء'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Modal>
+        )}
         {reserveId && state.drafts?.[reserveId] && (
           <div className="pos-reserve-open" data-reserve-open>
             حجز رقم {state.drafts[reserveId]!.number} — بينشال من الحجوزات لما ينقبض
+            <button type="button" className="ghost small danger" data-reserve-cancel onClick={() => void cancelReserve(state.drafts![reserveId]!)}>
+              {cancelAsk === reserveId ? 'متأكد؟ اكبس كمان مرة' : 'إلغاء الحجز'}
+            </button>
           </div>
         )}
         <div className="pos-lines">

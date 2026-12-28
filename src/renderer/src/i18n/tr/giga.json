@@ -697,5 +697,14 @@
   "+ المكان": "+ Konum",
   "المكان: {0}": "Konum: {0}",
   "حسب الرصيد": "Stoğa göre",
-  "عدد ملصقات كل مادة = رصيدها (لحد 500)": "Her ürünün etiket sayısı = stoğu (en fazla 500)"
+  "عدد ملصقات كل مادة = رصيدها (لحد 500)": "Her ürünün etiket sayısı = stoğu (en fazla 500)",
+  "إلغاء الحجز": "Rezervasyonu iptal et",
+  "متأكد؟ اكبس كمان مرة": "Emin misiniz? Tekrar basın",
+  "انلغى الحجز رقم {0}": "Rezervasyon {0} iptal edildi",
+  "كل الحجوزات وشو فيها": "Tüm rezervasyonlar ve içerikleri",
+  "القائمة ({0})": "Liste ({0})",
+  "الحجوزات ({0})": "Rezervasyonlar ({0})",
+  "ما في حجوزات": "Rezervasyon yok",
+  "القطع": "Adet",
+  "متأكد؟": "Emin misiniz?"
 }

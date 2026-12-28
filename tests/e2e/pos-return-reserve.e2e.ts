@@ -111,6 +111,19 @@ test('POS: exchange, return, cart-only and reservation by code', async () => {
     await nav(page, 'نقطة البيع');
     await expect(page.locator('[data-reserve-open]')).toBeVisible();
     await expect(page.locator('[data-cart-only]')).toBeVisible();
+
+    // قائمة الحجوزات: كل حجز بموادو ومبلغو
+    await page.locator('[data-reserve-list]').click();
+    await expect(page.locator(`[data-reserve-row="${n}"]`)).toBeVisible();
+    await page.keyboard.press('Escape');
+        // إلغاء الحجز: كبستين (تأكيد)، والسلة بتفضى والحجز بينحذف
+    await page.locator('[data-reserve-cancel]').click();
+    await expect(page.locator('[data-reserve-cancel]')).toContainText('متأكد');
+    await page.locator('[data-reserve-cancel]').click();
+    await toast(page, 'انلغى الحجز رقم');
+    await expect(page.locator('[data-reserve-open]')).toHaveCount(0);
+    st = await state();
+    expect(Object.keys(st.drafts ?? {})).toHaveLength(0);
   } finally {
     await close();
   }
