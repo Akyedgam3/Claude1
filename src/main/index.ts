@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIVITIES, can, chartFor, escposReceipt, isReceiptPrinterName, RECEIPT_DOTS, toBitmap, type LabelBitmap, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
+import { ACTIVITIES, can, chartFor, escposReceipt, isLabelReceiptPrinterName, isReceiptPrinterName, tsplReceipt, RECEIPT_DOTS, toBitmap, type LabelBitmap, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
 import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
 import { cleanScaleConfig, readScale, readScaleConfig, scalePorts, scaleScan, writeScaleConfig } from './scale-reader';
 import { printRaw } from './raw-print';
@@ -466,7 +466,8 @@ async function printThermalIsolated(contents: WebContents, opts: { paper: string
   if (direct) {
     try {
       const bmp = await rasterReceipt(file, width, opts.paper === '58mm' ? '58mm' : '80mm');
-      await printRaw(direct, escposReceipt(bmp, { copies: opts.copies ?? 1 }));
+      // طابعة باركود (XP-365B) بوضع الملصقات: TSPL بطول الإيصال، وإلا ESC/POS مع قص
+      await printRaw(direct, isLabelReceiptPrinterName(direct) ? tsplReceipt(bmp, { copies: opts.copies ?? 1, paperMm: width }) : escposReceipt(bmp, { copies: opts.copies ?? 1 }));
       refocus();
       fs.rm(file, { force: true }, () => {});
       return true;
@@ -520,14 +521,14 @@ async function directReceiptPrinter(contents: WebContents, opts: { printer?: str
       // ما في طابعة مختارة: الافتراضية (لينكس بيقول)، وإلا إذا في طابعة كاشير وحدة بس على الجهاز
       const all = await contents.getPrintersAsync();
       const def = all.find((p) => (p.options as Record<string, string> | undefined)?.['is-default'] === 'true');
-      const pos = all.filter((p) => isReceiptPrinterName(p.name));
+      const pos = all.filter((p) => isReceiptPrinterName(p.name) || isLabelReceiptPrinterName(p.name));
       name = def?.name ?? (pos.length === 1 ? pos[0]!.name : '');
     } catch {
       name = '';
     }
   }
   if (!name) return null;
-  return mode === 'on' || isReceiptPrinterName(name) ? name : null;
+  return mode === 'on' || isReceiptPrinterName(name) || isLabelReceiptPrinterName(name) ? name : null;
 }
 
 /** الإيصال صورة أبيض وأسود بعرض رأس الطابعة (576 نقطة لـ80 مم، 384 لـ58 مم). */

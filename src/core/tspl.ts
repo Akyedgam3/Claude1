@@ -227,6 +227,28 @@ export function escposReceipt(bitmap: LabelBitmap, o: { copies?: number; cut?: b
   return concat(parts);
 }
 
+/**
+ * الإيصال لطابعة باركود بوضع الملصقات (Xprinter XP-365B وأخواتها، TSPL) على ورق رول متصل:
+ * ملصق واحد بطول الإيصال بالظبط (GAP 0 = ورق بلا فراغات)، فما بينقطع الطويل ولا بيطلع ذيل فاضي.
+ */
+export function tsplReceipt(bitmap: LabelBitmap, o: { copies?: number; paperMm?: number } = {}): Uint8Array {
+  const img = trimBitmap(bitmap);
+  const paper = num(o.paperMm ?? 80, 40, 112, 80);
+  const imgMm = (img.widthBytes * 8) / TSPL_DOTS_PER_MM;
+  const x = Math.max(0, Math.round(((paper - imgMm) / 2) * TSPL_DOTS_PER_MM));
+  const h = img.height / TSPL_DOTS_PER_MM + 6; // 3 مم فوق و3 تحت
+  const head = [`SIZE ${mm(paper)} mm,${mm(h)} mm`, 'GAP 0 mm,0 mm', 'DIRECTION 1,0', 'REFERENCE 0,0', 'OFFSET 0 mm', 'DENSITY 8', 'SPEED 4', 'SET TEAR ON', 'CLS', ''].join('\r\n');
+  const data = new Uint8Array(img.bits.length);
+  for (let i = 0; i < data.length; i++) data[i] = ~img.bits[i]! & 0xff;
+  const copies = Math.round(num(o.copies ?? 1, 1, 5, 1));
+  return concat([ascii(head + `BITMAP ${x},${3 * TSPL_DOTS_PER_MM},${img.widthBytes},${img.height},0,`), data, ascii(`\r\nPRINT 1,${copies}\r\n`)]);
+}
+
+/** طابعة باركود (وضع ملصقات TSPL) بينطبع عليها إيصال كاشير: Xprinter XP-365B، XP-360B، XP-420B... */
+export function isLabelReceiptPrinterName(name: string): boolean {
+  return /xp-?\d{3}b\b|xp-?dt\d{3}b/.test(name.toLowerCase());
+}
+
 /** شيل الأسطر البيضا من فوق وتحت (الإيصال بيبلش وبيخلص بالحبر). */
 export function trimBitmap(b: LabelBitmap): LabelBitmap {
   const blank = (y: number) => {

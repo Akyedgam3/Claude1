@@ -1691,6 +1691,11 @@ export function LabelSheet({ items, onClose, qty }: { items: Item[]; onClose: ()
             <button type="button" onClick={() => setAll('0')}>
               ولا وحدة
             </button>
+            {!qty && (
+              <button type="button" data-label-stock title="عدد ملصقات كل مادة = رصيدها (لحد 500)" onClick={() => setCounts(Object.fromEntries(items.map((i) => [i.id, String(Math.min(500, Math.max(0, Math.ceil(state.stock[i.id]?.totalQty ?? 0))))])))}>
+                حسب الرصيد
+              </button>
+            )}
           </div>
           <div className="label-pick">
             {shown.map((i) => (

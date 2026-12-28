@@ -97,4 +97,15 @@ describe('receipt straight to the printer', () => {
     expect([...out.subarray(out.length - 4)]).toEqual([0x1d, 0x56, 0x42, 0x10]);
     expect(out[11]).toBe(1); // ارتفاع الشريحة = سطر واحد بعد القص
   });
+  it('prints a receipt on a label-mode barcode printer as one TSPL label of its exact length', async () => {
+    const { tsplReceipt, isLabelReceiptPrinterName } = await import('../src/core/tspl');
+    expect(isLabelReceiptPrinterName('Xprinter XP-365B')).toBe(true);
+    expect(isLabelReceiptPrinterName('XP-80C')).toBe(false);
+    const bits = new Uint8Array(72 * 800); bits.fill(0xff, 72 * 10, 72 * 790);
+    const txt = new TextDecoder('latin1').decode(tsplReceipt({ widthBytes: 72, height: 800, bits }, { paperMm: 80 }));
+    expect(txt).toContain('SIZE 80 mm,103.5 mm');
+    expect(txt).toContain('GAP 0 mm,0 mm');
+    expect(txt).toContain('BITMAP 32,24,72,780,0,');
+    expect(txt.trim().endsWith('PRINT 1,1')).toBe(true);
+  });
 });
