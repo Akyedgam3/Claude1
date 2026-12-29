@@ -64,6 +64,9 @@ test('POS: exchange, return, cart-only and reservation by code', async () => {
     await toast(page, 'رجّع للزبون');
     st = await state();
     expect(st.invoices.filter((i: any) => i.kind === 'sale_return').length).toBe(2);
+    // «مبيعاتي اليوم» بتطرح المرتجع (الزبون كان يفكّر الصندوق ما نقص)
+    await expect(page.locator('.today-sales')).toContainText('2 مرتجع');
+    await expect(page.locator('.today-sales')).toContainText('الصافي');
 
     // «سلة بس»: الشبكة بتختفي والاختيار بيضل
     await page.locator('[data-cart-only-btn]').click();

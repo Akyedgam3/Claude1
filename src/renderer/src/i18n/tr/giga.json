@@ -706,5 +706,7 @@
   "الحجوزات ({0})": "Rezervasyonlar ({0})",
   "ما في حجوزات": "Rezervasyon yok",
   "القطع": "Adet",
-  "متأكد؟": "Emin misiniz?"
+  "متأكد؟": "Emin misiniz?",
+  "{0} مرتجع": "{0} iade",
+  "الصافي": "Net"
 }

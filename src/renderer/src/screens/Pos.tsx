@@ -658,6 +658,8 @@ export function Pos() {
   );
 
   const todaySales = state.invoices.filter((i) => i.kind === 'sale' && !i.voidEntryId && i.date === today() && i.createdBy === user.id);
+  // المرتجع من الصافي (الزبون كان يشوف المبيع بس ويفكّر الصندوق ما نقص)
+  const todayReturns = state.invoices.filter((i) => i.kind === 'sale_return' && !i.voidEntryId && i.date === today() && i.createdBy === user.id);
   const quickNotes = profile.quickNotes ?? [];
 
   return (
@@ -1157,9 +1159,10 @@ export function Pos() {
             </button>
           )}
           <span className="muted today-sales">
-            مبيعاتي اليوم: {todaySales.length} فاتورة ·{' '}
+            مبيعاتي اليوم: {todaySales.length} فاتورة{todayReturns.length ? <> · {todayReturns.length} مرتجع</> : null} ·{' '}
+            {todayReturns.length ? 'الصافي ' : ''}
             {currencies
-              .map((c) => [c.code, todaySales.reduce((s, i) => s + (i.currency === c.code ? i.total : 0), 0)] as const)
+              .map((c) => [c.code, todaySales.reduce((s, i) => s + (i.currency === c.code ? i.total : 0), 0) - todayReturns.reduce((s, i) => s + (i.currency === c.code ? i.total : 0), 0)] as const)
               .filter(([c, v]) => v || c === base)
               .map(([c, v]) => money(state, v, c))
               .join(' + ')}
