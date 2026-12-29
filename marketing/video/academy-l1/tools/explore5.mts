@@ -1,0 +1,14 @@
+import { openTraining, createCompany, nav } from './lib.mts';
+const O = process.argv[2];
+const { b, p } = await openTraining('a1d0e0000005');
+await createCompany(p, { demo: true });
+await nav(p, 'فاتورة مبيع');
+const s = p.getByPlaceholder('ابحث عن مادة...');
+await s.click(); await s.pressSequentially('زي', { delay: 50 }); await p.waitForTimeout(700);
+await p.screenshot({ path: `${O}/s1.png` });
+await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+await p.screenshot({ path: `${O}/s2.png` });
+console.log(JSON.stringify(await p.locator('main button, .content button').allInnerTexts()));
+await p.mouse.wheel(0, 600); await p.waitForTimeout(500);
+await p.screenshot({ path: `${O}/s3.png` });
+await b.close();

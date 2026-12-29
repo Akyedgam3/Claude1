@@ -1,0 +1,12 @@
+import { openTraining, createCompany, nav } from './lib.mts';
+const O = process.argv[2];
+const { b, p } = await openTraining('a1d0e0000006');
+await createCompany(p, { demo: true });
+await nav(p, 'نقطة البيع');
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${O}/p1.png` });
+console.log(JSON.stringify(await p.locator('main button, .content button').allInnerTexts()));
+await nav(p, 'الصندوق'); await p.waitForTimeout(600);
+await p.screenshot({ path: `${O}/p2.png` });
+console.log(JSON.stringify(await p.locator('main button, .content button').allInnerTexts()));
+await b.close();

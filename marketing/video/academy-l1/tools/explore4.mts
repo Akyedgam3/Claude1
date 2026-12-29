@@ -1,0 +1,16 @@
+import { openTraining, createCompany, nav } from './lib.mts';
+const O = process.argv[2];
+const { b, p } = await openTraining('a1d0e0000004');
+await createCompany(p, { demo: true });
+await nav(p, 'المواد');
+await p.getByRole('button', { name: /مادة جديدة/ }).click();
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${O}/i1.png` });
+console.log(JSON.stringify(await p.locator('.modal label, .modal .field > span, .modal h3, .modal h4, .modal button, .modal summary, .modal legend').allInnerTexts()));
+await p.locator('.modal').getByText('الأسعار والوحدات', { exact: true }).click(); await p.waitForTimeout(600);
+console.log(JSON.stringify(await p.locator('.modal label, .modal button, .modal h4, .modal th').allInnerTexts()));
+await p.mouse.move(800, 500); await p.mouse.wheel(0, 700); await p.waitForTimeout(400);
+await p.screenshot({ path: `${O}/i2.png` });
+await p.mouse.wheel(0, 700); await p.waitForTimeout(400);
+await p.screenshot({ path: `${O}/i3.png` });
+await b.close();

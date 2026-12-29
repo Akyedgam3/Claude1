@@ -1,0 +1,139 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "mgmt",
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "rep0",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 4,
+  "shot": "rep0",
+  "focus": "tabs",
+  "zoom": 1.3
+ },
+ {
+  "at": 4.5,
+  "shot": "pl",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 5,
+  "shot": "pl",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 7,
+  "shot": "stock",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 7.4,
+  "shot": "stock",
+  "focus": "table",
+  "zoom": 1.1,
+  "nocursor": true
+ },
+ {
+  "at": 9,
+  "shot": "reorder",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 10,
+  "shot": "reorder",
+  "focus": "body",
+  "zoom": 1.1,
+  "nocursor": true
+ },
+ {
+  "at": 10.5,
+  "shot": "reorder",
+  "focus": "wa",
+  "zoom": 3
+ },
+ {
+  "at": 11,
+  "shot": "mgmt",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 11.5,
+  "shot": "mgmt",
+  "nocursor": true
+ },
+ {
+  "at": 12,
+  "shot": "mgmt2",
+  "nocursor": true
+ },
+ {
+  "at": 13,
+  "shot": "alerts",
+  "focus": "first",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 15,
+  "shot": "backup",
+  "nocursor": true
+ },
+ {
+  "at": 17,
+  "shot": "backup",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 17.5,
+  "shot": "backup",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 18,
+  "shot": "backup",
+  "cam": [
+   1050,
+   380,
+   900
+  ]
+ },
+ {
+  "at": 19,
+  "shot": "backup",
+  "cam": [
+   1000,
+   420,
+   1100
+  ],
+  "nocursor": true
+ },
+ {
+  "at": 23,
+  "shot": "backup",
+  "nocursor": true
+ },
+ {
+  "at": 25,
+  "card": "summary"
+ },
+ {
+  "at": 30,
+  "card": "exam"
+ }
+]

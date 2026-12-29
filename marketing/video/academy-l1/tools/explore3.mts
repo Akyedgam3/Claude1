@@ -1,0 +1,11 @@
+import { openTraining, createCompany, nav } from './lib.mts';
+const O = process.argv[2];
+const { b, p } = await openTraining('a1d0e0000003');
+await createCompany(p, { demo: false });
+await nav(p, 'المستخدمون');
+await p.screenshot({ path: `${O}/u1.png` });
+await p.getByRole('button', { name: '+ مستخدم' }).first().click();
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${O}/u2.png`, fullPage: true });
+console.log(await p.locator('.modal label, .modal button, .modal h3').allInnerTexts());
+await b.close();
