@@ -5589,3 +5589,10 @@ body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: s
 .columns-pick .check { display: flex; align-items: center; gap: 6px; }
 .extra-costs-mini { margin: 6px 0; }
 .line-new-pick .line-account { font-size: 12px; padding: 3px 6px; margin-top: 4px; width: 100%; }
+
+/* نسخة التدريب (دورات وزن) */
+.training-ribbon { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #b45309; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 14px; border-radius: 999px; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.2); white-space: nowrap; }
+body.training .print-area { position: relative; }
+body.training .print-area::after { content: 'نسخة تدريب'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 700; color: rgba(180, 83, 9, .14); transform: rotate(-25deg); pointer-events: none; z-index: 50; overflow: hidden; }
+@media print { .training-ribbon { display: none; } }
+body.mobile .training-ribbon { top: auto; bottom: calc(var(--bottom-nav, 72px) + 6px); font-size: 11px; opacity: .92; }

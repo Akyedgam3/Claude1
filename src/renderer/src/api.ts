@@ -15,6 +15,9 @@ export const IS_PLAY = (() => {
 })();
 /** نسخة الويب (آيفون بالمتصفح): نفس نسخة الموبايل بس للاتصال عن بعد بجهاز المحل، بدون بيانات محلية. */
 export const IS_WEB = IS_MOBILE && typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
+/** نسخة التدريب (دورات وزن): المتدرب ومدة التدريب، من الرابط الموقّع */
+export const TRAINING = IS_WEB ? ((globalThis as { __waznTraining?: { name: string; exp: string; c: string[] } }).__waznTraining ?? null) : null;
+export const IS_TRAINING = !!TRAINING;
 
 /** مكان النسخ الاحتياطي التلقائي بالكمبيوتر. */
 /** الميزان الموصول عالكمبيوتر (منفذ COM). */

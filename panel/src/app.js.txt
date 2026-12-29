@@ -391,19 +391,26 @@ function render() {
     rates: svg('<path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/>'),
     shop: svg('<path d="M3 4h2.5l2 11h11l2-8H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>'),
     bot: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>'),
+    courses: svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>'),
     settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M18.7 5.3l-2 2M7.3 16.7l-2 2"/>'),
   };
-  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['bot', 'بوت ماسنجر'], ['settings', 'الإعدادات']];
+  const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['courses', 'الدورات'], ['bot', 'بوت ماسنجر'], ['settings', 'الإعدادات']];
   const top = `<header class="top"><div class="brand"><span class="logo">و</span><div><b>وزن</b></div></div><span class="role">${role}</span><span class="who"><span class="av">${esc((me.name || '؟').trim()[0] || '؟')}</span>${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header>`;
   app.innerHTML = owner
-    ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${IC[k]}</span><span>${n}</span></button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
+    ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${IC[k]}</span><span>${n}</span>${k === 'courses' && coursesPending ? `<span class="tag off" data-cpend>${coursesPending}</span>` : ''}</button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
     : `<div class="content solo">${top}<main id="m"></main></div>`;
   $('#out').onclick = () => run(() => api('/api/logout', {})).then(() => { me = null; renderLogin(false); });
   $('#pw').onclick = changePassword;
   const m = $('#m');
   if (!owner) return renderAgent(m);
+  // عدد طلبات الدورات اللي لسا ما انراجعت (مرة كل فتح للوحة وكل دقيقتين)
+  if (!coursesPoll) {
+    const poll = () => api('/api/courses/pending').then((r) => { if (r.pending !== coursesPending) { coursesPending = r.pending; if (me) render(); } }, () => {});
+    coursesPoll = setInterval(poll, 120_000);
+    poll();
+  }
   app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tab = b.dataset.t; q = ''; render(); window.scrollTo(0, 0); }));
-  ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, bot: ownerBot, settings: ownerSettings })[tab]($('#body'));
+  ({ home: ownerHome, agents: ownerAgents, points: (el) => ownerAgents(el, true), customers: ownerCustomers, invoices: ownerInvoices, updates: ownerUpdates, rates: ownerRates, shop: ownerShop, courses: ownerCourses, bot: ownerBot, settings: ownerSettings })[tab]($('#body'));
 }
 function changePassword() {
   const m = modal(`<h2>تغيير كلمة السر</h2><form class="list" id="f"><label>كلمة السر الحالية<input name="old" type="password" required /></label><label>كلمة السر الجديدة<input name="new" type="password" required minlength="8" /></label><div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
@@ -1183,6 +1190,100 @@ function ownerShop(el) {
   if (pmoff) pmoff.onclick = async () => { if (confirm('إيقاف الدفع ببطاقة محلية؟')) { await run(() => api('/api/settings/paymera', { apiKey: '', terminalId: '' }), 'انطفى'); await load(); } };
   const off = $('#ppoff');
   if (off) off.onclick = async () => { if (confirm('إيقاف الدفع بالموقع؟ الزباين بيشوفوا «تواصل معنا» بداله.')) { await run(() => api("/api/settings/paypal", { clientId: "", secret: "" }), "انطفى الدفع"); await load(); } };
+}
+// ───────────── الدورات ─────────────
+let coursesPending = 0, coursesPoll = null;
+const OFFERS = [['l1', 'المستوى الأول: مستخدم وزن'], ['l2', 'المستوى التاني: محاسب وزن'], ['both', 'المستويين سوا']];
+function waModal(title, text, phone) {
+  const m = modal(`<h2>${esc(title)}</h2><textarea rows="7" style="width:100%" readonly>${esc(text)}</textarea>
+    <div class="row"><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent(text)}">فتح واتساب</a><button id="cp">نسخ</button><button id="x">سكّر</button></div>`);
+  $('#cp', m).onclick = () => copy(text);
+  $('#x', m).onclick = m.close;
+}
+async function receiptModal(o) {
+  const m = modal(`<h2>إيصال ${esc(o.name)}</h2><p class="muted">عم حمّل…</p>`);
+  try {
+    const { data } = await api(`/api/courses/receipt?id=${encodeURIComponent(o.id)}`);
+    const pdf = data.startsWith('data:application/pdf');
+    m.querySelector('.modal').innerHTML = `<h2>إيصال ${esc(o.name)}</h2>
+      <p>المطلوب: <b>${o.usd}$</b>${o.syp ? ` (${o.syp.toLocaleString('en')} ل.س)` : ''} — رقم العملية: <b class="mono" dir="ltr">${esc(o.txn)}</b></p>
+      ${o.dupOf ? `<p class="error">⚠ نفس الملف انرفع بطلب قبل (${esc(o.dupOf)})</p>` : ''}
+      ${pdf ? '<p class="muted">الإيصال ملف PDF.</p>' : `<img src="${data}" alt="" style="max-width:100%;max-height:65vh;display:block;margin:0 auto;border-radius:8px" />`}
+      <div class="row"><a class="btn" download="receipt-${esc(o.id)}.${pdf ? 'pdf' : 'jpg'}" href="${data}">تحميل</a>${pdf ? '<button id="op">فتح الـ PDF</button>' : ''}<button id="x">سكّر</button></div>`;
+    $('#x', m).onclick = m.close;
+    if (pdf) $('#op', m).onclick = () => { const b = atob(data.split(',')[1]); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); window.open(URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), '_blank'); };
+  } catch (e) { m.querySelector('.modal').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+async function ownerCourses(el) {
+  el.innerHTML = '<div class="card"><p class="muted">عم حمّل…</p></div>';
+  let d;
+  try { d = await api('/api/courses'); } catch (e) { el.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; return; }
+  coursesPending = d.pending;
+  const st = d.settings;
+  const when = (t) => new Date(t).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' });
+  const statusTag = (o) => (o.status === 'approved' ? '<span class="tag">مقبول</span>' : o.status === 'rejected' ? `<span class="tag off">مرفوض</span><div class="muted">${esc(o.reason || '')}</div>` : o.late ? '<span class="tag off">متأخر (أكتر من 3 ساعات)</span>' : '<span class="tag suspended">عم يستنى</span>');
+  const pend = d.orders.filter((o) => o.status === 'pending');
+  const orow = (o) => `<tr data-o="${esc(o.id)}" class="${o.late ? 'late' : ''}"><td>${when(o.created)}</td><td>${esc(o.name)}<div class="muted mono" dir="ltr">+${esc(o.phone)}</div></td><td>${esc(o.label)}</td>
+    <td class="mono">${o.usd}$${o.syp ? `<div class="muted">${o.syp.toLocaleString('en')} ل.س</div>` : ''}</td><td class="mono" dir="ltr">${esc(o.txn)}${o.dupOf ? ' <span class="tag off">⚠ إيصال مكرر</span>' : ''}</td><td>${statusTag(o)}</td>
+    <td><div class="row"><button class="small" data-a="see">الإيصال</button>${o.status === 'pending' ? '<button class="small primary" data-a="ok">قبول</button><button class="small danger" data-a="no">رفض</button>' : ''}</div></td></tr>`;
+  const trow = (t) => `<tr><td>${esc(t.name)}${t.manual ? ' <span class="tag">من اللوحة</span>' : ''}<div class="muted mono" dir="ltr">+${esc(t.phone)}</div></td>
+    <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span>` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
+    <td>${fmtDate(t.created)}</td><td><button class="small" data-pw="${esc(t.phone)}">كلمة سر جديدة</button></td></tr>`;
+  const epRows = (c) => st.episodes[c].map((e, i) => `<div class="row ep"><span class="muted">${i + 1}</span><input data-ept="${c}" value="${esc(e.title)}" style="flex:1" /><input data-epu="${c}" value="${esc(e.url || '')}" dir="ltr" placeholder="رابط الفيديو (https://…)" style="flex:1" /></div>`).join('');
+  el.innerHTML = `<div class="card"><h2>طلبات الدورات ${pend.length ? `<span class="tag off">${pend.length} عم تستنى</span>` : ''}</h2>
+      <p class="muted">المتدرب بيحوّل بشام كاش وبيرفع الإيصال من <span class="mono">waznsy.com/academy.html</span>. افتح الإيصال، قارن المبلغ ورقم العملية بحساب شام كاش، وبعدين «قبول»: بتنفتحلو الحلقات ونسخة التدريب 15 يوم. وعدنا بالمراجعة خلال 3 ساعات.</p>
+      ${d.orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>المتدرب</th><th>الدورة</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody>${d.orders.map(orow).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}
+      <div class="row"><button class="primary" id="newt">+ متدرب جديد (دفع عالواتساب)</button></div></div>
+    <div class="card"><h2>المتدربين (${d.trainees.length})</h2>${d.trainees.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الدورات</th><th>سجّل</th><th></th></tr></thead><tbody>${d.trainees.map(trow).join('')}</tbody></table></div>` : '<p class="muted">ما في متدربين لسا.</p>'}</div>
+    <div class="card"><h2>إعدادات الدورات</h2>
+      <form id="cs" class="list">
+        <label class="check"><input type="checkbox" name="open" ${st.open ? 'checked' : ''} /> التسجيل مفتوح بالموقع</label>
+        <label>رمز شام كاش (اللي بالباركود)<input name="shamCode" dir="ltr" value="${esc(st.shamCode)}" /></label>
+        <label>سعر الدولار بالليرة الجديدة (لعرض المبلغ بالليرة، 0 = بالدولار بس)<input name="rate" type="number" min="0" step="any" value="${esc(st.rate)}" /></label>
+        <div class="row">${OFFERS.map(([k, n]) => `<label>${esc(n)} ($)<input name="p_${k}" type="number" min="0" step="any" value="${st.prices[k]}" /></label>`).join('')}</div>
+        <div class="row"><label>إعادة امتحان الأول ($)<input name="r_l1" type="number" min="0" step="any" value="${st.retake.l1}" /></label><label>إعادة امتحان التاني ($)<input name="r_l2" type="number" min="0" step="any" value="${st.retake.l2}" /></label></div>
+        <h3>حلقات المستوى الأول</h3>${epRows('l1')}<button type="button" class="small" data-addep="l1">+ حلقة</button>
+        <h3>حلقات المستوى التاني</h3>${epRows('l2')}<button type="button" class="small" data-addep="l2">+ حلقة</button>
+        <p class="muted">الحلقة بلا رابط بتطلع «قريباً». الروابط بيشوفها بس المتدرب المسجّل.</p>
+        <div class="row"><button class="primary">حفظ</button></div>
+      </form></div>`;
+  const byId = (id) => d.orders.find((o) => o.id === id);
+  el.querySelectorAll('tr[data-o] [data-a]').forEach((b) => (b.onclick = async () => {
+    const o = byId(b.closest('tr').dataset.o);
+    if (b.dataset.a === 'see') return receiptModal(o);
+    if (b.dataset.a === 'ok') {
+      if (!confirm(`قبول ${o.label} لـ ${o.name}؟ تأكد إنو وصلك ${o.usd}$ على شام كاش.`)) return;
+      const r = await run(() => api('/api/courses/approve', { id: o.id }), 'انقبل، وانفتح التدريب');
+      if (r) { waModal('ابعتلو عالواتساب', r.whatsapp, o.phone); }
+      return;
+    }
+    const reason = prompt('سبب الرفض (بيشوفو المتدرب):', 'المبلغ ما وصل');
+    if (!reason) return;
+    const r = await run(() => api('/api/courses/reject', { id: o.id, reason }), 'انرفض');
+    if (r) { waModal('ابعتلو عالواتساب', r.whatsapp, o.phone); }
+  }));
+  el.querySelectorAll('[data-pw]').forEach((b) => (b.onclick = async () => {
+    if (!confirm('كلمة سر جديدة لهالمتدرب؟ القديمة بتوقف.')) return;
+    const r = await run(() => api('/api/courses/password', { phone: b.dataset.pw }), 'انعملت');
+    if (r) waModal(`كلمة السر: ${r.password}`, r.whatsapp, b.dataset.pw);
+  }));
+  $('#newt').onclick = () => {
+    const m = modal(`<h2>متدرب جديد</h2><p class="muted">إذا دفع عالواتساب أو كاش. إذا الرقم مسجّل بيتسجّل بالدورة بس، وإذا جديد بينعملّو حساب بكلمة سر.</p>
+      <form class="list" id="f"><label>الاسم الكامل (متل ما بدو ياه عالشهادة)<input name="name" /></label><label>رقم الموبايل<input name="phone" dir="ltr" required /></label>
+      <label>الدورة<select name="offer">${OFFERS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label>
+      <div class="row"><button class="primary">تسجيل</button><button type="button" id="x">إلغاء</button></div></form>`);
+    $('#x', m).onclick = m.close;
+    $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const r = await run(() => api('/api/courses/trainee', f), 'تم التسجيل'); if (r) { m.close(); waModal('ابعتلو عالواتساب', r.whatsapp, String(f.phone).replace(/\D/g, '')); } };
+  };
+  el.querySelectorAll('[data-addep]').forEach((b) => (b.onclick = () => { b.insertAdjacentHTML('beforebegin', `<div class="row ep"><span class="muted">+</span><input data-ept="${b.dataset.addep}" style="flex:1" /><input data-epu="${b.dataset.addep}" dir="ltr" placeholder="رابط الفيديو (https://…)" style="flex:1" /></div>`); }));
+  $('#cs').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const v = (n) => f.elements[n].value;
+    const eps = (c) => [...f.querySelectorAll(`[data-ept="${c}"]`)].map((t, i) => ({ title: t.value, url: f.querySelectorAll(`[data-epu="${c}"]`)[i].value })).filter((x) => x.title.trim());
+    const body = { open: f.elements.open.checked, shamCode: v('shamCode'), rate: v('rate'), prices: { l1: v('p_l1'), l2: v('p_l2'), both: v('p_both') }, retake: { l1: v('r_l1'), l2: v('r_l2') }, episodes: { l1: eps('l1'), l2: eps('l2') } };
+    await run(() => api('/api/courses/settings', body), 'انحفظت');
+  };
 }
 // ───────────── بوت ماسنجر ─────────────
 let botTest = [];

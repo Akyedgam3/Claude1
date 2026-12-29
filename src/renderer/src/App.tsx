@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { applyEvent, ROLE_NAMES, type CompanyState, type Feature, type Permission } from '../../core';
 import type { EventItem } from '../../app/lan';
 import type { LicenseStatus } from '../../license/manager';
-import { api, Company, IS_MOBILE, moneyMask, noteIdleDispatcher, setMaskHere, IS_WEB, makeCtxHelpers, visibleState, type AppInfo, type CompanyCtx, type SessionInfo } from './api';
+import { api, Company, IS_MOBILE, moneyMask, noteIdleDispatcher, setMaskHere, IS_WEB, makeCtxHelpers, visibleState, type AppInfo, type CompanyCtx, type SessionInfo, IS_TRAINING } from './api';
 import logoSmall from './assets/logo-64.png';
 import { ConfirmHost, justClosedModal, setStockQtyVisible } from './components/ui';
 import logo from './assets/logo.png';
@@ -121,7 +121,7 @@ export function App() {
       return '';
     }
   });
-  const [gate, setGate] = useState(() => IS_WEB && needsInstall());
+  const [gate, setGate] = useState(() => IS_WEB && !IS_TRAINING && needsInstall());
   const moneyHidden = useSyncExternalStore(moneyMask.subscribe, moneyMask.get);
   useEffect(() => {
     noteIdleDispatcher();

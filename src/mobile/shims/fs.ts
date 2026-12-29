@@ -18,7 +18,12 @@ let nextFd = 10;
 
 // ───────── الحفظ بـ IndexedDB ─────────
 
-const DB = 'wazn-vfs';
+let DB = 'wazn-vfs';
+/** نسخة التدريب: كل متدرب بقاعدة لحالو (ما بتختلط مع بيانات حقيقية بنفس المتصفح) */
+export function useVfsName(name: string): void {
+  if (db) throw new Error('الملفات انحمّلت من قبل');
+  DB = name;
+}
 let db: IDBDatabase | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 let failed: Error | null = null;

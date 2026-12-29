@@ -5,7 +5,8 @@
 // البيانات كلها بـ Durable Object واحد (بيتنفذ طلب ورا طلب، فما في تضارب برصيد الوكيل).
 import { DurableObject } from 'cloudflare:workers';
 import { agentBalance, agentPlan as agentPlanOf, agentCloud, agentApi, agentLite, type AgentSvc, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
-import { PLANS, publicKeyFromPrivate, type FeedStatus, type Plan } from '../../src/license/format';
+import { PLANS, publicKeyFromPrivate, signText, type FeedStatus, type Plan } from '../../src/license/format';
+import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, cleanSettings, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee } from './academy';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
@@ -273,6 +274,11 @@ export class RegistryDO extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, v TEXT NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS mconv (psid TEXT PRIMARY KEY, updated INTEGER NOT NULL, v TEXT NOT NULL)`);
+    // الدورات: المتدربين، جلساتهم، طلبات الدفع، والإيصالات (لحالها لأنها كبيرة)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS trainees (phone TEXT PRIMARY KEY, v TEXT NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS tsessions (token TEXT PRIMARY KEY, phone TEXT NOT NULL, expires INTEGER NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS aorders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, phone TEXT NOT NULL, status TEXT NOT NULL, txn TEXT NOT NULL, fhash TEXT NOT NULL, v TEXT NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS areceipts (id TEXT PRIMARY KEY, created INTEGER NOT NULL, data TEXT NOT NULL)`);
     try {
       this.sql.exec(`ALTER TABLE users ADD COLUMN totp TEXT`);
     } catch {
@@ -565,7 +571,7 @@ export class RegistryDO extends DurableObject<Env> {
       else if (++r.n > RATE_PER_MIN) return json({ error: 'طلبات كتير، استنى دقيقة' }, 429);
       if (this.rate.size > 5000) this.rate.clear();
       // حجم الطلب: الاستيراد كبير، إعلان التحديث فيه صورة، والباقي صغير
-      const max = url.pathname === '/api/import' ? 8_000_000 : url.pathname === '/api/update' ? 400_000 : 64_000;
+      const max = url.pathname === '/api/import' ? 8_000_000 : url.pathname === '/api/update' ? 400_000 : url.pathname === '/api/academy/order' ? RECEIPT_MAX + 20_000 : 64_000;
       if (Number(req.headers.get('Content-Length') ?? 0) > max) return json({ error: 'الطلب كبير كتير' }, 413);
       if (url.pathname === '/feed.txt') {
         const feed = this.kvGet('feed');
@@ -577,6 +583,7 @@ export class RegistryDO extends DurableObject<Env> {
       if (url.pathname === '/api/contacts') return await this.contacts(req);
       if (url.pathname === '/api/link/register') return await this.linkRegister(req);
       if (url.pathname.startsWith('/api/shop/')) return await this.shop(req, url.pathname);
+      if (url.pathname.startsWith('/api/academy/')) return await this.academy(req, url.pathname);
       if (req.method === 'POST') {
         // الطلبات من صفحتنا بس (الكوكي SameSite=Strict، وهاد حماية زيادة)
         if (req.headers.get('X-Wazn') !== '1') throw new HttpError(403, 'غير مصرح');
@@ -596,6 +603,229 @@ export class RegistryDO extends DurableObject<Env> {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       return json({ error: (e as Error).message || 'خطأ' }, 400);
     }
+  }
+
+  // ── الدورات ──
+
+  private academySettings(): AcademySettings {
+    const v = this.kvGet('academy');
+    if (!v) return DEFAULT_ACADEMY;
+    const o = JSON.parse(v) as Partial<AcademySettings>;
+    return { ...DEFAULT_ACADEMY, ...o, prices: { ...DEFAULT_ACADEMY.prices, ...o.prices }, retake: { ...DEFAULT_ACADEMY.retake, ...o.retake }, episodes: { ...DEFAULT_ACADEMY.episodes, ...o.episodes } };
+  }
+  private traineeGet(phone: string): Trainee | null {
+    const r = this.sql.exec<{ v: string }>(`SELECT v FROM trainees WHERE phone = ?`, phone).toArray()[0];
+    return r ? (JSON.parse(r.v) as Trainee) : null;
+  }
+  private traineePut(t: Trainee): void {
+    this.sql.exec(`INSERT INTO trainees (phone, v) VALUES (?, ?) ON CONFLICT(phone) DO UPDATE SET v = excluded.v`, t.phone, JSON.stringify(t));
+  }
+  private aorderGet(id: string): AcademyOrder | null {
+    const r = this.sql.exec<{ v: string }>(`SELECT v FROM aorders WHERE id = ?`, id).toArray()[0];
+    return r ? (JSON.parse(r.v) as AcademyOrder) : null;
+  }
+  private aorderPut(o: AcademyOrder): void {
+    this.sql.exec(`INSERT INTO aorders (id, created, phone, status, txn, fhash, v) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, v = excluded.v`, o.id, Date.parse(o.created), o.phone, o.status, o.txn, o.fileHash, JSON.stringify(o));
+  }
+  private aordersOf(phone: string): AcademyOrder[] {
+    return this.sql.exec<{ v: string }>(`SELECT v FROM aorders WHERE phone = ? ORDER BY created DESC LIMIT 30`, phone).toArray().map((r) => JSON.parse(r.v) as AcademyOrder);
+  }
+  private async traineeSession(req: Request): Promise<Trainee | null> {
+    const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '');
+    if (!m) return null;
+    const r = this.sql.exec<{ phone: string; expires: number }>(`SELECT phone, expires FROM tsessions WHERE token = ?`, await sha256(m[1]!)).toArray()[0];
+    if (!r || r.expires < Date.now()) return null;
+    return this.traineeGet(r.phone);
+  }
+  private async newTraineeSession(phone: string): Promise<string> {
+    const token = randomHex(32);
+    this.sql.exec(`INSERT INTO tsessions (token, phone, expires) VALUES (?, ?, ?)`, await sha256(token), phone, Date.now() + TSESSION_DAYS * 86_400_000);
+    this.sql.exec(`DELETE FROM tsessions WHERE expires < ?`, Date.now());
+    return token;
+  }
+  /** رابط نسخة التدريب: موقّع بمفتاح التراخيص، فيه المستويات الشغّالة وآخر يوم */
+  private async trainToken(t: Trainee): Promise<{ token: string; exp: string } | null> {
+    const active = (Object.keys(COURSES) as CourseId[]).filter((c) => enrollActive(t.enroll[c]));
+    if (!active.length) return null;
+    const pk = await this.privateKey();
+    if (!pk) throw new Error('نسخة التدريب مش جاهزة حالياً. تواصل معنا عالواتساب.');
+    const exp = active.map((c) => t.enroll[c]!.until).sort().at(-1)!;
+    const id = (await sha256(`train|${t.phone}`)).slice(0, 12);
+    return { token: signText({ t: 'train', id, name: t.name, c: active, exp }, pk), exp };
+  }
+
+  /** الموقع (صفحة الدورات): تسجيل، دخول، حالة المتدرب، رفع إيصال شام كاش، ورابط التدريب. */
+  private async academy(req: Request, path: string): Promise<Response> {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    try {
+      const s = this.academySettings();
+      if (path === '/api/academy/config' && req.method === 'GET') return json(publicConfig(s), 200, cors);
+      const t = await this.traineeSession(req);
+      if (path === '/api/academy/me' && req.method === 'GET') {
+        if (!t) return json({ error: 'سجّل دخول' }, 401, cors);
+        return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
+      }
+      if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const text = (k: string, n = 120) => String(body[k] ?? '').trim().slice(0, n);
+      if (path === '/api/academy/register') {
+        if (!s.open) throw new Error('التسجيل مسكّر حالياً. تواصل معنا عالواتساب.');
+        if (this.tooMany(`acadreg|${ip}`, 6)) throw new Error('سجّلت كذا حساب من هالجهاز. جرّب بعد شوي.');
+        const phone = normalizePhone(body.phone);
+        const name = text('name', 80).replace(/\s+/g, ' ');
+        const password = String(body.password ?? '');
+        if (name.split(' ').length < 2 || name.length < 5) throw new Error('اكتب اسمك الكامل (الاسم والكنية) متل ما بدك ياه عالشهادة');
+        if (!phone) throw new Error('اكتب رقم موبايل صحيح');
+        if (password.length < 6 || password.length > 100) throw new Error('كلمة السر لازم تكون 6 حروف عالأقل');
+        if (this.traineeGet(phone)) throw new Error('هالرقم مسجّل من قبل. سجّل دخول بكلمة السر.');
+        const salt = randomHex(16);
+        this.traineePut({ phone, name, hash: await hashPassword(password, salt), salt, created: new Date().toISOString(), enroll: {} });
+        this.fail(`acadreg|${ip}`);
+        return json({ token: await this.newTraineeSession(phone) }, 200, cors);
+      }
+      if (path === '/api/academy/login') {
+        const phone = normalizePhone(body.phone);
+        if (!phone) throw new Error('اكتب رقم الموبايل');
+        if (this.tooMany(`acad|${phone}`) || this.tooMany(`acadip|${ip}`, 30)) throw new Error('محاولات كتير، جرّب بعد ربع ساعة');
+        const u = this.traineeGet(phone);
+        if (!u || !sameString(await hashPassword(String(body.password ?? ''), u.salt), u.hash)) {
+          this.fail(`acad|${phone}`);
+          this.fail(`acadip|${ip}`);
+          throw new Error('الرقم أو كلمة السر غلط');
+        }
+        this.sql.exec(`DELETE FROM fails WHERE k = ?`, `acad|${phone}`);
+        return json({ token: await this.newTraineeSession(phone) }, 200, cors);
+      }
+      if (!t) return json({ error: 'سجّل دخول من جديد' }, 401, cors);
+      if (path === '/api/academy/logout') {
+        const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '');
+        if (m) this.sql.exec(`DELETE FROM tsessions WHERE token = ?`, await sha256(m[1]!));
+        return json({ ok: true }, 200, cors);
+      }
+      if (path === '/api/academy/order') {
+        const offer = String(body.offer ?? '') as OfferId | 'retake';
+        const course = String(body.course ?? '') as CourseId;
+        if (!(offer in OFFER_NAMES) && offer !== 'retake') throw new Error('اختار الدورة');
+        if (offer === 'retake' && !(course in COURSES)) throw new Error('اختار المستوى');
+        if (offer === 'retake' && !t.enroll[course]) throw new Error('ما إلك تسجيل بهالمستوى لتعيد امتحانو');
+        if (!s.open && offer !== 'retake') throw new Error('التسجيل مسكّر حالياً. تواصل معنا عالواتساب.');
+        const txn = normalizeTxn(body.txn);
+        if (txn.length < 4) throw new Error('اكتب رقم العملية من إيصال شام كاش');
+        const file = String(body.file ?? '');
+        if (file.length > RECEIPT_MAX) throw new Error('الملف كبير. ابعت صورة الإيصال بدل الـ PDF، أو صغّرو.');
+        const fileType = receiptType(file);
+        if (!fileType) throw new Error('ارفع صورة الإيصال أو ملف PDF');
+        const pending = this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM aorders WHERE phone = ? AND status = 'pending'`, t.phone).toArray()[0]?.n ?? 0;
+        if (pending >= 3) throw new Error('عندك طلبات لسا عم تتراجع. استنى نراجعها.');
+        if (this.sql.exec(`SELECT 1 FROM aorders WHERE txn = ? AND status != 'rejected'`, txn).toArray().length) throw new Error('رقم العملية هاد مستعمل بطلب تاني. إذا في غلط تواصل معنا عالواتساب.');
+        const fileHash = await sha256(file);
+        const dup = this.sql.exec<{ id: string }>(`SELECT id FROM aorders WHERE fhash = ? LIMIT 1`, fileHash).toArray()[0]?.id;
+        const price = priceOf(s, offer, offer === 'retake' ? course : undefined);
+        const o: AcademyOrder = { id: `A${Date.now().toString(36).toUpperCase()}${randomHex(2).toUpperCase()}`, phone: t.phone, name: t.name, offer, ...(offer === 'retake' ? { course } : {}), ...price, txn, status: 'pending', created: new Date().toISOString(), fileType, fileHash, ...(dup ? { dupOf: dup } : {}) };
+        this.aorderPut(o);
+        this.sql.exec(`INSERT INTO areceipts (id, created, data) VALUES (?, ?, ?)`, o.id, Date.now(), file);
+        // الإيصالات القديمة (أكتر من 90 يوم) بتنمسح
+        this.sql.exec(`DELETE FROM areceipts WHERE created < ?`, Date.now() - 90 * 86_400_000);
+        (await this.registry()).record(`طلب دورة: ${t.name} — ${offer === 'retake' ? `إعادة امتحان ${COURSES[course].short}` : OFFER_NAMES[offer]} (${price.usd}$)${dup ? ' ⚠ نفس إيصال طلب قديم' : ''}`);
+        return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
+      }
+      if (path === '/api/academy/train') {
+        const tok = await this.trainToken(t);
+        if (!tok) throw new Error('ما عندك تدريب شغّال حالياً');
+        return json(tok, 200, cors);
+      }
+      return json({ error: 'غير موجود' }, 404, cors);
+    } catch (e) {
+      return json({ error: (e as Error).message || 'خطأ' }, 400, cors);
+    }
+  }
+
+  /** لوحة المدير ← «الدورات»: الطلبات، الإيصالات، القبول والرفض، المتدربين، والإعدادات */
+  private async coursesAdmin(req: Request, path: string, body: Record<string, unknown>, reg: RegistryCore): Promise<Response> {
+    const s = this.academySettings();
+    const now = Date.now();
+    const view = (o: AcademyOrder) => ({ ...o, label: o.offer === 'retake' ? `إعادة امتحان ${COURSES[o.course ?? 'l1'].short}` : OFFER_NAMES[o.offer], late: o.status === 'pending' && now - Date.parse(o.created) > REVIEW_HOURS * 3_600_000 });
+    const traineeRow = (t: Trainee) => ({ phone: t.phone, name: t.name, created: t.created, manual: !!t.manual, courses: (Object.keys(t.enroll) as CourseId[]).map((c) => ({ id: c, name: COURSES[c].short, until: t.enroll[c]!.until, active: enrollActive(t.enroll[c], now), attempts: t.enroll[c]!.attempts, passed: t.enroll[c]!.passed ?? null })) });
+    const welcome = (t: Trainee, password?: string) =>
+      `أهلين ${t.name.split(' ')[0]} 🌷\nانقبل تسجيلك بدورة وزن. التدريب مفتوح لـ ${new Date(Math.max(...Object.values(t.enroll).map((e) => Date.parse(e!.until)))).toLocaleDateString('ar-SY')}.\nادخل من هون: https://waznsy.com/academy.html\nبرقم موبايلك${password ? ` وكلمة السر: ${password}` : ' وكلمة السر تبعك'}.\nبتلاقي الحلقات بالترتيب، وزر «افتح نسخة التدريب» لتتمرّن على وزن.`;
+    if (path === '/api/courses' && req.method === 'GET') {
+      const orders = this.sql.exec<{ v: string }>(`SELECT v FROM aorders ORDER BY (status = 'pending') DESC, created DESC LIMIT 300`).toArray().map((r) => view(JSON.parse(r.v) as AcademyOrder));
+      const trainees = this.sql.exec<{ v: string }>(`SELECT v FROM trainees`).toArray().map((r) => JSON.parse(r.v) as Trainee).sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 500).map(traineeRow);
+      return json({ settings: s, orders, trainees, pending: orders.filter((o) => o.status === 'pending').length });
+    }
+    if (path === '/api/courses/pending' && req.method === 'GET') {
+      return json({ pending: this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM aorders WHERE status = 'pending'`).toArray()[0]?.n ?? 0 });
+    }
+    if (path === '/api/courses/receipt' && req.method === 'GET') {
+      const id = new URL(req.url).searchParams.get('id') ?? '';
+      const r = this.sql.exec<{ data: string }>(`SELECT data FROM areceipts WHERE id = ?`, id).toArray()[0];
+      if (!r) throw new HttpError(404, 'الإيصال مش موجود (بينمسح بعد 90 يوم)');
+      return json({ data: r.data });
+    }
+    if (req.method !== 'POST') throw new HttpError(405, 'غير مسموح');
+    if (path === '/api/courses/settings') {
+      const next = cleanSettings(s, body);
+      this.kvSet('academy', JSON.stringify(next));
+      reg.record('تعديل إعدادات الدورات');
+      return json({ ok: true, settings: next });
+    }
+    if (path === '/api/courses/approve' || path === '/api/courses/reject') {
+      const o = this.aorderGet(String(body.id ?? ''));
+      if (!o) throw new HttpError(404, 'الطلب مش موجود');
+      if (o.status !== 'pending') throw new HttpError(400, o.status === 'approved' ? 'الطلب مقبول من قبل' : 'الطلب مرفوض من قبل');
+      const t = this.traineeGet(o.phone);
+      if (!t) throw new HttpError(404, 'المتدرب مش موجود');
+      o.reviewedAt = new Date().toISOString();
+      if (path === '/api/courses/reject') {
+        const reason = String(body.reason ?? '').trim().slice(0, 200);
+        if (!reason) throw new HttpError(400, 'اكتب سبب الرفض (بيشوفو المتدرب)');
+        o.status = 'rejected';
+        o.reason = reason;
+        this.aorderPut(o);
+        reg.record(`رفض طلب دورة: ${t.name} — ${reason}`);
+        return json({ ok: true, whatsapp: `أهلين ${t.name.split(' ')[0]}، ما قدرنا نقبل إيصال الدورة: ${reason}.\nفيك ترفع إيصال جديد من https://waznsy.com/academy.html` });
+      }
+      grant(t, o.offer === 'retake' ? [o.course ?? 'l1'] : OFFER_COURSES[o.offer], now, o.offer === 'retake');
+      this.traineePut(t);
+      o.status = 'approved';
+      this.aorderPut(o);
+      reg.record(`قبول طلب دورة: ${t.name} — ${view(o).label} (${o.usd}$)`);
+      return json({ ok: true, whatsapp: welcome(t) });
+    }
+    if (path === '/api/courses/trainee') {
+      // متدرب من اللوحة (دفع عالواتساب): بينعمل الحساب أو بيتسجّل بالمستوى
+      const phone = normalizePhone(body.phone);
+      if (!phone) throw new HttpError(400, 'اكتب رقم موبايل صحيح');
+      const offer = String(body.offer ?? '') as OfferId;
+      if (!(offer in OFFER_COURSES)) throw new HttpError(400, 'اختار الدورة');
+      let t = this.traineeGet(phone);
+      let password: string | undefined;
+      if (!t) {
+        const name = String(body.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+        if (name.length < 5) throw new HttpError(400, 'اكتب اسم المتدرب الكامل');
+        password = easyPassword();
+        const salt = randomHex(16);
+        t = { phone, name, hash: await hashPassword(password, salt), salt, created: new Date().toISOString(), enroll: {}, manual: true };
+      }
+      grant(t, OFFER_COURSES[offer], now);
+      this.traineePut(t);
+      reg.record(`متدرب من اللوحة: ${t.name} — ${OFFER_NAMES[offer]}`);
+      return json({ ok: true, password: password ?? null, whatsapp: welcome(t, password) });
+    }
+    if (path === '/api/courses/password') {
+      const t = this.traineeGet(normalizePhone(body.phone) ?? '');
+      if (!t) throw new HttpError(404, 'المتدرب مش موجود');
+      const password = easyPassword();
+      t.salt = randomHex(16);
+      t.hash = await hashPassword(password, t.salt);
+      this.traineePut(t);
+      this.sql.exec(`DELETE FROM tsessions WHERE phone = ?`, t.phone);
+      reg.record(`كلمة سر جديدة للمتدرب ${t.name}`);
+      return json({ ok: true, password, whatsapp: `كلمة السر الجديدة لدورة وزن: ${password}\nادخل برقم موبايلك من https://waznsy.com/academy.html` });
+    }
+    throw new HttpError(404, 'غير موجود');
   }
 
   // ── بوت ماسنجر ──
@@ -1713,6 +1943,7 @@ export class RegistryDO extends DurableObject<Env> {
       // منجرّب ننشر فوراً حتى ما تضل رسالة «ما في رمز» القديمة
       return json({ ok: true, publish: await this.publish() });
     }
+    if (path === '/api/courses' || path.startsWith('/api/courses/')) return await this.coursesAdmin(req, path, body, reg);
     if (path === '/api/messenger' || path === '/api/settings/messenger' || path.startsWith('/api/messenger/')) {
       if (path !== '/api/messenger' && req.method !== 'POST') throw new HttpError(405, 'غير مسموح');
       const out = await this.messengerRoute(path, body, new URL(req.url).origin);

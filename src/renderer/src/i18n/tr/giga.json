@@ -757,5 +757,10 @@
   "على حساب:": "Hesap:",
   "أصل ثابت": "Duran varlık",
   "تعديل: {0}": "Düzenle: {0}",
-  "حفظ التعديل": "Düzenlemeyi kaydet"
+  "حفظ التعديل": "Düzenlemeyi kaydet",
+  "نسخة تدريب · {0} · باقي {1} يوم": "Eğitim sürümü · {0} · {1} gün kaldı",
+  "هالشي مش متاح بنسخة التدريب": "Bu, eğitim sürümünde kullanılamaz",
+  "نسخة التدريب فيها {0} مادة عالأكتر": "Eğitim sürümünde en fazla {0} ürün olabilir",
+  "نسخة التدريب فيها {0} فاتورة عالأكتر": "Eğitim sürümünde en fazla {0} fatura olabilir",
+  "نسخة تدريب": "Eğitim sürümü"
 }

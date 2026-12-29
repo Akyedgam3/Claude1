@@ -1,13 +1,24 @@
 // مدخل نسخة الموبايل: أول شي الـ globals، بعدين نحمّل الملفات من IndexedDB، بعدين نشغّل «العملية الرئيسية» والواجهة.
 import { finishIntro } from './intro';
 import './shims/globals';
-import { mountVfs } from './shims/fs';
+import { mountVfs, useVfsName } from './shims/fs';
+import { startTraining, trainDbName, trainingGate, wantsTraining } from './training';
 import { reloadForChunk, watchChunkErrors } from './chunk-reload';
 
 watchChunkErrors();
 
 async function boot() {
   try {
+    // نسخة التدريب (دورات وزن): قاعدة بيانات لحالها لكل متدرب، وبدون رابط صالح ما بتفتح
+    if (typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true && wantsTraining()) {
+      const tr = await startTraining();
+      if (!tr || 'expired' in tr) {
+        finishIntro(true);
+        return trainingGate(!!tr);
+      }
+      useVfsName(trainDbName(tr.id));
+      (globalThis as { __waznTraining?: unknown }).__waznTraining = tr;
+    }
     await mountVfs();
     const { startHost } = await import('./host');
     await startHost();

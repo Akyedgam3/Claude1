@@ -25,6 +25,7 @@ import { MobileDrive, type DriveLink } from './gdrive-mobile';
 import { readCsv } from '../app/csv-read';
 import { readBackupConfig, writeBackupConfig } from '../main/backup-location';
 import { createHash } from './shims/crypto';
+import { TRAIN_LIMITS, type TrainToken } from './training';
 
 const IS_WEB_BUILD = typeof __WAZN_WEB__ !== 'undefined' && __WAZN_WEB__ === true;
 import { DEFAULT_LAN_PORT, LanClient } from '../app/lan-proto';
@@ -118,7 +119,27 @@ function uniqueDir(name: string): string {
 
 // ───────── الترخيص ─────────
 
+/** نسخة التدريب (دورات وزن): الرابط الموقّع من اللوحة بدل الترخيص */
+const training = (globalThis as { __waznTraining?: TrainToken }).__waznTraining ?? null;
+/** أوامر ممنوعة بنسخة التدريب: نسخ احتياطي، استعادة، ربط، اتصال عن بعد، تفعيل */
+const TRAIN_BLOCKED = /^(company:backup|company:restore|backup:setConfig|backup:chooseDir|gdrive:(link|uploadNow|restore)|lan:(host|connect)|cloud:(setup|connect|recover)|wa:(set|send)|site:|license:activate)/;
+
+function trainingStatus(machineId: string): LicenseStatus {
+  const ms = Date.parse(training!.exp) - Date.now();
+  return { machineId, locked: ms <= 0, ...(ms <= 0 ? { message: 'خلصت فترة التدريب' } : {}), licenseId: `train-${training!.id}`, customer: training!.name, planName: 'نسخة تدريب', expiresAt: training!.exp, daysLeft: Math.max(0, Math.ceil(ms / 86_400_000)), devices: 1, cloud: false, onlineEnabled: false };
+}
+
+/** حدود نسخة التدريب: بتكفي للتمرين وما بتنفع محل حقيقي */
+function trainingLimit(st: CompanyStore, method: string, args: unknown[]): void {
+  const state = st.ledger.state;
+  const items = Object.keys(state.items).length;
+  if (method === 'saveItem' && !state.items[(args[0] as { id?: string } | undefined)?.id ?? ''] && items >= TRAIN_LIMITS.items) throw new Error(`نسخة التدريب فيها ${TRAIN_LIMITS.items} مادة عالأكتر`);
+  if (method === 'importItems' && items + (Array.isArray((args[0] as { items?: unknown[] } | undefined)?.items) ? (args[0] as { items: unknown[] }).items.length : 0) > TRAIN_LIMITS.items) throw new Error(`نسخة التدريب فيها ${TRAIN_LIMITS.items} مادة عالأكتر`);
+  if ((method === 'postInvoice' || method === 'saveDraft') && state.invoices.length >= TRAIN_LIMITS.invoices) throw new Error(`نسخة التدريب فيها ${TRAIN_LIMITS.invoices} فاتورة عالأكتر`);
+}
+
 function licenseStatus(): LicenseStatus {
+  if (training) return (lastLicense = trainingStatus(license.status().machineId));
   lastLicense = license.status();
   return lastLicense;
 }
@@ -129,6 +150,16 @@ function licenseBlocked(): string | null {
 }
 
 async function refreshLicense(): Promise<void> {
+  if (training) {
+    const before = lastLicense;
+    const now = licenseStatus();
+    if (before?.locked !== now.locked || before?.daysLeft !== now.daysLeft) send('license:changed', now);
+    if (now.locked && store) {
+      closeStore();
+      send('company:closed', now.message);
+    }
+    return;
+  }
   try {
     await license.refresh();
   } catch (e) {
@@ -291,6 +322,7 @@ function backupCfgOut() {
  * بتنعمل بس إذا في حركات جديدة من آخر نسخة: داخل التطبيق (آخر 5)، وبمجلد Documents/Wazn (آخر 10).
  */
 async function mobileAutoBackup(force = false): Promise<void> {
+  if (training) return;
   const s = store;
   if (!s || !s.isOpen || remote || lan) return;
   const cfg = autoCfg();
@@ -573,6 +605,7 @@ function registerHandlers(): void {
     if (lan) return lan.call(method, args);
     if (remote) return remote.call(method, args);
     const s = activeStore();
+    if (training) trainingLimit(s, method, args);
     return execute(s, currentUser(s), method, args);
   });
 
@@ -940,6 +973,7 @@ let lastImportName = '';
 async function invoke(channel: string, ...args: unknown[]): Promise<unknown> {
   const h = handlers.get(channel);
   if (!h) throw new Error(`قناة غير معروفة: ${channel}`);
+  if (training && TRAIN_BLOCKED.test(channel)) throw new Error('هالشي مش متاح بنسخة التدريب');
   if (!h.allowLocked && licenseBlocked() && !remote && !lan) throw new Error(licenseBlocked()!);
   // نسخة منفصلة من البيانات متل الكمبيوتر (IPC بينسخ)، حتى ما تعدّل الواجهة حالة الشركة مباشرة
   const value = await (h.fn as (...a: unknown[]) => unknown)(...structuredClone(args));
