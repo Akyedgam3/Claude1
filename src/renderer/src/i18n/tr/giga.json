@@ -708,5 +708,21 @@
   "القطع": "Adet",
   "متأكد؟": "Emin misiniz?",
   "{0} مرتجع": "{0} iade",
-  "الصافي": "Net"
+  "الصافي": "Net",
+  "الحجز مش موجود (يمكن انقبض أو انحذف)": "Rezervasyon yok (ödenmiş veya silinmiş olabilir)",
+  "القائمة (": "Liste (",
+  "نقطة البيع (حجز جديد)": "Satış noktası (yeni rezervasyon)",
+  "حجوزات مفتوحة": "Açık rezervasyonlar",
+  "قطع محجوزة": "Rezerve adet",
+  "مبلغ الحجوزات": "Rezervasyon tutarı",
+  "شو المحجوز من كل مادة ({0})": "Ürün bazında rezerve ({0})",
+  "رقم الحجز، اسم الزبون، رقمو أو مادة...": "Rezervasyon no, müşteri adı, telefonu veya ürün...",
+  "اسم المادة أو الرمز...": "Ürün adı veya kodu...",
+  "ما في حجز بهالبحث": "Bu aramada rezervasyon yok",
+  "ما في حجوزات. من نقطة البيع: حط القطع بالسلة (واختار الزبون إذا أونلاين) واكبس «حجز وطباعة كود».": "Rezervasyon yok. Satış noktasında ürünleri sepete ekleyin (online ise müşteriyi seçin) ve «Rezerve et ve kod yazdır»a basın.",
+  "بتنفتح بالسلة وبتقبضها": "Sepette açılır, tahsil edersiniz",
+  "قبض بنقطة البيع": "Satış noktasında tahsil et",
+  "ما في مواد محجوزة": "Rezerve ürün yok",
+  "بكم حجز": "Kaç rezervasyonda",
+  "المتاح للبيع": "Satışa uygun"
 }

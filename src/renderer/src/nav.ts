@@ -47,6 +47,7 @@ export const NAV: (NavItem | string)[] = [
   { key: 'solar', label: 'منظومات الطاقة الشمسية', icon: 'sun', feature: 'solar', perm: 'solar.manage' },
   'العمليات',
   { key: 'pos', label: 'نقطة البيع', icon: 'pos', feature: 'pos', perm: 'pos.use' },
+  { key: 'reservations', label: 'الحجوزات', icon: 'package', feature: 'pos', perm: 'pos.use' },
   { key: 'restaurant', label: 'الطاولات والطلبات', icon: 'utensils', feature: 'tables', perm: 'restaurant.use' },
   { key: 'kitchen', label: 'شاشة المطبخ', icon: 'beef', feature: 'tables', perm: 'restaurant.use' },
   { key: 'restaurant-live', label: 'لوحة الإدارة المباشرة', icon: 'live', feature: 'tables', perm: 'reports.financial' },
@@ -91,7 +92,7 @@ export const NAV: (NavItem | string)[] = [
  * «وزن المبسّط» (رخصة `lite` للمحلات الصغيرة): الشاشات السريعة بس. الشاشات المربوطة (`SCREEN_PARENT`)
  * بتمشي مع أصلها. البيانات ما بتتغيّر، والترقية للكامل بتفتح الباقي فوراً.
  */
-export const LITE_SCREENS = new Set(['dashboard', 'learn', 'alerts', 'cashbox', 'pos', 'sale', 'purchase', 'debts', 'statement', 'vouchers', 'invoices', 'items', 'parties', 'reports', 'users', 'settings']);
+export const LITE_SCREENS = new Set(['dashboard', 'learn', 'alerts', 'cashbox', 'pos', 'reservations', 'sale', 'purchase', 'debts', 'statement', 'vouchers', 'invoices', 'items', 'parties', 'reports', 'users', 'settings']);
 let liteMode = false;
 export function setLiteNav(on: boolean): void {
   liteMode = on;

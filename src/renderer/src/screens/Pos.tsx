@@ -79,7 +79,7 @@ const WEIGHTS: [string, number][] = [
 ];
 
 /** شاشة البيع السريع للكاشير. */
-export function Pos() {
+export function Pos({ param }: { param?: string } = {}) {
   const { state, call, notify, can, user, profile } = useCompany();
   const base = state.info!.baseCurrency;
   const printer = usePrinter();
@@ -535,7 +535,9 @@ export function Pos() {
         .map((l) => ({ key: uid(), itemId: l.itemId!, unit: l.unit, qty: Number(cleanNumber(l.qty)), price: parsePrice(state, l.price || '0', d.currency), serials: l.serials ? l.serials.split(/\s+/).filter(Boolean) : [], ...(l.note ? { note: l.note } : {}), custom: true }));
     if (!lines.length) return notify(`الحجز رقم ${d.number} فاضي أو موادو انحذفت`, 'error');
     if (reserveId === d.id) return notify(`الحجز رقم ${d.number} مفتوح بالسلة`);
-    if (cart.length) setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
+    // السلة الحالية إذا كانت حجز مفتوح: محفوظة بالحجوزات، فما منعلّقها (كانت تطلع «معلّقة» وتتكرّر)
+    const holdCurrent = cart.length > 0 && !(reserveId && state.drafts?.[reserveId]);
+    if (holdCurrent) setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
     setCart(lines);
     setCur(state.currencies[d.currency] ? d.currency : base);
     setPartyId(d.partyId && state.parties[d.partyId] ? d.partyId : null);
@@ -544,7 +546,7 @@ export function Pos() {
     setRetMode(false);
     setReserveId(d.id);
     mobileTab.setTab('cart');
-    notify(`انفتح الحجز رقم ${d.number}${cart.length ? ' (والسلة اللي كانت انعلّقت)' : ''}`);
+    notify(`انفتح الحجز رقم ${d.number}${holdCurrent ? ' (والسلة اللي كانت انعلّقت)' : ''}`);
     refocus();
   };
 
@@ -607,6 +609,16 @@ export function Pos() {
     }, 80);
     refocus();
   };
+  // من شاشة «الحجوزات»: navigate('pos', 'reserve:<id>') بيفتح الحجز بالسلة مرة وحدة
+  const openedParam = useRef('');
+  useEffect(() => {
+    if (!param?.startsWith('reserve:') || openedParam.current === param) return;
+    openedParam.current = param;
+    const d = state.drafts?.[param.slice(8)];
+    if (d) openReserve(d);
+    else notify('الحجز مش موجود (يمكن انقبض أو انحذف)', 'error');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [param]);
   const reservations = Object.values(state.drafts ?? {})
     .filter((d) => d.kind === 'sale' && d.notes === 'حجز من نقطة البيع')
     .sort((a, b) => a.number - b.number);
@@ -624,7 +636,9 @@ export function Pos() {
 
   const hold = () => {
     if (!cart.length) return;
-    setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
+    // حجز مفتوح: محفوظ بالحجوزات، فبنسكّرو بس (بلا ما يصير «معلّقة»)
+    if (!(reserveId && state.drafts?.[reserveId])) setHeld((h) => [...h, { id: uid(), at: new Date().toISOString(), cart, partyId, currency: cur }]);
+    setReserveId(null);
     setCart([]);
     setPartyId(null);
     setReceived('');

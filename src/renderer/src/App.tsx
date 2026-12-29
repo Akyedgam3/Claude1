@@ -32,6 +32,7 @@ import { InstallGate, needsInstall } from './cloud/InstallGate';
 import { GroupSendHint } from './components/GroupSendHint';
 import { Parties } from './screens/Parties';
 import { Pos } from './screens/Pos';
+import { Reservations } from './screens/Reservations';
 import { Production } from './screens/Production';
 import { Formulas } from './screens/Formulas';
 import { WoodLots } from './screens/WoodLots';
@@ -594,7 +595,9 @@ function Screen({ screen }: { screen: { key: string; param?: string } }) {
   const p = screen.param;
   switch (screen.key) {
     case 'pos':
-      return <Pos />;
+      return <Pos {...(p ? { param: p } : {})} />;
+    case 'reservations':
+      return <Reservations />;
     case 'restaurant':
       return <Restaurant />;
     case 'kitchen':

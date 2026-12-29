@@ -127,6 +127,30 @@ test('POS: exchange, return, cart-only and reservation by code', async () => {
     await expect(page.locator('[data-reserve-open]')).toHaveCount(0);
     st = await state();
     expect(Object.keys(st.drafts ?? {})).toHaveLength(0);
+
+    // حجزين، والتنقّل بيناتهن ما بيعمل «معلّقة»
+    await scan('JK1');
+    await page.locator('[data-reserve-btn]').click();
+    await toast(page, 'انحفظ الحجز رقم');
+    await scan('SH1');
+    await page.locator('[data-reserve-btn]').click();
+    await toast(page, 'انحفظ الحجز رقم');
+    const chips = page.locator('[data-reserve]');
+    await expect(chips).toHaveCount(2);
+    await chips.nth(0).click();
+    await expect(page.locator('[data-reserve-open]')).toBeVisible();
+    await chips.nth(1).click();
+    await expect(page.locator('.held-bar:not(.reserve-bar)')).toHaveCount(0);
+
+    // شاشة «الحجوزات»: كل حجز، وشو المحجوز من كل مادة، و«قبض» بيفتحو بنقطة البيع
+    await nav(page, 'الحجوزات');
+    await expect(page.locator('[data-reservation]')).toHaveCount(2);
+    await page.locator('.tabs button', { hasText: 'شو المحجوز' }).click();
+    await expect(page.locator('[data-reserved-item="JK1"]')).toBeVisible();
+    await page.locator('.tabs button', { hasText: 'الحجوزات (' }).click();
+    await page.locator('[data-reservation] button', { hasText: 'قبض بنقطة البيع' }).first().click();
+    await expect(page.locator('[data-reserve-open]')).toBeVisible();
+    await expect(page.locator('.held-bar:not(.reserve-bar)')).toHaveCount(0);
   } finally {
     await close();
   }
