@@ -3115,6 +3115,23 @@ export class Ledger {
     return n;
   }
 
+  /** تعديل حركة موظف (راتب مدفوع، سلفة...): بتنلغى القديمة بتاريخها وبتنسجّل الجديدة بنفس النوع والصندوق. */
+  editEmployeeMove(entryId: string, d: { amount: number; date: string; memo?: string; cashAccountId?: string }): JournalEntry {
+    const e = this.state.entries.find((x) => x.id === entryId) ?? fail('الحركة غير موجودة');
+    if (e.source?.type !== 'employee' || e.voidOf) fail('هذا القيد مش حركة موظف');
+    if (this.state.entries.some((x) => x.voidOf === e.id)) fail('الحركة ملغاة، ما بتتعدّل');
+    if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) fail('التاريخ غير صالح');
+    const [employeeId, kind, , period] = e.source.id.split('|') as [string, EmployeeMoveKind, string, string | undefined];
+    if (!this.state.employees?.[employeeId]) fail('الموظف غير موجود');
+    // الصندوق: نفس اللي انسجّلت عليه إلا إذا انختار غيره (للدفع والسلفة)
+    const oldCash = kind === 'payment' || kind === 'advance' ? e.lines.find((l) => l.baseCredit > 0)?.accountId : undefined;
+    const cash = d.cashAccountId ?? oldCash;
+    if (cash && !this.state.accounts[cash]) fail('الصندوق غير موجود');
+    this.voidEmployeeMove(entryId, e.date);
+    return this.employeeMove({ employeeId, kind, amount: d.amount, date: d.date, ...(d.memo?.trim() ? { memo: d.memo } : {}), ...(period ? { period } : {}), ...(cash ? { cashAccountId: cash } : {}) });
+  }
+
   voidEmployeeMove(entryId: string, date: string): JournalEntry {
     const e = this.state.entries.find((x) => x.id === entryId) ?? fail('الحركة غير موجودة');
     if (e.source?.type !== 'employee') fail('هذا القيد مش حركة موظف');

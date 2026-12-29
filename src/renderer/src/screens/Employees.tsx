@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DeleteRecord } from '../components/DeleteRecord';
-import { EMPLOYEE_MOVE_NAMES, PAY_PERIOD_NAMES, accruedFor, employeeBalance, employeeMoves, monthOf, type Employee, type EmployeeMoveKind } from '../../../core';
+import { EMPLOYEE_MOVE_NAMES, PAY_PERIOD_NAMES, accruedFor, employeeBalance, employeeMoves, monthOf, type Employee, type EmployeeMove, type EmployeeMoveKind } from '../../../core';
 import { dateText, major, money, parseAmount, today, toInput, uid, useCompany } from '../api';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
 import { askConfirm, Empty, Field, Modal } from '../components/ui';
@@ -430,6 +430,7 @@ function AccrueForm({ onClose }: { onClose: () => void }) {
 }
 
 function EmployeeDetails({ emp, onClose, onEdit, onMove, onVoid }: { emp: Employee; onClose: () => void; onEdit: () => void; onMove: (k: EmployeeMoveKind) => void; onVoid: (entryId: string) => void }) {
+  const [editMove, setEditMove] = useState<EmployeeMove | null>(null);
   const { state, can } = useCompany();
   const canWrite = can('employees.manage');
   const bal = employeeBalance(state, emp.id);
@@ -555,9 +556,14 @@ function EmployeeDetails({ emp, onClose, onEdit, onMove, onVoid }: { emp: Employ
                     <td className="muted">{state.users[m.createdBy]?.displayName ?? ''}</td>
                     <td className="no-print">
                       {!m.voided && canWrite && (
-                        <button className="ghost" onClick={() => onVoid(m.entryId)}>
-                          إلغاء
-                        </button>
+                        <span className="row-actions">
+                          <button className="ghost" data-move-edit onClick={() => setEditMove(m)}>
+                            تعديل
+                          </button>
+                          <button className="ghost" onClick={() => onVoid(m.entryId)}>
+                            إلغاء
+                          </button>
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -565,6 +571,49 @@ function EmployeeDetails({ emp, onClose, onEdit, onMove, onVoid }: { emp: Employ
             </tbody>
           </table>
         )}
+      </div>
+      {editMove && <EditMove move={editMove} onClose={() => setEditMove(null)} />}
+    </Modal>
+  );
+}
+
+/** تعديل حركة موظف (المبلغ، التاريخ، البيان): القديمة بتنلغى والجديدة بتنسجّل بنفس النوع والصندوق. */
+function EditMove({ move, onClose }: { move: EmployeeMove; onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const [amount, setAmount] = useState(toInput(state, move.amount, state.info!.baseCurrency));
+  const [date, setDate] = useState(move.date);
+  const [memo, setMemo] = useState(move.memo.replace(/^[^—]*— [^:]*:?\s*/, ''));
+  const save = async () => {
+    let v: number;
+    try {
+      v = parseAmount(state, amount, state.info!.baseCurrency);
+    } catch {
+      return notify('المبلغ مش مفهوم', 'error');
+    }
+    if (await call('editEmployeeMove', move.entryId, { amount: v, date, memo })) {
+      notify('تعدّلت الحركة');
+      onClose();
+    }
+  };
+  return (
+    <Modal title={`تعديل: ${EMPLOYEE_MOVE_NAMES[move.kind]}`} onClose={onClose} width={420}>
+      <div className="form-grid">
+        <Field label="المبلغ">
+          <input className="num-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus data-move-amount />
+        </Field>
+        <Field label="التاريخ">
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label="البيان" wide>
+          <input value={memo} onChange={(e) => setMemo(e.target.value)} />
+        </Field>
+      </div>
+      <p className="muted">الحركة القديمة بتنلغى بتاريخها وبتنسجّل الجديدة، والصندوق بيرجع يتصحّح لحالو.</p>
+      <div className="button-row">
+        <button onClick={onClose}>إلغاء</button>
+        <button className="primary" onClick={save} data-move-save>
+          حفظ التعديل
+        </button>
       </div>
     </Modal>
   );

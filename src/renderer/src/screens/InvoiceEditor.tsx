@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkBelowCost, confirmCashOut, purchaseCashChoice } from '../components/cashGuard';
 import { autoSendInvoice } from '../components/whatsapp';
 import { invoiceText } from './InvoiceView';
-import { SYSTEM_ACCOUNTS, cashAccountFor, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
+import { SYSTEM_ACCOUNTS, purchaseLineAccountOk, cashAccountFor, partyBalance, isMarketer, marketerTerms, attributesFor, ATTRIBUTE_SUGGESTIONS, isCashBox, computeTaxes, PRICE_TIER_NAMES, tierPrice, COST_LIST, FREE_LIST, isBuiltinList, partyPriceList, priceListPrice, type PriceTier, niceUnitCost, PRICE_SCALE, roundPrice, findRate, itemPlace, listPrices, withPlace, partyListPrice, INVOICE_KIND_NAMES, itemTitle, itemUnitCost, matchSerials, serialTokens, cleanSerial, priceFromMargin, resolveScan, warehouseLabel, weighingText, type CompanyState, type ScanResult, type SerialMatch, type Invoice, type InvoiceKind, type Item, type Party, type Weighing } from '../../../core';
 import { addDays, discountProblem, priceInvalid, convertPrice, dateText, fxRates, money, cleanNumber, qtyTotalText, qtyText, parseAmount, parseDiscount, parsePrice, rateInverted, rateToInput, inputToRate, toInput, today, uid, useCompany, IS_MOBILE } from '../api';
 import { askConfirm, CameraScanButton, CurrencySelect, Field, ItemName, itemMatches, itemOptions, Modal, PageHeader, invoicePartyOptions, Picker, ScanInput } from '../components/ui';
 import { invoiceDrafts, takeInvoicePrefill } from '../drafts';
@@ -39,6 +39,7 @@ interface LineState {
   sell?: string; // فاتورة الشراء (صيدلية مع موردين): سعر الصيدلية الجديد
   dealer?: string; // وسعر المورّد الجديد
   parts?: { factory: string; shipping: string; tax: string; customs: string; other?: string }; // تفصيل تكلفة القطعة بفاتورة الشراء
+  account?: string; // شراء بلا مادة: الحساب (أصل ثابت أو مصروف)
 }
 
 /** حالة الفاتورة المفتوحة اللي بتنحفظ لما المستخدم يروح على شاشة تانية. */
@@ -190,6 +191,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
             ...(l.attributes ? { attrs: { ...l.attributes } } : {}),
             ...(l.weighing ? { weighing: l.weighing } : {}),
             ...(l.outFrom && l.outCost ? { out: { cost: l.outCost, from: l.outFrom, ...(l.outParty ? { party: l.outParty } : {}) } } : {}),
+            ...(l.accountId ? { account: l.accountId } : {}),
             ...(l.costParts ? { parts: { factory: editInput(l.costParts.factory), shipping: editInput(l.costParts.shipping), tax: editInput(l.costParts.tax), customs: editInput(l.costParts.customs), other: l.costParts.other ? editInput(l.costParts.other) : '' } } : {}),
           })),
           emptyLine(),
@@ -370,6 +372,14 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
   const items = useMemo(() => itemOptions(state, (i) => (isSale ? !(i.noSale && kind === 'sale') : i.kind !== 'composite')), [state, isSale, kind]);
   // كل الصناديق بكل العملات: صندوق بعملة غير عملة الفاتورة بيقبض المبلغ محوّل بسعر اليوم
   const boxes = cashAccounts(state);
+  // سطر شراء بلا مادة مخزون (عدد وآلات، سيارة، مصروف): الأصول الثابتة أول، بعدين المصاريف
+  const purchaseAccounts = useMemo(
+    () =>
+      Object.values(state.accounts)
+        .filter((a) => a.id !== '5209' && purchaseLineAccountOk(state, a.id))
+        .sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id) : a.type === 'asset' ? -1 : 1)),
+    [state.accounts],
+  );
   const sameBoxes = cashAccounts(state, currency);
   const cashId = boxes.some((b) => b.id === cashAccountId) ? cashAccountId : (boxes.find((b) => b.currency === currency) ?? sameBoxes[0] ?? boxes[0])?.id ?? '1101';
   const cashOther = !!state.accounts[cashId]?.currency && state.accounts[cashId]!.currency !== currency;
@@ -825,7 +835,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
     if (splitOn && splitAmount > paid) return notify('الجزء من الصندوق التاني أكبر من المبلغ المدفوع', 'error');
     if (payMode !== 'cash' && !partyId) return notify(kind === 'sale_return' ? 'اختر العميل ليُسجَّل المرتجع له على حسابه' : kind === 'purchase_return' ? 'اختر المورد ليُسجَّل المرتجع عليه' : isSale ? 'اختر العميل ليُسجَّل الدين عليه' : 'اختر المورد ليُسجَّل الدين له', 'error');
     let extraCosts: ReturnType<typeof extraCostsOf> = [];
-    if (kind === 'purchase') {
+    if (kind === 'purchase' || kind === 'sale') {
       try {
         extraCosts = extraCostsOf(state, extraRows, currency);
       } catch (e) {
@@ -881,6 +891,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
           ...(l.attrs ? { attributes: l.attrs } : {}),
           ...(l.weighing ? { weighing: l.weighing } : {}),
           ...(l.out && !l.itemId && kind === 'sale' ? { outCost: l.out.cost, outFrom: l.out.from, ...(l.out.party ? { outParty: l.out.party } : {}) } : {}),
+          ...(l.account && !l.itemId && (kind === 'purchase' || kind === 'purchase_return') ? { accountId: l.account } : {}),
           ...(kind === 'purchase' && breakdown && l.parts && Object.values(l.parts).some((v) => v.trim())
             ? { costParts: { factory: parsePrice(state, l.parts.factory || '0', currency), shipping: parsePrice(state, l.parts.shipping || '0', currency), tax: parsePrice(state, l.parts.tax || '0', currency), customs: parsePrice(state, l.parts.customs || '0', currency), ...(l.parts.other?.trim() ? { other: parsePrice(state, l.parts.other, currency) } : {}) } }
             : {}),
@@ -895,7 +906,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(refNo.trim() ? { ref: refNo.trim() } : {}),
         ...(dueOverride !== null ? { dueDate: dueOverride } : {}),
-        ...(kind === 'purchase' && extraCosts.length ? { extras: extraCosts } : {}),
+        ...((kind === 'purchase' || kind === 'sale') && extraCosts.length ? { extras: extraCosts } : {}),
       };
       const res = editing ? await call<Invoice>('replaceInvoice', editing.id, draft) : await call<Invoice>('postInvoice', draft);
       // «البضاعة كانت عندي من قبل / من جيبتي»: الناقص بالصندوق بينسجّل رأس مال (سند قبض من رأس المال لنفس الصندوق)
@@ -1441,6 +1452,16 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
                           value={l.description}
                           onChange={(e) => setLines((ls) => withEmpty(ls.map((x) => (x.key === l.key ? { ...x, description: e.target.value } : x))))}
                         />
+                        {!isSale && l.description.trim() && (
+                          <select className="line-account" value={l.account ?? ''} onChange={(e) => setLine(l.key, { account: e.target.value || undefined })} data-line-account title="وين بينسجّل بشجرة الحسابات">
+                            <option value="">على حساب: مصاريف متنوعة</option>
+                            {purchaseAccounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                على حساب: {a.name} ({a.type === 'asset' ? 'أصل ثابت' : 'مصروف'})
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                     )}
                   </td>
@@ -1566,6 +1587,7 @@ export function InvoiceEditor({ kind: kindProp, editId, draftId: draftProp, save
       </section>
 
       {kind === 'purchase' && <ExtraCostsEditor state={state} rows={extraRows} onChange={setExtraRows} currency={currency} boxes={sameBoxes} lockedBox={lockedBox} goodsTotal={preview.subtotal - preview.disc} />}
+      {kind === 'sale' && (extraRows.length > 0 || can('vouchers.create') || can('profits.view')) && <ExtraCostsEditor sale state={state} rows={extraRows} onChange={setExtraRows} currency={currency} boxes={sameBoxes} lockedBox={lockedBox} goodsTotal={preview.subtotal - preview.disc} />}
 
       <div className="invoice-bottom">
         <section className="card form-grid">

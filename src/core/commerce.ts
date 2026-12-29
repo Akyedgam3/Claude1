@@ -1021,6 +1021,24 @@ export interface InvoiceLineDraft {
   outFrom?: string;
   /** رأس المال على حساب مورّد (قطعة صيانة أخدناها من الموزع بالدين): outFrom = حساب الموردين ومعو هالمورد */
   outParty?: string;
+  /** شراء سطر بلا مادة مخزون (عدد وآلات، سيارة، مصروف): الحساب اللي بيروح عليه (أصل ثابت أو مصروف) */
+  accountId?: string;
+}
+
+/** الحسابات اللي بيروح عليها سطر شراء بلا مادة مخزون: المصاريف والأصول الثابتة (تحت 12). */
+export function purchaseLineAccountOk(state: CompanyState, id: string): boolean {
+  const a = state.accounts[id];
+  if (!a || a.isGroup || a.archived) return false;
+  if (a.type === 'expense') return true;
+  if (a.type !== 'asset') return false;
+  for (let p: string | null = a.id, i = 0; p && i < 10; p = state.accounts[p]?.parentId ?? null, i++) if (p === '12') return true;
+  return false;
+}
+
+/** حساب مصروف لتكلفة إضافية على فاتورة مبيع (نقل، شحن للمحافظات). */
+export function saleExtraAccountOk(state: CompanyState, id: string): boolean {
+  const a = state.accounts[id];
+  return !!a && !a.isGroup && !a.archived && a.type === 'expense' && id !== '5101' && a.parentId !== '5101';
 }
 
 export interface InvoiceDraft {
@@ -1168,6 +1186,12 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
         if (from.currency && from.currency !== (draft.currency ?? baseCode)) fail(`السطر ${n}: "${from.name}" بعملة تانية غير عملة الفاتورة`);
         return { outCost: d.outCost, outFrom: from.id };
       })(),
+      ...(() => {
+        if (!d.accountId) return {};
+        if ((draft.kind !== 'purchase' && draft.kind !== 'purchase_return') || item?.kind === 'stock') fail(`السطر ${n}: الحساب بس لسطر شراء بلا مادة مخزون`);
+        if (!purchaseLineAccountOk(state, d.accountId)) fail(`السطر ${n}: الحساب لازم يكون مصروف أو أصل ثابت`);
+        return { accountId: d.accountId };
+      })(),
     };
   });
 
@@ -1228,13 +1252,25 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     if (after > party.creditLimit) fail(`تجاوز حد الائتمان للعميل ${party.name}`);
   }
 
-  // التكاليف الإضافية (شراء بس): بتنوزّع على المواد اللي إلها مخزون حسب القيمة أو الكمية
+  // التكاليف الإضافية: بالشراء بتنوزّع على المواد اللي إلها مخزون حسب القيمة أو الكمية،
+  // وبالمبيع (شحن للمحافظات، نقل) مصروف على حسابها وبتنطرح من ربح الفاتورة
   const extras = (draft.extras ?? []).filter((x) => x && x.amount);
-  if (extras.length && kind !== 'purchase') fail('التكاليف الإضافية لفواتير الشراء بس');
+  if (extras.length && kind !== 'purchase' && kind !== 'sale') fail('التكاليف الإضافية لفواتير الشراء والمبيع بس');
+  const saleExtras = kind === 'sale';
   const stockIdx = lines.map((l, i) => (l.itemId && state.items[l.itemId]?.kind === 'stock' ? i : -1)).filter((i) => i >= 0);
   const extraFx = lines.map(() => 0);
   for (const x of extras) {
     if (!Number.isSafeInteger(x.amount) || x.amount <= 0) fail('مبلغ التكلفة الإضافية غير صالح');
+    if (saleExtras) {
+      if (!saleExtraAccountOk(state, x.accountId ?? '')) fail('اختار حساب مصروف للتكلفة الإضافية (مصاريف نقل مثلاً)');
+      if (x.pay === 'cash') {
+        const box = state.accounts[x.cashAccountId ?? ''] ?? fail('اختار الصندوق اللي دفعت منه التكلفة الإضافية');
+        if (box.currency && box.currency !== currency) fail(`الصندوق "${box.name}" يقبل ${box.currency} فقط`);
+      } else if (x.pay === 'party') {
+        if (!x.partyId || !state.parties[x.partyId]) fail('اختار الجهة اللي إلها التكلفة الإضافية (شركة الشحن)');
+      } else fail('طريقة دفع التكلفة الإضافية غير معروفة');
+      continue;
+    }
     if (x.split !== 'value' && x.split !== 'qty') fail('طريقة توزيع التكلفة الإضافية غير معروفة');
     if (!stockIdx.length) fail('التكاليف الإضافية بتنوزّع على المواد: ضيف مادة إلها مخزون للفاتورة');
     if (x.pay === 'cash') {
@@ -1348,6 +1384,8 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
   for (const x of extras) {
     if (x.pay === 'cash') push({ accountId: x.cashAccountId!, credit: x.amount, ...fx });
     else push({ accountId: SYSTEM_ACCOUNTS.suppliers, credit: x.amount, ...fx, partyId: x.pay === 'supplier' ? partyId! : x.partyId! });
+    // المبيع: المصروف مدين على حسابه (بالشراء مدين ضمن المخزون)
+    if (saleExtras) push({ accountId: x.accountId!, debit: x.amount, ...fx });
   }
 
   const cost = lines.reduce((s, l) => s + (l.cost ?? 0), 0);
@@ -1383,8 +1421,14 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     // ربح (موجب) أو خسارة (سالب) فرق سعر مرتجع الشراء عن التكلفة
     if (returnVariance > 0) push({ accountId: SYSTEM_ACCOUNTS.countDifferences, credit: returnVariance, ...base });
     if (returnVariance < 0) push({ accountId: SYSTEM_ACCOUNTS.countDifferences, debit: -returnVariance, ...base });
-    const other = lines.reduce((s, l, i) => s + (l.itemId && state.items[l.itemId]!.kind === 'stock' ? 0 : shares[i]!), 0);
-    push({ accountId: SYSTEM_ACCOUNTS.miscExpenses, ...against(other), ...fx });
+    // السطور بلا مادة مخزون: كل وحدة على حسابها (أصل ثابت أو مصروف)، والباقي مصاريف متنوعة
+    const other = new Map<string, number>();
+    lines.forEach((l, i) => {
+      if (l.itemId && state.items[l.itemId]!.kind === 'stock') return;
+      const acc = l.accountId ?? SYSTEM_ACCOUNTS.miscExpenses;
+      other.set(acc, (other.get(acc) ?? 0) + shares[i]!);
+    });
+    for (const [acc, v] of other) push({ accountId: acc, ...against(v), ...fx });
   }
 
   const entry = ctx.buildEntry({
@@ -1422,7 +1466,7 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     ...(draft.notes ? { notes: draft.notes } : {}),
     ...(draft.ref?.trim() ? { ref: draft.ref.trim().slice(0, 40) } : {}),
     ...(due ? { dueDate: due } : {}),
-    ...(extras.length ? { extras: extras.map((x) => ({ amount: x.amount, split: x.split, pay: x.pay, ...(x.pay === 'cash' ? { cashAccountId: x.cashAccountId! } : {}), ...(x.pay === 'party' ? { partyId: x.partyId! } : {}), ...(x.memo?.trim() ? { memo: x.memo.trim().slice(0, 120) } : {}) })) } : {}),
+    ...(extras.length ? { extras: extras.map((x) => ({ amount: x.amount, split: x.split, pay: x.pay, ...(x.pay === 'cash' ? { cashAccountId: x.cashAccountId! } : {}), ...(x.pay === 'party' ? { partyId: x.partyId! } : {}), ...(saleExtras ? { accountId: x.accountId! } : {}), ...(x.memo?.trim() ? { memo: x.memo.trim().slice(0, 120) } : {}) })) } : {}),
     ...(draft.source ? { source: draft.source } : {}),
     ...(opts.replaces ? { replaces: opts.replaces } : {}),
     entryId: entry.id,

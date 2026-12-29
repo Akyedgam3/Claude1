@@ -237,6 +237,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   employeeMove: 'employees.manage',
   accrueSalaries: 'employees.manage',
   voidEmployeeMove: 'employees.manage',
+  editEmployeeMove: 'employees.manage',
   addSiteJobDeposit: 'vouchers.create',
   deliverSiteJob: 'sales.create',
   savePrintJob: 'printjobs.manage',

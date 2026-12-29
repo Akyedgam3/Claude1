@@ -741,5 +741,21 @@
   "الافتراضي": "Varsayılan",
   "بس الأول": "Sadece ilki",
   "عليه:": "Borcu:",
-  "إلو:": "Alacağı:"
+  "إلو:": "Alacağı:",
+  "تكلفة شحن أو نقل علينا": "Bize ait kargo veya nakliye masrafı",
+  "تكاليف إضافية علينا (شحن، نقل للمحافظات)": "Bize ait ek masraflar (kargo, şehirlere nakliye)",
+  "إذا دفعت أجور شحن أو نقل لتوصيل هالبضاعة، ضيفها هون: بتنسجّل مصروف على حسابها بشجرة الحسابات وبتنطرح من ربح الفاتورة. الزبون ما بيشوفها.": "Bu malların teslimi için kargo veya nakliye ödediyseniz buraya ekleyin: hesap planında kendi hesabına gider olarak kaydedilir ve fatura kârından düşülür. Müşteri görmez.",
+  "الحساب (شجرة الحسابات)": "Hesap (hesap planı)",
+  "على شركة الشحن (بالدين)": "Kargo şirketine (veresiye)",
+  "شحن لحلب…": "Halep'e kargo…",
+  "، بتنطرح من ربح الفاتورة": ", fatura kârından düşülür",
+  "المبلغ مش مفهوم": "Tutar anlaşılmadı",
+  "تعدّلت الحركة": "İşlem düzenlendi",
+  "الحركة القديمة بتنلغى بتاريخها وبتنسجّل الجديدة، والصندوق بيرجع يتصحّح لحالو.": "Eski işlem kendi tarihinde iptal edilir ve yenisi kaydedilir, kasa kendiliğinden düzelir.",
+  "وين بينسجّل بشجرة الحسابات": "Hesap planında nereye kaydedilir",
+  "على حساب: مصاريف متنوعة": "Hesap: Çeşitli giderler",
+  "على حساب:": "Hesap:",
+  "أصل ثابت": "Duran varlık",
+  "تعديل: {0}": "Düzenle: {0}",
+  "حفظ التعديل": "Düzenlemeyi kaydet"
 }

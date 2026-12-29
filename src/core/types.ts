@@ -591,6 +591,8 @@ export interface InvoiceLine {
   outCost?: number;
   /** رأس المال على حساب هالمورد (outFrom = الموردين) */
   outParty?: string;
+  /** شراء بلا مادة مخزون: الحساب (أصل ثابت أو مصروف)، بدونه «مصاريف متنوعة» */
+  accountId?: string;
 }
 
 /**
@@ -603,6 +605,8 @@ export interface ExtraCost {
   pay: 'cash' | 'supplier' | 'party';
   cashAccountId?: string;
   partyId?: string;
+  /** فاتورة المبيع: حساب المصروف (مصاريف نقل...). بالشراء التكلفة بتدخل بالمخزون. */
+  accountId?: string;
   memo?: string;
 }
 

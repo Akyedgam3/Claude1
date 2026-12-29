@@ -566,6 +566,8 @@ export function invoiceProfit(state: CompanyState, inv: Invoice): { revenue: num
   const pj = inv.source?.type === 'printjob' ? state.printJobs?.[inv.source.id] : undefined;
   const adj = pj?.materialsAdjustmentId ? state.adjustments.find((a) => a.id === pj.materialsAdjustmentId) : undefined;
   if (adj) cost += adj.lines.reduce((s, l) => s - l.cost, 0);
+  // تكاليف إضافية على فاتورة المبيع (شحن للمحافظات): مصروف بينطرح من ربحها
+  if (inv.kind === 'sale' && inv.extras?.length) cost += Math.round(inv.extras.reduce((s, x) => s + x.amount, 0) * inv.rate * 10 ** (base.decimals - cur.decimals));
   return { revenue, cost, profit: revenue - cost };
 }
 
