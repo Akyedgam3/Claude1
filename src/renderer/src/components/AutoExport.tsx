@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { api, cleanNumber, useCompany, type ExportSheet } from '../api';
+import { applyExportColumns, ExportColumnsButton } from './columns';
 
 // زر Excel لكل شاشة فيها جداول وما إلها تصدير خاص: بياخد الجداول متل ما هي ظاهرة (بعد البحث والفلترة)
 
@@ -58,7 +59,7 @@ export function AutoExport({ title }: { title: string }) {
     const sheets = page ? tablesToSheets(page, title) : [];
     if (!sheets.length) return notify('ما في جدول لتصديرو', 'error');
     try {
-      const file = await api.exportExcel(title, sheets, 'xlsx');
+      const file = await api.exportExcel(title, applyExportColumns(title, sheets), 'xlsx');
       if (file) notify(`تم حفظ الملف: ${file}`);
     } catch (e) {
       notify((e as Error).message, 'error');
@@ -67,9 +68,15 @@ export function AutoExport({ title }: { title: string }) {
   return (
     <span ref={ref} className="auto-export">
       {show && (
-        <button onClick={run} data-auto-export title="تصدير الجداول اللي على الشاشة لملف Excel">
-          Excel
-        </button>
+        <>
+          <button onClick={run} data-auto-export title="تصدير الجداول اللي على الشاشة لملف Excel">
+            Excel
+          </button>
+          <ExportColumnsButton name={title} sheets={() => {
+            const page = ref.current?.closest('.page') ?? ref.current?.closest('.page-header')?.parentElement;
+            return page ? tablesToSheets(page, title) : [];
+          }} />
+        </>
       )}
     </span>
   );

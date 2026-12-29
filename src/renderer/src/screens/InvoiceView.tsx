@@ -6,6 +6,7 @@ import { invoiceLabelItems, LabelSheet } from './Items';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { invoiceBrowseScope, setInvoiceBrowseScope } from '../components/sticky';
 import { CommercialDoc, type DocModel } from '../components/CommercialDoc';
+import { DocColumnsButton, itemColumns, useDocColumns } from '../components/columns';
 import { ThermalReceipt, type ReceiptData } from '../components/ThermalReceipt';
 import { PAPER_NAMES, PrintButtons, usePrinter } from '../components/print';
 import { Icon } from '../components/icons';
@@ -82,6 +83,7 @@ export function InvoiceView({ id }: { id: string }) {
         <PrintButtons kind={inv.kind === 'sale' || inv.kind === 'sale_return' ? 'invoice' : 'report'} name={`${INVOICE_KIND_NAMES[inv.kind]} ${invoiceNo(inv)}`} />
         <ConsumerToggle inv={inv} />
         <PrintAsSelect inv={inv} />
+        <DocColumnsButton />
         {canEditInvoice(inv, can as never) && <button onClick={() => navigate(inv.kind, inv.id)}>تعديل</button>}
         {!inv.voidEntryId && can('sales.void') && (
           <ConfirmButton
@@ -560,6 +562,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
   const conv = printConv(state, inv, as);
   const cur = conv.cur;
   const print = company.print ?? {};
+  const colOn = useDocColumns();
   const party = inv.partyId ? state.parties[inv.partyId] : null;
   const src = inv.source;
   const repair = src?.type === 'repair' ? state.repairs[src.id] : undefined;
@@ -636,7 +639,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
     lines: inv.lines.map((l, i) => {
       const item = l.itemId ? state.items[l.itemId] : null;
       const sub: ReactNode[] = [];
-      if (item?.partNumber) sub.push(<span className="mono">{item.partNumber}</span>);
+      if (item?.partNumber && !colOn('partNumber')) sub.push(<span className="mono">{item.partNumber}</span>);
       if (l.batches?.some((b) => b.batch)) sub.push(`الدفعة: ${l.batches.map((b) => `${b.batch}${b.expiry ? ` (${dateText(b.expiry)})` : ''}`).join('، ')}`);
       if (l.serials?.length) sub.push(<span className="mono">{l.serials.join(' · ')}</span>);
       if (item?.warrantyMonths && inv.kind === 'sale') sub.push(`كفالة ${item.warrantyMonths} شهراً`);
@@ -664,6 +667,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
         ...(l.discount > 0 ? { discount: m(l.discount) } : {}),
         ...(consumer[i] ? { consumer: m(consumer[i]!) } : {}),
         ...(showImages && item?.image ? { image: item.image } : {}),
+        cols: itemColumns(item, l.unit),
       };
     }),
     totals: [

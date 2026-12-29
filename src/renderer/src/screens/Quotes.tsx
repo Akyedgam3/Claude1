@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { amountInWords, displayDecimals, quoteTotals, type Invoice, type Quote, type QuoteStatus } from '../../../core';
 import { addDays, dateText, money, cleanNumber, parseAmount, parseDiscount, parsePrice, qtyText, toInput, today, uid, useCompany } from '../api';
 import { CommercialDoc, type DocModel } from '../components/CommercialDoc';
+import { DocColumnsButton, itemColumns, useDocColumns } from '../components/columns';
 import { Icon } from '../components/icons';
 import { PrintButtons } from '../components/print';
 import { CurrencySelect, Empty, Field, itemMatches, itemOptions, matches, Modal, PageHeader, partyOptions, Picker, SearchBox } from '../components/ui';
@@ -172,6 +173,7 @@ export function QuoteEditor({ id }: { id?: string }) {
     <div className="page">
       <PageHeader title={existing ? `عرض سعر رقم ${existing.number}` : 'عرض سعر جديد'}>
         {existing && <PrintButtons kind="invoice" name={`عرض سعر ${existing.number}`} papers={['a4', 'a5', 'a6', '80mm']} />}
+        {existing && <DocColumnsButton />}
         {existing?.invoiceId && (
           <button className="primary" onClick={() => navigate('invoice', existing.invoiceId)}>
             عرض الفاتورة
@@ -389,6 +391,7 @@ export function QuoteDocument({ quote: q }: { quote: Quote }) {
   const party = q.partyId ? state.parties[q.partyId] : null;
   const m = (v: number) => money(state, v, q.currency);
   const t = quoteTotals(state, q);
+  const colOn = useDocColumns();
   const decimals = state.currencies[q.currency]?.decimals ?? 2;
   const model: DocModel = {
     title: 'عرض سعر',
@@ -402,7 +405,8 @@ export function QuoteDocument({ quote: q }: { quote: Quote }) {
       const item = l.itemId ? state.items[l.itemId] : null;
       return {
         description: l.description,
-        sub: item?.partNumber ? [<span className="mono">{item.partNumber}</span>] : [],
+        sub: item?.partNumber && !colOn('partNumber') ? [<span className="mono">{item.partNumber}</span>] : [],
+        cols: itemColumns(item, l.unit),
         qty: `${qtyText(l.qty)} ${l.unit ?? item?.unit ?? ''}`,
         price: m(l.price),
         total: m(Math.round(l.qty * l.price) - (l.discount ?? 0)),

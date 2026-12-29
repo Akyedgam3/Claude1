@@ -5580,3 +5580,10 @@ body:not(.mobile) .pos-line.cart-line .ret-tag { grid-area: tag; justify-self: s
 :where(body:not(.mobile)) table.lines .last-price { display: inline-block; margin-top: 1px; font-size: 11px; }
 :where(body:not(.mobile)) table.lines tr.line-new .line-new-pick { display: grid; grid-template-columns: 3fr 2fr; gap: 6px; align-items: center; }
 :where(body:not(.mobile)) table.lines tr.line-new .line-desc { margin-top: 0; }
+
+/* يومية الصندوق: رصيد الاسم تحت الخانة */
+.cj-balance { display: block; margin-top: 3px; font-size: 12px; }
+
+/* اختيار الأعمدة (Excel والطباعة) */
+.columns-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 8px 0 14px; max-height: 60vh; overflow: auto; }
+.columns-pick .check { display: flex; align-items: center; gap: 6px; }

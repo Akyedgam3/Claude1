@@ -724,5 +724,22 @@
   "قبض بنقطة البيع": "Satış noktasında tahsil et",
   "ما في مواد محجوزة": "Rezerve ürün yok",
   "بكم حجز": "Kaç rezervasyonda",
-  "المتاح للبيع": "Satışa uygun"
+  "المتاح للبيع": "Satışa uygun",
+  "حسابو صفر": "Bakiye sıfır",
+  "عليه: {0}": "Borcu: {0}",
+  "إلو: {0}": "Alacağı: {0}",
+  "عمود": "Sütun",
+  "اختار الأعمدة اللي بتطلع بملف Excel": "Excel dosyasında çıkacak sütunları seçin",
+  "الأعمدة": "Sütunlar",
+  "أعمدة ملف Excel": "Excel dosyası sütunları",
+  "التفاصيل تحت المادة (رقم القطعة، الدفعة، الأرقام التسلسلية، الملاحظة)": "Ürün altındaki detaylar (parça no, parti, seri numaraları, not)",
+  "اختار الأعمدة اللي بتنطبع بجدول المواد": "Ürün tablosunda yazdırılacak sütunları seçin",
+  "أعمدة الطباعة": "Yazdırma sütunları",
+  "أعمدة جدول المواد بالطباعة": "Yazdırmada ürün tablosu sütunları",
+  "بيمشي على كل الفواتير وعروض الأسعار على هالجهاز. اسم المادة دايماً بينطبع.": "Bu cihazdaki tüm faturalar ve tekliflere uygulanır. Ürün adı her zaman yazdırılır.",
+  "كلهن": "Hepsi",
+  "الافتراضي": "Varsayılan",
+  "بس الأول": "Sadece ilki",
+  "عليه:": "Borcu:",
+  "إلو:": "Alacağı:"
 }

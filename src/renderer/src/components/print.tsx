@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { barcodeText, type Paper } from '../../../core';
 import { api, moneyMask, useCompany, type ExportSheet } from '../api';
 import { Icon } from './icons';
+import { applyExportColumns, ExportColumnsButton } from './columns';
 
 export type DocKind = 'invoice' | 'receipt' | 'kitchen' | 'label' | 'report';
 
@@ -121,7 +122,7 @@ export function ExportButtons({ name, sheets }: { name: string; sheets: () => Ex
   if (!can('backup.manage') && !can('reports.financial') && !can('reports.stock')) return null;
   const run = async (format: 'xlsx' | 'csv') => {
     try {
-      const file = await api.exportExcel(name, sheets(), format);
+      const file = await api.exportExcel(name, applyExportColumns(name, sheets()), format);
       if (file) notify(`تم حفظ الملف: ${file}`);
     } catch (e) {
       notify((e as Error).message, 'error');
@@ -130,6 +131,7 @@ export function ExportButtons({ name, sheets }: { name: string; sheets: () => Ex
   return (
     <span className="button-row" data-export>
       <button onClick={() => run('xlsx')}>Excel</button>
+      <ExportColumnsButton name={name} sheets={sheets} />
       <button className="ghost" onClick={() => run('csv')}>
         CSV
       </button>

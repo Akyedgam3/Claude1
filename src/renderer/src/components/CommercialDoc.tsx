@@ -3,6 +3,7 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { PrintSettings } from '../../../core';
 import { qrLinkTarget, whatsappNumber } from '../../../core';
 import { useCompany } from '../api';
+import { DOC_COLUMNS, useDocColumns, type DocColumn } from './columns';
 
 // قالب موحّد لكل المستندات التجارية (فاتورة، مرتجع، عرض سعر...) بثلاثة تصاميم:
 // عصري (ألوان الشركة)، كلاسيكي (جداول بإطارات)، وبسيط (أبيض وأسود). الطابعات الحرارية تأخذ نسخة مضغوطة تلقائياً.
@@ -21,6 +22,8 @@ export interface DocLine {
   consumer?: string;
   /** صورة المادة (عمود إضافي إذا تفعّل بإعدادات الطباعة) */
   image?: string;
+  /** قيم الأعمدة الإضافية (الرمز، رقم القطعة...) بتنطبع إذا انختارت من «أعمدة الطباعة» */
+  cols?: Partial<Record<DocColumn, string>>;
 }
 
 export interface DocModel {
@@ -112,8 +115,16 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
   const qrText = qrLinkTarget(p.qrLink) ?? model.qrText;
   const showQr = p.showQr !== false && !!qrText;
   const showStamp = p.showStamp !== false && model.stamp;
-  const consumerCol = model.lines.some((l) => l.consumer);
-  const imageCol = model.lines.some((l) => l.image);
+  const colOn = useDocColumns();
+  const consumerCol = colOn('consumer') && model.lines.some((l) => l.consumer);
+  const imageCol = colOn('image') && model.lines.some((l) => l.image);
+  // الأعمدة الإضافية: بس اللي انختارت وإلها قيمة بسطر واحد عالأقل
+  const extraCols = DOC_COLUMNS.filter((c) => c.extra && c.key !== 'discount' && colOn(c.key) && model.lines.some((l) => l.cols?.[c.key]));
+  const discountCol = colOn('discount') && model.lines.some((l) => l.discount);
+  const qtyCol = colOn('qty');
+  const priceCol = colOn('price');
+  const totalCol = colOn('total');
+  const details = colOn('details');
   const signatures = model.signatures ?? (p.showSignatures ? (['توقيع المستلم', 'توقيع المحاسب'] as [string, string]) : undefined);
   // فاتورة فيها بنود كتير (26 مثلاً): مضغوطة لحالها حتى تساع بصفحة وحدة، إلا إذا مطفية من الإعدادات
   const compact = p.compactLines === true || (p.compactLines !== false && model.lines.length > 14);
@@ -175,11 +186,14 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
           <tr>
             <th className="n">#</th>
             {imageCol && <th className="doc-img-col">صورة</th>}
+            {extraCols.filter((c) => c.key === 'code').map((c) => <th key={c.key}>{c.label}</th>)}
             <th>البيان</th>
-            <th>الكمية</th>
-            <th>السعر</th>
+            {extraCols.filter((c) => c.key !== 'code').map((c) => <th key={c.key}>{c.label}</th>)}
+            {qtyCol && <th>الكمية</th>}
+            {priceCol && <th>السعر</th>}
+            {discountCol && <th>الخصم</th>}
             {consumerCol && <th>سعر المستهلك</th>}
-            <th>المجموع</th>
+            {totalCol && <th>المجموع</th>}
           </tr>
         </thead>
         <tbody>
@@ -187,21 +201,27 @@ export function CommercialDoc({ model, className, preview }: { model: DocModel; 
             <tr key={i}>
               <td className="n">{i + 1}</td>
               {imageCol && <td className="doc-img-col">{l.image && <img className="doc-line-img" src={l.image} alt="" />}</td>}
+              {extraCols.filter((c) => c.key === 'code').map((c) => <td key={c.key} className="nowrap mono">{l.cols?.[c.key] ?? ''}</td>)}
               <td>
                 {l.description}
-                {l.sub?.map((s, j) => (
-                  <div className="doc-sub" key={j}>
-                    {s}
-                  </div>
-                ))}
+                {details &&
+                  l.sub?.map((s, j) => (
+                    <div className="doc-sub" key={j}>
+                      {s}
+                    </div>
+                  ))}
               </td>
-              <td className="nowrap">{l.qty}</td>
-              <td className="nowrap">{l.price}</td>
+              {extraCols.filter((c) => c.key !== 'code').map((c) => <td key={c.key} className={`nowrap ${c.key === 'partNumber' || c.key === 'barcode' ? 'mono' : ''}`}>{l.cols?.[c.key] ?? ''}</td>)}
+              {qtyCol && <td className="nowrap">{l.qty}</td>}
+              {priceCol && <td className="nowrap">{l.price}</td>}
+              {discountCol && <td className="nowrap">{l.discount ?? ''}</td>}
               {consumerCol && <td className="nowrap doc-consumer">{l.consumer ?? ''}</td>}
-              <td className="nowrap">
-                {l.total}
-                {l.discount && <div className="doc-sub">خصم {l.discount}</div>}
-              </td>
+              {totalCol && (
+                <td className="nowrap">
+                  {l.total}
+                  {l.discount && !discountCol && <div className="doc-sub">خصم {l.discount}</div>}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

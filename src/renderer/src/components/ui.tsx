@@ -288,8 +288,15 @@ export function Picker({
           setQuery(e.currentTarget.value);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') setActive((a) => Math.min(a + 1, list.length - 1));
-          else if (e.key === 'ArrowUp') setActive((a) => Math.max(a - 1, 0));
+          // الأسهم: بتفتح القائمة وبتمشي فيها، والسطر المختار بيضل باين (كانت بتمشي بس ما بتنزل القائمة معها)
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!open) setOpen(true);
+            else setActive((a) => Math.min(a + 1, list.length - 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          }
           else if (e.key === 'Enter') {
             e.preventDefault();
             if (list[active]) choose(list[active]);
@@ -305,7 +312,13 @@ export function Picker({
         }}
       />
       {open && (
-        <ul className="picker-list">
+        <ul
+          className="picker-list"
+          ref={(ul) => {
+            const li = ul?.children[active] as HTMLElement | undefined;
+            if (li && ul && (li.offsetTop < ul.scrollTop || li.offsetTop + li.offsetHeight > ul.scrollTop + ul.clientHeight)) li.scrollIntoView({ block: 'nearest' });
+          }}
+        >
           {list.length === 0 && !(onCreate && query.trim()) && <li className="muted">لا نتائج</li>}
           {list.map((o, i) => (
             <li key={o.id} className={`${i === active ? 'active' : ''} ${o.image ? 'has-img' : ''}`} onMouseDown={() => choose(o)} onMouseEnter={() => setActive(i)}>

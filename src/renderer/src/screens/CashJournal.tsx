@@ -2,7 +2,7 @@
 // كل سطر بيصير سند قبض أو دفع عادي: بيطلع بالسندات وبكشف حساب صاحبه وبالصندوق.
 import { confirmCashOut } from '../components/cashGuard';
 import { useEffect, useMemo, useState } from 'react';
-import { isCashBox, type CompanyState } from '../../../core';
+import { isCashBox, partyBalance, type CompanyState } from '../../../core';
 import { fxRates, money, parseAmount, today, uid, useCompany } from '../api';
 import { Field, PageHeader, Picker } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -209,6 +209,7 @@ export function CashJournal() {
                       </button>
                     )}
                   </div>
+                  {r.who?.startsWith('p:') && can('balances.view') && <PartyOwes state={state} partyId={r.who.slice(2)} />}
                 </td>
                 <td data-label="ملاحظات">
                   <input value={r.memo} onChange={(e) => setRow(r.key, { memo: e.target.value })} placeholder="ملاحظة" aria-label="ملاحظات" />
@@ -294,5 +295,23 @@ export function CashJournal() {
         />
       )}
     </div>
+  );
+}
+
+/** رصيد الاسم المختار بالسطر (كل العملات): «عليه» أو «إلو»، حتى تعرف قبل ما تقبض أو تدفع. */
+function PartyOwes({ state, partyId }: { state: CompanyState; partyId: string }) {
+  if (!state.parties[partyId]) return null;
+  const b = Object.entries(partyBalance(state, partyId).byCurrency).filter(([c, v]) => {
+    const dec = state.currencies[c]?.decimals ?? 0;
+    return v !== 0 && !(dec >= 2 && Math.abs(v) < 5 * 10 ** (dec - 2));
+  });
+  const owes = b.filter(([, v]) => v > 0);
+  const credit = b.filter(([, v]) => v < 0);
+  return (
+    <small className="cj-balance" data-cj-balance>
+      {!b.length && <span className="muted">حسابو صفر</span>}
+      {owes.length > 0 && <span className="bad">عليه: {owes.map(([c, v]) => money(state, v, c)).join(' + ')}</span>}
+      {credit.length > 0 && <span className="good"> إلو: {credit.map(([c, v]) => money(state, -v, c)).join(' + ')}</span>}
+    </small>
   );
 }

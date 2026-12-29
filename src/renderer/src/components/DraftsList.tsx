@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { amountInWords, displayDecimals, INVOICE_KIND_NAMES, type SavedDraft } from '../../../core';
 import { dateText, money, qtyText, useCompany } from '../api';
 import { CommercialDoc, type DocModel } from './CommercialDoc';
+import { itemColumns } from './columns';
 import { PrintButtons } from './print';
 import { ConfirmButton, Empty, matches, Modal } from './ui';
 import { Icon } from './icons';
@@ -101,6 +102,7 @@ export function DraftDocument({ draft: d }: { draft: SavedDraft }) {
     party: { label: d.kind === 'purchase' || d.kind === 'purchase_return' ? 'المورد' : 'السيد/ة', name: party?.name ?? d.title, ...(party?.phone ? { phone: party.phone } : {}), ...(party?.address ? { address: party.address } : {}) },
     lines: d.lines.map((l) => ({
       description: l.description,
+      cols: itemColumns(null, l.unit),
       qty: `${qtyText(l.qty)} ${l.unit ?? ''}`,
       price: m(l.price),
       total: m(Math.round(l.qty * l.price) - (l.discount ?? 0)),

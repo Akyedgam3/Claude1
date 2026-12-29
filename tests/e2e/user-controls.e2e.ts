@@ -452,6 +452,8 @@ test('cash journal: several receipts and payments on one box with F9; POS shows 
     const today = new Date().toISOString().slice(0, 10);
     await call('saveParty', { id: 'a', kind: 'both', name: 'ماني اوت' });
     await call('saveParty', { id: 'b', kind: 'both', name: 'خداش' });
+    await call('postDebt', { direction: 'owed', partyId: 'a', date: today, amount: 700000, currency: 'SYP', reason: 'old' });
+    for (let i = 0; i < 30; i++) await call('saveParty', { id: `z${i}`, kind: 'customer', name: `زبون ${i}` });
 
     await nav(page, 'يومية الصندوق');
     const rows = page.locator('.cj-lines tbody tr');
@@ -464,6 +466,25 @@ test('cash journal: several receipts and payments on one box with F9; POS shows 
     };
     await rows.nth(0).locator('input.cj-in').fill('5000');
     await pickWho(0, 'ماني اوت');
+    // رصيد الاسم المختار بيطلع تحت الخانة
+    await expect(rows.nth(0).locator('[data-cj-balance]')).toContainText('عليه');
+    // الأسهم بالقائمة الطويلة: السطر المختار بيضل باين (القائمة بتنزل معو)
+    {
+      const inp = rows.nth(2).locator('.with-button input').first();
+      await inp.click();
+      await inp.fill('زبون');
+      const list = page.locator('.picker-list');
+      await list.locator('li').first().waitFor();
+      for (let i = 0; i < 20; i++) await inp.press('ArrowDown');
+      await expect.poll(() => list.evaluate((ul) => ul.scrollTop)).toBeGreaterThan(0);
+      const visible = await list.evaluate((ul) => {
+        const li = ul.querySelector('li.active') as HTMLElement;
+        return li.offsetTop >= ul.scrollTop && li.offsetTop + li.offsetHeight <= ul.scrollTop + ul.clientHeight + 1;
+      });
+      expect(visible).toBe(true);
+      await inp.press('Escape');
+      await inp.fill('');
+    }
     await rows.nth(1).locator('input.cj-out').fill('3000');
     await pickWho(1, 'خداش');
     await expect(page.locator('.cj-totals')).toContainText('2,000');
