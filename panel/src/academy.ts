@@ -68,6 +68,8 @@ export interface Trainee {
   enroll: Partial<Record<CourseId, Enrollment>>;
   /** انعمل من اللوحة (بدون دفع بالموقع) */
   manual?: boolean;
+  /** مربوط بحساب غوغل (تسجيل الدخول بغوغل بالموقع) */
+  google?: { uid: string; email: string };
 }
 
 export type OrderStatus = 'pending' | 'approved' | 'rejected';
@@ -158,6 +160,7 @@ export function traineeView(t: Trainee, s: AcademySettings, orders: AcademyOrder
   return {
     phone: t.phone,
     name: t.name,
+    google: t.google?.email ?? null,
     courses,
     orders: orders.map((o) => ({ id: o.id, offer: o.offer, course: o.course ?? null, name: o.offer === 'retake' ? `إعادة امتحان ${COURSES[o.course ?? 'l1'].short}` : OFFER_NAMES[o.offer], usd: o.usd, syp: o.syp, status: o.status, reason: o.reason ?? null, created: o.created, reviewedAt: o.reviewedAt ?? null, late: o.status === 'pending' && now - Date.parse(o.created) > REVIEW_HOURS * 3_600_000 })),
   };

@@ -11,6 +11,7 @@ import UI from './ui.html';
 import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
 import { LinkDO, parseLinkToken, tokenOf } from './link';
+import { verifyGoogleIdToken } from './google-id';
 export { LinkDO };
 import { BOT_MODELS, PAUSE_MS, askClaude, newConv, parseEvents, pushMsg, remember, sendText, signatureOk, typing, userName, type BotSettings, type Conv } from './messenger';
 import { fulfillOrder, money, priceCart, shopCatalog, type Buyer, type OrderResult, type PricedLine } from '../../admin/shop-core';
@@ -41,6 +42,8 @@ export interface Env {
   /** للتجربة بس: Claude API وفيسبوك Graph وهميين (بوت ماسنجر) */
   ANTHROPIC_API?: string;
   GRAPH_API?: string;
+  /** للتجربة بس: مفاتيح غوغل العامة (تسجيل الدخول بغوغل بالدورات) */
+  GOOGLE_JWKS?: string;
 }
 
 /** طلب من متجر الموقع */
@@ -698,6 +701,37 @@ export class RegistryDO extends DurableObject<Env> {
         this.sql.exec(`DELETE FROM fails WHERE k = ?`, `acad|${phone}`);
         return json({ token: await this.newTraineeSession(phone) }, 200, cors);
       }
+      if (path === '/api/academy/google') {
+        // أول مرة: بيرجع need:'phone' والموقع بيطلب الرقم والاسم. رقم مسجّل من قبل بيحتاج كلمة سرّو مرة وحدة للربط.
+        if (this.tooMany(`acadg|${ip}`, 30)) throw new Error('محاولات كتير، جرّب بعد ربع ساعة');
+        const g = await verifyGoogleIdToken(String(body.idToken ?? ''), this.env.GOOGLE_JWKS || undefined);
+        const linked = this.kvGet(`gtrainee:${g.uid}`);
+        if (linked && this.traineeGet(linked)) return json({ token: await this.newTraineeSession(linked) }, 200, cors);
+        if (body.phone === undefined) return json({ need: 'phone', name: g.name, email: g.email }, 200, cors);
+        const phone = normalizePhone(body.phone);
+        if (!phone) throw new Error('اكتب رقم موبايل صحيح');
+        const old = this.traineeGet(phone);
+        if (old) {
+          if (old.google && old.google.uid !== g.uid) throw new Error('هالرقم مربوط بحساب غوغل تاني. سجّل دخول بكلمة السر.');
+          if (!sameString(await hashPassword(String(body.password ?? ''), old.salt), old.hash)) {
+            this.fail(`acadg|${ip}`);
+            this.fail(`acad|${phone}`);
+            return json({ need: 'password' }, 200, cors);
+          }
+          old.google = { uid: g.uid, email: g.email };
+          this.traineePut(old);
+        } else {
+          if (!s.open) throw new Error('التسجيل مسكّر حالياً. تواصل معنا عالواتساب.');
+          if (this.tooMany(`acadreg|${ip}`, 6)) throw new Error('سجّلت كذا حساب من هالجهاز. جرّب بعد شوي.');
+          const name = text('name', 80).replace(/\s+/g, ' ');
+          if (name.split(' ').length < 2 || name.length < 5) throw new Error('اكتب اسمك الكامل (الاسم والكنية) متل ما بدك ياه عالشهادة');
+          const salt = randomHex(16);
+          this.traineePut({ phone, name, hash: await hashPassword(randomHex(24), salt), salt, created: new Date().toISOString(), enroll: {}, google: { uid: g.uid, email: g.email } });
+          this.fail(`acadreg|${ip}`);
+        }
+        this.kvSet(`gtrainee:${g.uid}`, phone);
+        return json({ token: await this.newTraineeSession(phone) }, 200, cors);
+      }
       if (!t) return json({ error: 'سجّل دخول من جديد' }, 401, cors);
       if (path === '/api/academy/logout') {
         const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '');
@@ -747,7 +781,7 @@ export class RegistryDO extends DurableObject<Env> {
     const s = this.academySettings();
     const now = Date.now();
     const view = (o: AcademyOrder) => ({ ...o, label: o.offer === 'retake' ? `إعادة امتحان ${COURSES[o.course ?? 'l1'].short}` : OFFER_NAMES[o.offer], late: o.status === 'pending' && now - Date.parse(o.created) > REVIEW_HOURS * 3_600_000 });
-    const traineeRow = (t: Trainee) => ({ phone: t.phone, name: t.name, created: t.created, manual: !!t.manual, courses: (Object.keys(t.enroll) as CourseId[]).map((c) => ({ id: c, name: COURSES[c].short, until: t.enroll[c]!.until, active: enrollActive(t.enroll[c], now), attempts: t.enroll[c]!.attempts, passed: t.enroll[c]!.passed ?? null })) });
+    const traineeRow = (t: Trainee) => ({ phone: t.phone, name: t.name, created: t.created, manual: !!t.manual, google: t.google?.email ?? null, courses: (Object.keys(t.enroll) as CourseId[]).map((c) => ({ id: c, name: COURSES[c].short, until: t.enroll[c]!.until, active: enrollActive(t.enroll[c], now), attempts: t.enroll[c]!.attempts, passed: t.enroll[c]!.passed ?? null })) });
     const welcome = (t: Trainee, password?: string) =>
       `أهلين ${t.name.split(' ')[0]} 🌷\nانقبل تسجيلك بدورة وزن. التدريب مفتوح لـ ${new Date(Math.max(...Object.values(t.enroll).map((e) => Date.parse(e!.until)))).toLocaleDateString('ar-SY')}.\nادخل من هون: https://waznsy.com/academy.html\nبرقم موبايلك${password ? ` وكلمة السر: ${password}` : ' وكلمة السر تبعك'}.\nبتلاقي الحلقات بالترتيب، وزر «افتح نسخة التدريب» لتتمرّن على وزن.`;
     if (path === '/api/courses' && req.method === 'GET') {
