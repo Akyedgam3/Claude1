@@ -552,20 +552,40 @@ async function rasterReceipt(file: string, widthMm: number, paper: '80mm' | '58m
       return Math.ceil(Math.max(bottom, el ? el.scrollHeight : 0));
     })()`)) as number;
     const total = Math.min(16000, Math.max(40, Math.ceil(css * zoom) + 8));
+    // النافذة offscreen: الصورة الموثوقة هي آخر «paint» (capturePage عليها بيرجع فاضي على بعض أجهزة ويندوز، فكان يطلع إيصال أبيض)
+    let painted: Electron.NativeImage | null = null;
+    const onPaint = (_e: unknown, _dirty: unknown, image: Electron.NativeImage) => {
+      const sz = image.getSize();
+      if (sz.width >= dots - 2 && sz.height >= total - 2) painted = image;
+    };
+    wc.on('paint', onPaint);
     pw.setContentSize(dots, total);
-    await new Promise((r) => setTimeout(r, 150));
-    await wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))');
-    let img = await wc.capturePage({ x: 0, y: 0, width: dots, height: total });
-    if (img.getSize().width !== dots) img = img.resize({ width: dots, quality: 'best' });
-    const { width, height } = img.getSize();
-    const bgra = img.toBitmap();
-    // BGRA ← RGBA
-    for (let i = 0; i < bgra.length; i += 4) {
-      const b = bgra[i]!;
-      bgra[i] = bgra[i + 2]!;
-      bgra[i + 2] = b;
+    wc.invalidate();
+    for (let i = 0; i < 20 && !painted; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (i % 5 === 4) wc.invalidate();
     }
-    return toBitmap(bgra, width, height, 170);
+    wc.off('paint', onPaint);
+    await wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))');
+    const shots: Electron.NativeImage[] = [];
+    if (painted) shots.push(painted);
+    shots.push(await wc.capturePage({ x: 0, y: 0, width: dots, height: total }));
+    for (let img of shots) {
+      if (img.isEmpty()) continue;
+      if (img.getSize().width !== dots) img = img.resize({ width: dots, quality: 'best' });
+      const { width, height } = img.getSize();
+      const bgra = img.toBitmap();
+      // BGRA ← RGBA
+      for (let i = 0; i < bgra.length; i += 4) {
+        const b = bgra[i]!;
+        bgra[i] = bgra[i + 2]!;
+        bgra[i + 2] = b;
+      }
+      const bmp = toBitmap(bgra, width, height, 170);
+      if (bmp.bits.some((v) => v !== 0)) return bmp;
+    }
+    // ولا نقطة حبر: ما منبعت ورقة بيضا، منرجع للطباعة عبر التعريف
+    throw new Error('receipt raster came out blank');
   } finally {
     if (!pw.isDestroyed()) pw.destroy();
   }
