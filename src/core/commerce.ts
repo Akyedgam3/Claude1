@@ -1473,6 +1473,8 @@ export function buildInvoice(ctx: InvoiceContext, draft: InvoiceDraft, opts: { n
     createdAt: entry.createdAt,
     createdBy: entry.createdBy,
   };
+  // فاتورة مجموعها صفر وموادها بلا تكلفة: ما في ولا رقم بالقيد (كان يطلع «القيد يحتاج سطرين»)
+  if (entry.lines.length < 2) fail('مجموع الفاتورة صفر: المادة ما إلها سعر. اكتب سعر المادة أو المبلغ المستلم.');
   return { invoice, entry };
 }
 
