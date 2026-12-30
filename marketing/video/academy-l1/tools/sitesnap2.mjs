@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const out = process.argv[2];
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+await p.goto('http://127.0.0.1:8796/index.html'); await p.evaluate(() => localStorage.setItem('wazn.siteLang', 'ar'));
+await p.goto('http://127.0.0.1:8796/index.html'); await p.waitForTimeout(500);
+await p.click('.menu-btn'); await p.waitForTimeout(300);
+await p.screenshot({ path: `${out}/m-menu.png` });
+const d = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await d.goto('http://127.0.0.1:8796/academy.html'); await d.evaluate(() => localStorage.setItem('wazn.siteLang', 'ar'));
+await d.goto('http://127.0.0.1:8796/academy.html'); await d.waitForTimeout(800);
+await d.screenshot({ path: `${out}/d-acad.png` });
+await b.close();
