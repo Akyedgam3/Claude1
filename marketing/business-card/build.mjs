@@ -31,40 +31,37 @@ function html(bleed) {
 body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:${W}mm;height:${H}mm;position:relative;overflow:hidden;page-break-after:always}
 .safe{position:absolute;inset:${b + 4}mm}
-/* وجه أبيض: شريطين مايلين أخضر وعنبر على اليمين، واللوغو بالنص */
-.front{background:#fff}
-.front .s1{position:absolute;right:-${6 - b}mm;top:-${10 - b}mm;width:30mm;height:${H + 20}mm;background:#0e5a4b;transform:skewX(-18deg)}
-.front .s2{position:absolute;right:${b + 22}mm;top:-${10 - b}mm;width:4mm;height:${H + 20}mm;background:#f2b13c;transform:skewX(-18deg)}
-.front .s3{position:absolute;left:-${8 - b}mm;bottom:-${8 - b}mm;width:20mm;height:20mm;border:.6mm solid #0e5a4b;transform:rotate(45deg);opacity:.25}
-.front .center{position:absolute;left:${b}mm;top:${b}mm;width:58mm;height:50mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;color:#0e5a4b}
-.front img{width:16mm;height:16mm;border-radius:3.6mm}
-.front .name{font-weight:800;font-size:7mm;line-height:1.05}
-.front .tag{font-weight:700;font-size:2.35mm;color:#40564f;text-align:center;line-height:1.5}
-.front .web{font-family:L;font-weight:700;font-size:2.4mm;color:#c8861a;letter-spacing:.2mm;direction:ltr}
-/* ضهر أخضر غامق والمعلومات بالأبيض */
-.back{background:#0e5a4b;color:#fff}
-.back .s1{position:absolute;left:-${10 - b}mm;top:-${10 - b}mm;width:26mm;height:${H + 20}mm;background:#0b4a3e;transform:skewX(-18deg)}
-.back .s2{position:absolute;left:${b + 15}mm;top:-${10 - b}mm;width:2.6mm;height:${H + 20}mm;background:#f2b13c;transform:skewX(-18deg)}
-.back .safe{display:flex;gap:4mm;align-items:center}
-.back .info{flex:1;display:flex;flex-direction:column;gap:2mm}
-.back .head{display:flex;align-items:center;gap:2mm;margin-bottom:.8mm}
-.back .head img{width:9mm;height:9mm;border-radius:2mm;box-shadow:0 0 0 .4mm rgba(255,255,255,.35)}
-.back .head b{display:block;font-weight:800;font-size:4.8mm;line-height:1}
-.back .head span{display:block;font-weight:700;font-size:2.1mm;color:#f2b13c;margin-top:.8mm}
-.row{display:flex;align-items:center;gap:1.8mm;font-size:2.9mm;font-weight:700}
-.row i{flex:none;width:4.4mm;height:4.4mm;border-radius:50%;background:#f2b13c;display:grid;place-items:center}
-.row i svg{width:2.6mm;height:2.6mm;fill:#0e5a4b}
-.row .n{font-family:L,A;direction:ltr;letter-spacing:.15mm;unicode-bidi:isolate}
-.qrbox{flex:none;background:#fff;padding:1.8mm;border-radius:2.4mm;position:relative;z-index:1}
-.qrbox .ql{position:absolute;left:50%;top:50%;width:7mm;height:7mm;transform:translate(-50%,-50%);border-radius:1.6mm;box-shadow:0 0 0 .8mm #fff}
-.qr{width:22mm;height:22mm;display:block}
-.qrbox small{font-size:1.9mm;font-weight:800;color:#0e5a4b}
+/* الوجه: أخضر عميق، كلمة «وزن» كبيرة شفافة ورا، واللوغو بالنص بخط ذهبي */
+.front{background:radial-gradient(120% 140% at 85% 10%,#16705d 0%,#0d5446 45%,#093b31 100%)}
+.front .wm{position:absolute;right:-${7 - b}mm;top:${b - 15}mm;font-weight:800;font-size:58mm;line-height:1;color:transparent;-webkit-text-stroke:.25mm rgba(255,255,255,.09)}
+.front .gold{position:absolute;left:0;right:0;bottom:${b + 5}mm;height:.35mm;background:linear-gradient(90deg,transparent,#e9b44c 25%,#f6d488 50%,#e9b44c 75%,transparent)}
+.front .center{position:absolute;inset:0 0 3mm 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3mm;color:#fff}
+.front img{width:15mm;height:15mm;border-radius:3.6mm;box-shadow:0 0 0 .45mm rgba(246,212,136,.75),0 1.5mm 4mm rgba(0,0,0,.35)}
+.front .name{font-weight:800;font-size:6.6mm;line-height:1.1;margin-top:.8mm}
+.front .tag{font-weight:400;font-size:2.4mm;opacity:.88;letter-spacing:.05mm}
+.front .web{position:absolute;left:0;right:0;bottom:${b + 1.4}mm;text-align:center;font-family:L;font-weight:700;font-size:2.3mm;color:#f2c86a;letter-spacing:.5mm}
+/* الضهر: فاتح، لوحة خضرا عاليمين فيها الاسم، والمعلومات بالنص، والباركود عاليسار */
+.back{background:#fbfaf6;color:#0d3f35}
+.back .panel{position:absolute;right:0;top:0;bottom:0;width:${b + 25}mm;background:linear-gradient(160deg,#16705d,#093b31);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;padding-left:${0}mm;padding-right:${b}mm;color:#fff}
+.back .panel img{width:12mm;height:12mm;border-radius:2.8mm;box-shadow:0 0 0 .4mm rgba(246,212,136,.75)}
+.back .panel b{font-weight:800;font-size:5mm;line-height:1}
+.back .panel span{font-size:1.85mm;font-weight:700;color:#f2c86a;text-align:center;line-height:1.45}
+.back .edge{position:absolute;right:${b + 25}mm;top:0;bottom:0;width:.5mm;background:linear-gradient(180deg,#e9b44c,#f6d488,#e9b44c)}
+.back .safe{display:flex;gap:4mm;align-items:center;right:${b + 29}mm}
+.back .info{flex:1;display:flex;flex-direction:column;gap:2.3mm}
+.row{display:flex;align-items:center;gap:1.8mm;font-size:2.75mm;font-weight:700}
+.row i{flex:none;width:4.4mm;height:4.4mm;border-radius:50%;background:#0d5446;display:grid;place-items:center}
+.row i svg{width:2.5mm;height:2.5mm;fill:#f6d488}
+.row .n{font-family:L,A;direction:ltr;letter-spacing:.12mm;unicode-bidi:isolate}
+.qrbox{flex:none;position:relative;padding:1.2mm;border-radius:2.2mm;background:#fff;box-shadow:0 0 0 .3mm #e3dfd2}
+.qrbox .ql{position:absolute;left:50%;top:50%;width:5.6mm;height:5.6mm;transform:translate(-50%,-50%);border-radius:1.3mm;box-shadow:0 0 0 .7mm #fff}
+.qr{width:20mm;height:20mm;display:block}
+.qr path{fill:#0d3f35}
 </style></head><body>
-<div class="page front"><div class="s3"></div><div class="s1"></div><div class="s2"></div>
- <div class="center"><img src="${logo}"><div class="name">وزن</div><div class="tag">برنامج محاسبة وإدارة محلات<br>بيشتغل بدون إنترنت</div><div class="web">waznsy.com</div></div></div>
-<div class="page back"><div class="s1"></div><div class="s2"></div>
+<div class="page front"><div class="wm">وزن</div><div class="gold"></div>
+ <div class="center"><img src="${logo}"><div class="name">وزن</div><div class="tag">محاسبة · مخزون · نقطة بيع</div></div><div class="web">WAZNSY.COM</div></div>
+<div class="page back"><div class="panel"><img src="${logo}"><b>وزن</b><span>برنامج المحلات<br>بدون إنترنت</span></div><div class="edge"></div>
  <div class="safe"><div class="info">
-  <div class="head"><img src="${logo}"><div><b>وزن</b><span>محاسبة ومخزون ونقطة بيع</span></div></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 980 072 891</span></div>
   <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
