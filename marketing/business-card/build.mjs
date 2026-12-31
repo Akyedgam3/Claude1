@@ -42,22 +42,22 @@ function html(bleed) {
 body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:${W}mm;height:${H}mm;position:relative;overflow:hidden;page-break-after:always}
 .safe{position:absolute;inset:${b + 4}mm}
-/* الوجه: أخضر بنقشة ذهبية، قوس شامي بالنص، وأبلق تحت */
-.front{background:radial-gradient(120% 140% at 50% 20%,#15705c 0%,#0c5144 50%,#083a30 100%)}
-.front .pat{position:absolute;inset:0;background:url("${star}") center/7mm 7mm;opacity:.28}
-.front .ablaq{position:absolute;left:0;right:0;bottom:0;height:${b + 2.4}mm;background:#1c2b27;box-shadow:0 -.4mm 0 #c9a24a,0 -1.1mm 0 #f3ead6,0 -1.5mm 0 #c9a24a}
-.front .arch{position:absolute;left:50%;bottom:${b + 3.9}mm;width:38mm;height:40mm;transform:translateX(-50%)}
-.front .arch svg{position:absolute;left:0;bottom:0;width:38mm;height:40.8mm}
-.front .in{position:absolute;left:0;right:0;bottom:1.8mm;display:flex;flex-direction:column;align-items:center;gap:1mm;color:#0c5144}
-.front .in img{width:11mm;height:11mm;border-radius:3mm;box-shadow:0 0 0 .4mm #c9a24a}
-.front .name{font-weight:800;font-size:5.4mm;line-height:1.1;color:#0c5144}
-.front .tag{font-weight:700;font-size:2.05mm;color:#7a5a1c}
-.front .web{font-family:L;font-weight:700;font-size:1.95mm;color:#0c5144;letter-spacing:.35mm;margin-top:.4mm}
-.front .j1{position:absolute;left:50%;transform:translateX(-50%);bottom:${b + 41.6}mm}
-.front .jl,.front .jr{position:absolute;bottom:${b + 7}mm}
-.front .jl{left:${b + 6}mm}.front .jr{right:${b + 6}mm}
-.front .jl2,.front .jr2{position:absolute;bottom:${b + 13}mm;opacity:.9}
-.front .jl2{left:${b + 12}mm}.front .jr2{right:${b + 12}mm}
+/* الوجه: نفس حجر الضهر، أبلق عاليسار، نجمة شامية فيها الشعار، والاسم بالأخضر */
+.front{background:#f7f1e3;color:#0c5144}
+.front .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
+.front .ablaq{position:absolute;left:0;top:0;bottom:0;width:${b + 9.8}mm;background:${ablaq('180deg')};box-shadow:.35mm 0 0 #c9a24a}
+.front .wrap{position:absolute;top:${b}mm;bottom:${b}mm;left:${b + 12}mm;right:${b + 4}mm;display:flex;align-items:center;justify-content:center;gap:5mm}
+.front .med{position:relative;flex:none;width:27mm;height:27mm}
+.front .med svg{position:absolute;inset:0;width:100%;height:100%}
+.front .med img{position:absolute;left:50%;top:50%;width:11mm;height:11mm;transform:translate(-50%,-50%);border-radius:2.6mm;box-shadow:0 0 0 .35mm #c9a24a}
+.front .txt{display:flex;flex-direction:column;gap:1.2mm}
+.front .name{font-weight:800;font-size:11mm;line-height:1.2;margin-bottom:1mm;color:#0c5144}
+.front .rule{display:flex;align-items:center;gap:1.2mm;width:30mm}
+.front .rule:before,.front .rule:after{content:'';flex:1;height:.3mm;background:#c9a24a}
+.front .rule i{width:1.6mm;height:1.6mm;background:#c9a24a;transform:rotate(45deg)}
+.front .tag{font-weight:700;font-size:2.5mm;color:#8a6420}
+.front .web{font-family:L;font-weight:700;font-size:2.3mm;color:#0c5144;letter-spacing:.35mm;margin-top:.6mm}
+.front .jb{position:absolute;bottom:${b + 2.2}mm;right:${b + 3}mm;opacity:.85}
 /* الضهر: حجر فاتح بنقشة خفيفة، أبلق عاليمين */
 .back{background:#f7f1e3;color:#0c3f35}
 .back .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
@@ -78,9 +78,9 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front"><div class="pat"></div><div class="ablaq"></div>
- <div class="arch"><svg viewBox="0 0 400 430"><path d="M4 430 V188 Q4 62 200 -2 Q396 62 396 188 V430 Z" fill="#c9a24a"/><path d="M22 430 V191 Q22 78 200 16 Q378 78 378 191 V430" fill="#fbf6ea" stroke="#f3ead6" stroke-width="28"/><path d="M22 430 V191 Q22 78 200 16 Q378 78 378 191 V430" fill="none" stroke="#1c2b27" stroke-width="28" stroke-dasharray="20 20"/><path d="M40 430 V196 Q40 98 200 40 Q360 98 360 196 V430 Z" fill="#fbf6ea" stroke="#c9a24a" stroke-width="3"/><path d="M50 430 V199 Q50 108 200 54 Q350 108 350 199 V430" fill="none" stroke="#c9a24a" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/></svg><div class="in"><img src="${logo}"><div class="name">وزن</div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
- <div class="j1">${jasmine(4.6)}</div><div class="jl">${jasmine(3.4)}</div><div class="jr">${jasmine(3.4)}</div><div class="jl2">${jasmine(2.4)}</div><div class="jr2">${jasmine(2.4)}</div></div>
+<div class="page front"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
+ <div class="wrap"><div class="txt"><div class="name">وزن</div><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div>
+ <div class="med"><svg viewBox="0 0 200 200"><polygon points="100.0,1.0 129.1,29.8 170.0,30.0 170.2,70.9 199.0,100.0 170.2,129.1 170.0,170.0 129.1,170.2 100.0,199.0 70.9,170.2 30.0,170.0 29.8,129.1 1.0,100.0 29.8,70.9 30.0,30.0 70.9,29.8" fill="#c9a24a"/><polygon points="100.0,8.0 127.2,34.4 165.1,34.9 165.6,72.8 192.0,100.0 165.6,127.2 165.1,165.1 127.2,165.6 100.0,192.0 72.8,165.6 34.9,165.1 34.4,127.2 8.0,100.0 34.4,72.8 34.9,34.9 72.8,34.4" fill="#0c5144"/><polygon points="100.0,20.0 123.7,42.7 156.6,43.4 157.3,76.3 180.0,100.0 157.3,123.7 156.6,156.6 123.7,157.3 100.0,180.0 76.3,157.3 43.4,156.6 42.7,123.7 20.0,100.0 42.7,76.3 43.4,43.4 76.3,42.7" fill="none" stroke="#e9c36f" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round"/><circle cx="100" cy="100" r="50" fill="#f7f1e3" stroke="#c9a24a" stroke-width="3"/></svg><img src="${logo}"></div></div></div>
 <div class="page back"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
  <div class="safe"><div class="info">
   <div class="head"><img src="${logo}"><div><b>وزن</b><span>برنامج المحلات · بيشتغل بدون إنترنت</span></div></div>
