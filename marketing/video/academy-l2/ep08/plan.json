@@ -1,0 +1,160 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "aging",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "st",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 3.5,
+  "shot": "st",
+  "focus": "who",
+  "zoom": 2
+ },
+ {
+  "at": 4,
+  "shot": "st",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 5,
+  "shot": "st",
+  "focus": "stats",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 6,
+  "shot": "st",
+  "focus": "hide",
+  "zoom": 2.6
+ },
+ {
+  "at": 7,
+  "shot": "stItems",
+  "focus": "items",
+  "zoom": 1.6
+ },
+ {
+  "at": 8,
+  "shot": "st",
+  "focus": "period",
+  "zoom": 2
+ },
+ {
+  "at": 9,
+  "shot": "st",
+  "focus": "open",
+  "zoom": 2.6
+ },
+ {
+  "at": 10,
+  "shot": "stOpen",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 12,
+  "shot": "st",
+  "focus": "wa",
+  "zoom": 3
+ },
+ {
+  "at": 13,
+  "shot": "st",
+  "focus": "print",
+  "zoom": 3
+ },
+ {
+  "at": 13.5,
+  "shot": "st",
+  "focus": "pdf",
+  "zoom": 3
+ },
+ {
+  "at": 14,
+  "shot": "st",
+  "focus": "row",
+  "zoom": 1.6
+ },
+ {
+  "at": 15,
+  "shot": "aging",
+  "nocursor": true
+ },
+ {
+  "at": 16,
+  "shot": "aging",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 16.5,
+  "shot": "aging",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 17,
+  "shot": "aging",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "payDays",
+  "focus": "field",
+  "zoom": 2.4
+ },
+ {
+  "at": 20,
+  "shot": "stOpen",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 21,
+  "shot": "debts",
+  "focus": "collect",
+  "zoom": 3
+ },
+ {
+  "at": 22,
+  "shot": "collect",
+  "focus": "all",
+  "zoom": 2.4
+ },
+ {
+  "at": 22.5,
+  "shot": "collect",
+  "focus": "start",
+  "zoom": 2.4
+ },
+ {
+  "at": 23,
+  "card": "summary"
+ },
+ {
+  "at": 25,
+  "card": "exercise"
+ },
+ {
+  "at": 27,
+  "card": "next"
+ }
+]

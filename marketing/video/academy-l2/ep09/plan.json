@@ -1,0 +1,161 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "pl",
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "pl",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 3.5,
+  "shot": "pl",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 4,
+  "shot": "pl",
+  "focus": "stats",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 5,
+  "shot": "pl",
+  "focus": "rev",
+  "zoom": 2
+ },
+ {
+  "at": 6,
+  "shot": "pl",
+  "focus": "exp",
+  "zoom": 2
+ },
+ {
+  "at": 7,
+  "shot": "pl",
+  "focus": "net",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 8,
+  "shot": "pl",
+  "focus": "period",
+  "zoom": 2
+ },
+ {
+  "at": 9,
+  "shot": "pl",
+  "focus": "stats",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 10,
+  "shot": "bs",
+  "focus": "cash",
+  "zoom": 2.4,
+  "nocursor": true
+ },
+ {
+  "at": 11,
+  "shot": "bs",
+  "focus": "cust",
+  "zoom": 2.4,
+  "nocursor": true
+ },
+ {
+  "at": 12,
+  "shot": "pl",
+  "focus": "cogs",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 13,
+  "shot": "pl",
+  "focus": "net",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 14,
+  "shot": "bs",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 15,
+  "shot": "bs",
+  "focus": "stats",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 16,
+  "shot": "bs",
+  "focus": "assets",
+  "zoom": 1.8,
+  "nocursor": true
+ },
+ {
+  "at": 17,
+  "shot": "bs",
+  "focus": "liab",
+  "zoom": 1.8,
+  "nocursor": true
+ },
+ {
+  "at": 18,
+  "shot": "bs",
+  "focus": "ok",
+  "zoom": 2.6,
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "bs",
+  "focus": "cash",
+  "zoom": 2.4
+ },
+ {
+  "at": 19.5,
+  "shot": "bsAcc",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "shot": "tb",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 20.5,
+  "shot": "tb",
+  "focus": "table",
+  "zoom": 1.2,
+  "nocursor": true
+ },
+ {
+  "at": 22,
+  "card": "summary"
+ },
+ {
+  "at": 24,
+  "card": "exercise"
+ },
+ {
+  "at": 26,
+  "card": "next"
+ }
+]

@@ -1,0 +1,132 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "lock",
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "locked",
+  "focus": "box",
+  "zoom": 2,
+  "nocursor": true
+ },
+ {
+  "at": 4,
+  "shot": "lock",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 4.5,
+  "shot": "lock",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 5,
+  "shot": "lock",
+  "focus": "date",
+  "zoom": 2.6
+ },
+ {
+  "at": 5.6,
+  "shot": "lock",
+  "focus": "lock",
+  "zoom": 3
+ },
+ {
+  "at": 6,
+  "shot": "locked",
+  "focus": "box",
+  "zoom": 2,
+  "nocursor": true
+ },
+ {
+  "at": 9,
+  "shot": "lock",
+  "focus": "box",
+  "zoom": 2,
+  "nocursor": true
+ },
+ {
+  "at": 11,
+  "shot": "users",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 12,
+  "shot": "users",
+  "focus": "add",
+  "zoom": 3
+ },
+ {
+  "at": 12.5,
+  "shot": "user",
+  "focus": "modal",
+  "zoom": 1.2,
+  "nocursor": true
+ },
+ {
+  "at": 13,
+  "shot": "perms",
+  "focus": "group",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 14,
+  "shot": "perms",
+  "focus": "a",
+  "zoom": 2.6
+ },
+ {
+  "at": 14.4,
+  "shot": "perms",
+  "focus": "b",
+  "zoom": 2.6
+ },
+ {
+  "at": 14.8,
+  "shot": "perms",
+  "focus": "c",
+  "zoom": 2.6
+ },
+ {
+  "at": 15,
+  "shot": "user",
+  "focus": "presets",
+  "zoom": 2
+ },
+ {
+  "at": 17,
+  "shot": "health0",
+  "focus": "tab",
+  "zoom": 3
+ },
+ {
+  "at": 17.5,
+  "shot": "health0",
+  "focus": "run",
+  "zoom": 3
+ },
+ {
+  "at": 18,
+  "shot": "health",
+  "focus": "card",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "card": "summary"
+ },
+ {
+  "at": 24,
+  "card": "next"
+ }
+]

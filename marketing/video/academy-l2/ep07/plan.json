@@ -1,0 +1,163 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "partners2",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "partners0",
+  "nocursor": true
+ },
+ {
+  "at": 5,
+  "shot": "partners2",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 6,
+  "shot": "partners0",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 6.5,
+  "shot": "partners0",
+  "focus": "tab",
+  "zoom": 2.4
+ },
+ {
+  "at": 7,
+  "shot": "partners0",
+  "focus": "add",
+  "zoom": 3
+ },
+ {
+  "at": 7.3,
+  "shot": "newPartner",
+  "focus": "name",
+  "zoom": 2
+ },
+ {
+  "at": 7.6,
+  "shot": "newPartner",
+  "focus": "pct",
+  "zoom": 2
+ },
+ {
+  "at": 8,
+  "shot": "newPartner",
+  "focus": "cap",
+  "zoom": 2
+ },
+ {
+  "at": 8.5,
+  "shot": "newPartner",
+  "focus": "box",
+  "zoom": 2
+ },
+ {
+  "at": 9,
+  "shot": "partners",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 10,
+  "shot": "partners",
+  "focus": "wp",
+  "zoom": 3
+ },
+ {
+  "at": 12,
+  "shot": "withdraw",
+  "focus": "modal",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 13,
+  "shot": "withdraw",
+  "focus": "kind",
+  "zoom": 2.2
+ },
+ {
+  "at": 14,
+  "shot": "withdraw",
+  "focus": "amount",
+  "zoom": 2.2
+ },
+ {
+  "at": 15,
+  "shot": "withdraw",
+  "focus": "save",
+  "zoom": 3
+ },
+ {
+  "at": 16,
+  "shot": "partners",
+  "focus": "dist",
+  "zoom": 3
+ },
+ {
+  "at": 16.5,
+  "shot": "dist",
+  "focus": "modal",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 17,
+  "shot": "card",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 18,
+  "shot": "partners2",
+  "focus": "row",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "deposit",
+  "focus": "amount",
+  "zoom": 2.2
+ },
+ {
+  "at": 19.6,
+  "shot": "withdraw",
+  "focus": "kind",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "shot": "card",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 21,
+  "card": "summary"
+ },
+ {
+  "at": 23,
+  "card": "exercise"
+ },
+ {
+  "at": 25,
+  "card": "next"
+ }
+]
