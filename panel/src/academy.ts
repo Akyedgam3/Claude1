@@ -104,6 +104,35 @@ export interface Trainee {
   manual?: boolean;
   /** مربوط بحساب غوغل (تسجيل الدخول بغوغل بالموقع) */
   google?: { uid: string; email: string };
+  /** البيانات الرسمية للشهادة */
+  profile?: TraineeProfile;
+}
+
+export interface TraineeProfile {
+  /** الرقم الوطني (11 رقم) */
+  nid: string;
+  mother: string;
+  /** تاريخ الميلاد YYYY-MM-DD */
+  birth: string;
+  sex: 'm' | 'f';
+}
+
+const digits = (v: unknown) => String(v ?? '').replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0));
+
+/** البيانات الرسمية من النموذج: كل حقل بيتفحص */
+export function cleanProfile(b: Record<string, unknown>, now = Date.now()): TraineeProfile {
+  const nid = digits(b.nid).replace(/\D/g, '');
+  if (nid.length !== 11) throw new Error('الرقم الوطني لازم يكون 11 رقم متل ما هو عالهوية');
+  const mother = String(b.mother ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (mother.length < 2 || /\d/.test(mother)) throw new Error('اكتب اسم الأم متل ما هو عالهوية');
+  const birth = digits(b.birth).trim();
+  const t = Date.parse(`${birth}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || !Number.isFinite(t)) throw new Error('اختار تاريخ الميلاد');
+  const age = (now - t) / (365.25 * 86_400_000);
+  if (age < 12 || age > 90) throw new Error('تأكد من تاريخ الميلاد');
+  const sex = b.sex === 'f' ? 'f' : b.sex === 'm' ? 'm' : null;
+  if (!sex) throw new Error('اختار ذكر أو أنثى');
+  return { nid, mother, birth, sex };
 }
 
 export type OrderStatus = 'pending' | 'approved' | 'rejected';
@@ -196,6 +225,9 @@ export function traineeView(t: Trainee, s: AcademySettings, orders: AcademyOrder
     phone: t.phone,
     name: t.name,
     google: t.google?.email ?? null,
+    profile: t.profile ?? null,
+    /** بعد النجاح البيانات بتنقفل (عالشهادة) */
+    profileLocked: Object.values(t.enroll).some((e) => e?.passed),
     courses,
     orders: orders.map((o) => ({ id: o.id, offer: o.offer, course: o.course ?? null, name: o.offer === 'retake' ? `إعادة امتحان ${COURSES[o.course ?? 'l1'].short}` : OFFER_NAMES[o.offer], usd: o.usd, syp: o.syp, status: o.status, reason: o.reason ?? null, created: o.created, reviewedAt: o.reviewedAt ?? null, late: o.status === 'pending' && now - Date.parse(o.created) > REVIEW_HOURS * 3_600_000 })),
   };

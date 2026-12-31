@@ -6,7 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { agentBalance, agentPlan as agentPlanOf, agentCloud, agentApi, agentLite, type AgentSvc, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, signText, type FeedStatus, type Plan } from '../../src/license/format';
-import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, cleanSettings, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee } from './academy';
+import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, cleanProfile, cleanSettings, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee, type TraineeProfile } from './academy';
 import { EXAM_GRACE_MS, certCode, grade, gradeWord, makePaper, paperView, type ExamPaper } from './exam';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -659,6 +659,14 @@ export class RegistryDO extends DurableObject<Env> {
     return { token: signText({ t: 'train', id, name: t.name, c: active, exp }, pk), exp };
   }
 
+  /** البيانات الرسمية: الرقم الوطني ما بيتكرّر بين حسابين */
+  private setProfile(t: Trainee, p: TraineeProfile): void {
+    const owner = this.kvGet(`nid:${p.nid}`);
+    if (owner && owner !== t.phone && this.traineeGet(owner)) throw new HttpError(400, 'هالرقم الوطني مسجّل بحساب تاني. إذا في غلط راسلنا عالواتساب.');
+    if (t.profile && t.profile.nid !== p.nid) this.kvSet(`nid:${t.profile.nid}`, null);
+    t.profile = p;
+    this.kvSet(`nid:${p.nid}`, t.phone);
+  }
   private examGet(id: string): ExamPaper | null {
     const r = this.sql.exec<{ v: string }>(`SELECT v FROM exams WHERE id = ?`, id).toArray()[0];
     return r ? (JSON.parse(r.v) as ExamPaper) : null;
@@ -739,8 +747,11 @@ export class RegistryDO extends DurableObject<Env> {
         if (!phone) throw new Error('اكتب رقم موبايل صحيح');
         if (password.length < 6 || password.length > 100) throw new Error('كلمة السر لازم تكون 6 حروف عالأقل');
         if (this.traineeGet(phone)) throw new Error('هالرقم مسجّل من قبل. سجّل دخول بكلمة السر.');
+        const profile = cleanProfile(body);
         const salt = randomHex(16);
-        this.traineePut({ phone, name, hash: await hashPassword(password, salt), salt, created: new Date().toISOString(), enroll: {} });
+        const nt: Trainee = { phone, name, hash: await hashPassword(password, salt), salt, created: new Date().toISOString(), enroll: {} };
+        this.setProfile(nt, profile);
+        this.traineePut(nt);
         this.fail(`acadreg|${ip}`);
         return json({ token: await this.newTraineeSession(phone) }, 200, cors);
       }
@@ -821,6 +832,17 @@ export class RegistryDO extends DurableObject<Env> {
         (await this.registry()).record(`طلب دورة: ${t.name} — ${offer === 'retake' ? `إعادة امتحان ${COURSES[course].short}` : OFFER_NAMES[offer]} (${price.usd}$)${dup ? ' ⚠ نفس إيصال طلب قديم' : ''}`);
         return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
       }
+      if (path === '/api/academy/profile') {
+        if (Object.values(t.enroll).some((e) => e?.passed)) throw new Error('بياناتك عالشهادة ما بتتغيّر بعد النجاح. إذا في غلط راسلنا عالواتساب.');
+        const name = text('name', 80).replace(/\s+/g, ' ');
+        if (name) {
+          if (name.split(' ').length < 2 || name.length < 5) throw new Error('اكتب اسمك الكامل (الاسم والكنية) متل ما بدك ياه عالشهادة');
+          t.name = name;
+        }
+        this.setProfile(t, cleanProfile(body));
+        this.traineePut(t);
+        return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
+      }
       if (path === '/api/academy/exam/start') {
         const c = String(body.course ?? '') as CourseId;
         if (!(c in COURSES)) throw new Error('اختار المستوى');
@@ -828,6 +850,7 @@ export class RegistryDO extends DurableObject<Env> {
         const e = t.enroll[c];
         if (!e) throw new Error('ما إلك تسجيل بهالمستوى');
         if (e.passed) throw new Error('إنت ناجح بهالمستوى');
+        if (!t.profile) throw new Error('كمّل بياناتك الرسمية (الرقم الوطني واسم الأم وتاريخ الميلاد) قبل الامتحان، لأنها بتنطبع عالشهادة.');
         const open = this.openExam(t, c);
         if (open) return json(paperView(open), 200, cors);
         if (!enrollActive(e)) throw new Error('خلصت فترة التدريب. لتعيد الامتحان اطلب «إعادة امتحان».');
@@ -866,7 +889,7 @@ export class RegistryDO extends DurableObject<Env> {
     const s = this.academySettings();
     const now = Date.now();
     const view = (o: AcademyOrder) => ({ ...o, label: o.offer === 'retake' ? `إعادة امتحان ${COURSES[o.course ?? 'l1'].short}` : OFFER_NAMES[o.offer], late: o.status === 'pending' && now - Date.parse(o.created) > REVIEW_HOURS * 3_600_000 });
-    const traineeRow = (t: Trainee) => ({ phone: t.phone, name: t.name, created: t.created, manual: !!t.manual, google: t.google?.email ?? null, courses: (Object.keys(t.enroll) as CourseId[]).map((c) => ({ id: c, name: COURSES[c].short, until: t.enroll[c]!.until, active: enrollActive(t.enroll[c], now), attempts: t.enroll[c]!.attempts, passed: t.enroll[c]!.passed ?? null })) });
+    const traineeRow = (t: Trainee) => ({ phone: t.phone, name: t.name, created: t.created, manual: !!t.manual, google: t.google?.email ?? null, profile: t.profile ?? null, courses: (Object.keys(t.enroll) as CourseId[]).map((c) => ({ id: c, name: COURSES[c].short, until: t.enroll[c]!.until, active: enrollActive(t.enroll[c], now), attempts: t.enroll[c]!.attempts, passed: t.enroll[c]!.passed ?? null })) });
     const welcome = (t: Trainee, password?: string) =>
       `أهلين ${t.name.split(' ')[0]} 🌷\nانقبل تسجيلك بدورة وزن. التدريب مفتوح لـ ${new Date(Math.max(...Object.values(t.enroll).map((e) => Date.parse(e!.until)))).toLocaleDateString('ar-SY')}.\nادخل من هون: https://waznsy.com/academy.html\nبرقم موبايلك${password ? ` وكلمة السر: ${password}` : ' وكلمة السر تبعك'}.\nبتلاقي الحلقات بالترتيب، وزر «افتح نسخة التدريب» لتتمرّن على وزن.`;
     if (path === '/api/courses' && req.method === 'GET') {
@@ -928,10 +951,25 @@ export class RegistryDO extends DurableObject<Env> {
         const salt = randomHex(16);
         t = { phone, name, hash: await hashPassword(password, salt), salt, created: new Date().toISOString(), enroll: {}, manual: true };
       }
+      if (body.nid) {
+        try { this.setProfile(t, cleanProfile(body)); } catch (e) { throw new HttpError(400, (e as Error).message); }
+      }
       grant(t, OFFER_COURSES[offer], now);
       this.traineePut(t);
       reg.record(`متدرب من اللوحة: ${t.name} — ${OFFER_NAMES[offer]}`);
       return json({ ok: true, password: password ?? null, whatsapp: welcome(t, password) });
+    }
+    if (path === '/api/courses/profile') {
+      const t = this.traineeGet(normalizePhone(body.phone) ?? '');
+      if (!t) throw new HttpError(404, 'المتدرب مش موجود');
+      const name = String(body.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+      if (name.length >= 5) t.name = name;
+      let prof: TraineeProfile;
+      try { prof = cleanProfile(body); } catch (e) { throw new HttpError(400, (e as Error).message); }
+      this.setProfile(t, prof);
+      this.traineePut(t);
+      reg.record(`تعديل بيانات المتدرب ${t.name}`);
+      return json({ ok: true });
     }
     if (path === '/api/courses/cert' || path === '/api/courses/delivered') {
       const t = this.traineeGet(normalizePhone(body.phone) ?? '');
@@ -949,7 +987,7 @@ export class RegistryDO extends DurableObject<Env> {
       const qr = qrcode(0, 'M');
       qr.addData(url);
       qr.make();
-      return json({ name: t.name, course: COURSES[c].name, short: COURSES[c].short, cert: ps.cert, at: ps.at, score: ps.score, grade: gradeWord(ps.score), url, qr: qr.createSvgTag({ cellSize: 4, margin: 0 }) });
+      return json({ name: t.name, profile: t.profile ?? null, course: COURSES[c].name, short: COURSES[c].short, cert: ps.cert, at: ps.at, score: ps.score, grade: gradeWord(ps.score), url, qr: qr.createSvgTag({ cellSize: 4, margin: 0 }) });
     }
     if (path === '/api/courses/password') {
       const t = this.traineeGet(normalizePhone(body.phone) ?? '');

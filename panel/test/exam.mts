@@ -70,6 +70,9 @@ try {
   const T = login.data.token;
   check(login.status === 200, 'trainee from the panel logs in');
 
+  check((await ac('exam/start', { course: 'l1' }, T)).data.error?.includes('بياناتك الرسمية'), 'no exam before the official info');
+  const pr = await ac('profile', { name: 'سامر العلي', nid: '01020304050', mother: 'فاطمة', birth: '1996-09-21', sex: 'm' }, T);
+  check(pr.status === 200 && pr.data.profile.birth === '1996-09-21', 'trainee fills the official info');
   check((await ac('exam/start', { course: 'l2' }, T)).data.error?.includes('تسجيل'), 'no exam for a level not enrolled');
   const x1 = await ac('exam/start', { course: 'l1' }, T);
   check(x1.status === 200 && x1.data.theory.length === 20 && x1.data.practical.length === 5, 'exam starts: 20 + 5');
@@ -91,6 +94,7 @@ try {
   me = await ac('me', undefined, T);
   check(me.data.courses[0].passed?.cert === r2.data.cert && me.data.courses[0].attempts === 0, 'passed saved on the trainee');
   check((await ac('exam/start', { course: 'l1' }, T)).data.error?.includes('ناجح'), 'no exam after passing');
+  check((await ac('profile', { nid: '01020304051', mother: 'فاطمة', birth: '1996-09-21', sex: 'm' }, T)).data.error?.includes('بعد النجاح'), 'official info locked after passing');
 
   const v = await ac(`verify?c=${r2.data.cert.toLowerCase()}`);
   check(v.data.ok && v.data.name === 'سامر العلي' && v.data.grade === 'ممتاز' && !JSON.stringify(v.data).includes('933'), 'verify: name and grade, no phone');
@@ -104,7 +108,9 @@ try {
   await w.waitForLoadState();
   await w.evaluate(() => (window.print = () => {}));
   await w.locator('.name', { hasText: 'سامر العلي' }).waitFor();
-  check(await w.locator('svg').count() === 1 && (await w.locator('.sheet').innerText()).includes(r2.data.cert), 'printable certificate: name, QR, number');
+  const sheet = await w.locator('.sheet').innerText();
+  check(await w.locator('svg').count() === 1 && sheet.includes(r2.data.cert), 'printable certificate: name, QR, number');
+  check(sheet.includes('بكلّ فخر') && sheet.includes('ابن السيدة فاطمة') && sheet.includes('01020304050') && sheet.includes('المولود'), 'certificate: mother, birth, national number');
   await w.screenshot({ path: `${OUT}/exam-certificate.png` });
   await w.close();
   await p.getByRole('button', { name: 'سلّمتو الشهادة' }).click();
@@ -122,6 +128,15 @@ try {
     await s.locator('#auth input[name=phone]').fill('0944555666');
     await s.locator('#auth input[name=password]').fill(nt2.password);
     await s.locator('#auth button.primary').click();
+    await s.locator('#prof').waitFor();
+    await s.locator('#prof input[name=nid]').fill('05050505050');
+    await s.locator('#prof input[name=mother]').fill('مريم');
+    await s.locator('#prof input[name=birth]').fill('2000-02-10');
+    await s.locator('#prof select[name=sex]').selectOption('f');
+    await s.screenshot({ path: `${OUT}/exam-site-profile.png`, fullPage: true });
+    await s.getByRole('button', { name: 'حفظ البيانات' }).click();
+    await s.getByText('ابنة مريم').waitFor();
+    check(true, 'site: official info card');
     await s.getByRole('button', { name: 'ابدأ الامتحان' }).click();
     await s.locator('#exam').waitFor();
     await s.screenshot({ path: `${OUT}/exam-site-paper.png`, fullPage: true });

@@ -38,7 +38,7 @@ try {
 
   // رقم مسجّل بكلمة سر: الربط بدو كلمة السر
   const phone2 = '09' + String(Date.now() + 7).slice(-8);
-  await ac('register', { name: 'رنا الحسن', phone: phone2, password: 'secret9' });
+  await ac('register', { name: 'رنا الحسن', phone: phone2, password: 'secret9', nid: '11122233344', mother: 'ليلى', birth: '1999-03-03', sex: 'f' });
   const v = 'v' + Date.now();
   check((await ac('google', { idToken: idToken(v), phone: phone2, name: 'أي حدا' })).data.need === 'password', 'existing number needs its password to link');
   check((await ac('google', { idToken: idToken(v), phone: phone2, password: 'wrong' })).data.need === 'password', 'wrong password does not link');

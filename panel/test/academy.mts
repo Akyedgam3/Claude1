@@ -25,14 +25,18 @@ try {
   check(cfg.data.courses[0].episodes.length === 8 && cfg.data.courses[1].episodes.length === 10, 'episode titles listed');
 
   check((await ac('register', { name: 'أحمد', phone: '0944123456', password: '123456' })).data.error?.includes('الكامل'), 'full name required');
-  const reg = await ac('register', { name: 'أحمد الخطيب', phone: '0944 123 456', password: 'secret1' });
+  check((await ac('register', { name: 'أحمد الخطيب', phone: '0944 123 456', password: 'secret1', nid: '123', mother: 'هند', birth: '1995-04-02', sex: 'm' })).data.error?.includes('الرقم الوطني'), 'national number must be 11 digits');
+  check((await ac('register', { name: 'أحمد الخطيب', phone: '0944 123 456', password: 'secret1', nid: '٠١٢٣٤٥٦٧٨٩٠', mother: 'هند', birth: '2024-04-02', sex: 'm' })).data.error?.includes('الميلاد'), 'birth date checked');
+  const reg = await ac('register', { name: 'أحمد الخطيب', phone: '0944 123 456', password: 'secret1', nid: '٠١٢٣٤٥٦٧٨٩٠', mother: 'هند', birth: '1995-04-02', sex: 'm' });
   check(reg.status === 200 && /^[0-9a-f]{64}$/.test(reg.data.token), 'register gives a session');
   check((await ac('register', { name: 'أحمد الخطيب', phone: '+963944123456', password: 'x123456' })).data.error?.includes('مسجّل'), 'same number (other format) refused');
   check((await ac('login', { phone: '944123456', password: 'bad' })).status === 400, 'wrong password refused');
   const login = await ac('login', { phone: '944123456', password: 'secret1' });
   const T = login.data.token;
   check(login.status === 200, 'login by phone in another format');
+  check((await ac('register', { name: 'سعيد الخطيب', phone: '0944000999', password: 'secret1', nid: '01234567890', mother: 'هند', birth: '1990-01-01', sex: 'm' })).data.error?.includes('الرقم الوطني'), 'same national number refused on another account');
   let me = await ac('me', undefined, T);
+  check(me.data.profile?.nid === '01234567890' && me.data.profile.mother === 'هند', 'profile saved (Arabic digits normalised)');
   check(me.data.name === 'أحمد الخطيب' && me.data.courses.every((c: any) => !c.enrolled) && !me.data.courses[0].episodes[0].url, 'me: not enrolled, no links');
   check((await ac('me')).status === 401, 'me needs a session');
   check((await ac('train', {}, T)).data.error?.includes('ما عندك'), 'no training before payment');
@@ -114,6 +118,10 @@ try {
     await s.locator('#auth input[name=name]').fill('ليلى حسن');
     await s.locator('#auth input[name=phone]').fill('0955777888');
     await s.locator('#auth input[name=password]').fill('pass1234');
+    await s.locator('#auth input[name=nid]').fill('09876543210');
+    await s.locator('#auth input[name=mother]').fill('سعاد');
+    await s.locator('#auth input[name=birth]').fill('1998-07-15');
+    await s.locator('#auth select[name=sex]').selectOption('f');
     await s.getByRole('button', { name: 'إنشاء الحساب' }).click();
     await s.locator('[data-offer=both]').click();
     await s.locator('#pay input[name=txn]').fill('SC-123456');
