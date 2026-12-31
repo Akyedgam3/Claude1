@@ -88,7 +88,9 @@ export interface Enrollment {
   /** آخر يوم تدريب (ISO) */
   until: string;
   attempts: number;
-  passed?: { score: number; at: string; cert: string };
+  passed?: { score: number; at: string; cert: string; /** انسلّمت الشهادة المطبوعة */ delivered?: string };
+  /** امتحان مفتوح هلق (رقم الورقة) */
+  exam?: string;
 }
 
 export interface Trainee {
@@ -186,6 +188,7 @@ export function traineeView(t: Trainee, s: AcademySettings, orders: AcademyOrder
       daysLeft: e ? Math.max(0, Math.ceil((Date.parse(e.until) - now) / 86_400_000)) : 0,
       attempts: e?.attempts ?? 0,
       passed: e?.passed ?? null,
+      exam: !!e?.exam,
       episodes: s.episodes[c].map((ep, i) => { const url = episodeUrl(c, i, ep); return { n: i + 1, title: ep.title, ...(active && url ? { url } : {}), ready: !!url }; }),
     };
   });

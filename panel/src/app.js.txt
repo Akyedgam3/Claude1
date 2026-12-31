@@ -1223,18 +1223,19 @@ async function ownerCourses(el) {
   const when = (t) => new Date(t).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' });
   const statusTag = (o) => (o.status === 'approved' ? '<span class="tag">مقبول</span>' : o.status === 'rejected' ? `<span class="tag off">مرفوض</span><div class="muted">${esc(o.reason || '')}</div>` : o.late ? '<span class="tag off">متأخر (أكتر من 3 ساعات)</span>' : '<span class="tag suspended">عم يستنى</span>');
   const pend = d.orders.filter((o) => o.status === 'pending');
+  const waitCert = d.trainees.reduce((n, t) => n + t.courses.filter((c) => c.passed && !c.passed.delivered).length, 0);
   const orow = (o) => `<tr data-o="${esc(o.id)}" class="${o.late ? 'late' : ''}"><td>${when(o.created)}</td><td>${esc(o.name)}<div class="muted mono" dir="ltr">+${esc(o.phone)}</div></td><td>${esc(o.label)}</td>
     <td class="mono">${o.usd}$${o.syp ? `<div class="muted">${o.syp.toLocaleString('en')} ل.س</div>` : ''}</td><td class="mono" dir="ltr">${esc(o.txn)}${o.dupOf ? ' <span class="tag off">⚠ إيصال مكرر</span>' : ''}</td><td>${statusTag(o)}</td>
     <td><div class="row"><button class="small" data-a="see">الإيصال</button>${o.status === 'pending' ? '<button class="small primary" data-a="ok">قبول</button><button class="small danger" data-a="no">رفض</button>' : ''}</div></td></tr>`;
   const trow = (t) => `<tr><td>${esc(t.name)}${t.manual ? ' <span class="tag">من اللوحة</span>' : ''}${t.google ? ' <span class="tag" title="' + esc(t.google) + '">غوغل</span>' : ''}<div class="muted mono" dir="ltr">+${esc(t.phone)}</div></td>
-    <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span>` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
+    <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span> <span class="muted mono">${esc(c.passed.cert)}</span> <button class="small" data-cert="${esc(t.phone)}|${c.id}">طباعة الشهادة</button> ${c.passed.delivered ? `<button class="small" data-dlv="${esc(t.phone)}|${c.id}|0" title="انسلّمت ${fmtDate(c.passed.delivered)}">انسلّمت ✓</button>` : `<button class="small primary" data-dlv="${esc(t.phone)}|${c.id}|1">سلّمتو الشهادة</button>`}` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
     <td>${fmtDate(t.created)}</td><td><button class="small" data-pw="${esc(t.phone)}">كلمة سر جديدة</button></td></tr>`;
   const epRows = (c) => st.episodes[c].map((e, i) => `<div class="row ep"><span class="muted">${i + 1}</span><input data-ept="${c}" value="${esc(e.title)}" style="flex:1" /><input data-epu="${c}" value="${esc(e.url || '')}" dir="ltr" placeholder="فاضي = الفيديو المرفوع عندنا" style="flex:1" /></div>`).join('');
   el.innerHTML = `<div class="card"><h2>طلبات الدورات ${pend.length ? `<span class="tag off">${pend.length} عم تستنى</span>` : ''}</h2>
       <p class="muted">المتدرب بيحوّل بشام كاش وبيرفع الإيصال من <span class="mono">waznsy.com/academy.html</span>. افتح الإيصال، قارن المبلغ ورقم العملية بحساب شام كاش، وبعدين «قبول»: بتنفتحلو الحلقات ونسخة التدريب 15 يوم. وعدنا بالمراجعة خلال 3 ساعات.</p>
       ${d.orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>المتدرب</th><th>الدورة</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody>${d.orders.map(orow).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}
       <div class="row"><button class="primary" id="newt">+ متدرب جديد (دفع عالواتساب)</button></div></div>
-    <div class="card"><h2>المتدربين (${d.trainees.length})</h2>${d.trainees.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الدورات</th><th>سجّل</th><th></th></tr></thead><tbody>${d.trainees.map(trow).join('')}</tbody></table></div>` : '<p class="muted">ما في متدربين لسا.</p>'}</div>
+    <div class="card"><h2>المتدربين (${d.trainees.length}) ${waitCert ? `<span class="tag off">${waitCert} شهادة لسا ما انسلّمت</span>` : ''}</h2><p class="muted">الناجح بالامتحان بيطلعلو رقم شهادة. اطبع الشهادة (A4 بالعرض)، سلّمها، وكبسة «سلّمتو الشهادة». أي حدا بيقدر يتحقق منها بالباركود اللي عليها.</p>${d.trainees.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الدورات</th><th>سجّل</th><th></th></tr></thead><tbody>${d.trainees.map(trow).join('')}</tbody></table></div>` : '<p class="muted">ما في متدربين لسا.</p>'}</div>
     <div class="card"><h2>إعدادات الدورات</h2>
       <form id="cs" class="list">
         <label class="check"><input type="checkbox" name="open" ${st.open ? 'checked' : ''} /> التسجيل مفتوح بالموقع</label>
@@ -1267,6 +1268,16 @@ async function ownerCourses(el) {
     const r = await run(() => api('/api/courses/password', { phone: b.dataset.pw }), 'انعملت');
     if (r) waModal(`كلمة السر: ${r.password}`, r.whatsapp, b.dataset.pw);
   }));
+  el.querySelectorAll('[data-cert]').forEach((b) => (b.onclick = async () => {
+    const [phone, course] = b.dataset.cert.split('|');
+    const r = await run(() => api('/api/courses/cert', { phone, course }));
+    if (r) printCert(r);
+  }));
+  el.querySelectorAll('[data-dlv]').forEach((b) => (b.onclick = async () => {
+    const [phone, course, on] = b.dataset.dlv.split('|');
+    if (on === '0' && !confirm('ترجّعها «ما انسلّمت»؟')) return;
+    await run(() => api('/api/courses/delivered', { phone, course, on: on === '1' }), on === '1' ? 'انسجّل التسليم' : 'رجعت');
+  }));
   $('#newt').onclick = () => {
     const m = modal(`<h2>متدرب جديد</h2><p class="muted">إذا دفع عالواتساب أو كاش. إذا الرقم مسجّل بيتسجّل بالدورة بس، وإذا جديد بينعملّو حساب بكلمة سر.</p>
       <form class="list" id="f"><label>الاسم الكامل (متل ما بدو ياه عالشهادة)<input name="name" /></label><label>رقم الموبايل<input name="phone" dir="ltr" required /></label>
@@ -1284,6 +1295,39 @@ async function ownerCourses(el) {
     const body = { open: f.elements.open.checked, shamCode: v('shamCode'), rate: v('rate'), prices: { l1: v('p_l1'), l2: v('p_l2'), both: v('p_both') }, retake: { l1: v('r_l1'), l2: v('r_l2') }, episodes: { l1: eps('l1'), l2: eps('l2') } };
     await run(() => api('/api/courses/settings', body), 'انحفظت');
   };
+}
+/** الشهادة المطبوعة: صفحة A4 بالعرض بنافذة لحالها */
+function printCert(c) {
+  const w = window.open('', '_blank');
+  if (!w) return alert('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرّب كمان مرة.');
+  const date = new Date(c.at).toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' });
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة ${esc(c.name)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Amiri:wght@700&display=swap">
+<style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#e9efed}
+.sheet{width:297mm;height:210mm;margin:0 auto;background:#fff;position:relative;font-family:Cairo,sans-serif;color:#14302b;overflow:hidden}
+.frame{position:absolute;inset:9mm;border:1.6mm solid #0f766e;border-radius:3mm}.frame2{position:absolute;inset:12.5mm;border:.4mm solid #b08d3c;border-radius:2mm}
+.in{position:absolute;inset:18mm 24mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.brand{display:flex;align-items:center;gap:4mm;color:#0f766e;font-weight:800;font-size:9mm;letter-spacing:.2mm}.brand small{font-size:4.2mm;color:#55716b;font-weight:600}
+h1{font-family:Amiri,serif;font-size:17mm;margin:6mm 0 2mm;color:#0f3d37;font-weight:700}
+.lead{font-size:5.2mm;color:#55716b;margin:0}.name{font-family:Amiri,serif;font-size:14mm;margin:3mm 0 1mm;color:#0f766e;border-bottom:.4mm solid #b08d3c;padding:0 12mm 1mm}
+.course{font-size:7mm;font-weight:800;margin:2mm 0 0}.meta{font-size:5mm;margin-top:3mm;color:#14302b}.meta b{color:#0f766e}
+.foot{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end}
+.sign{width:62mm;text-align:center;font-size:4mm;color:#55716b}.sign .line{border-top:.35mm solid #14302b;margin-bottom:1.5mm}
+.check{display:flex;align-items:center;gap:3.5mm;font-size:3.4mm;color:#55716b;text-align:right}.check svg{width:24mm;height:24mm}.check b{font-family:monospace;font-size:4.4mm;color:#14302b;letter-spacing:.4mm}
+@media screen{.sheet{margin:10mm auto;box-shadow:0 6px 30px rgba(0,0,0,.15)}}</style></head><body>
+<div class="sheet"><div class="frame"></div><div class="frame2"></div><div class="in">
+<div class="brand">وزن <small>دورات وزن</small></div>
+<h1>شهادة إتمام</h1>
+<p class="lead">تُمنح هذه الشهادة من «وزن» إلى</p>
+<div class="name">${esc(c.name)}</div>
+<p class="lead">لإتمام الدورة بنجاح واجتياز الامتحانين النظري والعملي</p>
+<div class="course">${esc(c.course)}</div>
+<div class="meta">بتقدير <b>${esc(c.grade)}</b> · بتاريخ <b>${esc(date)}</b></div>
+<div class="foot"><div class="check">${c.qr}<div>رقم الشهادة<br><b dir="ltr">${esc(c.cert)}</b><br>للتحقق: امسح الباركود أو افتح<br><span dir="ltr">waznsy.com/academy.html</span></div></div>
+<div class="sign"><div class="line"></div>إدارة وزن</div></div></div></div>
+</body></html>`);
+  w.document.close();
+  w.document.fonts.ready.then(() => setTimeout(() => w.print(), 300));
 }
 // ───────────── بوت ماسنجر ─────────────
 let botTest = [];

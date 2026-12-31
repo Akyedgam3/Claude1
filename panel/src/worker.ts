@@ -7,6 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { agentBalance, agentPlan as agentPlanOf, agentCloud, agentApi, agentLite, type AgentSvc, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, signText, type FeedStatus, type Plan } from '../../src/license/format';
 import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, cleanSettings, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee } from './academy';
+import { EXAM_GRACE_MS, certCode, grade, gradeWord, makePaper, paperView, type ExamPaper } from './exam';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
 import qrcode from 'qrcode-generator';
@@ -282,6 +283,7 @@ export class RegistryDO extends DurableObject<Env> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS tsessions (token TEXT PRIMARY KEY, phone TEXT NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS aorders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, phone TEXT NOT NULL, status TEXT NOT NULL, txn TEXT NOT NULL, fhash TEXT NOT NULL, v TEXT NOT NULL)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS areceipts (id TEXT PRIMARY KEY, created INTEGER NOT NULL, data TEXT NOT NULL)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS exams (id TEXT PRIMARY KEY, phone TEXT NOT NULL, course TEXT NOT NULL, started INTEGER NOT NULL, v TEXT NOT NULL)`);
     try {
       this.sql.exec(`ALTER TABLE users ADD COLUMN totp TEXT`);
     } catch {
@@ -657,6 +659,46 @@ export class RegistryDO extends DurableObject<Env> {
     return { token: signText({ t: 'train', id, name: t.name, c: active, exp }, pk), exp };
   }
 
+  private examGet(id: string): ExamPaper | null {
+    const r = this.sql.exec<{ v: string }>(`SELECT v FROM exams WHERE id = ?`, id).toArray()[0];
+    return r ? (JSON.parse(r.v) as ExamPaper) : null;
+  }
+  private examPut(p: ExamPaper): void {
+    this.sql.exec(`INSERT INTO exams (id, phone, course, started, v) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET v = excluded.v`, p.id, p.phone, p.course, p.started, JSON.stringify(p));
+  }
+  /** الامتحان المفتوح لهالمستوى (إذا لسا وقتو ما خلص) */
+  private openExam(t: Trainee, c: CourseId, now = Date.now()): ExamPaper | null {
+    const id = t.enroll[c]?.exam;
+    const p = id ? this.examGet(id) : null;
+    return p && !p.done && now < p.ends + EXAM_GRACE_MS ? p : null;
+  }
+  /** تصحيح وحفظ (من «تسليم» أو إذا خلص الوقت بلا تسليم = صفر) */
+  private finishExam(t: Trainee, p: ExamPaper, theory: unknown, practical: unknown, now = Date.now()) {
+    const g = grade(p, theory, practical);
+    p.done = { at: now, ...g };
+    this.examPut(p);
+    const e = t.enroll[p.course]!;
+    delete e.exam;
+    if (g.passed && !e.passed) {
+      let cert = certCode(p.course);
+      while (this.kvGet(`cert:${cert}`)) cert = certCode(p.course);
+      e.passed = { score: g.score, at: new Date(now).toISOString(), cert };
+      this.kvSet(`cert:${cert}`, JSON.stringify({ phone: t.phone, course: p.course }));
+    }
+    this.traineePut(t);
+    return g;
+  }
+  /** امتحانات خلص وقتها وما انسلّمت: بتنصحّح فاضية (حتى ما يرجع يبلّش بنفس المحاولة) */
+  private expireExams(t: Trainee, now = Date.now()): void {
+    for (const c of Object.keys(t.enroll) as CourseId[]) {
+      const id = t.enroll[c]?.exam;
+      if (!id) continue;
+      const p = this.examGet(id);
+      if (!p || p.done) { delete t.enroll[c]!.exam; this.traineePut(t); continue; }
+      if (now >= p.ends + EXAM_GRACE_MS) this.finishExam(t, p, [], [], now);
+    }
+  }
+
   /** الموقع (صفحة الدورات): تسجيل، دخول، حالة المتدرب، رفع إيصال شام كاش، ورابط التدريب. */
   private async academy(req: Request, path: string): Promise<Response> {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
@@ -665,9 +707,23 @@ export class RegistryDO extends DurableObject<Env> {
     try {
       const s = this.academySettings();
       if (path === '/api/academy/config' && req.method === 'GET') return json(publicConfig(s), 200, cors);
+      if (path === '/api/academy/verify' && req.method === 'GET') {
+        if (this.tooMany(`acadver|${ip}`, 60)) throw new Error('محاولات كتير، جرّب بعد شوي');
+        const code = String(new URL(req.url).searchParams.get('c') ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+        const ref = code ? this.kvGet(`cert:${code}`) : null;
+        const hit = ref ? (JSON.parse(ref) as { phone: string; course: CourseId }) : null;
+        const tr = hit ? this.traineeGet(hit.phone) : null;
+        const ps = tr?.enroll[hit!.course]?.passed;
+        if (!hit || !tr || !ps || ps.cert !== code) {
+          this.fail(`acadver|${ip}`);
+          return json({ ok: false }, 200, cors);
+        }
+        return json({ ok: true, cert: code, name: tr.name, course: COURSES[hit.course].name, at: ps.at, grade: gradeWord(ps.score) }, 200, cors);
+      }
       const t = await this.traineeSession(req);
       if (path === '/api/academy/me' && req.method === 'GET') {
         if (!t) return json({ error: 'سجّل دخول' }, 401, cors);
+        this.expireExams(t);
         return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
       }
       if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405, cors);
@@ -765,6 +821,35 @@ export class RegistryDO extends DurableObject<Env> {
         (await this.registry()).record(`طلب دورة: ${t.name} — ${offer === 'retake' ? `إعادة امتحان ${COURSES[course].short}` : OFFER_NAMES[offer]} (${price.usd}$)${dup ? ' ⚠ نفس إيصال طلب قديم' : ''}`);
         return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
       }
+      if (path === '/api/academy/exam/start') {
+        const c = String(body.course ?? '') as CourseId;
+        if (!(c in COURSES)) throw new Error('اختار المستوى');
+        this.expireExams(t);
+        const e = t.enroll[c];
+        if (!e) throw new Error('ما إلك تسجيل بهالمستوى');
+        if (e.passed) throw new Error('إنت ناجح بهالمستوى');
+        const open = this.openExam(t, c);
+        if (open) return json(paperView(open), 200, cors);
+        if (!enrollActive(e)) throw new Error('خلصت فترة التدريب. لتعيد الامتحان اطلب «إعادة امتحان».');
+        if (e.attempts <= 0) throw new Error('خلصت محاولاتك. اطلب «إعادة امتحان» من تحت.');
+        const p = makePaper(`X${Date.now().toString(36).toUpperCase()}${randomHex(3).toUpperCase()}`, t.phone, c, crypto.getRandomValues(new Uint32Array(1))[0]!);
+        this.examPut(p);
+        e.attempts -= 1;
+        e.exam = p.id;
+        this.traineePut(t);
+        (await this.registry()).record(`امتحان: ${t.name} بلّش ${COURSES[c].short} (باقي ${e.attempts} محاولة)`);
+        return json(paperView(p), 200, cors);
+      }
+      if (path === '/api/academy/exam/submit') {
+        const p = this.examGet(String(body.id ?? ''));
+        if (!p || p.phone !== t.phone) throw new Error('الامتحان مش موجود');
+        if (p.done) return json({ ...p.done, already: true, cert: t.enroll[p.course]?.passed?.cert ?? null }, 200, cors);
+        const late = Date.now() >= p.ends + EXAM_GRACE_MS;
+        const g = this.finishExam(t, p, late ? [] : body.theory, late ? [] : body.practical);
+        const e = t.enroll[p.course]!;
+        (await this.registry()).record(`امتحان: ${t.name} — ${COURSES[p.course].short} ${g.score}% ${g.passed ? 'ناجح ✓' : 'راسب'}${late ? ' (خلص الوقت)' : ''}`);
+        return json({ ...g, late, attemptsLeft: e.attempts, cert: g.passed ? (e.passed?.cert ?? null) : null, grade: g.passed ? gradeWord(g.score) : null }, 200, cors);
+      }
       if (path === '/api/academy/train') {
         const tok = await this.trainToken(t);
         if (!tok) throw new Error('ما عندك تدريب شغّال حالياً');
@@ -847,6 +932,24 @@ export class RegistryDO extends DurableObject<Env> {
       this.traineePut(t);
       reg.record(`متدرب من اللوحة: ${t.name} — ${OFFER_NAMES[offer]}`);
       return json({ ok: true, password: password ?? null, whatsapp: welcome(t, password) });
+    }
+    if (path === '/api/courses/cert' || path === '/api/courses/delivered') {
+      const t = this.traineeGet(normalizePhone(body.phone) ?? '');
+      const c = String(body.course ?? '') as CourseId;
+      const ps = t?.enroll[c]?.passed;
+      if (!t || !ps) throw new HttpError(404, 'ما في شهادة لهالمتدرب بهالمستوى');
+      if (path === '/api/courses/delivered') {
+        if (body.on === false) delete ps.delivered;
+        else ps.delivered = new Date().toISOString();
+        this.traineePut(t);
+        reg.record(`شهادة ${COURSES[c].short} للمتدرب ${t.name}: ${ps.delivered ? 'انسلّمت' : 'رجعت «ما انسلّمت»'}`);
+        return json({ ok: true, delivered: ps.delivered ?? null });
+      }
+      const url = `https://waznsy.com/academy.html#cert=${ps.cert}`;
+      const qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      return json({ name: t.name, course: COURSES[c].name, short: COURSES[c].short, cert: ps.cert, at: ps.at, score: ps.score, grade: gradeWord(ps.score), url, qr: qr.createSvgTag({ cellSize: 4, margin: 0 }) });
     }
     if (path === '/api/courses/password') {
       const t = this.traineeGet(normalizePhone(body.phone) ?? '');
