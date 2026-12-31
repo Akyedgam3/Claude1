@@ -1,0 +1,162 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "count",
+  "focus": "table",
+  "zoom": 1.2,
+  "nocursor": true
+ },
+ {
+  "at": 2,
+  "shot": "ops",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 3,
+  "shot": "ops",
+  "focus": "tabs",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 4,
+  "shot": "ops",
+  "focus": "opening",
+  "zoom": 3
+ },
+ {
+  "at": 5,
+  "shot": "opening",
+  "nocursor": true
+ },
+ {
+  "at": 6,
+  "shot": "opening",
+  "focus": "table",
+  "zoom": 1.6
+ },
+ {
+  "at": 7,
+  "shot": "ops",
+  "focus": "count",
+  "zoom": 3
+ },
+ {
+  "at": 9,
+  "shot": "count",
+  "focus": "r1",
+  "zoom": 1.6
+ },
+ {
+  "at": 10,
+  "shot": "count",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 11,
+  "shot": "count",
+  "focus": "save",
+  "zoom": 3
+ },
+ {
+  "at": 12,
+  "shot": "ops",
+  "focus": "damage",
+  "zoom": 3
+ },
+ {
+  "at": 13,
+  "shot": "damage",
+  "focus": "kind",
+  "zoom": 2.2
+ },
+ {
+  "at": 14,
+  "shot": "damage",
+  "focus": "table",
+  "zoom": 1.6
+ },
+ {
+  "at": 14.6,
+  "shot": "damage",
+  "focus": "reason",
+  "zoom": 2.2
+ },
+ {
+  "at": 15,
+  "shot": "transfer",
+  "focus": "form",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "ops",
+  "focus": "tabs",
+  "zoom": 2.2,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "shot": "reorder",
+  "focus": "list",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 21,
+  "shot": "history",
+  "focus": "table",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 22,
+  "shot": "history",
+  "focus": "row",
+  "zoom": 1.6
+ },
+ {
+  "at": 22.5,
+  "shot": "op",
+  "focus": "modal",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 23,
+  "shot": "op",
+  "focus": "edit",
+  "zoom": 3
+ },
+ {
+  "at": 24,
+  "shot": "op",
+  "focus": "void",
+  "zoom": 3
+ },
+ {
+  "at": 25,
+  "shot": "op",
+  "focus": "edit",
+  "zoom": 3
+ },
+ {
+  "at": 26,
+  "card": "summary"
+ },
+ {
+  "at": 28,
+  "card": "exercise"
+ },
+ {
+  "at": 30,
+  "card": "next"
+ }
+]

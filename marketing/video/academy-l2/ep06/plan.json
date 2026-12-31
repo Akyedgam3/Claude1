@@ -1,0 +1,178 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "emps3",
+  "nocursor": true
+ },
+ {
+  "at": 2,
+  "shot": "emps",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 2.5,
+  "shot": "emps",
+  "focus": "tab",
+  "zoom": 2.4
+ },
+ {
+  "at": 3,
+  "shot": "emps",
+  "focus": "add",
+  "zoom": 3
+ },
+ {
+  "at": 4,
+  "shot": "newEmp",
+  "focus": "name",
+  "zoom": 2
+ },
+ {
+  "at": 4.4,
+  "shot": "newEmp",
+  "focus": "phone",
+  "zoom": 2
+ },
+ {
+  "at": 4.7,
+  "shot": "newEmp",
+  "focus": "salary",
+  "zoom": 2
+ },
+ {
+  "at": 5,
+  "shot": "newEmp",
+  "focus": "save",
+  "zoom": 3
+ },
+ {
+  "at": 6,
+  "shot": "emps2",
+  "focus": "row",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 7,
+  "shot": "card",
+  "focus": "accrual",
+  "zoom": 2.6
+ },
+ {
+  "at": 8,
+  "shot": "mAccrual",
+  "focus": "amount",
+  "zoom": 1.8,
+  "nocursor": true
+ },
+ {
+  "at": 9,
+  "shot": "mPay",
+  "focus": "kind",
+  "zoom": 2
+ },
+ {
+  "at": 9.5,
+  "shot": "mPay",
+  "focus": "box",
+  "zoom": 2
+ },
+ {
+  "at": 10,
+  "shot": "emps3",
+  "focus": "row",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 11,
+  "shot": "emps2",
+  "focus": "adv",
+  "zoom": 3
+ },
+ {
+  "at": 12,
+  "shot": "mAdvance",
+  "focus": "amount",
+  "zoom": 2
+ },
+ {
+  "at": 12.5,
+  "shot": "mAdvance",
+  "focus": "box",
+  "zoom": 2
+ },
+ {
+  "at": 13,
+  "shot": "mDeduct",
+  "focus": "kind",
+  "zoom": 2
+ },
+ {
+  "at": 13.6,
+  "shot": "mPay",
+  "focus": "save",
+  "zoom": 2.6
+ },
+ {
+  "at": 14,
+  "shot": "log",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 15,
+  "shot": "card",
+  "focus": "bonus",
+  "zoom": 2.6
+ },
+ {
+  "at": 16,
+  "shot": "log",
+  "focus": "table",
+  "zoom": 1.3,
+  "nocursor": true
+ },
+ {
+  "at": 17,
+  "shot": "log",
+  "focus": "edit",
+  "zoom": 2.6
+ },
+ {
+  "at": 18,
+  "shot": "emps3",
+  "focus": "row",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "users",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 19.5,
+  "shot": "perm",
+  "focus": "perm",
+  "zoom": 2.2
+ },
+ {
+  "at": 20,
+  "card": "summary"
+ },
+ {
+  "at": 22,
+  "card": "exercise"
+ },
+ {
+  "at": 24,
+  "card": "next"
+ }
+]

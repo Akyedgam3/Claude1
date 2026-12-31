@@ -1,0 +1,192 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "log",
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "sale",
+  "focus": "ret",
+  "zoom": 3
+ },
+ {
+  "at": 4,
+  "shot": "ret",
+  "focus": "party",
+  "zoom": 2.2
+ },
+ {
+  "at": 4.5,
+  "shot": "ret",
+  "focus": "lines",
+  "zoom": 1.4
+ },
+ {
+  "at": 5,
+  "shot": "retPay",
+  "focus": "save",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 6,
+  "shot": "retPay",
+  "focus": "save",
+  "zoom": 2.4
+ },
+ {
+  "at": 7,
+  "shot": "pos",
+  "focus": "ret",
+  "zoom": 2.4
+ },
+ {
+  "at": 8,
+  "shot": "pos",
+  "nocursor": true
+ },
+ {
+  "at": 9,
+  "shot": "pur",
+  "focus": "ret",
+  "zoom": 3
+ },
+ {
+  "at": 10,
+  "shot": "log",
+  "nocursor": true
+ },
+ {
+  "at": 11,
+  "shot": "log",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 11.4,
+  "shot": "log",
+  "focus": "row",
+  "zoom": 1.6
+ },
+ {
+  "at": 11.8,
+  "shot": "view",
+  "focus": "edit",
+  "zoom": 2.4
+ },
+ {
+  "at": 12,
+  "shot": "edit",
+  "focus": "qty",
+  "zoom": 2.4
+ },
+ {
+  "at": 13,
+  "shot": "edit",
+  "focus": "line",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 14,
+  "shot": "view",
+  "nocursor": true
+ },
+ {
+  "at": 15,
+  "shot": "view",
+  "focus": "del",
+  "zoom": 2.4
+ },
+ {
+  "at": 16,
+  "shot": "voidAsk",
+  "focus": "confirm",
+  "zoom": 2.4
+ },
+ {
+  "at": 17,
+  "shot": "log2",
+  "focus": "voided",
+  "zoom": 3
+ },
+ {
+  "at": 17.5,
+  "shot": "voided",
+  "focus": "row",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 18,
+  "shot": "view",
+  "nocursor": true
+ },
+ {
+  "at": 19,
+  "shot": "view",
+  "focus": "edit",
+  "zoom": 2.4,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "shot": "view",
+  "focus": "del",
+  "zoom": 2.4,
+  "nocursor": true
+ },
+ {
+  "at": 21,
+  "shot": "edit",
+  "focus": "line",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 22,
+  "shot": "draft",
+  "nocursor": true
+ },
+ {
+  "at": 23,
+  "shot": "draft",
+  "focus": "draft",
+  "zoom": 2.6
+ },
+ {
+  "at": 23.6,
+  "shot": "drafts",
+  "focus": "row",
+  "zoom": 1.6
+ },
+ {
+  "at": 24,
+  "shot": "draftOpen",
+  "focus": "note",
+  "zoom": 1.6,
+  "nocursor": true
+ },
+ {
+  "at": 24.6,
+  "shot": "draft",
+  "focus": "save",
+  "zoom": 2.6
+ },
+ {
+  "at": 25,
+  "card": "summary"
+ },
+ {
+  "at": 27,
+  "card": "exercise"
+ },
+ {
+  "at": 29,
+  "card": "next"
+ }
+]

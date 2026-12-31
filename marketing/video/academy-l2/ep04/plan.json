@@ -1,0 +1,149 @@
+[
+ {
+  "card": "intro"
+ },
+ {
+  "at": 1,
+  "shot": "purLines",
+  "focus": "lines",
+  "zoom": 1.2,
+  "nocursor": true
+ },
+ {
+  "at": 3,
+  "shot": "pur",
+  "focus": "side",
+  "zoom": 3
+ },
+ {
+  "at": 3.5,
+  "shot": "pur",
+  "focus": "lines",
+  "zoom": 1.2,
+  "nocursor": true
+ },
+ {
+  "at": 4,
+  "shot": "extra0",
+  "focus": "box",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 5,
+  "shot": "extra0",
+  "focus": "add",
+  "zoom": 3
+ },
+ {
+  "at": 5.5,
+  "shot": "extra1",
+  "focus": "amount",
+  "zoom": 2.2
+ },
+ {
+  "at": 5.8,
+  "shot": "extra1",
+  "focus": "memo",
+  "zoom": 1.8
+ },
+ {
+  "at": 6,
+  "shot": "extra1",
+  "focus": "split",
+  "zoom": 2.2
+ },
+ {
+  "at": 8,
+  "shot": "extraQty",
+  "focus": "split",
+  "zoom": 2.2
+ },
+ {
+  "at": 9,
+  "shot": "extraQty",
+  "focus": "pay",
+  "zoom": 2.2
+ },
+ {
+  "at": 11,
+  "shot": "items",
+  "focus": "row",
+  "zoom": 1.5
+ },
+ {
+  "at": 12,
+  "shot": "items",
+  "focus": "cost",
+  "zoom": 2.4
+ },
+ {
+  "at": 13,
+  "shot": "items",
+  "focus": "row",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 14,
+  "shot": "sale0",
+  "focus": "ship",
+  "zoom": 2.4
+ },
+ {
+  "at": 15,
+  "shot": "saleShip",
+  "focus": "box",
+  "zoom": 1.5
+ },
+ {
+  "at": 16,
+  "shot": "saleShip",
+  "focus": "acc",
+  "zoom": 2.4
+ },
+ {
+  "at": 17,
+  "shot": "asset0",
+  "focus": "line",
+  "zoom": 1.4,
+  "nocursor": true
+ },
+ {
+  "at": 20,
+  "shot": "asset0",
+  "focus": "line",
+  "zoom": 1.6
+ },
+ {
+  "at": 21,
+  "shot": "asset1",
+  "focus": "acc",
+  "zoom": 2.4
+ },
+ {
+  "at": 22,
+  "shot": "asset1",
+  "focus": "line",
+  "zoom": 1.5,
+  "nocursor": true
+ },
+ {
+  "at": 23,
+  "shot": "asset0",
+  "focus": "acc",
+  "zoom": 2.4
+ },
+ {
+  "at": 24,
+  "card": "summary"
+ },
+ {
+  "at": 26,
+  "card": "exercise"
+ },
+ {
+  "at": 28,
+  "card": "next"
+ }
+]
