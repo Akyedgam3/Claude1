@@ -1,0 +1,28 @@
+// نسخة التدريب من جوّا (شركة جديدة، الشريطة ظاهرة): web-dist تجريبي على 8791
+import fs from 'node:fs';
+import { chromium } from 'playwright';
+import { signText } from '../../../../src/license/format';
+const OUT = process.argv[2]!;
+const devKey = fs.readFileSync('dev-keys/license-private.dev.pem', 'utf8');
+const tok = signText({ t: 'train', id: 'ad0c0de5a1b3', name: 'ليلى حسن', c: ['l1', 'l2'], exp: new Date(Date.now() + 15 * 86400000).toISOString() }, devKey);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })).newPage();
+await p.goto(`http://127.0.0.1:8791/index.html?train#t=${tok}`);
+await p.locator('[data-training]').waitFor({ timeout: 30000 });
+await p.getByText('شركة جديدة').first().click();
+await p.locator('.act-choose').click();
+await p.locator('.act-search input').fill('سوبرماركت');
+await p.locator('.act-card').first().click();
+await p.locator('.act-modal-foot .primary').click();
+await p.locator('.field', { hasText: 'اسم الشركة' }).locator('input').fill('محل التدريب');
+await p.getByRole('button', { name: 'التالي' }).click();
+await p.locator('.field', { hasText: 'اسمك' }).locator('input').fill('ليلى');
+await p.locator('.field', { hasText: 'كلمة السر (6' }).locator('input').fill('secret123');
+await p.locator('.field', { hasText: 'تأكيد كلمة السر' }).locator('input').fill('secret123');
+await p.getByRole('button', { name: 'إنشاء الشركة' }).click();
+await p.getByRole('button', { name: 'حفظته، تابع' }).click();
+await p.waitForTimeout(2000);
+await p.getByText('تخطّي الجولة').click().catch(() => {});
+await p.waitForTimeout(1200);
+await p.screenshot({ path: `${OUT}/train.png` });
+await b.close(); console.log('ok');

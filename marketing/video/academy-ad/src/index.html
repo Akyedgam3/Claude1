@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-arabic-wght-normal.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-latin-wght-normal.woff2); font-weight: 100 900; }
+html, body { margin: 0; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Alexandria, sans-serif; background: linear-gradient(160deg, #fbfdfb 0%, #eef5f0 55%, #e0efe7 100%); }
+.lay { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+.abs { position: absolute; left: 0; top: 0; }
+.orb { position: absolute; border-radius: 50%; }
+.cap { position: absolute; left: 0; width: 1080px; text-align: center; direction: rtl; font-weight: 900; color: #0b2a24; line-height: 1.22; letter-spacing: -0.01em; }
+.cap .ln { display: block; white-space: nowrap; }
+.cap .sm { font-weight: 700; color: #14957c; }
+.wd { display: inline-block; }
+.hl { position: relative; padding: 0 .2em; }
+.hl i { position: absolute; left: 0; right: 0; top: .08em; bottom: .02em; border-radius: .24em; background: linear-gradient(135deg, #17a587, #0f7a65); transform-origin: 100% 50%; box-shadow: 0 .12em .3em -.08em rgba(15,110,92,.55); }
+.hl b { position: relative; font-weight: inherit; }
+.dark .hl i { background: #fff; }
+.phone { position: absolute; left: 0; top: 0; width: 408px; height: 862px; margin: -431px 0 0 -204px; border-radius: 56px; background: linear-gradient(145deg,#313c38 0%,#0c1210 38%,#161d1a 70%,#2a3430 100%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2), 0 70px 120px -34px rgba(6,50,40,.5), 0 26px 50px -20px rgba(6,50,40,.38); }
+.phone .scr { position: absolute; left: 9px; top: 9px; width: 390px; height: 844px; border-radius: 47px; overflow: hidden; background: #fff; }
+.phone .scr img { position: absolute; left: 0; top: 0; width: 390px; }
+.phone .ring { position: absolute; border: 4px solid #f0a92b; border-radius: 14px; box-shadow: 0 0 0 6px rgba(240,169,43,.22); }
+.phone .tap { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(8,50,40,.3); box-shadow: 0 0 0 3px rgba(255,255,255,.96), 0 6px 16px rgba(0,0,0,.28); }
+.chip { position: absolute; direction: rtl; font-weight: 800; border-radius: 999px; white-space: nowrap; text-align: center; }
+.cg { background: linear-gradient(135deg,#17a587,#0f7a65); color: #fff; box-shadow: 0 16px 30px -12px rgba(15,110,92,.6); }
+.cw { background: #fff; color: #0f6e5c; box-shadow: 0 18px 36px -16px rgba(6,50,40,.45); }
+.cy { background: linear-gradient(135deg,#ffe29a,#e7b75a); color: #4a3306; box-shadow: 0 16px 30px -12px rgba(160,110,20,.55); }
+.card { position: absolute; direction: rtl; background: #fff; border-radius: 48px; box-shadow: 0 60px 110px -40px rgba(6,50,40,.5), 0 20px 40px -20px rgba(6,50,40,.3); }
+.wipe { background: radial-gradient(120% 90% at 30% 18%, #1fb393 0%, #12806a 42%, #0b5b4b 100%); }
+#grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: .05; mix-blend-mode: multiply; }
+#fade { background: #0b5b4b; opacity: 0; }
+</style></head>
+<body><div id="stage"><div id="bg" class="lay"></div><div id="sc" class="lay"></div><div id="hud" class="lay"></div><canvas id="grain" width="540" height="960"></canvas><div id="fade" class="lay"></div></div>
+<script src="data.js"></script><script src="main.js"></script></body></html>
