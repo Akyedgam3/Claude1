@@ -1,7 +1,7 @@
 // كشف الحساب: لأي زبون أو مورد أو حساب (صندوق، بنك، مصاريف...)، بأي فترة، كل عملة لحالها،
 // مع نوع كل حركة ورقمها والرصيد بعدها، والفاتورة بتنفتح بكبسة. طباعة A4 أو حراري، وتصدير Excel.
 import { useMemo, useState } from 'react';
-import { invoiceNo, fullStatement, INVOICE_KIND_NAMES, invoiceProfit, lineAmount, partyDebts, type StatementTarget } from '../../../core';
+import { invoiceNo, fullStatement, INVOICE_KIND_NAMES, invoiceProfit, lineAmount, partyDebts, type Invoice, type StatementTarget } from '../../../core';
 import { dateText, major, money, qtyText, useCompany } from '../api';
 import { entryTarget } from '../components/openEntry';
 import { DocHeader, ExportButtons, PrintButtons } from '../components/print';
@@ -31,6 +31,7 @@ export function Statements({ initial }: { initial?: string } = {}) {
   // «الفواتير غير المسددة بس»: بدل كل الحركات، الفواتير والديون اللي لسا عليها باقي (طلب زبون: يبعت للزبون شو ضايل)
   const [onlyOpen, setOnlyOpen] = useSticky('statements.onlyOpen', false);
   const invoiceById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices]);
+  const invoiceByEntry = useMemo(() => new Map(state.invoices.map((i) => [i.entryId, i])), [state.invoices]);
   const p = asPeriod(period);
   // كل الأسماء، حتى المحذوفين (كشفهم لازم يضل يبيّن)، مرتّبين
   const parties = useMemo(
@@ -172,12 +173,12 @@ export function Statements({ initial }: { initial?: string } = {}) {
             </div>
           )}
           <div className="toolbar">
+            <label className="check">
+              <input type="checkbox" data-show-items checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
+            </label>
             {!openMode && <>
             <label className="check">
               <input type="checkbox" checked={hideVoided} onChange={(e) => setHideVoided(e.target.checked)} /> خبّي الفواتير والسندات الملغاة
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={showItems} onChange={(e) => setShowItems(e.target.checked)} /> تفاصيل المواد بالفواتير
             </label>
             {canProfit && (
               <label className="check">
@@ -252,15 +253,24 @@ export function Statements({ initial }: { initial?: string } = {}) {
                       </tr>
                     </thead>
                     <tbody>
-                      {d.rows.map((r) => (
+                      {d.rows.map((r) => {
+                        const inv = showItems ? invoiceByEntry.get(r.entryId) : undefined;
+                        return [
                         <tr key={r.entryId} className="clickable" title="اكبس لتفتح المستند" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
                           <td>{dateText(r.date)}</td>
                           <td>{r.doc}</td>
                           <td className="num">{dm(r.amount)}</td>
                           <td className="num">{r.paid ? dm(r.paid) : ''}</td>
                           <td className="num"><b>{dm(r.remaining)}</b></td>
-                        </tr>
-                      ))}
+                        </tr>,
+                        inv && inv.lines.length > 0 && (
+                          <tr key={`${r.entryId}-items`} className="st-items">
+                            <td />
+                            <td colSpan={4}><InvoiceItems inv={inv} /></td>
+                          </tr>
+                        ),
+                        ];
+                      })}
                     </tbody>
                     <tfoot>
                       <tr>
@@ -306,7 +316,6 @@ export function Statements({ initial }: { initial?: string } = {}) {
                   </tr>
                   {st.rows.map((r) => {
                     const inv = showItems && r.invoiceId && !r.type.startsWith('إلغاء') ? invoiceById.get(r.invoiceId) : undefined;
-                    const im = (v: number) => money(state, v, inv!.currency);
                     return [
                     <tr key={r.entryId} className={`clickable ${r.voided ? 'voided' : ''}`} title="اكبس لتفتح الحركة (وتعدّلها)" onClick={() => { const t = entryTarget(state, r.entryId); if (t) navigate(t.screen, t.param); }}>
                       <td>{dateText(r.date)}</td>
@@ -334,18 +343,7 @@ export function Statements({ initial }: { initial?: string } = {}) {
                       <tr key={`${r.entryId}-items`} className={`st-items ${r.voided ? 'voided' : ''}`}>
                         <td colSpan={2} />
                         <td colSpan={showProfit ? 5 : 4}>
-                          <ul>
-                            {inv.lines.map((l, i) => {
-                              const unit = l.unit ?? (l.itemId ? state.items[l.itemId]?.unit : '') ?? '';
-                              return (
-                                <li key={i}>
-                                  {l.description} <span>— {qtyText(l.qty)} {unit} × {im(l.price)}{l.discount > 0 ? ` (خصم ${im(l.discount)})` : ''} = {im(lineAmount(l))}</span>
-                                </li>
-                              );
-                            })}
-                            {inv.discount > 0 && <li>خصم على الفاتورة: <span>{im(inv.discount)}</span></li>}
-                            {inv.paid > 0 && <li>{inv.kind === 'sale' || inv.kind === 'purchase_return' ? 'انقبض مع الفاتورة' : 'اندفع مع الفاتورة'}: <span>{im(inv.paid)}</span></li>}
-                          </ul>
+                          <InvoiceItems inv={inv} />
                         </td>
                       </tr>
                     ),
@@ -377,5 +375,25 @@ export function Statements({ initial }: { initial?: string } = {}) {
         </>
       )}
     </div>
+  );
+}
+
+/** مواد الفاتورة تحت سطرها بالكشف (كمية × سعر = مبلغ) والمقبوض معها. */
+function InvoiceItems({ inv }: { inv: Invoice }) {
+  const { state } = useCompany();
+  const im = (v: number) => money(state, v, inv.currency);
+  return (
+    <ul>
+      {inv.lines.map((l, i) => {
+        const unit = l.unit ?? (l.itemId ? state.items[l.itemId]?.unit : '') ?? '';
+        return (
+          <li key={i}>
+            {l.description} <span>— {qtyText(l.qty)} {unit} × {im(l.price)}{l.discount > 0 ? ` (خصم ${im(l.discount)})` : ''} = {im(lineAmount(l))}</span>
+          </li>
+        );
+      })}
+      {inv.discount > 0 && <li>خصم على الفاتورة: <span>{im(inv.discount)}</span></li>}
+      {inv.paid > 0 && <li>{inv.kind === 'sale' || inv.kind === 'purchase_return' ? 'انقبض مع الفاتورة' : 'اندفع مع الفاتورة'}: <span>{im(inv.paid)}</span></li>}
+    </ul>
   );
 }
