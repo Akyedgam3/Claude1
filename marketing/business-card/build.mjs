@@ -46,7 +46,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .front{background:radial-gradient(120% 140% at 70% 30%,#15705c 0%,#0c5144 50%,#083a30 100%);color:#fff}
 .front .pat{position:absolute;inset:0;background:url("${star}") center/7mm 7mm;opacity:.22}
 .front .ablaq{position:absolute;left:0;top:0;bottom:0;width:${b + 9.8}mm;background:${ablaq('180deg')};box-shadow:.35mm 0 0 #c9a24a}
-.front .wrap{position:absolute;top:${b}mm;bottom:${b}mm;left:${b + 12}mm;right:${b + 4}mm;display:flex;align-items:center;justify-content:center;gap:5mm}
+.front .wrap{position:absolute;top:${b}mm;bottom:${b}mm;left:${b + 4}mm;right:${b + 4}mm;display:flex;align-items:center;justify-content:center;gap:5mm}
 .front .med{position:relative;flex:none;width:27mm;height:27mm}
 .front .med svg{position:absolute;inset:0;width:100%;height:100%}
 .front .med img{position:absolute;left:50%;top:50%;width:11mm;height:11mm;transform:translate(-50%,-50%);border-radius:2.6mm;box-shadow:0 0 0 .35mm #c9a24a}
@@ -78,7 +78,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
+<div class="page front"><div class="pat"></div><div class="jb">${jasmine(3)}</div>
  <div class="wrap"><div class="txt"><div class="name">وزن</div><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div>
  <div class="med"><svg viewBox="0 0 200 200"><polygon points="100.0,1.0 129.1,29.8 170.0,30.0 170.2,70.9 199.0,100.0 170.2,129.1 170.0,170.0 129.1,170.2 100.0,199.0 70.9,170.2 30.0,170.0 29.8,129.1 1.0,100.0 29.8,70.9 30.0,30.0 70.9,29.8" fill="#c9a24a"/><polygon points="100.0,8.0 127.2,34.4 165.1,34.9 165.6,72.8 192.0,100.0 165.6,127.2 165.1,165.1 127.2,165.6 100.0,192.0 72.8,165.6 34.9,165.1 34.4,127.2 8.0,100.0 34.4,72.8 34.9,34.9 72.8,34.4" fill="#f7f1e3"/><polygon points="100.0,20.0 123.7,42.7 156.6,43.4 157.3,76.3 180.0,100.0 157.3,123.7 156.6,156.6 123.7,157.3 100.0,180.0 76.3,157.3 43.4,156.6 42.7,123.7 20.0,100.0 42.7,76.3 43.4,43.4 76.3,42.7" fill="none" stroke="#c9a24a" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round"/><circle cx="100" cy="100" r="50" fill="#0c5144" stroke="#c9a24a" stroke-width="3"/></svg><img src="${logo}"></div></div></div>
 <div class="page back"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
