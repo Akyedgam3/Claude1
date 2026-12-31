@@ -2281,6 +2281,49 @@ export class Ledger {
     return this.postDebt(d);
   }
 
+  /**
+   * تعديل رصيد افتتاحي لزبون/مورد واحد من «الأرصدة الافتتاحية» (قيد واحد فيه كل الناس):
+   * إلغاء القيد بتاريخه وقيد جديد بنفس الأسطر، بس سطر هالشخص بالمبلغ الجديد (موجب = لنا عليه، 0 = بلا رصيد).
+   */
+  editOpeningParty(entryId: string, partyId: string, amount: number, currency?: string): JournalEntry | null {
+    const e = this.editable(entryId, ['opening']);
+    const party = this.state.parties[partyId] ?? fail('الطرف غير موجود');
+    if (!Number.isInteger(amount)) fail('مبلغ غير صالح');
+    const base = this.state.info!.baseCurrency;
+    const old = e.lines.find((l) => l.partyId === partyId);
+    const cur = currency ?? old?.currency ?? base;
+    const keep = (l: JournalEntry['lines'][number]): LineDraft => ({
+      accountId: l.accountId,
+      ...(l.partyId ? { partyId: l.partyId } : {}),
+      ...(l.debit ? { debit: l.debit } : {}),
+      ...(l.credit ? { credit: l.credit } : {}),
+      currency: l.currency,
+      rate: l.rate,
+      ...(l.memo ? { memo: l.memo } : {}),
+      ...(l.costCenter ? { costCenter: l.costCenter } : {}),
+    });
+    const lines = e.lines.filter((l) => l.partyId !== partyId && l.accountId !== SYSTEM_ACCOUNTS.openingBalances).map(keep);
+    if (amount) {
+      lines.push({
+        accountId: party.kind === 'supplier' ? SYSTEM_ACCOUNTS.suppliers : SYSTEM_ACCOUNTS.customers,
+        partyId,
+        ...(amount > 0 ? { debit: amount } : { credit: -amount }),
+        currency: cur,
+        ...(old && old.currency === cur ? { rate: old.rate } : {}),
+      });
+    }
+    const post = (l: Ledger): JournalEntry | null => {
+      l.voidEntry(e.id, e.date);
+      if (!lines.length) return null;
+      const draft = l.buildEntry({ date: e.date, memo: e.memo, lines: [...lines] });
+      const diff = draft.lines.reduce((sum, x) => sum + x.baseDebit - x.baseCredit, 0);
+      const all = diff ? [...lines, { accountId: SYSTEM_ACCOUNTS.openingBalances, ...(diff > 0 ? { credit: diff } : { debit: -diff }) }] : lines;
+      return l.postEntry({ date: e.date, memo: e.memo, lines: all, source: { type: 'opening', id: newId() } });
+    };
+    post(this.trialCopy());
+    return post(this);
+  }
+
   /** تعديل قيد يدوي. */
   editEntry(entryId: string, draft: EntryDraft): JournalEntry {
     const e = this.editable(entryId, ['manual']);

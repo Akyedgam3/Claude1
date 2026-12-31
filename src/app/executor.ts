@@ -202,6 +202,7 @@ function executeChecked(store: CompanyStore, user: User, method: string, args: u
   // تعديل قائمة أسعار موجودة بيغيّر أسعار زباين تانيين: بدو صلاحية إدارة المواد
   if (method === 'savePriceList' && (args[0] as { id?: string } | undefined)?.id) requirePermission(user, 'items.manage');
   if (method === 'editEntry') requirePermission(user, 'journal.create');
+  if (method === 'editOpeningParty') requirePermission(user, 'vouchers.void');
   // حذف/تعديل مسودة: الصلاحية حسب نوعها المحفوظ (مش اللي بعته الطلب)
   if (method === 'deleteDraft' || method === 'saveDraft') {
     const id = method === 'deleteDraft' ? args[0] : (args[0] as { id?: unknown } | undefined)?.id;

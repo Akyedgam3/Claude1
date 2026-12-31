@@ -292,6 +292,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
   // تعديل حركة من الكشف: دين مباشر هون، سند بشاشة السندات، فاتورة بشاشتها
   const [editingDebt, setEditingDebt] = useState<JournalEntry | null>(null);
   const [editingMove, setEditingMove] = useState<JournalEntry | null>(null);
+  const [editingOpening, setEditingOpening] = useState<JournalEntry | null>(null);
   const canEdit = can('vouchers.void') && can('vouchers.create');
   const openMove = (m: DebtItem, inv?: Invoice) => {
     if (inv) return navigate('invoice', inv.id);
@@ -300,6 +301,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
     if (!e || state.voided[e.id] || e.voidOf) return;
     if (e.source?.type === 'debt') return setEditingDebt(e);
     if (e.source?.type === 'debtmove') return setEditingMove(e);
+    if (e.source?.type === 'opening' && can('journal.create')) return setEditingOpening(e);
     if (e.source?.type === 'receipt' || e.source?.type === 'payment') return navigate('vouchers', `edit:${e.id}`);
   };
   const invoices = useMemo(() => Object.fromEntries(state.invoices.map((i) => [i.id, i])), [state.invoices]);
@@ -430,7 +432,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
                 {sel.open.map((m) => {
                   const doc = docLabel(m, invoices);
                   return (
-                    <tr key={m.entryId} className={`${doc.invoice || (canEdit && ['debt', 'receipt', 'payment'].includes(m.source?.type ?? '')) ? 'clickable' : ''}${isOverdue(m) ? ' overdue-row' : ''}`} title={doc.invoice ? 'فتح الفاتورة' : canEdit ? 'اكبس لتعدّل' : undefined} onClick={() => openMove(m, doc.invoice)}>
+                    <tr key={m.entryId} className={`${doc.invoice || (canEdit && ['debt', 'debtmove', 'receipt', 'payment', 'opening'].includes(m.source?.type ?? '')) ? 'clickable' : ''}${isOverdue(m) ? ' overdue-row' : ''}`} title={doc.invoice ? 'فتح الفاتورة' : canEdit ? 'اكبس لتعدّل' : undefined} onClick={() => openMove(m, doc.invoice)}>
                       <td>{dateText(m.date)}</td>
                       <td>
                         {doc.label}
@@ -481,7 +483,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
                 {statement.map(({ m, running: r }) => {
                   const doc = docLabel(m, invoices);
                   return (
-                    <tr key={m.entryId} className={doc.invoice ? 'clickable' : ''} onClick={() => doc.invoice && navigate('invoice', doc.invoice.id)}>
+                    <tr key={m.entryId} className={doc.invoice || (canEdit && ['debt', 'debtmove', 'receipt', 'payment', 'opening'].includes(m.source?.type ?? '')) ? 'clickable' : ''} title={doc.invoice ? 'فتح الفاتورة' : canEdit ? 'اكبس لتعدّل' : undefined} onClick={() => openMove(m, doc.invoice)}>
                       <td>{dateText(m.date)}</td>
                       <td>{doc.label}</td>
                       <td className="num">{m.amount > 0 ? money(state, m.amount, sel.currency) : ''}</td>
@@ -498,6 +500,7 @@ function DebtDetail({ party, onClose, onPay, onDebt }: { party: Party; onClose: 
         </div>
       </div>
       {editingDebt && <DebtForm direction="owed" edit={editingDebt} onClose={() => setEditingDebt(null)} />}
+      {editingOpening && <OpeningPartyForm entry={editingOpening} party={party} onClose={() => setEditingOpening(null)} />}
       {editingMove && <TransferForm edit={editingMove} onClose={() => setEditingMove(null)} />}
     </Modal>
   );
@@ -1106,6 +1109,46 @@ function CollectDialog({ onClose }: { onClose: () => void }) {
           </table>
         )}
         {noPhone > 0 && <small className="muted">{`${noPhone} زبون ما إلهن رقم: ضيف رقمهن أو رابط مجموعتهن ببطاقة العميل حتى تقدر تبعتلهن.`}</small>}
+      </div>
+    </Modal>
+  );
+}
+
+/** تعديل الرصيد الافتتاحي لشخص واحد (من «الأرصدة الافتتاحية» اللي فيها كل الناس بقيد واحد). */
+function OpeningPartyForm({ entry, party, onClose }: { entry: JournalEntry; party: Party; onClose: () => void }) {
+  const { state, call, notify } = useCompany();
+  const line = entry.lines.find((l) => l.partyId === party.id);
+  const currency = line?.currency ?? state.info!.baseCurrency;
+  const [direction, setDirection] = useState<'owed' | 'owe'>(line && line.credit > 0 ? 'owe' : 'owed');
+  const [amount, setAmount] = useState(line ? toInput(state, line.debit || line.credit, currency) : '');
+  const save = async () => {
+    const minor = amount.trim() ? parseAmount(state, amount, currency) : 0;
+    if (!Number.isFinite(minor) || minor < 0) return notify('اكتب مبلغ صحيح', 'error');
+    if (await call('editOpeningParty', entry.id, party.id, direction === 'owed' ? minor : -minor, currency)) {
+      notify('تم تعديل الرصيد الافتتاحي');
+      onClose();
+    }
+  };
+  return (
+    <Modal title={`تعديل الرصيد الافتتاحي: ${party.name}`} onClose={onClose} width={480}>
+      <p className="muted">بيتغيّر رصيد {party.name} بس، وباقي الأرصدة الافتتاحية بتضل متل ما هي. اكتب 0 إذا ما إلو رصيد.</p>
+      <div className="segmented">
+        <button type="button" className={direction === 'owed' ? 'active' : ''} onClick={() => setDirection('owed')}>
+          لنا عليه
+        </button>
+        <button type="button" className={direction === 'owe' ? 'active' : ''} onClick={() => setDirection('owe')}>
+          له علينا
+        </button>
+      </div>
+      <div className="form-grid">
+        <Field label={`المبلغ (${state.currencies[currency]?.nameAr ?? currency})`}>
+          <input autoFocus data-opening-amount className="num-input big-input" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0" />
+        </Field>
+      </div>
+      <div className="form-actions">
+        <button className="primary" data-opening-save onClick={() => void save()}>
+          حفظ التعديل
+        </button>
       </div>
     </Modal>
   );

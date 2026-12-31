@@ -764,5 +764,11 @@
   "نسخة التدريب فيها {0} فاتورة عالأكتر": "Eğitim sürümünde en fazla {0} fatura olabilir",
   "نسخة تدريب": "Eğitim sürümü",
   "مجموع الفاتورة صفر: المادة ما إلها سعر. اكتب سعر المادة أو المبلغ المستلم.": "Fatura toplamı sıfır: ürünün fiyatı yok. Ürün fiyatını veya alınan tutarı yazın.",
-  "خبّي الملغى": "İptal edilenleri gizle"
+  "خبّي الملغى": "İptal edilenleri gizle",
+  "تم تعديل الرصيد الافتتاحي": "Açılış bakiyesi düzenlendi",
+  "تعديل الرصيد الافتتاحي: {0}": "Açılış bakiyesini düzenle: {0}",
+  "بيتغيّر رصيد {0} بس، وباقي الأرصدة الافتتاحية بتضل متل ما هي. اكتب 0 إذا ما إلو رصيد.": "Yalnızca {0} bakiyesi değişir, diğer açılış bakiyeleri aynı kalır. Bakiyesi yoksa 0 yazın.",
+  "المبلغ ({0})": "Tutar ({0})",
+  "اكتب مبلغ صحيح": "Geçerli bir tutar yazın",
+  "هالحركة ما بتتعدّل من هون": "Bu hareket buradan düzenlenemez"
 }
