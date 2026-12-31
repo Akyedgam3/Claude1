@@ -24,6 +24,11 @@ const star = (() => {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><g fill='none' stroke='#f2c86a' stroke-width='.35'><polygon points='${pts.join(' ')}'/><rect x='5.4' y='5.4' width='9.2' height='9.2' transform='rotate(45 10 10)'/><path d='M0 0L3 3M20 0L17 3M0 20L3 17M20 20L17 17'/></g></svg>`;
   return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
 })();
+// ياسمينة شامية (خمس ورقات)
+const jasmine = (sz) => `<svg viewBox="-10 -10 20 20" width="${sz}mm" height="${sz}mm">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-5" rx="3" ry="5" transform="rotate(${a})" fill="#fffaf0" stroke="#e9c36f" stroke-width=".5"/>`).join('')}<circle r="1.8" fill="#f2c86a"/></svg>`;
+// أبلق: مداميك حجر أسود وأبيض
+const ablaq = (dir) => `repeating-linear-gradient(${dir},#f3ead6 0 2.2mm,#c9a24a 2.2mm 2.45mm,#1c2b27 2.45mm 4.65mm,#c9a24a 4.65mm 4.9mm)`;
+const starDark = 'data:image/svg+xml;base64,' + Buffer.from(Buffer.from(star.split(',')[1], 'base64').toString().replace('#f2c86a', '#0c5144')).toString('base64');
 function html(bleed) {
   const b = bleed ? 3 : 0, W = 90 + 2 * b, H = 50 + 2 * b;
   return `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
@@ -37,40 +42,48 @@ function html(bleed) {
 body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:${W}mm;height:${H}mm;position:relative;overflow:hidden;page-break-after:always}
 .safe{position:absolute;inset:${b + 4}mm}
-/* الوجه: أخضر عميق، كلمة «وزن» كبيرة شفافة ورا، واللوغو بالنص بخط ذهبي */
-.front{background:radial-gradient(120% 140% at 85% 10%,#16705d 0%,#0d5446 45%,#093b31 100%)}
-.front .pat{position:absolute;inset:0;background:url("${star}") center/9mm 9mm;opacity:.16;-webkit-mask-image:radial-gradient(70% 90% at 50% 45%,transparent 30%,#000 80%)}
-.frame{position:absolute;inset:${b + 2.6}mm;border:.25mm solid rgba(242,200,106,.55);border-radius:1.4mm}
-.front .gold{position:absolute;left:30mm;right:30mm;bottom:${b + 7.6}mm;height:.35mm;background:linear-gradient(90deg,transparent,#e9b44c 25%,#f6d488 50%,#e9b44c 75%,transparent)}
-.front .center{position:absolute;inset:0 0 5mm 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3mm;color:#fff}
-.front img{width:15mm;height:15mm;border-radius:3.6mm;box-shadow:0 0 0 .45mm rgba(246,212,136,.75),0 1.5mm 4mm rgba(0,0,0,.35)}
-.front .name{font-weight:800;font-size:7mm;line-height:1.15;margin-top:.8mm;background:linear-gradient(180deg,#fff3cf,#f2c86a 55%,#c9932f);-webkit-background-clip:text;color:transparent}
-.front .tag{font-weight:400;font-size:2.4mm;opacity:.88;letter-spacing:.05mm}
-.front .web{position:absolute;left:0;right:0;bottom:${b + 3.4}mm;text-align:center;font-family:L;font-weight:700;font-size:2.3mm;color:#f2c86a;letter-spacing:.5mm}
-/* الضهر: فاتح، لوحة خضرا عاليمين فيها الاسم، والمعلومات بالنص، والباركود عاليسار */
-.back{background:#fbfaf6;color:#0d3f35}
-.back .panel{overflow:hidden;position:absolute;right:0;top:0;bottom:0;width:${b + 25}mm;background:linear-gradient(160deg,#16705d,#093b31);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;padding-left:${0}mm;padding-right:${b}mm;color:#fff}
-.back .panel img{width:12mm;height:12mm;border-radius:2.8mm;box-shadow:0 0 0 .4mm rgba(246,212,136,.75)}
-.back .panel b{font-weight:800;font-size:5mm;line-height:1}
-.back .panel span{font-size:1.85mm;font-weight:700;color:#f2c86a;text-align:center;line-height:1.45}
-.back .panel:before{content:'';position:absolute;inset:0;background:url("${star}") center/9mm 9mm;opacity:.13}
-.back .panel>*{position:relative}
-.back .edge{position:absolute;right:${b + 25}mm;top:0;bottom:0;width:.5mm;background:linear-gradient(180deg,#e9b44c,#f6d488,#e9b44c)}
-.back .safe{display:flex;gap:4mm;align-items:center;right:${b + 29}mm}
-.back .info{flex:1;display:flex;flex-direction:column;gap:2.3mm}
-.row{display:flex;align-items:center;gap:1.8mm;font-size:2.75mm;font-weight:700}
-.row i{flex:none;width:4.4mm;height:4.4mm;border-radius:50%;background:#0d5446;display:grid;place-items:center}
-.row i svg{width:2.5mm;height:2.5mm;fill:#f6d488}
+/* الوجه: أخضر بنقشة ذهبية، قوس شامي بالنص، وأبلق تحت */
+.front{background:radial-gradient(120% 140% at 50% 20%,#15705c 0%,#0c5144 50%,#083a30 100%)}
+.front .pat{position:absolute;inset:0;background:url("${star}") center/7mm 7mm;opacity:.28}
+.front .ablaq{position:absolute;left:0;right:0;bottom:0;height:${b + 2.4}mm;background:#1c2b27;box-shadow:0 -.4mm 0 #c9a24a,0 -1.1mm 0 #f3ead6,0 -1.5mm 0 #c9a24a}
+.front .arch{position:absolute;left:50%;bottom:${b + 3.9}mm;width:38mm;height:40mm;transform:translateX(-50%)}
+.front .arch svg{position:absolute;left:0;bottom:0;width:38mm;height:40.8mm}
+.front .in{position:absolute;left:0;right:0;bottom:1.8mm;display:flex;flex-direction:column;align-items:center;gap:1mm;color:#0c5144}
+.front .in img{width:11mm;height:11mm;border-radius:3mm;box-shadow:0 0 0 .4mm #c9a24a}
+.front .name{font-weight:800;font-size:5.4mm;line-height:1.1;color:#0c5144}
+.front .tag{font-weight:700;font-size:2.05mm;color:#7a5a1c}
+.front .web{font-family:L;font-weight:700;font-size:1.95mm;color:#0c5144;letter-spacing:.35mm;margin-top:.4mm}
+.front .j1{position:absolute;left:50%;transform:translateX(-50%);bottom:${b + 41.6}mm}
+.front .jl,.front .jr{position:absolute;bottom:${b + 7}mm}
+.front .jl{left:${b + 6}mm}.front .jr{right:${b + 6}mm}
+.front .jl2,.front .jr2{position:absolute;bottom:${b + 13}mm;opacity:.9}
+.front .jl2{left:${b + 12}mm}.front .jr2{right:${b + 12}mm}
+/* الضهر: حجر فاتح بنقشة خفيفة، أبلق عاليمين */
+.back{background:#f7f1e3;color:#0c3f35}
+.back .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
+.back .ablaq{position:absolute;right:0;top:0;bottom:0;width:${b + 9.8}mm;background:${ablaq('180deg')};box-shadow:-.35mm 0 0 #c9a24a}
+.back .safe{display:flex;gap:4mm;align-items:center;right:${b + 14}mm}
+.back .info{flex:1;display:flex;flex-direction:column;gap:2mm}
+.back .head{display:flex;align-items:center;gap:2mm;margin-bottom:.4mm}
+.back .head img{width:8.5mm;height:8.5mm;border-radius:2mm;box-shadow:0 0 0 .35mm #c9a24a}
+.back .head b{display:block;font-weight:800;font-size:4.6mm;line-height:1;color:#0c5144}
+.back .head span{display:block;font-size:1.95mm;font-weight:700;color:#8a6420;margin-top:.7mm}
+.row{display:flex;align-items:center;gap:1.8mm;font-size:2.7mm;font-weight:700}
+.row i{flex:none;width:4.3mm;height:4.3mm;border-radius:50%;background:#0c5144;display:grid;place-items:center;box-shadow:0 0 0 .3mm #c9a24a}
+.row i svg{width:2.4mm;height:2.4mm;fill:#f6d488}
 .row .n{font-family:L,A;direction:ltr;letter-spacing:.12mm;unicode-bidi:isolate}
-.qrbox{flex:none;position:relative;padding:1.2mm;border-radius:2.2mm;background:#fff;box-shadow:0 0 0 .3mm #e3dfd2}
-.qrbox .ql{position:absolute;left:50%;top:50%;width:5.6mm;height:5.6mm;transform:translate(-50%,-50%);border-radius:1.3mm;box-shadow:0 0 0 .7mm #fff}
-.qr{width:20mm;height:20mm;display:block}
-.qr path{fill:#0d3f35}
+.qrbox{flex:none;position:relative;padding:1.3mm;border-radius:2.2mm;background:#fff;box-shadow:0 0 0 .35mm #c9a24a}
+.qrbox .ql{position:absolute;left:50%;top:50%;width:5.4mm;height:5.4mm;transform:translate(-50%,-50%);border-radius:1.3mm;box-shadow:0 0 0 .7mm #fff}
+.qr{width:19mm;height:19mm;display:block}
+.qr path{fill:#0c3f35}
+.back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front"><div class="pat"></div><div class="frame"></div><div class="gold"></div>
- <div class="center"><img src="${logo}"><div class="name">وزن</div><div class="tag">محاسبة · مخزون · نقطة بيع</div></div><div class="web">WAZNSY.COM</div></div>
-<div class="page back"><div class="panel"><img src="${logo}"><b>وزن</b><span>برنامج المحلات<br>بدون إنترنت</span></div><div class="edge"></div>
+<div class="page front"><div class="pat"></div><div class="ablaq"></div>
+ <div class="arch"><svg viewBox="0 0 400 430"><path d="M4 430 V188 Q4 62 200 -2 Q396 62 396 188 V430 Z" fill="#c9a24a"/><path d="M22 430 V191 Q22 78 200 16 Q378 78 378 191 V430" fill="#fbf6ea" stroke="#f3ead6" stroke-width="28"/><path d="M22 430 V191 Q22 78 200 16 Q378 78 378 191 V430" fill="none" stroke="#1c2b27" stroke-width="28" stroke-dasharray="20 20"/><path d="M40 430 V196 Q40 98 200 40 Q360 98 360 196 V430 Z" fill="#fbf6ea" stroke="#c9a24a" stroke-width="3"/><path d="M50 430 V199 Q50 108 200 54 Q350 108 350 199 V430" fill="none" stroke="#c9a24a" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/></svg><div class="in"><img src="${logo}"><div class="name">وزن</div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
+ <div class="j1">${jasmine(4.6)}</div><div class="jl">${jasmine(3.4)}</div><div class="jr">${jasmine(3.4)}</div><div class="jl2">${jasmine(2.4)}</div><div class="jr2">${jasmine(2.4)}</div></div>
+<div class="page back"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
  <div class="safe"><div class="info">
+  <div class="head"><img src="${logo}"><div><b>وزن</b><span>برنامج المحلات · بيشتغل بدون إنترنت</span></div></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 980 072 891</span></div>
   <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
