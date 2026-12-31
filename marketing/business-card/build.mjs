@@ -80,9 +80,9 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front"><div class="pat"></div><div class="jb">${jasmine(3)}</div>
+<div class="page front"><div class="pat"></div>
  <div class="wrap"><img class="mark" src="${mark}"><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
-<div class="page back"><div class="pat"></div><div class="ablaq"></div><div class="jb">${jasmine(3)}</div>
+<div class="page back"><div class="pat"></div><div class="ablaq"></div>
  <div class="safe"><div class="info">
   <div class="head"><img src="${logo}"><div><b>وزن</b><span>برنامج المحلات · بيشتغل بدون إنترنت</span></div></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
