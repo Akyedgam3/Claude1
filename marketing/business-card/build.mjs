@@ -10,7 +10,7 @@ const out = path.join(here, 'out'); fs.mkdirSync(out, { recursive: true });
 const F = '/workspace/mizan-updates/assets/fonts';
 const font = (f) => 'data:font/woff2;base64,' + fs.readFileSync(`${F}/${f}`).toString('base64');
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(here, '../../build/icon.png')).toString('base64');
-const q = qrgen(0, 'M'); q.addData('https://waznsy.com'); q.make();
+const q = qrgen(0, 'H'); q.addData('https://waznsy.com'); q.make();
 const qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace('<svg ', '<svg class="qr" ');
 const ico = {
   phone: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
@@ -45,7 +45,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .back{background:#0e5a4b;color:#fff}
 .back .s1{position:absolute;left:-${10 - b}mm;top:-${10 - b}mm;width:26mm;height:${H + 20}mm;background:#0b4a3e;transform:skewX(-18deg)}
 .back .s2{position:absolute;left:${b + 15}mm;top:-${10 - b}mm;width:2.6mm;height:${H + 20}mm;background:#f2b13c;transform:skewX(-18deg)}
-.back .safe{display:flex;gap:5mm;align-items:center}
+.back .safe{display:flex;gap:4mm;align-items:center}
 .back .info{flex:1;display:flex;flex-direction:column;gap:2mm}
 .back .head{display:flex;align-items:center;gap:2mm;margin-bottom:.8mm}
 .back .head img{width:9mm;height:9mm;border-radius:2mm;box-shadow:0 0 0 .4mm rgba(255,255,255,.35)}
@@ -55,20 +55,21 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .row i{flex:none;width:4.4mm;height:4.4mm;border-radius:50%;background:#f2b13c;display:grid;place-items:center}
 .row i svg{width:2.6mm;height:2.6mm;fill:#0e5a4b}
 .row .n{font-family:L,A;direction:ltr;letter-spacing:.15mm;unicode-bidi:isolate}
-.qrbox{flex:none;display:flex;flex-direction:column;align-items:center;gap:1mm;background:#fff;padding:1.6mm;border-radius:2mm;position:relative;z-index:1}
-.qr{width:14mm;height:14mm}
+.qrbox{flex:none;background:#fff;padding:1.8mm;border-radius:2.4mm;position:relative;z-index:1}
+.qrbox .ql{position:absolute;left:50%;top:50%;width:7mm;height:7mm;transform:translate(-50%,-50%);border-radius:1.6mm;box-shadow:0 0 0 .8mm #fff}
+.qr{width:22mm;height:22mm;display:block}
 .qrbox small{font-size:1.9mm;font-weight:800;color:#0e5a4b}
 </style></head><body>
 <div class="page front"><div class="s3"></div><div class="s1"></div><div class="s2"></div>
  <div class="center"><img src="${logo}"><div class="name">وزن</div><div class="tag">برنامج محاسبة وإدارة محلات<br>بيشتغل بدون إنترنت</div><div class="web">waznsy.com</div></div></div>
 <div class="page back"><div class="s1"></div><div class="s2"></div>
  <div class="safe"><div class="info">
-  <div class="head"><img src="${logo}"><div><b>وزن</b><span>المحاسبة والمخزون ونقطة البيع</span></div></div>
+  <div class="head"><img src="${logo}"><div><b>وزن</b><span>محاسبة ومخزون ونقطة بيع</span></div></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 980 072 891</span></div>
   <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
   <div class="row"><i>${ico.mail}</i><span class="n">info@waznsy.com</span></div>
- </div><div class="qrbox">${qr}<small>نزّل وجرّب</small></div></div></div>
+ </div><div class="qrbox">${qr}<img class="ql" src="${logo}"></div></div></div>
 </body></html>`;
 }
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
