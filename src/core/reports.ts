@@ -136,8 +136,25 @@ export interface AccountStatement {
 
 type LineFilter = (l: JournalLine) => boolean;
 
-function statement(state: CompanyState, match: LineFilter, period: Period, currency?: string): AccountStatement {
-  const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+function statement(state: CompanyState, match: LineFilter, period: Period, currency?: string, hideVoided = false): AccountStatement {
+  let sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+  // «خبّي الملغى»: المستند وإلغاءه بيختفوا سوا، بس إذا مجموعهن عهالحساب صفر (وإلا الرصيد بيطلع غلط)
+  if (hideVoided) {
+    const net = new Map<string, number>();
+    const pair = new Map<string, string>();
+    for (const e of state.entries) if (e.voidOf) (pair.set(e.id, e.voidOf), pair.set(e.voidOf, e.voidOf));
+    for (const e of state.entries) {
+      const k = pair.get(e.id);
+      if (!k) continue;
+      let v = 0;
+      for (const l of e.lines) if (match(l)) v += currency ? (l.currency === currency ? l.debit - l.credit : 0) : l.baseDebit - l.baseCredit;
+      net.set(k, (net.get(k) ?? 0) + v);
+    }
+    sorted = sorted.filter((e) => {
+      const k = pair.get(e.id);
+      return !k || net.get(k) !== 0;
+    });
+  }
   let opening = 0;
   let running = 0;
   const rows: StatementRow[] = [];
@@ -178,8 +195,8 @@ export function accountStatement(state: CompanyState, accountId: string, period:
 }
 
 /** كشف حساب عميل/مورد (موجب = له علينا دين لصالحنا، أي مدين). */
-export function partyStatement(state: CompanyState, partyId: string, period: Period = {}, currency?: string): AccountStatement {
-  return statement(state, (l) => l.partyId === partyId, period, currency);
+export function partyStatement(state: CompanyState, partyId: string, period: Period = {}, currency?: string, hideVoided = false): AccountStatement {
+  return statement(state, (l) => l.partyId === partyId, period, currency, hideVoided);
 }
 
 /** رصيد العميل/المورد بالعملة الأساسية وبكل عملة. موجب = مدين لنا. */

@@ -172,7 +172,8 @@ export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => voi
   const orders = feature('tailoring') ? Object.values(state.tailorOrders).filter((o) => o.partyId === party.id).sort((a, b) => b.number - a.number) : [];
   const measures = Object.entries(party.measurements ?? {});
   const balance = partyBalance(state, party.id);
-  const st = partyStatement(state, party.id, {}, currency || undefined);
+  const [hideVoided, setHideVoided] = useSticky('statements.hideVoided', true);
+  const st = partyStatement(state, party.id, {}, currency || undefined, hideVoided);
   const vehicles = Object.values(state.vehicles).filter((v) => v.partyId === party.id);
   const currencies = Object.keys(balance.byCurrency);
 
@@ -300,6 +301,9 @@ export function PartyPanel({ party, onEdit }: { party: Party; onEdit?: () => voi
         <h4>كشف الحساب</h4>
         <label className="check">
           <input type="checkbox" checked={details} onChange={(e) => setDetails(e.target.checked)} /> مع تفاصيل المواد
+        </label>
+        <label className="check">
+          <input type="checkbox" data-hide-voided checked={hideVoided} onChange={(e) => setHideVoided(e.target.checked)} /> خبّي الملغى
         </label>
         {currencies.length > 1 && (
           <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
