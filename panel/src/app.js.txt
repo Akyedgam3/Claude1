@@ -922,6 +922,7 @@ function bindTrial(root, url) {
 function ownerCustomers(el) {
   el.innerHTML = publishBanner() + `${activationCard()}
     ${trialCard()}
+    <div class="card"><h2>عرض لأصحاب التجربة</h2><p class="muted">ابعت عرض عالواتساب للي فعّلوا «جرّب 7 أيام» وما اشتروا. ${PROMO_LIMIT} رسالة باليوم حتى ما ينحظر الرقم.</p><button class="primary" id="promo">فتح قائمة الإرسال</button></div>
     <div class="row ckinds" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${CKINDS.map(([k, n]) => `<button class="small ${ckind === k ? 'primary' : ''}" data-kind="${k}">${n} (${kindOf(S.customers, k).length})</button>`).join('')}</div>
     <input id="cq" placeholder="بحث: اسم، موبايل، بصمة..." value="${esc(q)}" style="margin-bottom:10px" />
     <div class="list" id="cl">${ownerList()}</div>`;
@@ -929,8 +930,77 @@ function ownerCustomers(el) {
   $('#cq').oninput = (e) => { q = e.target.value; redraw(); };
   el.querySelectorAll('[data-kind]').forEach((bt) => (bt.onclick = () => { ckind = bt.dataset.kind; el.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('primary', x === bt)); redraw(); }));
   bindTrial(el, '/api/trial');
+  $('#promo', el).onclick = () => promoModal();
   bindActivation(el, true);
   bindCustomers(el, true);
+}
+const PROMO_LIMIT = 25;
+const PROMO_TEXT = 'معك فريق وزن.\nشفنا إنك جرّبت برنامج وزن، وحابين نعطيك عرض خاص لأصحاب التجربة: خصم 50% على الاشتراك.\nإذا حابب تعرف التفاصيل ردّ علينا هون.\nوإذا ما بدك رسائل منّا خبّرنا وما منعيدها.';
+const PROMO_HELLO = ['أهلين {name} 🌷', 'مرحبا {name}', 'أهلا وسهلا {name}', 'هلا {name}، كيفك؟', 'مساء الخير {name}'];
+/** رقم الموبايل لرابط واتساب (سوريا افتراضياً) */
+const waNumber = (p) => {
+  let d = String(p || '').replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = '963' + d.slice(1);
+  else if (d.length === 9 && d.startsWith('9')) d = '963' + d;
+  return d.length >= 10 ? d : '';
+};
+/** أصحاب «جرّب 7 أيام» اللي ما اشتروا وإلهن رقم */
+function promoTargets() {
+  const paid = new Set(S.customers.filter((c) => !c.trial && c.status !== 'revoked').map((c) => c.machineId));
+  const seen = new Set();
+  const out = [];
+  for (const c of [...S.customers].sort((a, b) => (a.issuedAt < b.issuedAt ? 1 : -1))) {
+    if (!c.trial || !c.selfTrial || paid.has(c.machineId)) continue;
+    const wa = waNumber(c.phone);
+    if (!wa || seen.has(wa)) continue;
+    seen.add(wa);
+    out.push({ c, wa, ended: !!c.expiresAt && new Date(c.expiresAt) < new Date() });
+  }
+  return out;
+}
+async function promoModal() {
+  const m = modal('<h2>عرض لأصحاب التجربة</h2><p class="muted">عم حمّل…</p>');
+  let st;
+  try { st = await api('/api/promo'); } catch (e) { m.querySelector('.modal').innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  let who = 'new', text = st.text || PROMO_TEXT;
+  const all = promoTargets();
+  const draw = () => {
+    const left = Math.max(0, st.limit - st.today);
+    const list = all.filter((x) => !st.out[x.wa] && (who === 'all' || (who === 'new' ? !st.sent[x.wa] : who === 'ended' ? x.ended && !st.sent[x.wa] : !x.ended && !st.sent[x.wa])));
+    const batch = list.slice(0, Math.max(left, 0));
+    const done = all.filter((x) => st.sent[x.wa]).length;
+    m.querySelector('.modal').innerHTML = `<h2>عرض لأصحاب التجربة</h2>
+      <p class="muted">${all.length} واحد جرّب وما اشترى وإلو رقم · انبعتلن قبل: ${done} · ما بدهن رسائل: ${Object.keys(st.out).length}</p>
+      <label>نص الرسالة (التحية بأول الرسالة باسمو بتتغيّر لحالها من رسالة لرسالة)<textarea id="pt" rows="6" style="width:100%">${esc(text)}</textarea></label>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${[['new', 'اللي ما انبعتلن'], ['ended', 'خلصت تجربتن'], ['active', 'لسا بالتجربة'], ['all', 'الكل (حتى اللي انبعتلن)']].map(([k, n]) => `<button class="small ${who === k ? 'primary' : ''}" data-who="${k}">${n}</button>`).join('')}</div>
+      <p><b>اليوم: ${st.today} من ${st.limit}</b>${left ? ` · باقي ${left}` : ' · <span class="error">خلصت رسائل اليوم، كمّل بكرا</span>'}</p>
+      <p class="muted">كبسة «ابعت» بتفتح واتساب والرسالة جاهزة، وإنت بتكبس إرسال هونيك. واتساب ما بيسمح ينبعتوا لحالهن من المتصفح. خلّي دقيقة تقريباً بين الرسالة والتانية.</p>
+      ${batch.length ? `<div class="tbl"><table><tbody>${batch.map((x, i) => `<tr data-pr="${esc(x.wa)}"><td>${i + 1}</td><td>${esc(x.c.name)}<div class="muted mono" dir="ltr">+${esc(x.wa)}</div></td><td><span class="tag ${x.ended ? 'off' : ''}">${x.ended ? 'خلصت تجربتو' : 'لسا بالتجربة'}</span>${st.sent[x.wa] ? `<div class="muted">انبعتلو ${fmtDate(st.sent[x.wa])}</div>` : ''}</td>
+        <td><div class="row"><button class="small primary" data-send="${esc(x.wa)}">ابعت</button><button class="small" data-out="${esc(x.wa)}">ما بدو رسائل</button></div></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${left ? 'ما في حدا بهالقائمة.' : ''}</p>`}
+      <div class="row"><button id="pts">حفظ النص</button><button id="x">سكّر</button></div>`;
+    const box = m.querySelector('.modal');
+    $('#x', box).onclick = m.close;
+    $('#pt', box).oninput = (e) => { text = e.target.value; };
+    $('#pts', box).onclick = () => run(() => api('/api/promo/text', { text }), 'انحفظ النص');
+    box.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => { who = b.dataset.who; draw(); }));
+    box.querySelectorAll('[data-out]').forEach((b) => (b.onclick = async () => {
+      try { await api('/api/promo/out', { phone: b.dataset.out, on: true }); st.out[b.dataset.out] = new Date().toISOString(); draw(); } catch (e) { toast(e.message, true); }
+    }));
+    box.querySelectorAll('[data-send]').forEach((b) => (b.onclick = async () => {
+      const x = all.find((y) => y.wa === b.dataset.send);
+      const first = String(x.c.name || '').trim().split(/\s+/)[0] || '';
+      const hello = PROMO_HELLO[Math.floor(Math.random() * PROMO_HELLO.length)].replace('{name}', first);
+      const w = window.open(`https://wa.me/${x.wa}?text=${encodeURIComponent(`${hello}\n${text}`)}`, '_blank', 'noopener');
+      try {
+        const r = await api('/api/promo/sent', { phone: x.wa });
+        st.sent[x.wa] = new Date().toISOString();
+        st.today = r.today;
+        draw();
+      } catch (e) { if (w) w.close(); toast(e.message, true); }
+    }));
+  };
+  draw();
 }
 function bindCustomers(el, owner) {
   el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => customerAction(b.dataset.c, b.dataset.id, owner)));

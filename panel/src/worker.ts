@@ -108,6 +108,8 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/** رسائل عرض التجربة باليوم (واتساب) */
+const PROMO_DAILY = 25;
 const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
@@ -2177,6 +2179,39 @@ export class RegistryDO extends DurableObject<Env> {
       return json({ ok: true, publish: await this.publish() });
     }
     if (path === '/api/courses' || path.startsWith('/api/courses/')) return await this.coursesAdmin(req, path, body, reg);
+    if (path === '/api/promo' || path.startsWith('/api/promo/')) {
+      // عرض لأصحاب «جرّب 7 أيام» عالواتساب: النص، مين انبعتلو، ومين ما بدو رسائل. حد 25 باليوم حتى ما ينحظر الرقم.
+      const st = JSON.parse(this.kvGet('promo:state') ?? '{}') as { text?: string; sent?: Record<string, string>; out?: Record<string, string> };
+      st.sent ??= {};
+      st.out ??= {};
+      const day = (t: string | number) => new Date(new Date(t).getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+      const today = day(Date.now());
+      const sentToday = () => Object.values(st.sent!).filter((t) => day(t) === today).length;
+      const save = () => this.kvSet('promo:state', JSON.stringify(st));
+      const phone = String(body.phone ?? '').replace(/\D/g, '').slice(0, 20);
+      if (path === '/api/promo' && req.method === 'GET') return json({ text: st.text ?? '', sent: st.sent, out: st.out, today: sentToday(), limit: PROMO_DAILY });
+      if (req.method !== 'POST') throw new HttpError(405, 'غير مسموح');
+      if (path === '/api/promo/text') {
+        st.text = String(body.text ?? '').slice(0, 1500);
+        save();
+        return json({ ok: true });
+      }
+      if (!phone) throw new HttpError(400, 'الرقم فاضي');
+      if (path === '/api/promo/sent') {
+        if (!st.sent[phone] && sentToday() >= PROMO_DAILY) throw new HttpError(400, `خلصت رسائل اليوم (${PROMO_DAILY}). كمّل بكرا حتى ما ينحظر الرقم.`);
+        st.sent[phone] = new Date().toISOString();
+        save();
+        return json({ ok: true, today: sentToday() });
+      }
+      if (path === '/api/promo/out') {
+        if (body.on === false) delete st.out[phone];
+        else st.out[phone] = new Date().toISOString();
+        save();
+        reg.record(`عرض التجربة: ${phone} ${body.on === false ? 'رجع عالقائمة' : 'ما بدو رسائل'}`);
+        return json({ ok: true });
+      }
+      throw new HttpError(404, 'غير موجود');
+    }
     if (path === '/api/messenger' || path === '/api/settings/messenger' || path.startsWith('/api/messenger/')) {
       if (path !== '/api/messenger' && req.method !== 'POST') throw new HttpError(405, 'غير مسموح');
       const out = await this.messengerRoute(path, body, new URL(req.url).origin);
