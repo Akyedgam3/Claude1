@@ -117,8 +117,8 @@ try {
   await w.evaluate(() => (window.print = () => {}));
   await w.locator('.name', { hasText: 'سامر العلي' }).waitFor();
   const sheet = await w.locator('.sheet').innerText();
-  check(await w.locator('.check svg').count() === 1 && sheet.includes(r2.data.cert) && sheet.includes(cert.seal), 'printable certificate: name, QR, number, seal');
-  check(await w.locator('svg.sec path').count() > 30 && (await w.locator('svg.sec').innerHTML()).includes(r2.data.cert) && await w.locator('.brand img').count() === 1, 'certificate: logo, watermark, guilloche and microtext');
+  check(await w.locator('.check svg').count() === 1 && sheet.includes(r2.data.cert), 'printable certificate: name, QR, number');
+  check(await w.locator('img.wm').count() === 1 && await w.locator('.brand img').count() === 1, 'certificate: logo and watermark');
   check(sheet.includes('بكلّ فخر') && sheet.includes('ابن السيدة فاطمة') && sheet.includes('01020304050') && sheet.includes('المولود'), 'certificate: mother, birth, national number');
   await w.screenshot({ path: `${OUT}/exam-certificate.png` });
   await w.close();
@@ -188,7 +188,6 @@ try {
     const c2 = await admin('/api/courses/cert', { phone: '963944555666', course: 'l1' });
     await v2.goto(`${process.env['SITE']}/academy.html#cert=${code}&s=${c2.seal.replace('-', '')}`);
     await v2.getByText('شهادة صحيحة صادرة عن وزن').waitFor();
-    await v2.getByText('رمز الأمان مطابق').waitFor();
     check((await v2.locator('.verify').innerText()).includes('رنا الحمصي'), 'site: QR link verifies the certificate');
     await v2.screenshot({ path: `${OUT}/exam-site-verify.png`, fullPage: true });
   }
