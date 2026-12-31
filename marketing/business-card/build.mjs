@@ -64,7 +64,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .back{background:#f7f1e3;color:#0c3f35}
 .back .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
 .back .ablaq{position:absolute;right:0;top:0;bottom:0;width:${b + 9.8}mm;background:${ablaq('180deg')};box-shadow:-.35mm 0 0 #c9a24a}
-.back .safe{display:flex;gap:4mm;align-items:center;right:${b + 14}mm}
+.back .safe{display:flex;gap:6mm;align-items:center;right:${b + 6}mm;left:${b + 6}mm}
 .back .info{flex:1;display:flex;flex-direction:column;gap:2mm}
 .back .head{display:flex;align-items:center;gap:2mm;margin-bottom:.4mm}
 .back .head img{width:8.5mm;height:8.5mm;border-radius:2mm;box-shadow:0 0 0 .35mm #c9a24a}
@@ -82,7 +82,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 </style></head><body>
 <div class="page front"><div class="pat"></div>
  <div class="wrap"><img class="mark" src="${mark}"><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
-<div class="page back"><div class="pat"></div><div class="ablaq"></div>
+<div class="page back"><div class="pat"></div>
  <div class="safe"><div class="info">
   <div class="head"><img src="${logo}"><div><b>وزن</b><span>برنامج المحلات · بيشتغل بدون إنترنت</span></div></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
