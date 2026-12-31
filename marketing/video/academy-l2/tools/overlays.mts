@@ -37,7 +37,7 @@ await p.setContent(`<style>${css}.tag{display:inline-flex;align-items:center;gap
 await p.evaluate(() => document.fonts.ready);
 await p.locator('.tag').screenshot({ path: `${dir}/ov/tag.png`, omitBackground: true });
 for (const [k, c] of Object.entries(cards)) {
-  await p.setContent(`<style>${css}</style><div class="card"><div class="logo"><img src="${logo}">دورات وزن</div>${c.kicker ? `<span class="kick">${esc(c.kicker)}</span>` : ''}${c.items ? `<h2>${esc(c.title)}</h2><ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : `<h1>${esc(c.title)}</h1>`}<div class="foot">waznsy.com · مستخدم وزن</div></div>`);
+  await p.setContent(`<style>${css}</style><div class="card"><div class="logo"><img src="${logo}">دورات وزن</div>${c.kicker ? `<span class="kick">${esc(c.kicker)}</span>` : ''}${c.items ? `<h2>${esc(c.title)}</h2><ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : `<h1>${esc(c.title)}</h1>`}<div class="foot">waznsy.com · محاسب وزن</div></div>`);
   await p.evaluate(() => document.fonts.ready);
   await p.locator('.card').screenshot({ path: `${dir}/ov/card-${k}.png` });
 }

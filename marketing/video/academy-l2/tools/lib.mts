@@ -5,7 +5,7 @@ import { signText } from '../../../../src/license/format';
 const key = fs.readFileSync('dev-keys/license-private.dev.pem', 'utf8');
 export const W = 1600, H = 900;
 export async function openTraining(id: string) {
-  const tok = signText({ t: 'train', id, name: 'متدرب وزن', c: ['l1'], exp: new Date(Date.now() + 15 * 864e5).toISOString() }, key);
+  const tok = signText({ t: 'train', id, name: 'متدرب وزن', c: ['l2'], exp: new Date(Date.now() + 15 * 864e5).toISOString() }, key);
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();
   await p.addInitScript(() => { localStorage.setItem('mizan.tour.off', '1'); });
