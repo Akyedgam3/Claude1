@@ -2719,13 +2719,37 @@ export class Ledger {
   editProduction(productionId: string, d: ProductionDraft): Production {
     const p = this.state.productions.find((x) => x.id === productionId) ?? fail('عملية الإنتاج غير موجودة');
     const trial = this.trialCopy();
-    trial.voidProduction(p.id);
+    // انباع جزء من المنتج: إلغاء العملية لحالو بيطلّع أكتر من الموجود، فمنحكم على النتيجة (القديمة ملغاة + الجديدة):
+    // المهم ما يصير المخزون سالب بالآخر (إلا إذا كان سالب من قبل). متل تعديل فاتورة الشراء.
+    let net = false;
+    try {
+      trial.voidProduction(p.id);
+    } catch {
+      net = true;
+      trial.withNegativeStock(() => trial.voidProduction(p.id));
+    }
     const edit = { number: p.number, replaces: p.id };
     trial.postProduction(d, edit);
+    if (net && !this.state.info?.allowNegativeStock) {
+      for (const o of p.outputs) {
+        const st = this.state.stock[o.itemId], ts = trial.state.stock[o.itemId];
+        const item = this.state.items[o.itemId];
+        const before = st?.qty[p.warehouseId] ?? 0, after = ts?.qty[p.warehouseId] ?? 0;
+        if (after < Math.min(0, before) - 1e-9)
+          fail(`لا يمكن: اللي انباع أو طلع من "${item?.name ?? o.itemId}" أكتر من الكمية الجديدة، فالمخزون بيصير ${roundQty(after)} ${item?.unit ?? ''}. خلّي الكمية ${roundQty(o.qty - before)} أو أكتر.`);
+        if (o.batch) {
+          const k = `${p.warehouseId}|${o.batch}`;
+          const bb = st?.batches?.[k]?.qty ?? 0, ba = ts?.batches?.[k]?.qty ?? 0;
+          if (ba < Math.min(0, bb) - 1e-9) fail(`لا يمكن: الدفعة ${o.batch} من "${item?.name ?? ''}" انباع منها أكتر من الكمية الجديدة`);
+        }
+      }
+    }
     this.recostPaused++;
     let res: Production;
     try {
-      this.emit({ type: 'production.voided', productionId, date: p.date, by: this.actor });
+      const run = () => this.emit({ type: 'production.voided', productionId, date: p.date, by: this.actor });
+      if (net) this.withNegativeStock(run);
+      else run();
       if (p.entryId) this.voidOwnEntry(p.entryId, p.date);
       res = this.postProduction(d, edit);
     } finally {
