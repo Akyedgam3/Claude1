@@ -6,7 +6,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { agentBalance, agentPlan as agentPlanOf, agentCloud, agentApi, agentLite, type AgentSvc, apiActive, svcActive, AGENT_DEFAULT_DEVICES, AGENT_TIERS, POINT_TIERS, POINT_UNIT, RegistryCore, type Agent, type AgentKind, type Customer, type RegistryFile } from '../../admin/registry-core';
 import { PLANS, publicKeyFromPrivate, signText, type FeedStatus, type Plan } from '../../src/license/format';
-import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, cleanProfile, cleanSettings, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee, type TraineeProfile } from './academy';
+import { LOGO_PNG } from './logo';
+import { COURSES, DEFAULT_ACADEMY, OFFER_COURSES, OFFER_NAMES, RECEIPT_MAX, REVIEW_HOURS, TSESSION_DAYS, GOVS, certStage, cleanProfile, cleanSettings, cleanShip, easyPassword, enrollActive, grant, normalizePhone, normalizeTxn, priceOf, publicConfig, receiptType, traineeView, type AcademyOrder, type AcademySettings, type CourseId, type OfferId, type Trainee, type TraineeProfile } from './academy';
 import { EXAM_GRACE_MS, certCode, grade, gradeWord, makePaper, paperView, type ExamPaper } from './exam';
 import UI from './ui.html';
 import APP_JS from './app.js.txt';
@@ -667,6 +668,24 @@ export class RegistryDO extends DurableObject<Env> {
     t.profile = p;
     this.kvSet(`nid:${p.nid}`, t.phone);
   }
+  /** رمز الأمان: توقيع HMAC على رقم الشهادة والاسم والرقم الوطني (8 حروف). أي تغيير بالاسم بيكسرو. */
+  private async certSeal(cert: string, t: Trainee): Promise<string> {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`cert-seal|${this.env.SECRET_KEY}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${cert}|${t.name}|${t.profile?.nid ?? ''}`)));
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 8; i++) out += A[h[i] % 32];
+    return `${out.slice(0, 4)}-${out.slice(4)}`;
+  }
+  /** الشهادات اللي لسا ما انبعتت (للإشعار باللوحة) */
+  private certQueue(): { phone: string; course: CourseId }[] {
+    const out: { phone: string; course: CourseId }[] = [];
+    for (const r of this.sql.exec<{ v: string }>(`SELECT v FROM trainees`).toArray()) {
+      const t = JSON.parse(r.v) as Trainee;
+      for (const [c, e] of Object.entries(t.enroll)) if (e?.passed && !e.passed.shipped && !e.passed.delivered) out.push({ phone: t.phone, course: c as CourseId });
+    }
+    return out;
+  }
   private examGet(id: string): ExamPaper | null {
     const r = this.sql.exec<{ v: string }>(`SELECT v FROM exams WHERE id = ?`, id).toArray()[0];
     return r ? (JSON.parse(r.v) as ExamPaper) : null;
@@ -726,7 +745,9 @@ export class RegistryDO extends DurableObject<Env> {
           this.fail(`acadver|${ip}`);
           return json({ ok: false }, 200, cors);
         }
-        return json({ ok: true, cert: code, name: tr.name, course: COURSES[hit.course].name, at: ps.at, grade: gradeWord(ps.score) }, 200, cors);
+        const sGiven = String(new URL(req.url).searchParams.get('s') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const seal = sGiven ? (await this.certSeal(code, tr)).replace('-', '') === sGiven : null;
+        return json({ ok: true, cert: code, name: tr.name, course: COURSES[hit.course].name, at: ps.at, grade: gradeWord(ps.score), seal }, 200, cors);
       }
       const t = await this.traineeSession(req);
       if (path === '/api/academy/me' && req.method === 'GET') {
@@ -873,6 +894,17 @@ export class RegistryDO extends DurableObject<Env> {
         (await this.registry()).record(`امتحان: ${t.name} — ${COURSES[p.course].short} ${g.score}% ${g.passed ? 'ناجح ✓' : 'راسب'}${late ? ' (خلص الوقت)' : ''}`);
         return json({ ...g, late, attemptsLeft: e.attempts, cert: g.passed ? (e.passed?.cert ?? null) : null, grade: g.passed ? gradeWord(g.score) : null }, 200, cors);
       }
+      if (path === '/api/academy/ship') {
+        const c = String(body.course ?? '') as CourseId;
+        const ps = t.enroll[c]?.passed;
+        if (!ps) throw new Error('ما في شهادة بهالمستوى');
+        if (ps.shipped || ps.delivered) throw new Error('الشهادة انبعتت. إذا بدك تغيّر شي راسلنا عالواتساب.');
+        const first = !ps.ship;
+        ps.ship = cleanShip(body);
+        this.traineePut(t);
+        (await this.registry()).record(`شهادة: ${t.name} ${first ? 'بعت' : 'عدّل'} عنوان الشحن (${ps.ship.gov} — ${ps.ship.city})`);
+        return json(traineeView(t, s, this.aordersOf(t.phone)), 200, cors);
+      }
       if (path === '/api/academy/train') {
         const tok = await this.trainToken(t);
         if (!tok) throw new Error('ما عندك تدريب شغّال حالياً');
@@ -895,10 +927,10 @@ export class RegistryDO extends DurableObject<Env> {
     if (path === '/api/courses' && req.method === 'GET') {
       const orders = this.sql.exec<{ v: string }>(`SELECT v FROM aorders ORDER BY (status = 'pending') DESC, created DESC LIMIT 300`).toArray().map((r) => view(JSON.parse(r.v) as AcademyOrder));
       const trainees = this.sql.exec<{ v: string }>(`SELECT v FROM trainees`).toArray().map((r) => JSON.parse(r.v) as Trainee).sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 500).map(traineeRow);
-      return json({ settings: s, orders, trainees, pending: orders.filter((o) => o.status === 'pending').length });
+      return json({ settings: s, orders, trainees, pending: orders.filter((o) => o.status === 'pending').length, certs: this.certQueue().length });
     }
     if (path === '/api/courses/pending' && req.method === 'GET') {
-      return json({ pending: this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM aorders WHERE status = 'pending'`).toArray()[0]?.n ?? 0 });
+      return json({ pending: this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM aorders WHERE status = 'pending'`).toArray()[0]?.n ?? 0, certs: this.certQueue().length });
     }
     if (path === '/api/courses/receipt' && req.method === 'GET') {
       const id = new URL(req.url).searchParams.get('id') ?? '';
@@ -971,23 +1003,49 @@ export class RegistryDO extends DurableObject<Env> {
       reg.record(`تعديل بيانات المتدرب ${t.name}`);
       return json({ ok: true });
     }
-    if (path === '/api/courses/cert' || path === '/api/courses/delivered') {
+    if (path === '/api/courses/cert' || path === '/api/courses/delivered' || path === '/api/courses/certstage' || path === '/api/courses/ship') {
       const t = this.traineeGet(normalizePhone(body.phone) ?? '');
       const c = String(body.course ?? '') as CourseId;
       const ps = t?.enroll[c]?.passed;
       if (!t || !ps) throw new HttpError(404, 'ما في شهادة لهالمتدرب بهالمستوى');
+      const now = new Date().toISOString();
+      if (path === '/api/courses/ship') {
+        try { ps.ship = cleanShip(body); } catch (e) { throw new HttpError(400, (e as Error).message); }
+        this.traineePut(t);
+        reg.record(`شهادة ${COURSES[c].short} للمتدرب ${t.name}: عنوان الشحن من اللوحة`);
+        return json({ ok: true });
+      }
       if (path === '/api/courses/delivered') {
         if (body.on === false) delete ps.delivered;
-        else ps.delivered = new Date().toISOString();
+        else ps.delivered = now;
         this.traineePut(t);
-        reg.record(`شهادة ${COURSES[c].short} للمتدرب ${t.name}: ${ps.delivered ? 'انسلّمت' : 'رجعت «ما انسلّمت»'}`);
+        reg.record(`شهادة ${COURSES[c].short} للمتدرب ${t.name}: ${ps.delivered ? 'وصلت' : 'رجعت «ما وصلت»'}`);
         return json({ ok: true, delivered: ps.delivered ?? null });
       }
-      const url = `https://waznsy.com/academy.html#cert=${ps.cert}`;
+      if (path === '/api/courses/certstage') {
+        const step = String(body.step ?? '');
+        const on = body.on !== false;
+        if (step === 'printed') { if (on) ps.printed = now; else { delete ps.printed; delete ps.shipped; delete ps.delivered; } }
+        else if (step === 'shipped') {
+          if (on) {
+            const company = String(body.company ?? '').trim().slice(0, 60);
+            const ref = String(body.ref ?? '').trim().slice(0, 60);
+            if (!company) throw new HttpError(400, 'اكتب شركة الشحن');
+            ps.printed ??= now;
+            ps.shipped = { at: now, company, ref };
+          } else { delete ps.shipped; delete ps.delivered; }
+        } else throw new HttpError(400, 'خطوة مش معروفة');
+        this.traineePut(t);
+        const what = step === 'printed' ? (on ? 'انطبعت وانبروزت' : 'رجعت «لسا ما انطبعت»') : on ? `انبعتت مع ${ps.shipped!.company}${ps.shipped!.ref ? ` (${ps.shipped!.ref})` : ''}` : 'رجعت «لسا ما انبعتت»';
+        reg.record(`شهادة ${COURSES[c].short} للمتدرب ${t.name}: ${what}`);
+        return json({ ok: true, stage: certStage(ps) });
+      }
+      const seal = await this.certSeal(ps.cert, t);
+      const url = `https://waznsy.com/academy.html#cert=${ps.cert}&s=${seal.replace('-', '')}`;
       const qr = qrcode(0, 'M');
       qr.addData(url);
       qr.make();
-      return json({ name: t.name, profile: t.profile ?? null, course: COURSES[c].name, short: COURSES[c].short, cert: ps.cert, at: ps.at, score: ps.score, grade: gradeWord(ps.score), url, qr: qr.createSvgTag({ cellSize: 4, margin: 0 }) });
+      return json({ seal, logo: LOGO_PNG, name: t.name, profile: t.profile ?? null, course: COURSES[c].name, short: COURSES[c].short, cert: ps.cert, at: ps.at, score: ps.score, grade: gradeWord(ps.score), url, qr: qr.createSvgTag({ cellSize: 4, margin: 0 }) });
     }
     if (path === '/api/courses/password') {
       const t = this.traineeGet(normalizePhone(body.phone) ?? '');

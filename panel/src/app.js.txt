@@ -397,7 +397,7 @@ function render() {
   const tabs = [['home', 'الرئيسية'], ['agents', 'الوكلاء'], ['points', 'نقاط البيع'], ['customers', 'الزباين'], ['invoices', 'فواتير الاشتراك'], ['updates', 'التحديثات'], ['rates', 'سعر الصرف'], ['shop', 'المتجر'], ['courses', 'الدورات'], ['bot', 'بوت ماسنجر'], ['settings', 'الإعدادات']];
   const top = `<header class="top"><div class="brand"><span class="logo">و</span><div><b>وزن</b></div></div><span class="role">${role}</span><span class="who"><span class="av">${esc((me.name || '؟').trim()[0] || '؟')}</span>${esc(me.name)}</span><button class="small" id="pw">كلمة السر</button><button class="small" id="out">خروج</button></header>`;
   app.innerHTML = owner
-    ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${IC[k]}</span><span>${n}</span>${k === 'courses' && coursesPending ? `<span class="tag off" data-cpend>${coursesPending}</span>` : ''}</button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
+    ? `<div class="shell"><aside class="side"><div class="brand"><span class="logo">و</span><div><b>وزن</b><small>لوحة التحكم</small></div></div><nav class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}"><span class="ti" aria-hidden="true">${IC[k]}</span><span>${n}</span>${k === 'courses' && coursesPending ? `<span class="tag off" data-cpend>${coursesPending}</span>` : ''}${k === 'courses' && certsWaiting > 0 ? `<span class="tag cert-badge" data-certs title="شهادات لازم تنطبع وتنبعت">🎓 ${certsWaiting}</span>` : ''}</button>`).join('')}</nav></aside><div class="content">${top}<main id="m"><div id="body"></div></main></div></div>`
     : `<div class="content solo">${top}<main id="m"></main></div>`;
   $('#out').onclick = () => run(() => api('/api/logout', {})).then(() => { me = null; renderLogin(false); });
   $('#pw').onclick = changePassword;
@@ -405,7 +405,11 @@ function render() {
   if (!owner) return renderAgent(m);
   // عدد طلبات الدورات اللي لسا ما انراجعت (مرة كل فتح للوحة وكل دقيقتين)
   if (!coursesPoll) {
-    const poll = () => api('/api/courses/pending').then((r) => { if (r.pending !== coursesPending) { coursesPending = r.pending; if (me) render(); } }, () => {});
+    const poll = () => api('/api/courses/pending').then((r) => {
+      const certs = r.certs || 0;
+      if (certsWaiting >= 0 && certs > certsWaiting) certNotify(certs - certsWaiting);
+      if (r.pending !== coursesPending || certs !== certsWaiting) { coursesPending = r.pending; certsWaiting = certs; if (me) render(); }
+    }, () => {});
     coursesPoll = setInterval(poll, 120_000);
     poll();
   }
@@ -1192,7 +1196,15 @@ function ownerShop(el) {
   if (off) off.onclick = async () => { if (confirm('إيقاف الدفع بالموقع؟ الزباين بيشوفوا «تواصل معنا» بداله.')) { await run(() => api("/api/settings/paypal", { clientId: "", secret: "" }), "انطفى الدفع"); await load(); } };
 }
 // ───────────── الدورات ─────────────
-let coursesPending = 0, coursesPoll = null;
+let coursesPending = 0, coursesPoll = null, certsWaiting = -1;
+/** إشعار المتصفح لما حدا ينجح (إذا المدير سمحلو) */
+function certNotify(n) {
+  try {
+    if (window.Notification && Notification.permission === 'granted') new Notification('وزن: شهادة جديدة', { body: n > 1 ? `${n} شهادات جديدة لازم تنطبع وتنبعت` : 'في متدرب نجح، وشهادتو لازم تنطبع وتنبعت' });
+  } catch {}
+}
+const CERT_STAGE = { address: ['ناطر العنوان', 'off'], print: ['جاهزة للطباعة', 'suspended'], ship: ['انطبعت، لازم تنبعت', 'suspended'], transit: ['بالشحن', ''], done: ['وصلت ✓', ''] };
+const certStageOf = (p) => (p.delivered ? 'done' : p.shipped ? 'transit' : p.printed ? 'ship' : p.ship ? 'print' : 'address');
 const OFFERS = [['l1', 'المستوى الأول: مستخدم وزن'], ['l2', 'المستوى التاني: محاسب وزن'], ['both', 'المستويين سوا']];
 function waModal(title, text, phone) {
   const m = modal(`<h2>${esc(title)}</h2><textarea rows="7" style="width:100%" readonly>${esc(text)}</textarea>
@@ -1219,23 +1231,52 @@ async function ownerCourses(el) {
   let d;
   try { d = await api('/api/courses'); } catch (e) { el.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`; return; }
   coursesPending = d.pending;
+  certsWaiting = d.certs ?? certsWaiting;
+  // الإشارة على تبويب «الدورات» بتتحدّث فوراً
+  const tabBtn = document.querySelector('[data-t="courses"]');
+  if (tabBtn) {
+    tabBtn.querySelector('[data-certs]')?.remove();
+    if (certsWaiting > 0) tabBtn.insertAdjacentHTML('beforeend', `<span class="tag cert-badge" data-certs title="شهادات لازم تنطبع وتنبعت">🎓 ${certsWaiting}</span>`);
+  }
   const st = d.settings;
   const when = (t) => new Date(t).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' });
   const statusTag = (o) => (o.status === 'approved' ? '<span class="tag">مقبول</span>' : o.status === 'rejected' ? `<span class="tag off">مرفوض</span><div class="muted">${esc(o.reason || '')}</div>` : o.late ? '<span class="tag off">متأخر (أكتر من 3 ساعات)</span>' : '<span class="tag suspended">عم يستنى</span>');
   const pend = d.orders.filter((o) => o.status === 'pending');
-  const waitCert = d.trainees.reduce((n, t) => n + t.courses.filter((c) => c.passed && !c.passed.delivered).length, 0);
   const orow = (o) => `<tr data-o="${esc(o.id)}" class="${o.late ? 'late' : ''}"><td>${when(o.created)}</td><td>${esc(o.name)}<div class="muted mono" dir="ltr">+${esc(o.phone)}</div></td><td>${esc(o.label)}</td>
     <td class="mono">${o.usd}$${o.syp ? `<div class="muted">${o.syp.toLocaleString('en')} ل.س</div>` : ''}</td><td class="mono" dir="ltr">${esc(o.txn)}${o.dupOf ? ' <span class="tag off">⚠ إيصال مكرر</span>' : ''}</td><td>${statusTag(o)}</td>
     <td><div class="row"><button class="small" data-a="see">الإيصال</button>${o.status === 'pending' ? '<button class="small primary" data-a="ok">قبول</button><button class="small danger" data-a="no">رفض</button>' : ''}</div></td></tr>`;
   const trow = (t) => `<tr><td>${esc(t.name)}${t.manual ? ' <span class="tag">من اللوحة</span>' : ''}${t.google ? ' <span class="tag" title="' + esc(t.google) + '">غوغل</span>' : ''}<div class="muted mono" dir="ltr">+${esc(t.phone)}</div>${t.profile ? `<div class="muted">${t.profile.sex === 'f' ? 'ابنة' : 'ابن'} ${esc(t.profile.mother)} · ${esc(t.profile.birth)} · <span class="mono">${esc(t.profile.nid)}</span></div>` : '<div class="muted">لسا ما كمّل البيانات الرسمية</div>'}</td>
-    <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span> <span class="muted mono">${esc(c.passed.cert)}</span> <button class="small" data-cert="${esc(t.phone)}|${c.id}">طباعة الشهادة</button> ${c.passed.delivered ? `<button class="small" data-dlv="${esc(t.phone)}|${c.id}|0" title="انسلّمت ${fmtDate(c.passed.delivered)}">انسلّمت ✓</button>` : `<button class="small primary" data-dlv="${esc(t.phone)}|${c.id}|1">سلّمتو الشهادة</button>`}` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
+    <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span> <span class="muted mono">${esc(c.passed.cert)}</span> <span class="tag ${CERT_STAGE[certStageOf(c.passed)][1]}">${CERT_STAGE[certStageOf(c.passed)][0]}</span>` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
     <td>${fmtDate(t.created)}</td><td><div class="row"><button class="small" data-prof="${esc(t.phone)}">البيانات</button><button class="small" data-pw="${esc(t.phone)}">كلمة سر جديدة</button></div></td></tr>`;
   const epRows = (c) => st.episodes[c].map((e, i) => `<div class="row ep"><span class="muted">${i + 1}</span><input data-ept="${c}" value="${esc(e.title)}" style="flex:1" /><input data-epu="${c}" value="${esc(e.url || '')}" dir="ltr" placeholder="فاضي = الفيديو المرفوع عندنا" style="flex:1" /></div>`).join('');
-  el.innerHTML = `<div class="card"><h2>طلبات الدورات ${pend.length ? `<span class="tag off">${pend.length} عم تستنى</span>` : ''}</h2>
+  const certs = [];
+  for (const t of d.trainees) for (const c of t.courses) if (c.passed) certs.push({ t, c, stage: certStageOf(c.passed) });
+  const rank = { print: 0, ship: 1, address: 2, transit: 3, done: 4 };
+  certs.sort((a, b) => rank[a.stage] - rank[b.stage] || (a.c.passed.at < b.c.passed.at ? 1 : -1));
+  const openCerts = certs.filter((x) => x.stage !== 'done' && x.stage !== 'transit');
+  const crow = ({ t, c, stage }) => {
+    const p = c.passed, a = p.ship, key = `${esc(t.phone)}|${c.id}`;
+    const [lbl, cls] = CERT_STAGE[stage];
+    return `<tr data-cs="${key}"><td>${esc(t.name)}<div class="muted mono" dir="ltr">+${esc(t.phone)}</div></td><td>${esc(c.name)}<div class="muted"><span class="mono">${esc(p.cert)}</span> · ${p.score}% · ${fmtDate(p.at)}</div></td>
+      <td>${a ? `<b>${esc(a.name)}</b> <span class="mono" dir="ltr">+${esc(a.phone)}</span><div>${esc(a.gov)} — ${esc(a.city)}</div><div class="muted">${esc(a.address)}${a.note ? ` · ${esc(a.note)}` : ''}</div>` : '<span class="muted">لسا ما بعت عنوان الشحن</span>'}</td>
+      <td><span class="tag ${cls}">${lbl}</span>${p.shipped ? `<div class="muted">${esc(p.shipped.company)}${p.shipped.ref ? ` · <span class="mono">${esc(p.shipped.ref)}</span>` : ''}</div>` : ''}</td>
+      <td><div class="row">${!t.profile ? '<span class="tag off">ناقصة البيانات الرسمية</span>' : ''}<button class="small${stage === 'print' ? ' primary' : ''}" data-cert="${key}">طباعة</button>
+        ${stage === 'address' ? `<button class="small" data-askaddr="${key}">اطلب العنوان عالواتساب</button><button class="small" data-shipedit="${key}">كتابة العنوان</button>` : ''}
+        ${stage === 'print' || stage === 'address' ? `<button class="small" data-step="${key}|printed|1">طبعتها وبروزتها</button>` : ''}
+        ${stage === 'ship' || stage === 'print' ? `<button class="small${stage === 'ship' ? ' primary' : ''}" data-shipit="${key}">انبعتت بالشحن</button>` : ''}
+        ${stage === 'transit' ? `<button class="small primary" data-dlv="${key}|1">وصلت</button><button class="small" data-step="${key}|shipped|0">رجّعها</button>` : ''}
+        ${stage === 'done' ? `<button class="small" data-dlv="${key}|0">رجّعها «ما وصلت»</button>` : ''}
+        ${a && stage !== 'address' && stage !== 'done' ? `<button class="small" data-shipedit="${key}">تعديل العنوان</button>` : ''}</div></td></tr>`;
+  };
+  const certCard = `<div class="card"><h2>الشهادات ${openCerts.length ? `<span class="tag off">${openCerts.length} لازم تنطبع وتنبعت</span>` : ''}</h2>
+    <p class="muted">كل ما حدا ينجح بيطلع هون وبيوصلك إشعار على أيقونة «الدورات». المتدرب بيكتب عنوان الشحن من الموقع. الخطوات: طباعة ← «طبعتها وبروزتها» ← «انبعتت بالشحن» (شركة الشحن ورقم الإيصال) ← «وصلت».</p>
+    ${window.Notification && Notification.permission !== 'granted' ? '<p><button class="small" id="notif">شغّل إشعارات المتصفح لما حدا ينجح</button></p>' : ''}
+    ${certs.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الشهادة</th><th>عنوان الشحن</th><th>الوضع</th><th></th></tr></thead><tbody>${certs.map(crow).join('')}</tbody></table></div>` : '<p class="muted">لسا ما حدا نجح.</p>'}</div>`;
+  el.innerHTML = certCard + `<div class="card"><h2>طلبات الدورات ${pend.length ? `<span class="tag off">${pend.length} عم تستنى</span>` : ''}</h2>
       <p class="muted">المتدرب بيحوّل بشام كاش وبيرفع الإيصال من <span class="mono">waznsy.com/academy.html</span>. افتح الإيصال، قارن المبلغ ورقم العملية بحساب شام كاش، وبعدين «قبول»: بتنفتحلو الحلقات ونسخة التدريب 15 يوم. وعدنا بالمراجعة خلال 3 ساعات.</p>
       ${d.orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>المتدرب</th><th>الدورة</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody>${d.orders.map(orow).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}
       <div class="row"><button class="primary" id="newt">+ متدرب جديد (دفع عالواتساب)</button></div></div>
-    <div class="card"><h2>المتدربين (${d.trainees.length}) ${waitCert ? `<span class="tag off">${waitCert} شهادة لسا ما انسلّمت</span>` : ''}</h2><p class="muted">الناجح بالامتحان بيطلعلو رقم شهادة. اطبع الشهادة (A4 بالعرض)، سلّمها، وكبسة «سلّمتو الشهادة». أي حدا بيقدر يتحقق منها بالباركود اللي عليها.</p>${d.trainees.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الدورات</th><th>سجّل</th><th></th></tr></thead><tbody>${d.trainees.map(trow).join('')}</tbody></table></div>` : '<p class="muted">ما في متدربين لسا.</p>'}</div>
+    <div class="card"><h2>المتدربين (${d.trainees.length})</h2><p class="muted">الشهادات وشحنها بقسم «الشهادات» فوق.</p>${d.trainees.length ? `<div class="tbl"><table><thead><tr><th>المتدرب</th><th>الدورات</th><th>سجّل</th><th></th></tr></thead><tbody>${d.trainees.map(trow).join('')}</tbody></table></div>` : '<p class="muted">ما في متدربين لسا.</p>'}</div>
     <div class="card"><h2>إعدادات الدورات</h2>
       <form id="cs" class="list">
         <label class="check"><input type="checkbox" name="open" ${st.open ? 'checked' : ''} /> التسجيل مفتوح بالموقع</label>
@@ -1279,11 +1320,47 @@ async function ownerCourses(el) {
     const r = await run(() => api('/api/courses/cert', { phone, course }));
     if (r) printCert(r);
   }));
+  const certOf = (key) => { const [phone, course] = key.split('|'); return certs.find((x) => x.t.phone === phone && x.c.id === course); };
   el.querySelectorAll('[data-dlv]').forEach((b) => (b.onclick = async () => {
     const [phone, course, on] = b.dataset.dlv.split('|');
-    if (on === '0' && !confirm('ترجّعها «ما انسلّمت»؟')) return;
-    await run(() => api('/api/courses/delivered', { phone, course, on: on === '1' }), on === '1' ? 'انسجّل التسليم' : 'رجعت');
+    if (on === '0' && !confirm('ترجّعها «ما وصلت»؟')) return;
+    await run(() => api('/api/courses/delivered', { phone, course, on: on === '1' }), on === '1' ? 'انسجّل إنها وصلت' : 'رجعت');
   }));
+  el.querySelectorAll('[data-step]').forEach((b) => (b.onclick = async () => {
+    const [phone, course, step, on] = b.dataset.step.split('|');
+    if (on === '0' && !confirm('ترجّعها خطوة لورا؟')) return;
+    await run(() => api('/api/courses/certstage', { phone, course, step, on: on === '1' }), 'انحفظ');
+  }));
+  el.querySelectorAll('[data-shipit]').forEach((b) => (b.onclick = () => {
+    const x = certOf(b.dataset.shipit);
+    const m = modal(`<h2>شحن شهادة ${esc(x.t.name)}</h2>${x.c.passed.ship ? `<p class="muted">لـ ${esc(x.c.passed.ship.gov)} — ${esc(x.c.passed.ship.city)}</p>` : '<p class="error">لسا ما في عنوان شحن.</p>'}
+      <form class="list" id="f"><label>شركة الشحن<input name="company" required list="shipcos" /></label><datalist id="shipcos"><option>الهرم</option><option>الفؤاد</option><option>القدموس</option><option>المتحدة</option><option>توصيل باليد</option></datalist>
+      <label>رقم الإيصال (اختياري)<input name="ref" dir="ltr" /></label><div class="row"><button class="primary">انبعتت</button><button type="button" id="x">إلغاء</button></div></form>`);
+    $('#x', m).onclick = m.close;
+    $('#f', m).onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      if (!(await run(() => api('/api/courses/certstage', { phone: x.t.phone, course: x.c.id, step: 'shipped', on: true, ...f }), 'انسجّل الشحن'))) return;
+      m.close();
+      const to = x.c.passed.ship?.phone || x.t.phone;
+      waModal('خبّرو إنها انبعتت', `أهلين ${x.t.name} 🌷\nشهادتك من وزن (${x.c.name}) انبعتت اليوم مع ${f.company}${f.ref ? `، رقم الإيصال: ${f.ref}` : ''}.\nرقم الشهادة ${x.c.passed.cert}، وفيك تتحقق منها من الباركود اللي عليها.\nمبروك مرة تانية.`, to);
+          };
+  }));
+  el.querySelectorAll('[data-askaddr]').forEach((b) => (b.onclick = () => {
+    const x = certOf(b.dataset.askaddr);
+    waModal('اطلب عنوان الشحن', `مبروك ${x.t.name} 🌷\nنجحت بـ ${x.c.name} بعلامة ${x.c.passed.score}%.\nشهادتك رح تنطبع وتنبروز وتنبعتلك بالشحن. ادخل على صفحة الدورات https://waznsy.com/academy.html واكتب عنوان الشحن، أو ابعتلي هون:\nاسم المستلم، رقم موبايلو، المحافظة، المدينة، والعنوان بالتفصيل.`, x.t.phone);
+  }));
+  el.querySelectorAll('[data-shipedit]').forEach((b) => (b.onclick = () => {
+    const x = certOf(b.dataset.shipedit), a = x.c.passed.ship || {};
+    const m = modal(`<h2>عنوان شحن ${esc(x.t.name)}</h2><form class="list" id="f"><label>اسم المستلم<input name="name" required value="${esc(a.name || x.t.name)}" /></label><label>موبايل المستلم<input name="phone" dir="ltr" required value="${esc(a.phone || x.t.phone)}" /></label>
+      <label>المحافظة<select name="gov" required>${['دمشق', 'ريف دمشق', 'حلب', 'إدلب', 'حماة', 'حمص', 'اللاذقية', 'طرطوس', 'دير الزور', 'الرقة', 'الحسكة', 'درعا', 'السويداء', 'القنيطرة', 'خارج سوريا'].map((g) => `<option ${a.gov === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+      <label>المدينة أو المنطقة<input name="city" required value="${esc(a.city || '')}" /></label><label>العنوان بالتفصيل<textarea name="address" rows="3" required>${esc(a.address || '')}</textarea></label><label>ملاحظة<input name="note" value="${esc(a.note || '')}" /></label>
+      <div class="row"><button class="primary">حفظ</button><button type="button" id="x">إلغاء</button></div></form>`);
+    $('#x', m).onclick = m.close;
+    $('#f', m).onsubmit = async (e) => { e.preventDefault(); if (await run(() => api('/api/courses/ship', { ...Object.fromEntries(new FormData(e.target)), phone: x.t.phone, course: x.c.id }), 'انحفظ العنوان')) m.close(); };
+  }));
+  const nb = $('#notif', el);
+  if (nb) nb.onclick = async () => { const r = await Notification.requestPermission(); if (r === 'granted') { nb.remove(); toast('تمام، رح يوصلك إشعار كل ما حدا ينجح (واللوحة مفتوحة)'); } else toast('المتصفح ما سمح بالإشعارات'); };
   $('#newt').onclick = () => {
     const m = modal(`<h2>متدرب جديد</h2><p class="muted">إذا دفع عالواتساب أو كاش. إذا الرقم مسجّل بيتسجّل بالدورة بس، وإذا جديد بينعملّو حساب بكلمة سر.</p>
       <form class="list" id="f"><label>الاسم الكامل (متل ما بدو ياه عالشهادة)<input name="name" /></label><label>رقم الموبايل<input name="phone" dir="ltr" required /></label>
@@ -1312,6 +1389,65 @@ function profFields(p, req) {
     <label>الجنس<select name="sex"><option value="m" ${p?.sex !== 'f' ? 'selected' : ''}>ذكر</option><option value="f" ${p?.sex === 'f' ? 'selected' : ''}>أنثى</option></select></label>`;
 }
 /** الشهادة المطبوعة: صفحة A4 بالعرض بنافذة لحالها */
+/** رسومات الحماية (متل العملات): غيلوشيه بخطوط ناعمة كتير، نص مجهري، علامة مائية، وطبقة شبه مخفية. كلها من رقم الشهادة فكل شهادة إلها رسمة غير. */
+function certSecurity(c) {
+  let h = 2166136261;
+  for (const ch of c.cert + c.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const r01 = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+  const f = (n) => n.toFixed(2);
+  // وردة غيلوشيه (hypotrochoid) حول نقطة
+  const rose = (cx, cy, R, k, d, turns, steps, rot) => {
+    const r = R / k, pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2 * turns;
+      const x = (R - r) * Math.cos(t) + d * Math.cos(((R - r) / r) * t);
+      const y = (R - r) * Math.sin(t) - d * Math.sin(((R - r) / r) * t);
+      pts.push(`${f(cx + x * Math.cos(rot) - y * Math.sin(rot))},${f(cy + x * Math.sin(rot) + y * Math.cos(rot))}`);
+    }
+    return `M${pts.join('L')}`;
+  };
+  const k1 = 5 + Math.floor(r01() * 4), k2 = 7 + Math.floor(r01() * 5), rot = r01() * Math.PI;
+  let paths = '';
+  // الوردة الكبيرة بالنص (ورا الكلام، فاتحة كتير)
+  for (let j = 0; j < 7; j++) paths += `<path d="${rose(148.5, 108, 70 - j * 3.2, k1 + 0.5, 22 + j * 2.4, 2, 1400, rot + j * 0.07)}" stroke="#0f766e" stroke-opacity=".10"/>`;
+  for (let j = 0; j < 5; j++) paths += `<path d="${rose(148.5, 108, 46 - j * 2.5, k2, 13 + j * 1.6, 1, 900, -rot + j * 0.11)}" stroke="#b08d3c" stroke-opacity=".16"/>`;
+  // ورود الزوايا
+  for (const [x, y] of [[30, 30], [267, 30], [30, 180], [267, 180]]) for (let j = 0; j < 4; j++) paths += `<path d="${rose(x, y, 15 - j * 1.4, k2 + 1, 5 + j, 1, 520, rot + j * 0.2)}" stroke="#0f766e" stroke-opacity=".28"/>`;
+  // شريط موجات بين الإطارين (متل حواف العملة)
+  const band = (y0, dir) => {
+    let o = '';
+    for (let j = 0; j < 6; j++) {
+      const pts = [];
+      for (let x = 11; x <= 286; x += 0.8) pts.push(`${f(x)},${f(y0 + dir * (0.4 + j * 0.42) + Math.sin(x * 0.9 + j * 0.8) * 0.55)}`);
+      o += `<path d="M${pts.join('L')}" stroke="${j % 2 ? '#b08d3c' : '#0f766e'}" stroke-opacity=".55"/>`;
+    }
+    return o;
+  };
+  const vband = (x0, dir) => {
+    let o = '';
+    for (let j = 0; j < 6; j++) {
+      const pts = [];
+      for (let y = 11; y <= 199; y += 0.8) pts.push(`${f(x0 + dir * (0.4 + j * 0.42) + Math.sin(y * 0.9 + j * 0.8) * 0.55)},${f(y)}`);
+      o += `<path d="M${pts.join('L')}" stroke="${j % 2 ? '#b08d3c' : '#0f766e'}" stroke-opacity=".55"/>`;
+    }
+    return o;
+  };
+  paths += band(9.8, 1) + band(200.2, -1) + vband(9.8, 1) + vband(287.2, -1);
+  // نص مجهري (بيبين خط عادي، وبالمكبّرة بينقرا؛ آلة النسخ بتخربو)
+  const micro = `وزن · WAZN · ${c.cert} · ${c.name} · ${c.seal} · `;
+  const line = micro.repeat(40);
+  const microSvg = `<text x="148.5" y="15.2" text-anchor="middle" font-size="0.9" fill="#0f766e">${esc(line)}</text>
+    <text x="148.5" y="195.7" text-anchor="middle" font-size="0.9" fill="#0f766e">${esc(line)}</text>
+    <text transform="translate(15.6,105) rotate(-90)" text-anchor="middle" font-size="0.9" fill="#0f766e">${esc(line.slice(0, 900))}</text>
+    <text transform="translate(281.4,105) rotate(90)" text-anchor="middle" font-size="0.9" fill="#0f766e">${esc(line.slice(0, 900))}</text>
+    <text x="148.5" y="79.6" text-anchor="middle" font-size="0.75" fill="#b08d3c">${esc(micro.repeat(6))}</text>`;
+  // طبقة شبه مخفية: رقم الشهادة مكرر بلون قريب كتير من الأبيض
+  const ghost = `<pattern id="gh" width="34" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><text x="0" y="6" font-size="3" fill="#ede9d6" font-family="monospace">${esc(c.cert)} ${esc(c.seal)}</text></pattern>`;
+  return `<svg class="sec" viewBox="0 0 297 210" fill="none" stroke-width="0.12" font-family="Cairo,sans-serif"><defs>${ghost}<clipPath id="inner"><rect x="13" y="13" width="271" height="184" rx="2"/></clipPath><clipPath id="outer"><rect x="9.3" y="9.3" width="278.4" height="191.4" rx="3"/></clipPath></defs>
+    <rect x="13" y="13" width="271" height="184" fill="url(#gh)"/>
+    <text x="148.5" y="128" text-anchor="middle" font-family="Amiri,serif" font-weight="700" font-size="110" fill="#0f766e" fill-opacity=".045">وزن</text>
+    <g clip-path="url(#outer)">${paths}</g><g clip-path="url(#inner)">${microSvg}</g></svg>`;
+}
 function printCert(c) {
   const w = window.open('', '_blank');
   if (!w) return alert('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرّب كمان مرة.');
@@ -1320,21 +1456,24 @@ function printCert(c) {
   const born = pr ? new Date(pr.birth + 'T12:00:00Z').toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة ${esc(c.name)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Amiri:wght@700&display=swap">
-<style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#e9efed}
-.sheet{width:297mm;height:210mm;margin:0 auto;background:#fff;position:relative;font-family:Cairo,sans-serif;color:#14302b;overflow:hidden}
-.frame{position:absolute;inset:9mm;border:1.6mm solid #0f766e;border-radius:3mm}.frame2{position:absolute;inset:12.5mm;border:.4mm solid #b08d3c;border-radius:2mm}
-.in{position:absolute;inset:18mm 24mm;display:flex;flex-direction:column;align-items:center;text-align:center}
-.brand{display:flex;align-items:center;gap:4mm;color:#0f766e;font-weight:800;font-size:9mm;letter-spacing:.2mm}.brand small{font-size:4.2mm;color:#55716b;font-weight:600}
-h1{font-family:Amiri,serif;font-size:15mm;margin:3mm 0 1mm;color:#0f3d37;font-weight:700}
-.lead{font-size:5.2mm;color:#55716b;margin:0}.name{font-family:Amiri,serif;font-size:14mm;margin:3mm 0 1mm;color:#0f766e;border-bottom:.4mm solid #b08d3c;padding:0 12mm 1mm}
-.proud{font-family:Amiri,serif;font-size:7.2mm;color:#0f3d37;margin:0}.who{font-size:4.6mm;margin:1.5mm 0 3mm;color:#14302b}.who b{color:#0f3d37}.wish{font-family:Amiri,serif;font-size:5.4mm;color:#8a6a1e;margin:2.5mm 0 0}
-.course{font-size:7mm;font-weight:800;margin:1mm 0 0}.meta{font-size:5mm;margin-top:3mm;color:#14302b}.meta b{color:#0f766e}
+<style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;background:#e9efed}
+.sheet{width:297mm;height:210mm;margin:0 auto;background:#fffdf7;position:relative;font-family:Cairo,sans-serif;color:#14302b;overflow:hidden}
+.sec{position:absolute;inset:0;width:297mm;height:210mm}
+.wm{position:absolute;left:50%;top:52%;width:118mm;height:118mm;transform:translate(-50%,-50%);opacity:.045;filter:grayscale(.2)}
+.frame{position:absolute;inset:9mm;border:.5mm solid #0f766e;border-radius:3mm}.frame2{position:absolute;inset:12.5mm;border:.4mm solid #b08d3c;border-radius:2mm}
+.in{position:absolute;inset:17mm 24mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.brand{display:flex;align-items:center;gap:3mm;color:#0f766e;font-weight:800}.brand img{width:15mm;height:15mm;border-radius:3.4mm}.brand small{font-size:4.4mm;color:#55716b;font-weight:600}
+h1{font-family:Amiri,serif;font-size:14mm;margin:1.5mm 0 0;color:#0f3d37;font-weight:700}
+.lead{font-size:5mm;color:#55716b;margin:0}.name{font-family:Amiri,serif;font-size:13.5mm;margin:2mm 0 1mm;color:#0f766e;border-bottom:.4mm solid #b08d3c;padding:0 12mm 1mm}
+.proud{font-family:Amiri,serif;font-size:7mm;color:#0f3d37;margin:0}.who{font-size:4.5mm;margin:1.5mm 0 2.5mm;color:#14302b}.who b{color:#0f3d37}.wish{font-family:Amiri,serif;font-size:5.2mm;color:#8a6a1e;margin:2mm 0 0}
+.course{font-size:6.8mm;font-weight:800;margin:1mm 0 0}.meta{font-size:4.8mm;margin-top:2.5mm;color:#14302b}.meta b{color:#0f766e}
 .foot{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end}
 .sign{width:62mm;text-align:center;font-size:4mm;color:#55716b}.sign .line{border-top:.35mm solid #14302b;margin-bottom:1.5mm}
-.check{display:flex;align-items:center;gap:3.5mm;font-size:3.4mm;color:#55716b;text-align:right}.check svg{width:24mm;height:24mm}.check b{font-family:monospace;font-size:4.4mm;color:#14302b;letter-spacing:.4mm}
+.check{display:flex;align-items:center;gap:3.5mm;font-size:3.2mm;color:#55716b;text-align:right;background:#fffdf7;padding:1mm}.check svg{width:24mm;height:24mm}.check b{font-family:monospace;font-size:4.2mm;color:#14302b;letter-spacing:.4mm}
+.seal{display:inline-block;margin-top:.6mm;padding:.3mm 1.6mm;border:.3mm solid #b08d3c;border-radius:1mm;font-family:monospace;font-size:3.8mm;color:#8a6a1e;letter-spacing:.5mm}
 @media screen{.sheet{margin:10mm auto;box-shadow:0 6px 30px rgba(0,0,0,.15)}}</style></head><body>
-<div class="sheet"><div class="frame"></div><div class="frame2"></div><div class="in">
-<div class="brand">وزن <small>دورات وزن</small></div>
+<div class="sheet">${certSecurity(c)}<div class="frame"></div><div class="frame2"></div><div class="in">
+<div class="brand">${c.logo ? `<img src="${c.logo}" alt="وزن">` : '<b>وزن</b>'}<small>دورات وزن</small></div>
 <h1>شهادة إتمام</h1>
 <p class="proud">نحن في «وزن»، وبكلّ فخرٍ واعتزاز، نمنح هذه الشهادة إلى</p>
 <div class="name">${esc(c.name)}</div>
@@ -1343,7 +1482,7 @@ ${pr ? `<p class="who">${f ? 'ابنة' : 'ابن'} السيدة <b>${esc(pr.mot
 <div class="course">${esc(c.course)}</div>
 <div class="meta">بتقدير <b>${esc(c.grade)}</b> · بتاريخ <b>${esc(date)}</b></div>
 <p class="wish">${f ? 'متمنّين لها' : 'متمنّين له'} دوام التوفيق والنجاح</p>
-<div class="foot"><div class="check">${c.qr}<div>رقم الشهادة<br><b dir="ltr">${esc(c.cert)}</b><br>للتحقق: امسح الباركود أو افتح<br><span dir="ltr">waznsy.com/academy.html</span></div></div>
+<div class="foot"><div class="check">${c.qr}<div>رقم الشهادة<br><b dir="ltr">${esc(c.cert)}</b><br>رمز الأمان <span class="seal" dir="ltr">${esc(c.seal || '')}</span><br>للتحقق امسح الباركود: <span dir="ltr">waznsy.com/academy.html</span></div></div>
 <div class="sign"><div class="line"></div>إدارة وزن</div></div></div></div>
 </body></html>`);
   w.document.close();

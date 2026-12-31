@@ -88,7 +88,17 @@ export interface Enrollment {
   /** آخر يوم تدريب (ISO) */
   until: string;
   attempts: number;
-  passed?: { score: number; at: string; cert: string; /** انسلّمت الشهادة المطبوعة */ delivered?: string };
+  passed?: {
+    score: number; at: string; cert: string;
+    /** عنوان الشحن من المتدرب */
+    ship?: ShipAddress;
+    /** طبعناها وبروزناها */
+    printed?: string;
+    /** انبعتت بالشحن */
+    shipped?: { at: string; company: string; ref: string };
+    /** وصلت للمتدرب */
+    delivered?: string;
+  };
   /** امتحان مفتوح هلق (رقم الورقة) */
   exam?: string;
 }
@@ -106,6 +116,44 @@ export interface Trainee {
   google?: { uid: string; email: string };
   /** البيانات الرسمية للشهادة */
   profile?: TraineeProfile;
+}
+
+export interface ShipAddress {
+  name: string;
+  phone: string;
+  gov: string;
+  city: string;
+  address: string;
+  note?: string;
+  at: string;
+}
+
+/** المحافظات للشحن */
+export const GOVS = ['دمشق', 'ريف دمشق', 'حلب', 'إدلب', 'حماة', 'حمص', 'اللاذقية', 'طرطوس', 'دير الزور', 'الرقة', 'الحسكة', 'درعا', 'السويداء', 'القنيطرة', 'خارج سوريا'];
+
+/** عنوان الشحن من النموذج */
+export function cleanShip(b: Record<string, unknown>, now = Date.now()): ShipAddress {
+  const t = (k: string, n: number) => String(b[k] ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
+  const name = t('name', 80);
+  if (name.length < 3) throw new Error('اكتب اسم اللي رح يستلم الشهادة');
+  const phone = normalizePhone(b.phone);
+  if (!phone) throw new Error('اكتب رقم موبايل صحيح للتواصل وقت التسليم');
+  const gov = t('gov', 30);
+  if (!GOVS.includes(gov)) throw new Error('اختار المحافظة');
+  const city = t('city', 60);
+  if (city.length < 2) throw new Error('اكتب المدينة أو المنطقة');
+  const address = t('address', 300);
+  if (address.length < 6) throw new Error('اكتب العنوان بالتفصيل (الحي، الشارع، أقرب معلم)');
+  const note = t('note', 200);
+  return { name, phone, gov, city, address, ...(note ? { note } : {}), at: new Date(now).toISOString() };
+}
+
+/** شو وضع الشهادة المطبوعة */
+export function certStage(p: NonNullable<Enrollment['passed']>): 'address' | 'print' | 'ship' | 'transit' | 'done' {
+  if (p.delivered) return 'done';
+  if (p.shipped) return 'transit';
+  if (p.printed) return 'ship';
+  return p.ship ? 'print' : 'address';
 }
 
 export interface TraineeProfile {
