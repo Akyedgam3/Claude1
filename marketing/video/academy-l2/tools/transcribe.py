@@ -4,7 +4,7 @@ import numpy as np
 from faster_whisper import WhisperModel
 d = pathlib.Path(sys.argv[1])
 m = WhisperModel('small', device='cpu', compute_type='int8')
-for f in sorted(d.glob('ep0*.mp3')):
+for f in sorted(d.glob('ep*.mp3')):
     out = f.with_suffix('.json')
     if out.exists(): continue
     pcm = np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(f),'-ac','1','-ar','16000','-f','s16le','-'],capture_output=True,check=True).stdout, np.int16).astype(np.float32)/32768
