@@ -1229,7 +1229,7 @@ async function ownerCourses(el) {
   const trow = (t) => `<tr><td>${esc(t.name)}${t.manual ? ' <span class="tag">من اللوحة</span>' : ''}${t.google ? ' <span class="tag" title="' + esc(t.google) + '">غوغل</span>' : ''}<div class="muted mono" dir="ltr">+${esc(t.phone)}</div></td>
     <td>${t.courses.length ? t.courses.map((c) => `<div>${esc(c.name)}: ${c.passed ? `<span class="tag">ناجح ${c.passed.score}%</span>` : c.active ? `<span class="tag">لـ ${fmtDate(c.until)}</span> <span class="muted">${c.attempts} محاولة</span>` : '<span class="tag off">خلص</span>'}</div>`).join('') : '<span class="muted">ما سجّل</span>'}</td>
     <td>${fmtDate(t.created)}</td><td><button class="small" data-pw="${esc(t.phone)}">كلمة سر جديدة</button></td></tr>`;
-  const epRows = (c) => st.episodes[c].map((e, i) => `<div class="row ep"><span class="muted">${i + 1}</span><input data-ept="${c}" value="${esc(e.title)}" style="flex:1" /><input data-epu="${c}" value="${esc(e.url || '')}" dir="ltr" placeholder="رابط الفيديو (https://…)" style="flex:1" /></div>`).join('');
+  const epRows = (c) => st.episodes[c].map((e, i) => `<div class="row ep"><span class="muted">${i + 1}</span><input data-ept="${c}" value="${esc(e.title)}" style="flex:1" /><input data-epu="${c}" value="${esc(e.url || '')}" dir="ltr" placeholder="فاضي = الفيديو المرفوع عندنا" style="flex:1" /></div>`).join('');
   el.innerHTML = `<div class="card"><h2>طلبات الدورات ${pend.length ? `<span class="tag off">${pend.length} عم تستنى</span>` : ''}</h2>
       <p class="muted">المتدرب بيحوّل بشام كاش وبيرفع الإيصال من <span class="mono">waznsy.com/academy.html</span>. افتح الإيصال، قارن المبلغ ورقم العملية بحساب شام كاش، وبعدين «قبول»: بتنفتحلو الحلقات ونسخة التدريب 15 يوم. وعدنا بالمراجعة خلال 3 ساعات.</p>
       ${d.orders.length ? `<div class="tbl"><table><thead><tr><th>الوقت</th><th>المتدرب</th><th>الدورة</th><th>المبلغ</th><th>رقم العملية</th><th>الحالة</th><th></th></tr></thead><tbody>${d.orders.map(orow).join('')}</tbody></table></div>` : '<p class="muted">لسا ما في طلبات.</p>'}
@@ -1275,7 +1275,7 @@ async function ownerCourses(el) {
     $('#x', m).onclick = m.close;
     $('#f', m).onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const r = await run(() => api('/api/courses/trainee', f), 'تم التسجيل'); if (r) { m.close(); waModal('ابعتلو عالواتساب', r.whatsapp, String(f.phone).replace(/\D/g, '')); } };
   };
-  el.querySelectorAll('[data-addep]').forEach((b) => (b.onclick = () => { b.insertAdjacentHTML('beforebegin', `<div class="row ep"><span class="muted">+</span><input data-ept="${b.dataset.addep}" style="flex:1" /><input data-epu="${b.dataset.addep}" dir="ltr" placeholder="رابط الفيديو (https://…)" style="flex:1" /></div>`); }));
+  el.querySelectorAll('[data-addep]').forEach((b) => (b.onclick = () => { b.insertAdjacentHTML('beforebegin', `<div class="row ep"><span class="muted">+</span><input data-ept="${b.dataset.addep}" style="flex:1" /><input data-epu="${b.dataset.addep}" dir="ltr" placeholder="فاضي = الفيديو المرفوع عندنا" style="flex:1" /></div>`); }));
   $('#cs').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;

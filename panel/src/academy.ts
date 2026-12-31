@@ -52,6 +52,38 @@ export const DEFAULT_ACADEMY: AcademySettings = {
   },
 };
 
+/** روابط الحلقات (أسماء عشوائية بالموقع، ما في رابط إلها بأي صفحة). بتنعطى بس للمتدرب اللي دورته شغّالة.
+ * إذا المدير ما حط رابط للحلقة (أو حط الرابط القديم academy/videos/…) منستعمل هدول. */
+export const VIDEO_URLS: Record<CourseId, string[]> = {
+  'l1': [
+    'https://waznsy.com/academy/v/c030c52b46e3a16809cfff75.mp4',
+    'https://waznsy.com/academy/v/ca63036dcdd449a87e8745c0.mp4',
+    'https://waznsy.com/academy/v/cc3abbc805e8e6bf586fc2ac.mp4',
+    'https://waznsy.com/academy/v/02a72fd7d447a66f7745c2ff.mp4',
+    'https://waznsy.com/academy/v/126de8841f6df9465eddb85e.mp4',
+    'https://waznsy.com/academy/v/a84ce512a29d32a92c51ed47.mp4',
+    'https://waznsy.com/academy/v/5aaa5368cdc472054e721151.mp4',
+    'https://waznsy.com/academy/v/75e1b91b1bbdb107b4f717fc.mp4'
+  ],
+  'l2': [
+    'https://waznsy.com/academy/v/15f89857d317088e9915cba9.mp4',
+    'https://waznsy.com/academy/v/8c3300ee72c82f96e652188d.mp4',
+    'https://waznsy.com/academy/v/6aff05c7431eda24af1638b8.mp4',
+    'https://waznsy.com/academy/v/3e93f9463811dc12b6b578e5.mp4',
+    'https://waznsy.com/academy/v/d8fb0a95a1e4f490875e2059.mp4',
+    'https://waznsy.com/academy/v/8007f5571c67799ec0ab1a40.mp4',
+    'https://waznsy.com/academy/v/45cd41f7ac3ba15d0886cb3f.mp4',
+    'https://waznsy.com/academy/v/2a64443729a44744c62a30a9.mp4',
+    'https://waznsy.com/academy/v/b1875cbb245682df5fbb317e.mp4',
+    'https://waznsy.com/academy/v/d2320f1540e57b25e43b784c.mp4'
+  ]
+};
+
+export function episodeUrl(c: CourseId, i: number, ep: Episode): string | undefined {
+  if (ep.url && !ep.url.includes('/academy/videos/')) return ep.url;
+  return VIDEO_URLS[c]?.[i];
+}
+
 export interface Enrollment {
   /** آخر يوم تدريب (ISO) */
   until: string;
@@ -154,7 +186,7 @@ export function traineeView(t: Trainee, s: AcademySettings, orders: AcademyOrder
       daysLeft: e ? Math.max(0, Math.ceil((Date.parse(e.until) - now) / 86_400_000)) : 0,
       attempts: e?.attempts ?? 0,
       passed: e?.passed ?? null,
-      episodes: s.episodes[c].map((ep, i) => ({ n: i + 1, title: ep.title, ...(active && ep.url ? { url: ep.url } : {}), ready: !!ep.url })),
+      episodes: s.episodes[c].map((ep, i) => { const url = episodeUrl(c, i, ep); return { n: i + 1, title: ep.title, ...(active && url ? { url } : {}), ready: !!url }; }),
     };
   });
   return {
