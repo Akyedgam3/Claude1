@@ -797,6 +797,15 @@ function PrintTab() {
             </select>
           </Field>
         )}
+        {!IS_MOBILE && (
+          <Field label="درج النقود (مشبوك بطابعة الإيصالات)">
+            <select data-drawer value={p.drawer ?? 'button'} onChange={(e) => setP({ ...p, drawer: e.target.value as 'button' | 'cash' | 'off' })}>
+              <option value="button">زر «فتح الدرج» بنقطة البيع</option>
+              <option value="cash">بيفتح لحالو مع كل بيعة نقدي (ومعو الزر)</option>
+              <option value="off">ما عندي درج</option>
+            </select>
+          </Field>
+        )}
         {!IS_MOBILE && p.thermalDirect === 'off' && (
           <label className="check" title="إذا الطابعة الحرارية بتطلّع كذا قطعة ورق صغيرة فاضية: الإيصال بينطبع على مقاس ورق الطابعة من تعريفها">
             <input type="checkbox" checked={!!p.thermalRoll} onChange={(e) => setP({ ...p, thermalRoll: e.target.checked })} />

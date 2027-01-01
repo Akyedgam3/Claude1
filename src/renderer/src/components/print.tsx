@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { barcodeText, type Paper } from '../../../core';
-import { api, moneyMask, useCompany, type ExportSheet } from '../api';
+import { api, IS_MOBILE, moneyMask, useCompany, type ExportSheet } from '../api';
 import { Icon } from './icons';
 import { applyExportColumns, ExportColumnsButton } from './columns';
 
@@ -45,6 +45,15 @@ export function usePrinter() {
 
   return {
     defaultPaper,
+    /** درج النقود (كمبيوتر بس): button = زر بنقطة البيع، cash = وبيفتح لحالو مع البيع النقدي */
+    drawer: (IS_MOBILE ? 'off' : (settings.drawer ?? 'button')) as 'button' | 'cash' | 'off',
+    async openDrawer(quiet = false) {
+      try {
+        await api.openDrawer(settings.printers?.receipt);
+      } catch (e) {
+        if (!quiet) notify((e as Error).message, 'error');
+      }
+    },
     async print(kind: DocKind, paper = defaultPaper(kind)) {
       try {
         const printer = settings.printers?.[kind === 'report' ? 'invoice' : kind];

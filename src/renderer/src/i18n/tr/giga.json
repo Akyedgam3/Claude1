@@ -773,5 +773,12 @@
   "هالحركة ما بتتعدّل من هون": "Bu hareket buradan düzenlenemez",
   "اكتب كلمة سر حسابك": "Hesap şifrenizi yazın",
   "كلمة السر غلط": "Şifre yanlış",
-  "إظهار": "Göster"
+  "إظهار": "Göster",
+  "فتح الدرج": "Çekmeceyi aç",
+  "بيفتح درج النقود المشبوك بطابعة الإيصالات": "Fiş yazıcısına bağlı para çekmecesini açar",
+  "درج النقود (مشبوك بطابعة الإيصالات)": "Para çekmecesi (fiş yazıcısına bağlı)",
+  "زر «فتح الدرج» بنقطة البيع": "Satış noktasında «Çekmeceyi aç» düğmesi",
+  "بيفتح لحالو مع كل بيعة نقدي (ومعو الزر)": "Her nakit satışta kendiliğinden açılır (düğme de var)",
+  "ما عندي درج": "Çekmecem yok",
+  "ما لقيت طابعة الإيصالات. اختارها من الإعدادات ← الطباعة والفواتير ← طابعة الإيصالات": "Fiş yazıcısı bulunamadı. Ayarlar ← Yazdırma ve faturalar ← Fiş yazıcısı bölümünden seçin"
 }

@@ -227,6 +227,11 @@ export function escposReceipt(bitmap: LabelBitmap, o: { copies?: number; cut?: b
   return concat(parts);
 }
 
+/** فتح درج النقود المشبوك بطابعة الإيصالات (ESC p): نبضة على الرجلين 2 و5 لأن بعض الأدراج على 5. */
+export function escposDrawer(): Uint8Array {
+  return new Uint8Array([0x1b, 0x40, 0x1b, 0x70, 0x00, 0x19, 0xfa, 0x1b, 0x70, 0x01, 0x19, 0xfa]);
+}
+
 /**
  * الإيصال لطابعة باركود بوضع الملصقات (Xprinter XP-365B وأخواتها، TSPL) على ورق رول متصل:
  * ملصق واحد بطول الإيصال بالظبط (GAP 0 = ورق بلا فراغات)، فما بينقطع الطويل ولا بيطلع ذيل فاضي.

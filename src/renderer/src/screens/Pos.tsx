@@ -505,6 +505,8 @@ export function Pos({ param }: { param?: string } = {}) {
     if (hasRet && !credit && payTotal < 0) notify(`${sold ? 'تم التبديل' : 'تم الترجيع'} — رجّع للزبون: ${money(state, -payTotal, cur)}`);
     else if (hasRet) notify(`${sold ? 'تم التبديل' : 'تم الترجيع'}${!credit && payTotal > 0 ? ` — الفرق: ${money(state, payTotal, cur)}${change > 0 ? ` · الباقي للزبون: ${money(state, change, cur)}` : ''}` : ''}`);
     else notify(change > 0 && !credit ? `تم البيع — الباقي للزبون: ${money(state, change, cur)}` : 'تم البيع');
+    // درج النقود: بيفتح لحالو إذا في مصاري داخلة أو طالعة من الصندوق
+    if (!credit && printer.drawer === 'cash' && (shown !== 0 || received)) void printer.openDrawer(true);
     if (autoPrint) {
       setTimeout(() => {
         void (async () => {
@@ -1162,6 +1164,11 @@ export function Pos({ param }: { param?: string } = {}) {
             </button>
           )}
           <CustomerDisplayButton />
+          {printer.drawer !== 'off' && (
+            <button className="ghost" onClick={() => void printer.openDrawer()} data-open-drawer title="بيفتح درج النقود المشبوك بطابعة الإيصالات">
+              <Icon name="wallet" size={14} /> فتح الدرج
+            </button>
+          )}
           {canCost && (
             <button className={`ghost ${showCost ? 'on' : ''}`} onClick={toggleShowCost} title="إظهار/إخفاء رأس مال القطعة (بس إنت بتشوفه)">
               <Icon name="eye" size={14} /> {showCost ? 'إخفاء رأس المال' : 'أرني رأس المال'}

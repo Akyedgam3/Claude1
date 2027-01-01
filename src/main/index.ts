@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACTIVITIES, can, chartFor, escposReceipt, isLabelReceiptPrinterName, isReceiptPrinterName, tsplReceipt, RECEIPT_DOTS, toBitmap, type LabelBitmap, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
+import { ACTIVITIES, can, chartFor, escposDrawer, escposReceipt, isLabelReceiptPrinterName, isReceiptPrinterName, tsplReceipt, RECEIPT_DOTS, toBitmap, type LabelBitmap, defaultTaxes, startCurrencies, validBaseCurrency, PERMISSIONS, whatsappGroupLink, whatsappUrl, type Activity, type Permission } from '../core';
 import { cleanPoleConfig, polePorts, poleScan, poleShow, readPole, writePole } from './pole-display';
 import { cleanScaleConfig, readScale, readScaleConfig, scalePorts, scaleScan, writeScaleConfig } from './scale-reader';
 import { printRaw } from './raw-print';
@@ -1299,6 +1299,11 @@ function registerIpc(): void {
 
   // ── الطباعة والتصدير ──
   handle('print:raw', (printer: string, data: Uint8Array) => printRaw(String(printer ?? ''), new Uint8Array(data)));
+  handle('drawer:open', async (printer?: string) => {
+    const name = await directReceiptPrinter(win!.webContents, { ...(printer ? { printer: String(printer) } : {}), direct: 'on' });
+    if (!name) throw new Error('ما لقيت طابعة الإيصالات. اختارها من الإعدادات ← الطباعة والفواتير ← طابعة الإيصالات');
+    await printRaw(name, escposDrawer());
+  });
   handle('print:printers', async () => (await win!.webContents.getPrintersAsync()).map((p) => ({ name: p.name, label: p.displayName || p.name })));
   handle('print:run', (opts: { paper: string; printer?: string; copies?: number; roll?: boolean; direct?: 'auto' | 'on' | 'off'; size?: { w: number; h: number }; fit?: boolean }) => printOrPdf(win!.webContents, opts));
   handle('export:pdf', (opts: { paper: string; name: string; fit?: boolean }) => printOrPdf(win!.webContents, { paper: opts.paper, pdf: opts.name, ...(opts.fit === false ? { fit: false } : {}) }));

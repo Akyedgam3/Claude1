@@ -153,6 +153,8 @@ export interface PrintSettings {
   thermalRoll?: boolean;
   /** الإيصال الحراري مباشرة للطابعة (ESC/POS + قص) بلا مقاس ورق بالتعريف: auto = إذا اسم الطابعة طابعة كاشير معروفة */
   thermalDirect?: 'auto' | 'on' | 'off';
+  /** درج النقود المشبوك بطابعة الإيصالات: button = زر «فتح الدرج» بنقطة البيع (الافتراضي)، cash = وبيفتح لحالو مع كل بيعة نقدي، off = ما في درج */
+  drawer?: 'button' | 'cash' | 'off';
   showAmountInWords?: boolean; // التفقيط
   invoicePaper?: Paper;
   receiptPaper?: Paper;
