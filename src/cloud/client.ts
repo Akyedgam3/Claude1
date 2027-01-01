@@ -194,7 +194,7 @@ export class CloudClient {
    */
   async openOffline(expectedVerifier: string | null | undefined, pending: PendingOp[] = []): Promise<{ user: User; companyName: string; state: CompanyState; seq: number }> {
     if (!expectedVerifier || (await this.verifier()) !== expectedVerifier) {
-      throw new Error('الجهاز الرئيسي مطفي حالياً. لتشتغل وهو مطفي لازم تكون داخل بهالحساب من هالجوال مرة وحدة على الأقل وهو شغّال، وكلمة السر نفسها.');
+      throw new Error('الجهاز الرئيسي مطفي حالياً. لتشتغل وهو مطفي لازم تكون داخل بهالحساب من هالجهاز مرة وحدة على الأقل وهو شغّال، وكلمة السر نفسها.');
     }
     await this.loadLatest();
     const name = this.creds.username.trim().toLowerCase();
