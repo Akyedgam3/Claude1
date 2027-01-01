@@ -770,5 +770,8 @@
   "بيتغيّر رصيد {0} بس، وباقي الأرصدة الافتتاحية بتضل متل ما هي. اكتب 0 إذا ما إلو رصيد.": "Yalnızca {0} bakiyesi değişir, diğer açılış bakiyeleri aynı kalır. Bakiyesi yoksa 0 yazın.",
   "المبلغ ({0})": "Tutar ({0})",
   "اكتب مبلغ صحيح": "Geçerli bir tutar yazın",
-  "هالحركة ما بتتعدّل من هون": "Bu hareket buradan düzenlenemez"
+  "هالحركة ما بتتعدّل من هون": "Bu hareket buradan düzenlenemez",
+  "اكتب كلمة سر حسابك": "Hesap şifrenizi yazın",
+  "كلمة السر غلط": "Şifre yanlış",
+  "إظهار": "Göster"
 }

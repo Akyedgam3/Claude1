@@ -79,6 +79,11 @@ const SPECIAL: Record<string, Special> = {
     store.setPassword(user.id, newPassword);
     return true;
   },
+  /** «إظهار الأرقام» بعد إخفائها: كلمة سر الحساب نفسه (بدون أي تغيير). */
+  checkMyPassword(store, user, [password]) {
+    if (store.viaRecovery && store.user.id === user.id) return true;
+    return !!store.verify(user.username, String(password ?? ''));
+  },
   rotateRecoveryCode(store, user) {
     if (user.role !== 'owner') fail('فقط المالك يستطيع إصدار رمز استرداد جديد');
     return store.rotateRecoveryCode();

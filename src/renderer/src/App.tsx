@@ -6,7 +6,7 @@ import type { EventItem } from '../../app/lan';
 import type { LicenseStatus } from '../../license/manager';
 import { api, Company, IS_MOBILE, moneyMask, noteIdleDispatcher, setMaskHere, IS_WEB, makeCtxHelpers, visibleState, type AppInfo, type CompanyCtx, type SessionInfo, IS_TRAINING } from './api';
 import logoSmall from './assets/logo-64.png';
-import { ConfirmHost, justClosedModal, setStockQtyVisible } from './components/ui';
+import { ConfirmHost, justClosedModal, Modal, setStockQtyVisible } from './components/ui';
 import logo from './assets/logo.png';
 import { Icon } from './components/icons';
 import { liteBlocked, NAV, navAllowed, SCREEN_PARENT, setLiteNav, type NavItem } from './nav';
@@ -123,6 +123,9 @@ export function App() {
   });
   const [gate, setGate] = useState(() => IS_WEB && !IS_TRAINING && needsInstall());
   const moneyHidden = useSyncExternalStore(moneyMask.subscribe, moneyMask.get);
+  // الإخفاء كبسة وحدة، والإظهار بكلمة سر الحساب (حتى اللي واقف جنبك ما يرجّعها)
+  const [unlocking, setUnlocking] = useState(false);
+  const toggleMoney = () => (moneyHidden ? setUnlocking(true) : moneyMask.set(true));
   useEffect(() => {
     noteIdleDispatcher();
     const t = setTimeout(noteIdleDispatcher, 0);
@@ -368,6 +371,7 @@ export function App() {
   const toastEl = (
     <>
       <ConfirmHost />
+      {unlocking && <MoneyUnlock onClose={() => setUnlocking(false)} />}
       <GroupSendHint />
       {toast && <div className={`toast ${toast.kind}`}>{toast.message}</div>}
     </>
@@ -456,7 +460,7 @@ export function App() {
               <Icon name="menu" size={22} />
             </button>
             <strong>{screens.find((n) => n.key === screen.key)?.label ?? 'وزن'}</strong>
-            <button className="icon" aria-label={moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام'} onClick={() => moneyMask.set(!moneyHidden)}>
+            <button className="icon" aria-label={moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام'} onClick={toggleMoney}>
               <Icon name={moneyHidden ? 'eye-off' : 'eye'} size={20} />
             </button>
             <button className="icon" aria-label="بحث" onClick={() => setSearching(true)}>
@@ -513,7 +517,7 @@ export function App() {
           )}
           {!IS_WEB && <UpdateNotice update={lic.update} current={info.version} notify={notify} />}
           {!IS_MOBILE && (
-            <button className={`theme-toggle money-toggle ${moneyHidden ? 'on' : ''}`} title={moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام (المبالغ والمصاري)'} onClick={() => moneyMask.set(!moneyHidden)}>
+            <button className={`theme-toggle money-toggle ${moneyHidden ? 'on' : ''}`} title={moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام (المبالغ والمصاري)'} onClick={toggleMoney} data-money-toggle>
               <Icon name={moneyHidden ? 'eye-off' : 'eye'} size={16} /> {moneyHidden ? 'إظهار الأرقام' : 'إخفاء الأرقام'}
             </button>
           )}
@@ -590,6 +594,48 @@ export function App() {
 
 /** شاشات بتضل بالأرقام حتى لو الأرقام مخفية: الفواتير وعروض الأسعار ونقاط البيع. */
 const UNMASKED_SCREENS = new Set(['pos', 'restaurant', 'restaurant-live', 'kitchen', 'sale', 'purchase', 'sale_return', 'purchase_return', 'invoice', 'quote']);
+
+/** «إظهار الأرقام»: بيطلب كلمة سر المستخدم اللي فاتح. */
+function MoneyUnlock({ onClose }: { onClose: () => void }) {
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    try {
+      const res = await api.call<boolean>('checkMyPassword', pw);
+      if (res.value) {
+        moneyMask.set(false);
+        onClose();
+      } else setErr('كلمة السر غلط');
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="إظهار الأرقام" onClose={onClose} width={380}>
+      <form onSubmit={submit} data-money-unlock>
+        <label>
+          اكتب كلمة سر حسابك
+          <input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
+        </label>
+        {err && <p className="error">{err}</p>}
+        <div className="form-actions">
+          <button className="primary" disabled={busy || !pw}>
+            إظهار
+          </button>
+          <button type="button" onClick={onClose}>
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 function Screen({ screen }: { screen: { key: string; param?: string } }) {
   const p = screen.param;
