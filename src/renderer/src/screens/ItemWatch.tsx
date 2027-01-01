@@ -24,6 +24,8 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
   const [open, setOpen] = useSticky<string | null>('itemwatch.open', null, initialItem && state.items[initialItem] ? initialItem : undefined, false, true);
   const [warehouse, setWarehouse] = useSticky('itemwatch.warehouse', '', undefined, false, true);
   const showCost = can('costs.view');
+  // الربح بس مع «رؤية الأرباح» (طلب زبون: الشباب اللي بيجردوا كانوا يشوفوا الربح)
+  const showProfit = showCost && can('profits.view');
   const wh = warehouse && state.warehouses[warehouse] ? warehouse : '';
   const p = { ...asPeriod(period), ...(wh ? { warehouseId: wh } : {}) };
   const all = useMemo(() => itemsSummary(state, p), [state, p.from, p.to, wh]);
@@ -56,9 +58,9 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
       <div className="stats">
         <Stat label="المبيعات" value={money(state, t.revenue)} hint={`${rows.filter((r) => r.soldQty).length} مادة انباعت`} />
         {showCost && <Stat label="تكلفة البضاعة المباعة" value={money(state, t.cost)} />}
-        {showCost && <Stat label="الربح" value={money(state, t.profit)} tone={t.profit >= 0 ? 'good' : 'bad'} hint={`نسبة الربح ${pct(t.profit, t.revenue)}`} />}
-        {showCost && <Stat label="مواد عم تخسر فيها" value={String(losing)} tone={losing ? 'bad' : undefined} onClick={() => setShow('loss')} />}
-        {showCost && noCost > 0 && <Stat label="مواد انباعت بلا تكلفة" value={String(noCost)} tone="bad" hint="ربحها مش دقيق، حط سعر الشراء" onClick={() => setShow('nocost')} />}
+        {showProfit && <Stat label="الربح" value={money(state, t.profit)} tone={t.profit >= 0 ? 'good' : 'bad'} hint={`نسبة الربح ${pct(t.profit, t.revenue)}`} />}
+        {showProfit && <Stat label="مواد عم تخسر فيها" value={String(losing)} tone={losing ? 'bad' : undefined} onClick={() => setShow('loss')} />}
+        {showProfit && noCost > 0 && <Stat label="مواد انباعت بلا تكلفة" value={String(noCost)} tone="bad" hint="ربحها مش دقيق، حط سعر الشراء" onClick={() => setShow('nocost')} />}
       </div>
       <div className="toolbar">
         <SearchBox value={query} onChange={setQuery} placeholder="ابحث عن مادة أو امسح الباركود..." />
@@ -76,12 +78,12 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
         <select value={show} onChange={(e) => setShow(e.target.value as Show)} aria-label="عرض">
           <option value="all">كل المواد</option>
           <option value="sold">اللي انباعت بس</option>
-          {showCost && <option value="loss">اللي عم تخسر فيها</option>}
-          {showCost && <option value="nocost">انباعت بلا تكلفة</option>}
+          {showProfit && <option value="loss">اللي عم تخسر فيها</option>}
+          {showProfit && <option value="nocost">انباعت بلا تكلفة</option>}
         </select>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="الترتيب">
-          {showCost && <option value="profit">الأكثر ربحاً</option>}
-          {showCost && <option value="loss">الأكثر خسارة</option>}
+          {showProfit && <option value="profit">الأكثر ربحاً</option>}
+          {showProfit && <option value="loss">الأكثر خسارة</option>}
           <option value="sales">الأكثر مبيعاً (بالقيمة)</option>
           <option value="qty">الأكثر مبيعاً (بالكمية)</option>
           <option value="stock">الأكثر رصيداً</option>
@@ -101,7 +103,8 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
                 { header: 'الرصيد', key: 'closing', type: 'number' },
                 { header: 'المبيوع', key: 'sold', type: 'number' },
                 { header: 'المبيعات', key: 'revenue', type: 'money' },
-                ...(showCost ? [{ header: 'التكلفة', key: 'cost', type: 'money' as const }, { header: 'الربح', key: 'profit', type: 'money' as const }] : []),
+                ...(showCost ? [{ header: 'التكلفة', key: 'cost', type: 'money' as const }] : []),
+                ...(showProfit ? [{ header: 'الربح', key: 'profit', type: 'money' as const }] : []),
               ],
               rows: rows.map((r) => ({ name: r.item.name, code: r.item.code, opening: r.opening, in: r.inQty, out: r.outQty, closing: r.closing, sold: r.soldQty, revenue: major(state, r.revenue), cost: major(state, r.cost), profit: major(state, r.profit) })),
             },
@@ -121,8 +124,8 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
               <th className="num">الرصيد</th>
               <th className="num">المبيوع</th>
               <th className="num">المبيعات</th>
-              {showCost && <th className="num">الربح</th>}
-              {showCost && <th className="num">%</th>}
+              {showProfit && <th className="num">الربح</th>}
+              {showProfit && <th className="num">%</th>}
             </tr>
           </thead>
           <tbody>
@@ -130,9 +133,9 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
               <tr key={r.item.id} className="clickable" onClick={() => setOpen(r.item.id)}>
                 <td>
                   <ItemName item={r.item} />
-                  {showCost && isLoss(r) && <span className="tag bad">خسارة</span>}
+                  {showProfit && isLoss(r) && <span className="tag bad">خسارة</span>}
                   {r.soldQty < 0 && <span className="tag warn" data-net-return title="المرتجع بهالفترة أكتر من المبيع">مرتجع أكتر من المبيع</span>}
-                  {showCost && r.noCost && <span className="tag bad">بلا تكلفة</span>}
+                  {showProfit && r.noCost && <span className="tag bad">بلا تكلفة</span>}
                   <small className="muted"> {r.item.code}</small>
                 </td>
                 <td className="num">{qtyText(r.opening)}</td>
@@ -143,8 +146,8 @@ export function ItemWatch({ initialItem }: { initialItem?: string } = {}) {
                 </td>
                 <td className="num">{r.soldQty ? qtyText(r.soldQty) : ''}</td>
                 <td className="num">{r.revenue ? money(state, r.revenue) : ''}</td>
-                {showCost && <td className={`num ${r.profit < 0 ? 'bad' : r.profit > 0 ? 'good' : ''}`}>{r.revenue || r.profit ? money(state, r.profit) : ''}</td>}
-                {showCost && <td className="num">{r.revenue ? pct(r.profit, r.revenue) : ''}</td>}
+                {showProfit && <td className={`num ${r.profit < 0 ? 'bad' : r.profit > 0 ? 'good' : ''}`}>{r.revenue || r.profit ? money(state, r.profit) : ''}</td>}
+                {showProfit && <td className="num">{r.revenue ? pct(r.profit, r.revenue) : ''}</td>}
               </tr>
             ))}
           </tbody>
@@ -175,6 +178,8 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
   const { state, can, navigate } = useCompany();
   const item = state.items[itemId]!;
   const showCost = can('costs.view');
+  // الربح بس مع «رؤية الأرباح» (طلب زبون: الشباب اللي بيجردوا كانوا يشوفوا الربح)
+  const showProfit = showCost && can('profits.view');
   const p = { ...asPeriod(period), ...(warehouse ? { warehouseId: warehouse } : {}) };
   const { opening, moves, closing } = useMemo(() => itemMovements(state, itemId, p), [state, itemId, p.from, p.to, warehouse]);
   const s = useMemo(() => itemsSummary(state, p).find((r) => r.item.id === itemId), [state, itemId, p.from, p.to, warehouse]);
@@ -194,10 +199,10 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
         <Stat label="الرصيد الآن" value={`${qtyText(lvl?.totalQty ?? 0)} ${item.unit}`} hint={showCost && avg ? `متوسط التكلفة ${money(state, Math.round(avg))}` : undefined} />
         <Stat label="المبيوع بالفترة" value={`${qtyText(s?.soldQty ?? 0)} ${item.unit}`} hint={`${s?.invoices ?? 0} فاتورة`} />
         <Stat label="المبيعات" value={money(state, s?.revenue ?? 0)} />
-        {showCost && <Stat label="الربح" value={money(state, s?.profit ?? 0)} tone={(s?.profit ?? 0) >= 0 ? 'good' : 'bad'} hint={`نسبة الربح ${pct(s?.profit ?? 0, s?.revenue ?? 0)}`} />}
+        {showProfit && <Stat label="الربح" value={money(state, s?.profit ?? 0)} tone={(s?.profit ?? 0) >= 0 ? 'good' : 'bad'} hint={`نسبة الربح ${pct(s?.profit ?? 0, s?.revenue ?? 0)}`} />}
         <Stat label="المشترى بالفترة" value={`${qtyText(s?.purchasedQty ?? 0)} ${item.unit}`} hint={showCost && s?.purchaseValue ? money(state, s.purchaseValue) : undefined} />
       </div>
-      {showCost && s?.noCost && <p className="bad-note">في مبيعات لهالمادة بدون تكلفة (ما إلها سعر شراء)، فالربح طالع أكبر من الحقيقي. حط سعر الشراء بفاتورة شراء أو «إضافة بضاعة».</p>}
+      {showProfit && s?.noCost && <p className="bad-note">في مبيعات لهالمادة بدون تكلفة (ما إلها سعر شراء)، فالربح طالع أكبر من الحقيقي. حط سعر الشراء بفاتورة شراء أو «إضافة بضاعة».</p>}
       <div className="toolbar">
         <WarehousePick value={warehouse} onChange={setWarehouse} />
         <PrintButtons kind="report" name={`مراقبة ${item.name}`} papers={['a4', 'a6']} />
@@ -215,7 +220,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
                 { header: 'خارج', key: 'out', type: 'number' },
                 { header: 'الرصيد', key: 'balance', type: 'number' },
                 { header: 'سعر الوحدة', key: 'price', type: 'money' },
-                ...(showCost ? [{ header: 'الربح', key: 'profit', type: 'money' as const }] : []),
+                ...(showProfit ? [{ header: 'الربح', key: 'profit', type: 'money' as const }] : []),
               ],
               rows: [
                 { date: '', type: 'رصيد أول المدة', balance: opening },
@@ -243,7 +248,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
                 <th className="num">خارج</th>
                 <th className="num">الرصيد</th>
                 <th className="num">سعر الوحدة</th>
-                {showCost && <th className="num">الربح</th>}
+                {showProfit && <th className="num">الربح</th>}
               </tr>
             </thead>
             <tbody>
@@ -252,7 +257,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
                 <td className="num">
                   <b>{qtyText(opening)}</b>
                 </td>
-                <td colSpan={showCost ? 2 : 1} />
+                <td colSpan={showProfit ? 2 : 1} />
               </tr>
               {moves.map((m, i) => (
                 <tr key={i} className={m.invoiceId ? 'clickable' : ''} onClick={() => m.invoiceId && navigate('invoice', m.invoiceId)}>
@@ -264,7 +269,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
                   <td className="num bad">{m.qty < 0 ? qtyText(-m.qty) : ''}</td>
                   <td className={`num ${m.balance < 0 ? 'bad' : ''}`}>{qtyText(m.balance)}</td>
                   <td className="num">{m.unitPrice ? money(state, m.unitPrice) : ''}</td>
-                  {showCost && <td className={`num ${m.profit < 0 ? 'bad' : m.profit > 0 ? 'good' : ''}`}>{m.sold ? money(state, m.profit) : ''}</td>}
+                  {showProfit && <td className={`num ${m.profit < 0 ? 'bad' : m.profit > 0 ? 'good' : ''}`}>{m.sold ? money(state, m.profit) : ''}</td>}
                 </tr>
               ))}
             </tbody>
@@ -281,7 +286,7 @@ function ItemDetail({ itemId, onBack, period, setPeriod, warehouse, setWarehouse
                   </b>
                 </td>
                 <td />
-                {showCost && <td className="num">{money(state, s?.profit ?? 0)}</td>}
+                {showProfit && <td className="num">{money(state, s?.profit ?? 0)}</td>}
               </tr>
             </tfoot>
           </table>

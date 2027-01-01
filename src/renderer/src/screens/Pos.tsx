@@ -951,7 +951,7 @@ export function Pos({ param }: { param?: string } = {}) {
                       return (
                         <small className="pos-line-cost">
                           رأس المال: {money(state, Math.round(c), cur)} / {l.unit || item.unit}
-                          <span className={profit >= 0 ? 'good' : 'bad'}> · ربح: {money(state, Math.round(profit), cur)}</span>
+                          {can('profits.view') && <span className={profit >= 0 ? 'good' : 'bad'}> · ربح: {money(state, Math.round(profit), cur)}</span>}
                         </small>
                       );
                     })()}

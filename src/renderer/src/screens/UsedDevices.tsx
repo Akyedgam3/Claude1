@@ -49,6 +49,7 @@ export function UsedDevices() {
   const shown = rows.filter((r) => (tab === 'in' ? inShop(r) : !inShop(r) && r.sale) && matches(query, r.item.name, r.serial, r.item.code, r.item.attributes?.['البايع'], r.item.attributes?.['الحالة']));
   const count = rows.filter(inShop).length;
   const showCost = can('costs.view');
+  const showProfit = showCost && can('profits.view');
   return (
     <div className="page">
       <PageHeader title="الأجهزة المستعملة">
@@ -85,7 +86,7 @@ export function UsedDevices() {
                 <th>تاريخ الشراء</th>
                 {showCost && <th>سعر الشراء</th>}
                 {tab === 'in' ? <th>سعر البيع</th> : <th>انباع بـ</th>}
-                {tab === 'sold' && showCost && <th>الربح</th>}
+                {tab === 'sold' && showProfit && <th>الربح</th>}
                 {tab === 'in' && <th />}
               </tr>
             </thead>
@@ -112,7 +113,7 @@ export function UsedDevices() {
                         {r.sale && <div className="muted">{dateText(r.sale.date)}</div>}
                       </td>
                     )}
-                    {tab === 'sold' && showCost && <td>{r.sale && r.sale.currency === cur ? money(state, r.salePrice - r.cost, cur) : '—'}</td>}
+                    {tab === 'sold' && showProfit && <td>{r.sale && r.sale.currency === cur ? money(state, r.salePrice - r.cost, cur) : '—'}</td>}
                     {tab === 'in' && (
                       <td className="row-actions">
                         <button onClick={() => setLabels([labelOf(r)])} title="طباعة ملصق عليه باركود الـ IMEI" data-used-label>
