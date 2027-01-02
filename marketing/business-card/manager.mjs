@@ -11,6 +11,7 @@ const F = '/workspace/mizan-updates/assets/fonts';
 const font = (f) => 'data:font/woff2;base64,' + fs.readFileSync(`${F}/${f}`).toString('base64');
 const mark = 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'logo-mark.png')).toString('base64');
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(here, '../../build/icon.png')).toString('base64');
+const sig = (c) => 'data:image/png;base64,' + fs.readFileSync(path.join(here, `sig-${c}.png`)).toString('base64');
 const NAME = process.env.NAME || 'أغيد عبد الرحيم بهلول';
 const NAME_EN = process.env.NAME_EN || 'Akyed Abdulrahim Bahlool';
 const q = qrgen(0, 'H'); q.addData('https://wa.me/963968037609'); q.make();
@@ -84,6 +85,19 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .lux .web{font-family:L;font-weight:400;font-size:2mm;letter-spacing:.9mm;color:#e3c27c;padding-right:-.9mm}
 /* إطار ذهبي رفيع عالضهر كمان */
 .bframe{position:absolute;inset:${b + 2.6}mm;border:.22mm solid #c9a24a;border-radius:1.2mm}
+/* القفا الجديد: كريمي سادة، شريط أخضر عاليسار فيه الباركود، الاسم والتوقيع فوق والتواصل تحت */
+.v2{background:#f8f3e7}
+.v2 .band{position:absolute;left:0;top:0;bottom:0;width:${b + 30}mm;background:radial-gradient(120% 90% at 30% 40%,#0b3b31,#05231c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6mm;padding-left:${b}mm;box-shadow:.4mm 0 0 #c9a24a}
+.v2 .band .qrbox{box-shadow:none}
+.v2 .scan{font-size:2mm;font-weight:700;color:#e3c27c;letter-spacing:.3mm}
+.v2 .main{position:absolute;top:${b + 4.5}mm;bottom:${b + 4.5}mm;right:${b + 5}mm;left:${b + 35}mm;display:flex;flex-direction:column;justify-content:space-between}
+.v2 .top{position:relative}
+.v2 .who{border:0;padding:0;margin:0}
+.v2 .who b{font-size:4.6mm}
+.v2 .sig{position:absolute;left:1mm;bottom:.5mm;height:16mm;opacity:.92}
+.v2 .contacts{display:flex;flex-direction:column;gap:1.4mm;border-top:.25mm solid #c9a24a;padding-top:2.2mm}
+.v2 .row{font-size:2.55mm}
+.v2 .row i{width:4mm;height:4mm}
 /* الضهر: حجر فاتح بنقشة خفيفة، أبلق عاليمين */
 .back{background:#f7f1e3;color:#0c3f35}
 .back .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
@@ -108,15 +122,18 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front lux"><div class="glow"></div><div class="bigstar"></div><div class="frame"></div><div class="frame f2"></div>
+<div class="page front lux"><div class="glow"></div>
  <div class="wrap"><img class="mk" src="${mark}"><div class="rule"><i></i></div><div class="web">WAZNSY.COM</div></div></div>
-<div class="page back"><div class="pat"></div><div class="bframe"></div>
- <div class="safe"><div class="info">
-  <div class="who"><b>${NAME}</b>${NAME_EN ? `<em>${NAME_EN}</em>` : ''}<span>المؤسس والمدير العام</span></div>
-  <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
-  <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
-  <div class="row"><i>${ico.mail}</i><span class="n">info@waznsy.com</span></div>
- </div><div class="qrbox">${qr}<img class="ql" src="${logo}"></div></div></div>
+<div class="page back v2"><div class="band"><div class="qrbox">${qr}<img class="ql" src="${logo}"></div><div class="scan">واتساب</div></div>
+ <div class="main">
+  <div class="top"><div class="who"><b>${NAME}</b>${NAME_EN ? `<em>${NAME_EN}</em>` : ''}<span>المؤسس والمدير العام</span></div></div>
+  <div class="contacts">
+   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
+   <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
+   <div class="row"><i>${ico.mail}</i><span class="n">info@waznsy.com</span></div>
+  </div>
+  <img class="sig" src="${sig('green')}">
+ </div></div>
 </body></html>`;
 }
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
