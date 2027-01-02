@@ -1039,6 +1039,30 @@ export class Ledger {
   }
 
   /**
+   * الصندوق فيه أكتر من اللي بالدرج (عدّيت الدرج): الفرق بيطلع من الصندوق على رأس المال (المالك سحبهن)
+   * أو على «فروقات الصناديق» (نقص ما بيعرف وين راح، مصروف).
+   */
+  shrinkBox(d: { date: string; from: string; amount: number; to: 'capital' | 'diff'; memo?: string; currency?: string }): JournalEntry {
+    if (!(d.amount > 0) || !Number.isSafeInteger(d.amount)) fail('المبلغ يجب أن يكون أكبر من صفر');
+    const box = this.state.accounts[d.from] ?? fail('الصندوق غير موجود');
+    if (box.isGroup || box.type !== 'asset') fail(`«${box.name}» مش صندوق`);
+    const currency = d.currency ?? box.currency ?? this.base.code;
+    if (box.currency && box.currency !== currency) fail(`«${box.name}» بيقبل ${box.currency} بس`);
+    const target = d.to === 'diff' ? this.boxDiffAccount() : SYSTEM_ACCOUNTS.capital;
+    const cur = currency !== this.base.code ? { currency } : {};
+    return this.postEntry({
+      date: d.date,
+      memo: d.memo?.trim() || (d.to === 'diff' ? `نقص بـ${box.name}` : `تعديل رصيد ${box.name} (سحب المالك)`),
+      lines: [
+        { accountId: target, debit: d.amount, ...cur },
+        { accountId: d.from, credit: d.amount, ...cur },
+      ],
+      source: { type: 'boxtransfer', id: newId() },
+      createdBy: this.actor,
+    });
+  }
+
+  /**
    * تصفير الصناديق نهائياً (الإعدادات ← تصفير الشركة): رصيد كل صندوق (بكل عملة) بيطلع على حساب
    * «فروقات الصناديق» (مصروف) بنفس العملة والسعر، فالصندوق بيصير صفر وما بيروح لصندوق تاني.
    */

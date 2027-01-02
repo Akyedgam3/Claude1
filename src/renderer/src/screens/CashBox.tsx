@@ -275,8 +275,17 @@ function OpeningCash({ box, onClose }: { box: Account; onClose: () => void }) {
     typed = -1;
   }
   const amount = mode === 'count' ? typed - now : typed;
+  const [gone, setGone] = useState<'capital' | 'diff'>('capital');
+  const shrink = mode === 'count' && text.trim() !== '' && typed >= 0 && amount < 0;
   const save = async () => {
     if (typed < 0) return notify('اكتب المبلغ رقم', 'error');
+    if (shrink) {
+      if (await call('shrinkBox', { date, from: box.id, amount: -amount, to: gone, currency })) {
+        notify(`تم: صار ${box.name} ${money(state, typed, currency)}`);
+        onClose();
+      }
+      return;
+    }
     if (!(amount > 0)) return notify(mode === 'count' ? `بالصندوق ${money(state, now, currency)} أصلاً، ما في شي يتزاد` : 'اكتب المبلغ', 'error');
     if (await call('postVoucher', { kind: 'receipt', date, amount, currency, accountId: SYSTEM_ACCOUNTS.capital, cashAccountId: box.id, memo: `رصيد افتتاحي لـ${box.name}` })) {
       notify(`تم: فات ${money(state, amount, currency)} على ${box.name} كرأس مال`);
@@ -316,9 +325,22 @@ function OpeningCash({ box, onClose }: { box: Account; onClose: () => void }) {
               {' '}← رح يفوت <b>{money(state, amount, currency)}</b> ويصير الصندوق <b>{money(state, now + amount, currency)}</b>
             </>
           )}
+          {shrink && (
+            <>
+              {' '}← رح يطلع <b>{money(state, -amount, currency)}</b> ويصير الصندوق <b>{money(state, typed, currency)}</b>
+            </>
+          )}
         </p>
+        {shrink && (
+          <Field label="وين راح الفرق؟" wide>
+            <select value={gone} onChange={(e) => setGone(e.target.value as 'capital' | 'diff')} data-shrink-to>
+              <option value="capital">أنا (المالك) أخدتهن أو حسابات قديمة: من رأس المال، ما بيأثر عالربح</option>
+              <option value="diff">نقص بالصندوق ما بعرف وين راح: مصروف «فروقات الصناديق»</option>
+            </select>
+          </Field>
+        )}
         <div className="form-actions wide">
-          <button className="primary big" disabled={!(amount > 0)} onClick={() => void save()}>
+          <button className="primary big" disabled={!(amount > 0 || shrink)} onClick={() => void save()}>
             حفظ
           </button>
         </div>

@@ -780,5 +780,10 @@
   "زر «فتح الدرج» بنقطة البيع": "Satış noktasında «Çekmeceyi aç» düğmesi",
   "بيفتح لحالو مع كل بيعة نقدي (ومعو الزر)": "Her nakit satışta kendiliğinden açılır (düğme de var)",
   "ما عندي درج": "Çekmecem yok",
-  "ما لقيت طابعة الإيصالات. اختارها من الإعدادات ← الطباعة والفواتير ← طابعة الإيصالات": "Fiş yazıcısı bulunamadı. Ayarlar ← Yazdırma ve faturalar ← Fiş yazıcısı bölümünden seçin"
+  "ما لقيت طابعة الإيصالات. اختارها من الإعدادات ← الطباعة والفواتير ← طابعة الإيصالات": "Fiş yazıcısı bulunamadı. Ayarlar ← Yazdırma ve faturalar ← Fiş yazıcısı bölümünden seçin",
+  "تم: صار {0} {1}": "Tamam: {0} artık {1}",
+  "← رح يطلع": "← çıkacak",
+  "وين راح الفرق؟": "Fark nereye gitti?",
+  "أنا (المالك) أخدتهن أو حسابات قديمة: من رأس المال، ما بيأثر عالربح": "Ben (sahibi) aldım veya eski hesaplar: sermayeden, kârı etkilemez",
+  "نقص بالصندوق ما بعرف وين راح: مصروف «فروقات الصناديق»": "Kasada eksik, nereye gittiği belli değil: «Kasa farkları» gideri"
 }

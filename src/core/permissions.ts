@@ -128,6 +128,7 @@ export const METHOD_PERMISSIONS: Record<string, Permission | ((args: unknown[]) 
   drawFromBox: 'cash.manage',
   zeroBoxes: 'cash.manage',
   fillBox: 'cash.manage',
+  shrinkBox: 'cash.manage',
   exchangeBoxes: 'cash.manage',
   recalcCommissions: 'vouchers.create',
   setInvoiceCommission: 'vouchers.create',

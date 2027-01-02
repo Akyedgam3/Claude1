@@ -50,6 +50,17 @@ test('purchase paid from an empty box asks where the money came from; opening ca
     await expect(page.locator('.toast').last()).toContainText('كرأس مال');
     s = await st();
     expect(bal(s, '1101')).toBe(50000);
+
+    // عدّيت الدرج وطلع أقل (زبونة: بالبرنامج 1108$ وبالدرج 13$) ← الصندوق بينزل، والفرق على «فروقات الصناديق»
+    await page.getByRole('button', { name: /رصيد افتتاحي/ }).click();
+    const o2 = page.locator('.modal', { hasText: 'رصيد افتتاحي' });
+    await o2.locator('.field', { hasText: 'قديش بالدرج هلق' }).locator('input').fill('130');
+    await expect(o2).toContainText('رح يطلع');
+    await o2.locator('[data-shrink-to]').selectOption('diff');
+    await o2.getByRole('button', { name: 'حفظ', exact: true }).click();
+    await expect(page.locator('.toast').last()).toContainText('تم: صار');
+    s = await st();
+    expect(bal(s, '1101')).toBe(13000);
   } finally {
     await close();
   }
