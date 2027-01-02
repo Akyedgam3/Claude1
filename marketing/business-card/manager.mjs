@@ -31,6 +31,12 @@ const star = (() => {
 const jasmine = (sz) => `<svg viewBox="-10 -10 20 20" width="${sz}mm" height="${sz}mm">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-5" rx="3" ry="5" transform="rotate(${a})" fill="#fffaf0" stroke="#e9c36f" stroke-width=".5"/>`).join('')}<circle r="1.8" fill="#f2c86a"/></svg>`;
 // أبلق: مداميك حجر أسود وأبيض
 const ablaq = (dir) => `repeating-linear-gradient(${dir},#f3ead6 0 2.2mm,#c9a24a 2.2mm 2.45mm,#1c2b27 2.45mm 4.65mm,#c9a24a 4.65mm 4.9mm)`;
+const starThin = (() => {
+  const c = 10, r1 = 9.6, r2 = 7.2, pts = [];
+  for (let i = 0; i < 16; i++) { const a = Math.PI / 8 * i - Math.PI / 2, r = i % 2 ? r2 : r1; pts.push((c + r * Math.cos(a)).toFixed(3) + ',' + (c + r * Math.sin(a)).toFixed(3)); }
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><g fill='none' stroke='#d6ae5c' stroke-width='.05'><polygon points='${pts.join(' ')}'/><rect x='4.6' y='4.6' width='10.8' height='10.8' transform='rotate(45 10 10)'/><rect x='4.6' y='4.6' width='10.8' height='10.8'/><circle cx='10' cy='10' r='4.2'/></g></svg>`;
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+})();
 const starDark = 'data:image/svg+xml;base64,' + Buffer.from(Buffer.from(star.split(',')[1], 'base64').toString().replace('#f2c86a', '#0c5144')).toString('base64');
 function html(bleed) {
   const b = bleed ? 3 : 0, W = 90 + 2 * b, H = 50 + 2 * b;
@@ -62,6 +68,21 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .front .tag{font-weight:700;font-size:2.5mm;color:#f2c86a}
 .front .web{font-family:L;font-weight:700;font-size:2.3mm;color:#fbf3dc;letter-spacing:.35mm;margin-top:.6mm}
 .front .jb{position:absolute;bottom:${b + 2.2}mm;right:${b + 3}mm;opacity:.85}
+/* وجه فخم: زمردي غامق شبه أسود، ذهب معدني، إطار رفيع ونجمة شامية وحدة خفيفة */
+.lux{background:radial-gradient(90% 120% at 50% 40%,#0b3b31 0%,#062821 55%,#03140f 100%)}
+.lux .glow{position:absolute;inset:0;background:radial-gradient(40% 55% at 50% 42%,rgba(242,200,106,.16),transparent 70%)}
+.lux .bigstar{position:absolute;left:50%;top:50%;width:41mm;height:41mm;transform:translate(-50%,-50%);background:url("${starThin}") center/contain no-repeat;opacity:.28}
+.lux .corner{position:absolute;width:3.2mm;height:3.2mm;background:#e3bf72;transform:rotate(45deg)}
+.lux .frame{position:absolute;inset:${b + 2.6}mm;border:.25mm solid rgba(214,174,92,.85);border-radius:1.2mm}
+.lux .f2{inset:${b + 3.5}mm;border-width:.12mm;opacity:.6}
+.lux .wrap{position:absolute;inset:${b}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4mm}
+.lux .foil{width:30mm;height:16mm;-webkit-mask:url("${mark}") center/contain no-repeat;mask:url("${mark}") center/contain no-repeat;background:linear-gradient(115deg,#9c7228 0%,#e9c878 22%,#fff1c4 34%,#c9973f 48%,#f6dc94 62%,#a9792d 80%,#e7c16e 100%)}
+.lux .rule{display:flex;align-items:center;gap:1.2mm;width:30mm}
+.lux .rule:before,.lux .rule:after{content:'';flex:1;height:.22mm;background:linear-gradient(90deg,transparent,#d6ae5c,transparent)}
+.lux .rule i{width:1.3mm;height:1.3mm;background:#e3bf72;transform:rotate(45deg)}
+.lux .web{font-family:L;font-weight:400;font-size:2mm;letter-spacing:.9mm;color:#e3c27c;padding-right:-.9mm}
+/* إطار ذهبي رفيع عالضهر كمان */
+.bframe{position:absolute;inset:${b + 2.6}mm;border:.22mm solid #c9a24a;border-radius:1.2mm}
 /* الضهر: حجر فاتح بنقشة خفيفة، أبلق عاليمين */
 .back{background:#f7f1e3;color:#0c3f35}
 .back .pat{position:absolute;inset:0;background:url("${starDark}") center/7mm 7mm;opacity:.09}
@@ -86,9 +107,9 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front"><div class="pat"></div>
- <div class="wrap"><img class="mark" src="${mark}"><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
-<div class="page back"><div class="pat"></div>
+<div class="page front lux"><div class="glow"></div><div class="bigstar"></div><div class="frame"></div><div class="frame f2"></div>
+ <div class="wrap"><div class="foil"></div><div class="rule"><i></i></div><div class="web">WAZNSY.COM</div></div></div>
+<div class="page back"><div class="pat"></div><div class="bframe"></div>
  <div class="safe"><div class="info">
   <div class="who"><b>${NAME}</b>${NAME_EN ? `<em>${NAME_EN}</em>` : ''}<span>المؤسس والمدير العام</span></div>
   <div class="row"><i>${ico.wa}</i><span class="n">+963 968 037 609</span></div>
