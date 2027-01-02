@@ -12,7 +12,7 @@ const font = (f) => 'data:font/woff2;base64,' + fs.readFileSync(`${F}/${f}`).toS
 const mark = 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'logo-mark.png')).toString('base64');
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(here, '../../build/icon.png')).toString('base64');
 const NAME = process.env.NAME || 'أغيد عبد الرحيم بهلول';
-const NAME_EN = process.env.NAME_EN || 'Aghyad Abdulrahim Bahlool';
+const NAME_EN = process.env.NAME_EN || 'Akyed Abdulrahim Bahlool';
 const q = qrgen(0, 'H'); q.addData('https://wa.me/963968037609'); q.make();
 const qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace('<svg ', '<svg class="qr" ');
 const ico = {
