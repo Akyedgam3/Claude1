@@ -77,6 +77,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .lux .f2{inset:${b + 3.5}mm;border-width:.12mm;opacity:.6}
 .lux .wrap{position:absolute;inset:${b}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4mm}
 .lux .foil{width:30mm;height:16mm;-webkit-mask:url("${mark}") center/contain no-repeat;mask:url("${mark}") center/contain no-repeat;background:linear-gradient(115deg,#9c7228 0%,#e9c878 22%,#fff1c4 34%,#c9973f 48%,#f6dc94 62%,#a9792d 80%,#e7c16e 100%)}
+.lux .mk{height:16mm;display:block;filter:drop-shadow(0 .6mm 1.2mm rgba(0,0,0,.35))}
 .lux .rule{display:flex;align-items:center;gap:1.2mm;width:30mm}
 .lux .rule:before,.lux .rule:after{content:'';flex:1;height:.22mm;background:linear-gradient(90deg,transparent,#d6ae5c,transparent)}
 .lux .rule i{width:1.3mm;height:1.3mm;background:#e3bf72;transform:rotate(45deg)}
@@ -108,7 +109,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
 <div class="page front lux"><div class="glow"></div><div class="bigstar"></div><div class="frame"></div><div class="frame f2"></div>
- <div class="wrap"><div class="foil"></div><div class="rule"><i></i></div><div class="web">WAZNSY.COM</div></div></div>
+ <div class="wrap"><img class="mk" src="${mark}"><div class="rule"><i></i></div><div class="web">WAZNSY.COM</div></div></div>
 <div class="page back"><div class="pat"></div><div class="bframe"></div>
  <div class="safe"><div class="info">
   <div class="who"><b>${NAME}</b>${NAME_EN ? `<em>${NAME_EN}</em>` : ''}<span>المؤسس والمدير العام</span></div>
