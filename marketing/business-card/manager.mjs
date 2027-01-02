@@ -11,7 +11,6 @@ const F = '/workspace/mizan-updates/assets/fonts';
 const font = (f) => 'data:font/woff2;base64,' + fs.readFileSync(`${F}/${f}`).toString('base64');
 const mark = 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'logo-mark.png')).toString('base64');
 const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(here, '../../build/icon.png')).toString('base64');
-const sig = (c) => 'data:image/png;base64,' + fs.readFileSync(path.join(here, `sig-${c}.png`)).toString('base64');
 const NAME = process.env.NAME || 'أغيد عبد الرحيم بهلول';
 const NAME_EN = process.env.NAME_EN || 'Akyed Abdulrahim Bahlool';
 const q = qrgen(0, 'H'); q.addData('https://wa.me/963968037609'); q.make();
@@ -83,6 +82,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .lux .rule:before,.lux .rule:after{content:'';flex:1;height:.22mm;background:linear-gradient(90deg,transparent,#d6ae5c,transparent)}
 .lux .rule i{width:1.3mm;height:1.3mm;background:#e3bf72;transform:rotate(45deg)}
 .lux .web{font-family:L;font-weight:400;font-size:2mm;letter-spacing:.9mm;color:#e3c27c;padding-right:-.9mm}
+.gframe{position:absolute;inset:${b + 2.8}mm;border:.25mm solid rgba(201,162,74,.75);border-radius:1.2mm}
 /* إطار ذهبي رفيع عالضهر كمان */
 .bframe{position:absolute;inset:${b + 2.6}mm;border:.22mm solid #c9a24a;border-radius:1.2mm}
 /* القفا الجديد: كريمي سادة، شريط أخضر عاليسار فيه الباركود، الاسم والتوقيع فوق والتواصل تحت */
@@ -90,7 +90,7 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .v2 .band{position:absolute;left:0;top:0;bottom:0;width:${b + 30}mm;background:radial-gradient(120% 90% at 30% 40%,#0b3b31,#05231c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6mm;padding-left:${b}mm;box-shadow:.4mm 0 0 #c9a24a}
 .v2 .band .qrbox{box-shadow:none}
 .v2 .scan{font-size:2mm;font-weight:700;color:#e3c27c;letter-spacing:.3mm}
-.v2 .main{position:absolute;top:${b + 4.5}mm;bottom:${b + 4.5}mm;right:${b + 5}mm;left:${b + 35}mm;display:flex;flex-direction:column;justify-content:space-between}
+.v2 .main{position:absolute;top:${b + 4.5}mm;bottom:${b + 4.5}mm;right:${b + 5}mm;left:${b + 35}mm;display:flex;flex-direction:column;justify-content:center;gap:3.2mm}
 .v2 .top{position:relative}
 .v2 .who{border:0;padding:0;margin:0}
 .v2 .who b{font-size:4.6mm}
@@ -122,8 +122,8 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
 .qr path{fill:#0c3f35}
 .back .jb{position:absolute;bottom:${b + 2.2}mm;left:${b + 3}mm;opacity:.85}
 </style></head><body>
-<div class="page front lux"><div class="glow"></div>
- <div class="wrap"><img class="mk" src="${mark}"><div class="rule"><i></i></div><div class="web">WAZNSY.COM</div></div></div>
+<div class="page front"><div class="pat"></div><div class="gframe"></div>
+ <div class="wrap"><img class="mark" src="${mark}"><div class="rule"><i></i></div><div class="tag">محاسبة · مخزون · نقطة بيع</div><div class="web">WAZNSY.COM</div></div></div>
 <div class="page back v2"><div class="band"><div class="qrbox">${qr}<img class="ql" src="${logo}"></div><div class="scan">واتساب</div></div>
  <div class="main">
   <div class="top"><div class="who"><b>${NAME}</b>${NAME_EN ? `<em>${NAME_EN}</em>` : ''}<span>المؤسس والمدير العام</span></div></div>
@@ -132,7 +132,6 @@ body{font-family:A,L,sans-serif;-webkit-print-color-adjust:exact;print-color-adj
    <div class="row"><i>${ico.web}</i><span class="n">waznsy.com</span></div>
    <div class="row"><i>${ico.mail}</i><span class="n">info@waznsy.com</span></div>
   </div>
-  <img class="sig" src="${sig('green')}">
  </div></div>
 </body></html>`;
 }
